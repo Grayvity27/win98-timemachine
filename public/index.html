@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>윈도우 98 웹 타임머신 - 20년 전 인터넷 여행</title>
+<meta name="description" content="옛날 인터넷 주소와 연도를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
+<style>
+  :root {
+    --bg-desktop: #008080;
+    --win-face: #c0c0c0;
+    --win-light: #ffffff;
+    --win-hilite: #dfdfdf;
+    --win-shadow: #808080;
+    --win-dark: #404040;
+    --win-blue-1: #000080;
+    --win-blue-2: #1084d0;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg-desktop);
+    font-family: "Pretendard", "Gulim", "Dotum", sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  .desktop {
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    padding: 6px 6px 38px;
+    gap: 6px;
+  }
+  .bevel-out {
+    background: var(--win-face);
+    border-top: 2px solid var(--win-light);
+    border-left: 2px solid var(--win-light);
+    border-right: 2px solid var(--win-dark);
+    border-bottom: 2px solid var(--win-dark);
+    box-shadow: inset 1px 1px 0 var(--win-hilite), inset -1px -1px 0 var(--win-shadow);
+  }
+  .bevel-in {
+    background: #fff;
+    border-top: 2px solid var(--win-shadow);
+    border-left: 2px solid var(--win-shadow);
+    border-right: 2px solid var(--win-light);
+    border-bottom: 2px solid var(--win-light);
+  }
+  .win-btn {
+    background: var(--win-face);
+    border-top: 2px solid var(--win-light);
+    border-left: 2px solid var(--win-light);
+    border-right: 2px solid var(--win-dark);
+    border-bottom: 2px solid var(--win-dark);
+    color: #000; font-family: inherit; font-size: 12px;
+    padding: 4px 10px; min-height: 30px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none; white-space: nowrap;
+  }
+  .win-btn:active { border-top: 2px solid var(--win-dark); border-left: 2px solid var(--win-dark); border-right: 2px solid var(--win-light); border-bottom: 2px solid var(--win-light); }
+  .ie-window { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 3px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .title-bar {
+    background: linear-gradient(90deg, var(--win-blue-1), var(--win-blue-2));
+    color: #fff; padding: 4px 8px; display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 12px;
+  }
+  .address-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 6px; border-bottom: 1px solid var(--win-shadow); }
+  .addr-input-wrap { flex: 1 1 180px; display: flex; align-items: center; padding: 2px 6px; min-height: 32px; }
+  #urlInput { border: none; outline: none; width: 100%; font-family: inherit; font-size: 13px; background: transparent; }
+  #yearSelect { font-family: inherit; font-size: 12px; padding: 4px 6px; min-height: 32px; background: #fff; }
+  .links-bar { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-bottom: 1px solid var(--win-shadow); overflow-x: auto; }
+  .meta-bar { display: none; align-items: center; gap: 5px; padding: 4px 6px; background: #d4d0c8; border-bottom: 1px solid var(--win-shadow); }
+  .meta-bar.show { display: flex; }
+  .snap-scroll { flex: 1; display: flex; gap: 4px; overflow-x: auto; }
+  .snap-chip { padding: 3px 8px; font-size: 11px; background: var(--win-face); border: 1px solid var(--win-shadow); cursor: pointer; white-space: nowrap; }
+  .snap-chip.selected { background: #000080; color: #fff; font-weight: 700; }
+  .viewport-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; margin: 2px 0; }
+  #previewFrame { width: 100%; height: 100%; border: none; background: #fff; flex: 1; display: none; }
+  .welcome-screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; background: #fff; text-align: center; }
+  .welcome-box { max-width: 440px; border: 2px solid #000080; background: #f4f4f0; padding: 18px; text-align: left; }
+  .promo-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #ffffe1; border: 1px solid #808080; padding: 6px 10px; font-size: 12px;
+  }
+  .promo-cta { background: #000080; color: #fff; padding: 4px 10px; text-decoration: none; font-weight: 700; font-size: 11px; white-space: nowrap; }
+  .taskbar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 34px; padding: 3px 8px;
+    background: var(--win-face); border-top: 2px solid var(--win-light);
+    display: flex; align-items: center; gap: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="ie-window bevel-out">
+    <div class="title-bar">
+      <span id="windowTitle">Microsoft Internet Explorer - 윈도우 98 웹 타임머신</span>
+      <button type="button" class="win-btn" id="shareBtn" style="min-height:22px;padding:1px 8px;font-size:11px;">🔗 친구에게 공유</button>
+    </div>
+
+    <form class="address-bar" id="searchForm">
+      <b>주소(D)</b>
+      <div class="addr-input-wrap bevel-in">
+        <span style="color:#666;margin-right:2px;">http://</span>
+        <input id="urlInput" type="text" value="naver.com" placeholder="naver.com">
+      </div>
+      <select id="yearSelect"></select>
+      <button type="submit" class="win-btn">이동</button>
+    </form>
+
+    <div class="links-bar" id="linksBar"></div>
+
+    <div class="meta-bar" id="metaBar">
+      <div class="snap-scroll" id="snapshotBar"></div>
+      <a id="originLink" class="win-btn" href="#" target="_blank" rel="noopener">🌐 아카이브 원본</a>
+    </div>
+
+    <div class="viewport-wrap bevel-in">
+      <div class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-box">
+          <h2 style="margin:0 0 8px;color:#000080;">🕰️ 윈도우 98 웹 타임머신</h2>
+          <p>옛날 인터넷 주소와 연도를 고르면 20년 전 사이트 모습을 그대로 불러옵니다.</p>
+          <p style="margin:0;color:#555;font-size:12px;">상단 추억 사이트 버튼을 눌러 바로 시작해 보세요!</p>
+        </div>
+      </div>
+      <iframe id="previewFrame" sandbox="allow-same-origin" title="미리보기"></iframe>
+    </div>
+
+    <!-- 수익/유입 연결 배너 영역 (여기에 광고나 홍보 링크를 연결하세요) -->
+    <div class="promo-banner">
+      <span>💡 <b>이 타임머신에 내 서비스·광고 배너를 연결할 수 있는 자리예요</b> (애드센스 / 제휴 링크)</span>
+      <a class="promo-cta" href="#" id="promoLink" target="_blank" rel="noopener">자세히 보기</a>
+    </div>
+  </div>
+</div>
+
+<div class="taskbar">
+  <button type="button" class="win-btn"><b>🪟 시작</b></button>
+  <span style="font-size:12px;font-weight:700;">e Internet Explorer</span>
+  <span id="statusText" style="margin-left:auto;font-size:11px;">준비됨</span>
+</div>
+
+<script>
+  const PRESETS = [
+    { label: "네이버 1998", url: "naver.com", year: 1998 },
+    { label: "다음 1999", url: "daum.net", year: 1999 },
+    { label: "야후! 코리아 2000", url: "kr.yahoo.com", year: 2000 },
+    { label: "싸이월드 2001", url: "cyworld.com", year: 2001 },
+    { label: "구글 1998", url: "google.com", year: 1998 },
+    { label: "애플 1997", url: "apple.com", year: 1997 }
+  ];
+
+  const yearSelect = document.getElementById("yearSelect");
+  const urlInput = document.getElementById("urlInput");
+  const linksBar = document.getElementById("linksBar");
+  const metaBar = document.getElementById("metaBar");
+  const snapshotBar = document.getElementById("snapshotBar");
+  const originLink = document.getElementById("originLink");
+  const welcomeScreen = document.getElementById("welcomeScreen");
+  const previewFrame = document.getElementById("previewFrame");
+  const statusText = document.getElementById("statusText");
+  const windowTitle = document.getElementById("windowTitle");
+
+  for (let y = 1996; y <= 2024; y++) {
+    const o = document.createElement("option");
+    o.value = y; o.textContent = y + "년";
+    if (y === 1999) o.selected = true;
+    yearSelect.appendChild(o);
+  }
+
+  PRESETS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "win-btn"; b.textContent = p.label;
+    b.onclick = () => { urlInput.value = p.url; yearSelect.value = p.year; runSearch(p.url, p.year); };
+    linksBar.appendChild(b);
+  });
+
+  document.getElementById("shareBtn").onclick = async () => {
+    const shareUrl = location.href;
+    if (navigator.share) {
+      try { await navigator.share({ title: "윈도우 98 웹 타임머신", text: "20년 전 네이버·야후 구경하기!", url: shareUrl }); return; } catch {}
+    }
+    try { await navigator.clipboard.writeText(shareUrl); statusText.textContent = "링크가 복사됐습니다!"; } catch {}
+  };
+
+  async function loadSnapshot(snap) {
+    statusText.textContent = `${snap.date} 로딩 중...`;
+    originLink.href = snap.archive_url;
+    windowTitle.textContent = `${snap.original} (${snap.date.slice(0, 4)}) - Internet Explorer`;
+    const res = await fetch(`/api/preview?ts=${encodeURIComponent(snap.ts)}&url=${encodeURIComponent(snap.original)}`);
+    const data = await res.json();
+    if (!data.ok) { statusText.textContent = data.error || "불러오기 실패"; return; }
+    welcomeScreen.style.display = "none";
+    previewFrame.style.display = "block";
+    previewFrame.srcdoc = data.html;
+    statusText.textContent = `완료 · ${snap.date}`;
+  }
+
+  async function runSearch(url, year) {
+    statusText.textContent = `${year}년 "${url}" 검색 중...`;
+    const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&year=${encodeURIComponent(year)}`);
+    const data = await res.json();
+    if (!data.ok || !data.snapshots.length) {
+      statusText.textContent = data.error || "기록을 찾지 못했습니다.";
+      return;
+    }
+    snapshotBar.innerHTML = "";
+    data.snapshots.forEach((s, i) => {
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "snap-chip" + (i === 0 ? " selected" : "");
+      c.textContent = s.date.slice(0, 10);
+      c.onclick = () => {
+        snapshotBar.querySelectorAll(".snap-chip").forEach(x => x.classList.remove("selected"));
+        c.classList.add("selected");
+        loadSnapshot(s);
+      };
+      snapshotBar.appendChild(c);
+    });
+    metaBar.classList.add("show");
+    loadSnapshot(data.snapshots[0]);
+  }
+
+  document.getElementById("searchForm").onsubmit = (e) => {
+    e.preventDefault();
+    runSearch(urlInput.value.trim(), yearSelect.value);
+  };
+</script>
+</body>
+</html>
