@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>윈도우 98 웹 타임머신 - 20년 전 인터넷 여행</title>
+<title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
 <link rel="stylesheet" href="/win98.css">
 </head>
@@ -63,7 +63,7 @@
       <span style="background:#00a4ef"></span><span style="background:#ffb900"></span>
     </div>
     <div style="font-size:18px;font-weight:800;color:#000080;">Microsoft Windows 98</div>
-    <div style="font-size:11px;color:#333;margin-top:3px;">웹 타임머신 · 1998~2003 추억 여행</div>
+    <div style="font-size:11px;color:#333;margin-top:3px;">웹 타임머신 · 추억의 인터넷 여행</div>
     <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt=""> 전원 켜기 (부팅음 재생)</button>
   </div>
 </div>
@@ -156,7 +156,7 @@
     <button type="button" class="start-item" id="stRecentToggle"><span class="start-label">문서(D)</span><span>▸</span></button>
     <div class="recent-box" id="recentBox"></div>
     <button type="button" class="start-item" id="stShare"><span class="start-label">공유하기(F)</span></button>
-    <button type="button" class="start-item" id="stBgToggle"><span class="start-label" id="stBgLabel">배경 바꾸기 (초원)</span></button>
+    <button type="button" class="start-item" id="stBgToggle"><span class="start-label" id="stBgLabel">디스플레이 설정(배경화면)...</span></button>
     <div class="start-sep"></div>
     <button type="button" class="start-item" id="stHome"><span class="start-label">홈으로(H)</span></button>
     <button type="button" class="start-item" id="stShutdown"><span class="start-label">시스템 종료(U)...</span></button>
@@ -273,7 +273,7 @@
       <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="drive"><span class="icon-wrap"><img class="icon" src="/icons/drive-c.png" width="32" height="32" alt=""></span><span class="desk-label">로컬 디스크 (C:)</span></button>
       <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="floppy"><span class="icon-wrap"><img class="icon" src="/icons/drive-a.png" width="32" height="32" alt=""></span><span class="desk-label">3.5 플로피 (A:)</span></button>
       <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="cd"><span class="icon-wrap"><img class="icon" src="/icons/drive-d.png" width="32" height="32" alt=""></span><span class="desk-label">CD-ROM (D:)</span></button>
-      <div style="width:100%;font-size:10px;color:#555;margin-top:4px;">1998~2003년 인터넷 추억이 저장된 디스크입니다. C:를 두 번 누르면 웹 타임머신이 열립니다.</div>
+      <div style="width:100%;font-size:10px;color:#555;margin-top:4px;">추억의 인터넷이 저장된 디스크입니다. C:를 두 번 누르면 웹 타임머신이 열립니다.</div>
     </div>
   </div>
 </div>
@@ -355,6 +355,119 @@
   </div>
 </div>
 
+<!-- Recycle Bin window (Time Machine update archive) -->
+<div class="win-window recycle-window" id="recycleWindow">
+  <div class="title-bar" id="recycleTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="recycleMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn max-btn" id="recycleMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="recycleCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="menu-bar recycle-menubar">
+    <button type="button" class="menu-btn">파일(F)</button>
+    <button type="button" class="menu-btn">편집(E)</button>
+    <button type="button" class="menu-btn">보기(V)</button>
+    <button type="button" class="menu-btn">이동(G)</button>
+    <button type="button" class="menu-btn">도움말(H)</button>
+  </div>
+  <div class="recycle-toolbar">
+    <button type="button" class="win-btn recycle-tool-btn" id="recycleInfoBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">업데이트 정보</button>
+    <div class="recycle-tool-sep"></div>
+    <button type="button" class="win-btn recycle-tool-btn" id="recycleCloseToolBtn">✕ 닫기</button>
+  </div>
+  <div class="recycle-body">
+    <div class="recycle-banner">
+      <img class="icon recycle-banner-icon" src="/icons/recycle-bin.png" width="32" height="32" alt="">
+      <div class="recycle-banner-text">
+        <div class="recycle-banner-title">휴지통 — 타임머신 업데이트 보관함</div>
+        <div class="recycle-banner-sub">항목을 누르면 상세 변경 내역을 볼 수 있습니다.</div>
+      </div>
+    </div>
+    <div class="recycle-table-wrap bevel-in">
+      <table class="recycle-table" id="recycleTable">
+        <thead>
+          <tr><th class="col-name">이름</th><th class="col-ver">버전/구분</th><th class="col-date">업데이트 날짜</th><th class="col-size">크기</th></tr>
+        </thead>
+        <tbody id="recycleTbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="recycle-statusbar"><span id="recycleStatus">항목 0개</span><span>타임머신 업데이트 보관함</span></div>
+</div>
+
+<!-- Notepad window (update details) -->
+<div class="win-window notepad-window" id="notepadWindow">
+  <div class="title-bar" id="notepadTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="notepadTitle">메모장</span></span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="notepadMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn max-btn" id="notepadMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="notepadCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="menu-bar notepad-menubar">
+    <div class="np-menu-wrap">
+      <button type="button" class="menu-btn" id="npFileBtn">파일(F)</button>
+      <div class="np-dropdown" id="npFileMenu">
+        <button type="button" data-np="exit">끝내기 <span>Alt+F4</span></button>
+      </div>
+    </div>
+    <button type="button" class="menu-btn">편집(E)</button>
+    <button type="button" class="menu-btn">검색(S)</button>
+    <button type="button" class="menu-btn">도움말(H)</button>
+  </div>
+  <div class="notepad-body-wrap bevel-in">
+    <div class="notepad-body" id="notepadBody"></div>
+  </div>
+  <div class="recycle-statusbar"><span id="notepadStatus">준비됨</span><span id="notepadMeta"></span></div>
+</div>
+
+<!-- Display Properties window -->
+<div class="win-window display-window" id="displayWindow">
+  <div class="title-bar" id="displayTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt="">디스플레이 등록 정보</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="displayCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="display-body">
+    <div class="crt-stage">
+      <div class="crt-monitor">
+        <div class="crt-bezel"><div class="crt-screen" id="crtScreen"></div></div>
+        <div class="crt-neck"></div>
+        <div class="crt-base"></div>
+      </div>
+    </div>
+    <fieldset class="display-fieldset">
+      <legend>배경 화면</legend>
+      <div class="wallpaper-options" id="wallpaperOptions">
+        <button type="button" class="wp-option" data-wp="meadow"><span class="wp-swatch wp-swatch-meadow"></span>초원 (기본)</button>
+        <button type="button" class="wp-option" data-wp="teal"><span class="wp-swatch wp-swatch-teal"></span>윈도우 98 청록색</button>
+        <button type="button" class="wp-option" id="albumSavedBtn" data-wp="album" style="display:none;"><span class="wp-swatch wp-swatch-photo" id="albumSavedThumb"></span><span id="albumSavedLabel" class="wp-option-label">내 앨범 사진</span></button>
+        <button type="button" class="wp-option" id="wallpaperAlbumBtn"><span class="wp-swatch wp-swatch-album"></span><span class="wp-option-label">📱 내 사진 앨범에서 선택...</span></button>
+        <input type="file" id="wallpaperFileInput" accept="image/*" style="display:none">
+        <div class="album-file-name" id="albumFileName"></div>
+      </div>
+    </fieldset>
+    <fieldset class="display-fieldset">
+      <legend>표시 방법</legend>
+      <div class="fit-options" id="fitOptions">
+        <label class="fit-option"><input type="radio" name="wpFit" value="cover"> <span>채우기 (화면에 꽉 차게)</span></label>
+        <label class="fit-option"><input type="radio" name="wpFit" value="contain"> <span>전체 보기 (사진 안 잘리게)</span></label>
+        <label class="fit-option"><input type="radio" name="wpFit" value="repeat"> <span>바둑판식</span></label>
+      </div>
+    </fieldset>
+    <div class="display-msg" id="displayMsg" role="status"></div>
+    <div class="display-buttons">
+      <button type="button" class="win-btn" id="wpApplyBtn">적용</button>
+      <button type="button" class="win-btn" id="wpOkBtn">확인</button>
+      <button type="button" class="win-btn" id="wpResetBtn">기본값 복원</button>
+    </div>
+  </div>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
@@ -363,6 +476,8 @@
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskFcBtn"><img class="icon" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
   <div class="tray-box">
     <span class="tray-ico"><svg class="icon" width="16" height="16"><use href="#ic-speaker"/></svg></span>
     <button type="button" class="win-btn" id="sfxBtn" style="min-height:18px;padding:0 4px;font-size:9px;">소리</button>

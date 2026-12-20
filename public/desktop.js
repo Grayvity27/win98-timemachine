@@ -153,7 +153,7 @@ function animateTouchActivate(el) {
 document.addEventListener("click", (e) => {
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -182,6 +182,7 @@ function openIeWindow() {
   ieWindow.classList.remove("minimized", "hidden-win");
   $("taskIeBtn").classList.remove("hidden");
   $("taskIeBtn").classList.add("pressed");
+  bringToFront(ieWindow);
 }
 function minimizeIeWindow() {
   ieWindow.classList.remove("open");
@@ -196,6 +197,7 @@ function openMyPcWindow() {
   const w = $("myPcWindow"); if (!w) return;
   w.classList.add("open"); w.classList.remove("hidden-win");
   $("taskMyPcBtn").classList.remove("hidden"); $("taskMyPcBtn").classList.add("pressed");
+  bringToFront(w);
 }
 function minimizeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.remove("pressed"); }
 function closeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.add("hidden"); }
@@ -209,7 +211,7 @@ function handleOpen(name) {
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
-  else if (name === "trash") { openIeWindow(); showHome(); statusText.textContent = "휴지통은 비어 있습니다."; }
+  else if (name === "trash") { openRecycleWindow(); }
 }
 window.handleOpen = handleOpen;
 
@@ -685,7 +687,7 @@ $("stShare").onclick = () => { closeStartAll(); $("shareBtn").click(); };
 $("stHome").onclick = () => { closeStartAll(); openIeWindow(); showHome(); pushHistory({ restore: showHome }); };
 $("shareBtn").onclick = async () => {
   const shareUrl = location.href;
-  if (navigator.share) { try { await navigator.share({ title: "윈도우 98 웹 타임머신", text: "20년 전 네이버·야후 구경하기!", url: shareUrl }); return; } catch {} }
+  if (navigator.share) { try { await navigator.share({ title: "윈도우 98 웹 타임머신", text: "옛날 네이버·야후 구경하기!", url: shareUrl }); return; } catch {} }
   try { await navigator.clipboard.writeText(shareUrl); statusText.textContent = "링크가 복사됐습니다!"; } catch {}
 };
 
@@ -715,6 +717,9 @@ $("stShutdown").onclick = () => {
   $("taskWaBtn").classList.add("hidden");
   closeIeWindow();
   if ($("myPcWindow")) closeMyPcWindow();
+  closeRecycleWindow();
+  closeNotepadWindow();
+  closeDisplayWindow();
   if (window.Minesweeper) window.Minesweeper.close();
   if (window.FreeCell) window.FreeCell.close();
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
@@ -729,26 +734,406 @@ function updateClock() {
 }
 updateClock(); setInterval(updateClock, 30000);
 
-/* ---------- desktop background (meadow wallpaper / classic teal) ---------- */
-const BG_KEY = "win98_desktop_bg";
-let deskBg = "meadow";
-try { deskBg = localStorage.getItem(BG_KEY) === "teal" ? "teal" : "meadow"; } catch {}
-function applyDesktopBg(mode, save) {
-  const m = mode === "teal" ? "teal" : "meadow";
-  document.body.classList.toggle("bg-teal", m === "teal");
-  const label = $("stBgLabel");
-  if (label) label.textContent = m === "teal" ? "배경 바꾸기 (청록)" : "배경 바꾸기 (초원)";
-  if (save !== false) { try { localStorage.setItem(BG_KEY, m); } catch {} }
+/* ---------- Recycle Bin (Time Machine update archive) ---------- */
+let UPDATES = null, updatesLoading = null, selectedUpdateIdx = -1, currentNotepadIdx = -1;
+
+async function loadUpdates() {
+  if (UPDATES) return UPDATES;
+  if (!updatesLoading) {
+    updatesLoading = fetch("/updates.json")
+      .then(r => r.json())
+      .then(d => { UPDATES = Array.isArray(d) ? d : (d && d.items) || []; return UPDATES; })
+      .catch(() => { updatesLoading = null; return []; });
+  }
+  return updatesLoading;
 }
-applyDesktopBg(deskBg, false);
+async function renderRecycleList() {
+  const tbody = $("recycleTbody"); if (!tbody) return;
+  const items = await loadUpdates();
+  tbody.innerHTML = "";
+  if (!items.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td"); td.colSpan = 4;
+    td.style.textAlign = "center"; td.style.color = "#666"; td.style.padding = "16px 4px";
+    td.textContent = "업데이트 내역을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.";
+    tr.appendChild(td); tbody.appendChild(tr);
+    const st = $("recycleStatus"); if (st) st.textContent = "항목 0개";
+    return;
+  }
+  items.forEach((it, i) => {
+    const tr = document.createElement("tr");
+    tr.dataset.idx = String(i);
+    if (i === selectedUpdateIdx) tr.classList.add("selected");
+    const mk = (cls, text, title) => {
+      const td = document.createElement("td"); td.className = cls; td.textContent = text || "";
+      if (title) td.title = title;
+      return td;
+    };
+    const tdName = mk("cell-name", it.name, it.name);
+    const ico = document.createElement("img");
+    ico.className = "icon file-ico"; ico.src = "/icons/notepad-16.png"; ico.width = 14; ico.height = 14; ico.alt = "";
+    tdName.prepend(ico);
+    const tdVer = mk("cell-ver", it.version);
+    const tdDate = mk("cell-date", it.date);
+    const tdSize = mk("cell-size", it.size);
+    tr.append(tdName, tdVer, tdDate, tdSize);
+    tr.addEventListener("click", () => selectUpdate(i));
+    tbody.appendChild(tr);
+  });
+  const st = $("recycleStatus"); if (st) st.textContent = `항목 ${items.length}개`;
+}
+function selectUpdate(i) {
+  const items = UPDATES || [];
+  if (!items[i]) return;
+  selectedUpdateIdx = i;
+  document.querySelectorAll("#recycleTbody tr").forEach(tr => tr.classList.toggle("selected", tr.dataset.idx === String(i)));
+  playClickSfx(true);
+  openNotepadUpdate(i);
+}
+function renderNotepadContent(it) {
+  const body = $("notepadBody"); if (!body) return;
+  body.innerHTML = "";
+  const add = (cls, text, tag) => {
+    const el = document.createElement(tag || "div"); el.className = cls; el.textContent = text; body.appendChild(el); return el;
+  };
+  add("np-title", it.name);
+  add("np-meta", `버전: ${it.version || "-"}   ·   업데이트 날짜: ${it.date || "-"}   ·   크기: ${it.size || "-"}   ·   구분: ${it.kind || "-"}`);
+  add("np-summary", it.summary || "");
+  add("np-subhead", "변경 내역");
+  const ol = document.createElement("ol");
+  ol.className = "np-list";
+  (it.details || []).forEach(line => {
+    const li = document.createElement("li"); li.textContent = line; ol.appendChild(li);
+  });
+  body.appendChild(ol);
+  add("np-foot", "— 윈도우 98 웹 타임머신 · 휴지통 업데이트 보관함 —");
+}
+function openNotepadUpdate(i) {
+  const items = UPDATES || [];
+  const it = items[i]; if (!it) return;
+  currentNotepadIdx = i;
+  const w = $("notepadWindow"); if (!w) return;
+  const title = `${it.name} - 메모장`;
+  $("notepadTitle").textContent = title;
+  w.dataset.file = it.name;
+  const tb = $("taskNotepadBtn");
+  tb.classList.remove("hidden"); tb.classList.add("pressed");
+  $("taskNotepadLabel").textContent = title;
+  tb.title = title;
+  $("notepadStatus").textContent = "읽기 전용 — 업데이트 내역";
+  $("notepadMeta").textContent = `${it.version || ""} · ${it.date || ""}`;
+  renderNotepadContent(it);
+  $("npFileMenu").classList.remove("open");
+  w.classList.add("open"); w.classList.remove("hidden-win");
+  bringToFront(w);
+  statusText.textContent = title;
+  const body = $("notepadBody"); if (body) body.scrollTop = 0;
+}
+function minimizeNotepadWindow() {
+  $("notepadWindow").classList.remove("open");
+  $("taskNotepadBtn").classList.remove("pressed");
+}
+function closeNotepadWindow() {
+  const w = $("notepadWindow"); if (!w) return;
+  w.classList.remove("open", "maximized");
+  const tb = $("taskNotepadBtn"); tb.classList.add("hidden"); tb.classList.remove("pressed");
+  $("npFileMenu").classList.remove("open");
+  currentNotepadIdx = -1;
+  if ($("recycleWindow") && $("recycleWindow").classList.contains("open")) bringToFront($("recycleWindow"));
+  statusText.textContent = "준비됨";
+}
+function openRecycleWindow() {
+  const w = $("recycleWindow"); if (!w) return;
+  w.classList.add("open"); w.classList.remove("hidden-win");
+  const tb = $("taskRecycleBtn"); tb.classList.remove("hidden"); tb.classList.add("pressed");
+  bringToFront(w);
+  renderRecycleList();
+  statusText.textContent = "휴지통 — 타임머신 업데이트 보관함";
+}
+function minimizeRecycleWindow() {
+  $("recycleWindow").classList.remove("open");
+  $("taskRecycleBtn").classList.remove("pressed");
+}
+function closeRecycleWindow() {
+  const w = $("recycleWindow"); if (!w) return;
+  w.classList.remove("open", "maximized");
+  $("taskRecycleBtn").classList.add("hidden"); $("taskRecycleBtn").classList.remove("pressed");
+}
+if ($("recycleWindow")) {
+  $("recycleMinBtn").onclick = minimizeRecycleWindow;
+  $("recycleCloseBtn").onclick = closeRecycleWindow;
+  $("recycleCloseToolBtn").onclick = closeRecycleWindow;
+  $("recycleMaxBtn").onclick = () => { const w = $("recycleWindow"); w.classList.toggle("maximized"); bringToFront(w); };
+  $("recycleTitleBar").addEventListener("dblclick", () => $("recycleMaxBtn").click());
+  $("taskRecycleBtn").onclick = () => {
+    const w = $("recycleWindow");
+    if (w.classList.contains("open")) minimizeRecycleWindow(); else openRecycleWindow();
+  };
+  $("recycleInfoBtn").onclick = () => {
+    const items = UPDATES || [];
+    if (!items.length) return;
+    selectedUpdateIdx = 0;
+    document.querySelectorAll("#recycleTbody tr").forEach(tr => tr.classList.toggle("selected", tr.dataset.idx === "0"));
+    const st = $("recycleStatus"); if (st) st.textContent = `업데이트 정보 · 최신 ${items[0].version || ""} (${items[0].date || ""})`;
+    playClickSfx(true);
+    openNotepadUpdate(0);
+  };
+  makeDraggable($("recycleWindow"), $("recycleTitleBar"));
+}
+if ($("notepadWindow")) {
+  $("notepadMinBtn").onclick = minimizeNotepadWindow;
+  $("notepadCloseBtn").onclick = closeNotepadWindow;
+  $("notepadMaxBtn").onclick = () => { const w = $("notepadWindow"); w.classList.toggle("maximized"); bringToFront(w); };
+  $("notepadTitleBar").addEventListener("dblclick", () => $("notepadMaxBtn").click());
+  $("taskNotepadBtn").onclick = () => {
+    const w = $("notepadWindow");
+    if (w.classList.contains("open")) minimizeNotepadWindow();
+    else if (currentNotepadIdx >= 0) {
+      w.classList.add("open"); w.classList.remove("hidden-win");
+      $("taskNotepadBtn").classList.add("pressed");
+      bringToFront(w);
+    }
+  };
+  $("npFileBtn").onclick = (e) => { e.stopPropagation(); $("npFileMenu").classList.toggle("open"); };
+  $("npFileMenu").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.np === "exit") closeNotepadWindow();
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".np-menu-wrap")) $("npFileMenu").classList.remove("open"); });
+  makeDraggable($("notepadWindow"), $("notepadTitleBar"));
+}
+document.querySelectorAll(".win-window").forEach(w => w.addEventListener("pointerdown", () => bringToFront(w), true));
+
+/* ---------- desktop background wallpaper & display properties ---------- */
+const BG_KEY = "win98_desktop_bg";
+const FIT_KEY = "win98_wallpaper_fit";
+const CUSTOM_KEY = "win98_custom_wallpaper";
+const CUSTOM_NAME_KEY = "win98_custom_wallpaper_name";
+const FIT_LABELS = { cover: "채우기 (화면에 꽉 차게)", contain: "전체 보기 (사진 안 잘리게)", repeat: "바둑판식" };
+let deskWall = { source: "meadow", fit: "cover", custom: "", customName: "" };
+
+function loadWallState() {
+  let source = "meadow", fit = "cover", custom = "", customName = "";
+  try {
+    const s = localStorage.getItem(BG_KEY);
+    if (s === "teal" || s === "meadow" || s === "album") source = s;
+    const f = localStorage.getItem(FIT_KEY);
+    if (f === "cover" || f === "contain" || f === "repeat") fit = f;
+    custom = localStorage.getItem(CUSTOM_KEY) || "";
+    customName = localStorage.getItem(CUSTOM_NAME_KEY) || "";
+  } catch {}
+  if (source === "album" && !custom) source = "meadow";
+  return { source, fit, custom, customName };
+}
+function saveWallState() {
+  try { localStorage.setItem(BG_KEY, deskWall.source); } catch {}
+  try { localStorage.setItem(FIT_KEY, deskWall.fit); } catch {}
+}
+function wallpaperUrl() {
+  return deskWall.source === "album" ? deskWall.custom : "/wallpaper.jpg";
+}
+function updateCrtPreview() {
+  const scr = $("crtScreen"); if (!scr) return;
+  if (deskWall.source === "teal") {
+    scr.style.backgroundImage = "none"; scr.style.backgroundColor = "#008080";
+    scr.style.backgroundSize = ""; scr.style.backgroundRepeat = ""; scr.style.backgroundPosition = "";
+    return;
+  }
+  scr.style.backgroundImage = `url("${wallpaperUrl()}")`;
+  scr.style.backgroundColor = "#008080";
+  if (deskWall.fit === "contain") {
+    scr.style.backgroundSize = "contain"; scr.style.backgroundRepeat = "no-repeat"; scr.style.backgroundPosition = "center center";
+  } else if (deskWall.fit === "repeat") {
+    scr.style.backgroundSize = "50% auto"; scr.style.backgroundRepeat = "repeat"; scr.style.backgroundPosition = "center top";
+  } else {
+    scr.style.backgroundSize = "cover"; scr.style.backgroundRepeat = "no-repeat"; scr.style.backgroundPosition = "center center";
+  }
+}
+function syncDisplayControls() {
+  document.querySelectorAll("#wallpaperOptions .wp-option").forEach(b => {
+    const wp = b.dataset.wp;
+    if (!wp) return;
+    b.classList.toggle("active", wp === deskWall.source && (wp !== "album" || !!deskWall.custom));
+  });
+  document.querySelectorAll('#fitOptions input[name="wpFit"]').forEach(r => { r.checked = r.value === deskWall.fit; });
+  const savedBtn = $("albumSavedBtn");
+  if (savedBtn) {
+    if (deskWall.custom) {
+      savedBtn.style.display = "flex";
+      $("albumSavedThumb").style.backgroundImage = `url("${deskWall.custom}")`;
+      $("albumSavedLabel").textContent = `내 앨범 사진 — ${deskWall.customName || "내 사진"}`;
+    } else {
+      savedBtn.style.display = "none";
+    }
+  }
+  const info = $("albumFileName");
+  if (info) info.textContent = deskWall.source === "meadow" ? "기본 배경: 초원 (wallpaper.jpg)" : deskWall.source === "teal" ? "기본 배경: 윈도우 98 청록색 (#008080)" : "";
+}
+function setDisplayMsg(text) {
+  const el = $("displayMsg"); if (!el) return;
+  el.textContent = text || "";
+}
+function applyWallpaper(opts) {
+  const desk = $("desktop"); if (!desk) return;
+  const saving = !opts || opts.save !== false;
+  document.body.classList.toggle("bg-teal", deskWall.source === "teal");
+  if (deskWall.source === "teal") {
+    desk.style.backgroundImage = "none";
+    desk.style.backgroundSize = "";
+    desk.style.backgroundRepeat = "";
+    desk.style.backgroundPosition = "";
+  } else {
+    desk.style.backgroundImage = `url("${wallpaperUrl()}")`;
+    if (deskWall.fit === "contain") {
+      desk.style.backgroundSize = "contain";
+      desk.style.backgroundRepeat = "no-repeat";
+      desk.style.backgroundPosition = "center center";
+    } else if (deskWall.fit === "repeat") {
+      desk.style.backgroundSize = "50% auto";
+      desk.style.backgroundRepeat = "repeat";
+      desk.style.backgroundPosition = "center top";
+    } else {
+      desk.style.backgroundSize = "cover";
+      desk.style.backgroundRepeat = "no-repeat";
+      desk.style.backgroundPosition = "center center";
+    }
+  }
+  updateCrtPreview();
+  syncDisplayControls();
+  if (saving) saveWallState();
+}
+function openDisplayWindow() {
+  const w = $("displayWindow"); if (!w) return;
+  w.classList.add("open"); w.classList.remove("hidden-win");
+  bringToFront(w);
+  updateCrtPreview();
+  syncDisplayControls();
+  setDisplayMsg("");
+}
+function closeDisplayWindow() { const w = $("displayWindow"); if (w) w.classList.remove("open"); }
+
+function chooseWallpaper(source) {
+  if (source === "album" && !deskWall.custom) { $("wallpaperFileInput").click(); return; }
+  deskWall.source = source;
+  applyWallpaper();
+  setDisplayMsg(source === "meadow" ? "기본 초원 배경을 적용했습니다." : source === "teal" ? "윈도우 98 청록색 배경을 적용했습니다." : "내 앨범 사진을 적용했습니다.");
+  playClickSfx(true);
+}
+function resizeImageToDataUrl(img, maxDim, quality) {
+  const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+  const scale = Math.min(1, maxDim / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  return cv.toDataURL("image/jpeg", quality);
+}
+function handleWallpaperFile(file) {
+  if (!file) return;
+  if (file.type && !file.type.startsWith("image/")) { setDisplayMsg("사진(이미지) 파일만 고를 수 있습니다."); return; }
+  setDisplayMsg("사진을 불러오는 중...");
+  const objUrl = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(objUrl);
+    const attempts = [[1200, 0.82], [900, 0.75], [640, 0.65], [480, 0.55]];
+    let dataUrl = "", saved = false;
+    for (let i = 0; i < attempts.length; i++) {
+      try { dataUrl = resizeImageToDataUrl(img, attempts[i][0], attempts[i][1]); }
+      catch { dataUrl = ""; break; }
+      try { localStorage.setItem(CUSTOM_KEY, dataUrl); saved = true; break; }
+      catch { /* 저장 공간 부족 → 더 작게 다시 시도 */ }
+    }
+    if (!dataUrl) { setDisplayMsg("사진을 처리하지 못했습니다. 다른 사진으로 다시 시도해 주세요."); return; }
+    const name = (file.name || "내 사진").replace(/\.[^.]+$/, "") || "내 사진";
+    if (saved) {
+      try { localStorage.setItem(CUSTOM_NAME_KEY, file.name || name); } catch {}
+      deskWall.customName = file.name || name;
+      setDisplayMsg("내 사진 앨범 사진을 배경화면으로 적용했습니다.");
+    } else {
+      deskWall.customName = file.name || name;
+      setDisplayMsg("저장 공간이 부족해 사진을 기기에 저장하지 못했습니다. (이번 화면에만 적용)");
+    }
+    deskWall.custom = dataUrl;
+    deskWall.source = "album";
+    if (saved) applyWallpaper(); else applyWallpaper({ save: false });
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    setDisplayMsg("사진을 읽지 못했습니다. 지원되지 않는 형식이면 사진첩에서 JPEG로 바꿔 다시 시도해 주세요.");
+  };
+  img.src = objUrl;
+}
+
+deskWall = loadWallState();
+applyWallpaper({ save: false });
+
 $("stBgToggle").onclick = (e) => {
   e.stopPropagation();
-  deskBg = deskBg === "teal" ? "meadow" : "teal";
-  applyDesktopBg(deskBg);
   closeStartAll();
-  statusText.textContent = deskBg === "teal" ? "배경: 청록색 (클래식)" : "배경: 초원";
+  openDisplayWindow();
   playClickSfx(true);
 };
+if ($("displayWindow")) {
+  $("displayCloseBtn").onclick = closeDisplayWindow;
+  makeDraggable($("displayWindow"), $("displayTitleBar"));
+  document.querySelectorAll("#wallpaperOptions .wp-option").forEach(btn => {
+    if (btn.id === "wallpaperAlbumBtn") return;
+    btn.addEventListener("click", () => chooseWallpaper(btn.dataset.wp));
+  });
+  $("wallpaperAlbumBtn").onclick = () => { setDisplayMsg(""); $("wallpaperFileInput").click(); };
+  $("wallpaperFileInput").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    handleWallpaperFile(f);
+  });
+  document.querySelectorAll('#fitOptions input[name="wpFit"]').forEach(r => {
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      deskWall.fit = r.value;
+      applyWallpaper();
+      setDisplayMsg(`표시 방법: ${FIT_LABELS[deskWall.fit]}`);
+    });
+  });
+  $("wpApplyBtn").onclick = () => { applyWallpaper(); setDisplayMsg("바탕 화면에 적용했습니다."); playClickSfx(true); };
+  $("wpOkBtn").onclick = () => {
+    applyWallpaper();
+    closeDisplayWindow();
+    statusText.textContent = `배경: ${deskWall.source === "teal" ? "청록색" : deskWall.source === "album" ? "내 사진 앨범" : "초원"} · ${FIT_LABELS[deskWall.fit]}`;
+  };
+  $("wpResetBtn").onclick = () => {
+    deskWall = { source: "meadow", fit: "cover", custom: "", customName: "" };
+    try { localStorage.removeItem(CUSTOM_KEY); localStorage.removeItem(CUSTOM_NAME_KEY); } catch {}
+    applyWallpaper();
+    setDisplayMsg("기본값(초원 배경 · 채우기)으로 복원했습니다.");
+  };
+}
+
+/* empty desktop right-click / long-press → display properties */
+function isEmptyDesktopTarget(t) {
+  if (!t || !(t instanceof Element)) return false;
+  if (t.closest(".win-window, .start-menu, .sub-flyout, .taskbar, .desk-icon, .winamp-win, .boot-overlay, #touchCursor")) return false;
+  return !!t.closest(".desktop, .desktop-icons");
+}
+document.addEventListener("contextmenu", (e) => {
+  if (!isEmptyDesktopTarget(e.target)) return;
+  e.preventDefault();
+  closeStartAll();
+  openDisplayWindow();
+});
+let lpTimer = null, lpStart = null;
+document.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  if (!isEmptyDesktopTarget(e.target)) return;
+  lpStart = { x: e.clientX, y: e.clientY };
+  clearTimeout(lpTimer);
+  lpTimer = setTimeout(() => { lpTimer = null; openDisplayWindow(); }, 600);
+}, { passive: true, capture: true });
+document.addEventListener("pointermove", (e) => {
+  if (lpTimer && lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) { clearTimeout(lpTimer); lpTimer = null; }
+}, { passive: true, capture: true });
+["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; }, { passive: true, capture: true }));
 
 $("bootEnterBtn").onclick = () => {
   ensureAudio(); playStartupChime();
@@ -981,6 +1366,13 @@ waWin.addEventListener("touchmove", (e) => {
 waWin.addEventListener("touchend", (e) => { if (e.touches.length < 2) waPinchDist = 0; if (e.touches.length === 0) waDrag = false; });
 
 /* generic window dragging by title bar (mouse + touch) */
+let winZTop = 40;
+function bringToFront(win) {
+  if (!win) return;
+  winZTop = Math.max(winZTop, 40) + 1;
+  win.style.zIndex = String(winZTop);
+}
+window.bringToFront = bringToFront;
 function makeDraggable(win, handle) {
   let sx = 0, sy = 0, bx = 0, by = 0, drag = false;
   const start = (x, y) => {
@@ -989,6 +1381,7 @@ function makeDraggable(win, handle) {
     if (!win.dataset.dragged) {
       win.style.position = "fixed"; win.style.left = r.left + "px"; win.style.top = r.top + "px";
       win.style.right = "auto"; win.style.bottom = "auto"; win.style.margin = "0";
+      win.style.width = r.width + "px"; win.style.height = r.height + "px";
       win.dataset.dragged = "1";
     }
     drag = true; sx = x; sy = y; bx = parseFloat(win.style.left) || r.left; by = parseFloat(win.style.top) || r.top;
@@ -1017,7 +1410,7 @@ if ($("myPcWindow")) {
   $("taskMyPcBtn").onclick = () => { if ($("myPcWindow").classList.contains("open")) minimizeMyPcWindow(); else openMyPcWindow(); };
   $("myPcWindow").querySelectorAll("[data-pc]").forEach(b => b.addEventListener("dblclick", () => {
     if (b.dataset.pc === "drive") { closeMyPcWindow(); openIeWindow(); showHome(); }
-    else alert("Windows 98 웹 타임머신\n\n이 컴퓨터는 1998년의 인터넷을 여행하는 추억용 데스크입니다.");
+    else alert("Windows 98 웹 타임머신\n\n이 컴퓨터는 옛날 인터넷을 여행하는 추억용 데스크입니다.");
   }));
   makeDraggable($("myPcWindow"), $("myPcWindow").querySelector(".title-bar"));
 }
