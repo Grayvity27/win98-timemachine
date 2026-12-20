@@ -546,14 +546,14 @@ function buildTree(container, opts) {
   /* top-level 1: 싸이마을 */
   const saimaeulRow = document.createElement("button");
   saimaeulRow.type = "button"; saimaeulRow.className = "tree-row";
-  saimaeulRow.innerHTML = `<span class="tri">·</span><svg class="icon" width="16" height="16" viewBox="0 0 16 16" style="shape-rendering:crispEdges"><rect x="3" y="4" width="10" height="9" fill="#ff9ec4"/><rect x="2" y="6" width="12" height="5" fill="#ff9ec4"/><rect x="4" y="2" width="2" height="3" fill="#ff9ec4"/><rect x="10" y="2" width="2" height="3" fill="#ff9ec4"/><rect x="5" y="7" width="2" height="2" fill="#1a1a1a"/><rect x="9" y="7" width="2" height="2" fill="#1a1a1a"/><rect x="6" y="10" width="4" height="1" fill="#c03050"/></svg><span class="tree-label">싸이마을</span>`;
+  saimaeulRow.innerHTML = `<span class="tri">·</span><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt=""><span class="tree-label">싸이마을</span>`;
   saimaeulRow.onclick = (e) => { if (opts.closeStart) closeStartAll(); openSaimaeul(); };
   container.appendChild(saimaeulRow);
 
   /* top-level 2: 옛날 사이트 */
   const oldRow = makeTreeRow({
     depth: 0, label: "옛날 사이트", hasChildren: true, open: treeState.oldSites,
-    icon: `<svg class="icon" width="14" height="14"><use href="#ic-folder"/></svg>`,
+    icon: `<img class="icon" src="/icons/${treeState.oldSites ? "folder-open" : "folder"}-16.png" width="16" height="16" alt="">`,
     onClick: () => { treeState.oldSites = !treeState.oldSites; saveTreeState(); buildTrees(); }
   });
   container.appendChild(oldRow);
@@ -566,7 +566,7 @@ function buildTree(container, opts) {
     if (catPs.length < 3) return;
     const catRow = makeTreeRow({
       depth: 1, label: cat.name, hasChildren: true, open: treeState[cat.key],
-      icon: `<svg class="icon" width="14" height="14"><use href="#ic-folder"/></svg>`,
+      icon: `<img class="icon" src="/icons/${treeState[cat.key] ? "folder-open" : "folder"}-16.png" width="16" height="16" alt="">`,
       onClick: () => { treeState[cat.key] = !treeState[cat.key]; saveTreeState(); buildTrees(); }
     });
     oldBox.appendChild(catRow);

@@ -22,7 +22,8 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 button, input, select, textarea { font-family: var(--font-ui); font-size: 11px; color: #000; }
-svg.icon { image-rendering: pixelated; shape-rendering: crispEdges; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+svg.icon, img.icon { image-rendering: pixelated; shape-rendering: crispEdges; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+img.icon { object-fit: contain; }
 .pixel { image-rendering: pixelated; shape-rendering: crispEdges; }
 
 /* bevel helpers: 98-style 3D borders */
@@ -78,10 +79,12 @@ svg.icon { image-rendering: pixelated; shape-rendering: crispEdges; display: inl
   user-select: none;
 }
 .desk-icon .icon-wrap { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
-.desk-icon .desk-label { padding: 1px 2px; line-height: 1.2; }
-.desk-icon.selected .desk-label { background: var(--win-blue-1); outline: 1px dotted #fff; outline-offset: -1px; color: #fff; }
-.desk-icon.selected .icon-wrap { filter: sepia(1) hue-rotate(190deg) saturate(3); }
-.desk-icon:active .desk-label { background: var(--win-blue-1); outline: 1px dotted #fff; }
+.desk-icon .desk-label { padding: 1px 2px; line-height: 1.2; word-break: keep-all; }
+.desk-icon .desk-label { color: #fff; }
+.desk-icon.selected .desk-label { background: #000080; outline: 1px dotted #fff; outline-offset: -1px; color: #fff; }
+.desk-icon.selected .icon-wrap { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.35)); }
+.desk-icon:active .desk-label { background: #000080; outline: 1px dotted #fff; }
+.desk-icon:focus { outline: none; }
 
 /* ===== Generic Win98 window ===== */
 .win-window {
