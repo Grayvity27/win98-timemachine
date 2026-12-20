@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
+import http.client
 import json
 import re
 import urllib.request
@@ -41,9 +42,21 @@ class handler(BaseHTTPRequestHandler):
             )
             if with_year:
                 q += f"&from={year}0101&to={year}1231"
-            req = urllib.request.Request(q, headers={"User-Agent": "Win98TimeMachine/1.0"})
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+            req = urllib.request.Request(
+                q,
+                headers={
+                    "User-Agent": "Win98TimeMachine/1.0",
+                    "Accept-Encoding": "identity",
+                },
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    raw = resp.read()
+            except http.client.IncompleteRead as ir:
+                raw = ir.partial or b""
+                if not raw:
+                    raise
+            data = json.loads(raw.decode("utf-8"))
             if not data or len(data) <= 1:
                 return []
             return [
@@ -71,5 +84,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
+        if code == 200:
+            self.send_header("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800")
         self.end_headers()
         self.wfile.write(body)

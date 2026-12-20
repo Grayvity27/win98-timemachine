@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, urljoin
+import http.client
 import json
 import re
 import urllib.request
@@ -17,11 +18,20 @@ class handler(BaseHTTPRequestHandler):
         try:
             req = urllib.request.Request(
                 raw_archive,
-                headers={"User-Agent": "Mozilla/4.0 (compatible; MSIE 5.0; Windows 98)"},
+                headers={
+                    "User-Agent": "Mozilla/4.0 (compatible; MSIE 5.0; Windows 98)",
+                    "Accept-Encoding": "identity",
+                },
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                content = resp.read()
-                ct = (resp.headers.get("Content-Type") or "").lower()
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    content = resp.read()
+                    ct = (resp.headers.get("Content-Type") or "").lower()
+            except http.client.IncompleteRead as ir:
+                content = ir.partial or b""
+                ct = ""
+                if not content:
+                    raise
 
             html = None
             if "euc-kr" in ct or "ks_c_5601" in ct or "cp949" in ct:
@@ -67,5 +77,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
+        if code == 200:
+            self.send_header("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800")
         self.end_headers()
         self.wfile.write(body)
