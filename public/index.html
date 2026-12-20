@@ -459,6 +459,31 @@
         <label class="fit-option"><input type="radio" name="wpFit" value="repeat"> <span>바둑판식</span></label>
       </div>
     </fieldset>
+    <fieldset class="display-fieldset">
+      <legend>사진 위치</legend>
+      <div class="pos-controls" id="posControls">
+        <div class="pos-row">
+          <span class="pos-label">가로</span>
+          <input type="range" class="pos-range" id="posXRange" min="0" max="100" step="1" value="50" aria-label="가로 위치">
+          <span class="pos-value" id="posXValue">50%</span>
+        </div>
+        <div class="pos-quick" id="posXQuick">
+          <button type="button" class="pos-btn" id="posXBtn0" data-axis="x" data-val="0">왼쪽</button>
+          <button type="button" class="pos-btn" id="posXBtn50" data-axis="x" data-val="50">가운데</button>
+          <button type="button" class="pos-btn" id="posXBtn100" data-axis="x" data-val="100">오른쪽</button>
+        </div>
+        <div class="pos-row">
+          <span class="pos-label">세로</span>
+          <input type="range" class="pos-range" id="posYRange" min="0" max="100" step="1" value="50" aria-label="세로 위치">
+          <span class="pos-value" id="posYValue">50%</span>
+        </div>
+        <div class="pos-quick" id="posYQuick">
+          <button type="button" class="pos-btn" id="posYBtn0" data-axis="y" data-val="0">위</button>
+          <button type="button" class="pos-btn" id="posYBtn50" data-axis="y" data-val="50">가운데</button>
+          <button type="button" class="pos-btn" id="posYBtn100" data-axis="y" data-val="100">아래</button>
+        </div>
+      </div>
+    </fieldset>
     <div class="display-msg" id="displayMsg" role="status"></div>
     <div class="display-buttons">
       <button type="button" class="win-btn" id="wpApplyBtn">적용</button>

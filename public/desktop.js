@@ -907,13 +907,36 @@ document.querySelectorAll(".win-window").forEach(w => w.addEventListener("pointe
 /* ---------- desktop background wallpaper & display properties ---------- */
 const BG_KEY = "win98_desktop_bg";
 const FIT_KEY = "win98_wallpaper_fit";
+const POS_KEY = "win98_wallpaper_pos";
 const CUSTOM_KEY = "win98_custom_wallpaper";
 const CUSTOM_NAME_KEY = "win98_custom_wallpaper_name";
 const FIT_LABELS = { cover: "채우기 (화면에 꽉 차게)", contain: "전체 보기 (사진 안 잘리게)", repeat: "바둑판식" };
-let deskWall = { source: "meadow", fit: "cover", custom: "", customName: "" };
+let deskWall = { source: "meadow", fit: "cover", custom: "", customName: "", posX: 50, posY: 50 };
+
+function clampPos(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 50;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+function wallpaperPos() {
+  return `${clampPos(deskWall.posX)}% ${clampPos(deskWall.posY)}%`;
+}
+function parseWallpaperPos(raw) {
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    if (j && typeof j === "object") {
+      const x = j.x != null ? j.x : j.posX; const y = j.y != null ? j.y : j.posY;
+      if (x != null || y != null) return { posX: clampPos(x != null ? x : 50), posY: clampPos(y != null ? y : 50) };
+    }
+  } catch {}
+  const m = String(raw).match(/^(-?\d+(?:\.\d+)?)%?\s+(-?\d+(?:\.\d+)?)%?$/);
+  if (m) return { posX: clampPos(m[1]), posY: clampPos(m[2]) };
+  return null;
+}
 
 function loadWallState() {
-  let source = "meadow", fit = "cover", custom = "", customName = "";
+  let source = "meadow", fit = "cover", custom = "", customName = "", posX = 50, posY = 50;
   try {
     const s = localStorage.getItem(BG_KEY);
     if (s === "teal" || s === "meadow" || s === "album") source = s;
@@ -921,13 +944,16 @@ function loadWallState() {
     if (f === "cover" || f === "contain" || f === "repeat") fit = f;
     custom = localStorage.getItem(CUSTOM_KEY) || "";
     customName = localStorage.getItem(CUSTOM_NAME_KEY) || "";
+    const p = parseWallpaperPos(localStorage.getItem(POS_KEY));
+    if (p) { posX = p.posX; posY = p.posY; }
   } catch {}
   if (source === "album" && !custom) source = "meadow";
-  return { source, fit, custom, customName };
+  return { source, fit, custom, customName, posX, posY };
 }
 function saveWallState() {
   try { localStorage.setItem(BG_KEY, deskWall.source); } catch {}
   try { localStorage.setItem(FIT_KEY, deskWall.fit); } catch {}
+  try { localStorage.setItem(POS_KEY, wallpaperPos()); } catch {}
 }
 function wallpaperUrl() {
   return deskWall.source === "album" ? deskWall.custom : "/wallpaper.jpg";
@@ -942,11 +968,11 @@ function updateCrtPreview() {
   scr.style.backgroundImage = `url("${wallpaperUrl()}")`;
   scr.style.backgroundColor = "#008080";
   if (deskWall.fit === "contain") {
-    scr.style.backgroundSize = "contain"; scr.style.backgroundRepeat = "no-repeat"; scr.style.backgroundPosition = "center center";
+    scr.style.backgroundSize = "contain"; scr.style.backgroundRepeat = "no-repeat"; scr.style.backgroundPosition = wallpaperPos();
   } else if (deskWall.fit === "repeat") {
-    scr.style.backgroundSize = "50% auto"; scr.style.backgroundRepeat = "repeat"; scr.style.backgroundPosition = "center top";
+    scr.style.backgroundSize = "50% auto"; scr.style.backgroundRepeat = "repeat"; scr.style.backgroundPosition = wallpaperPos();
   } else {
-    scr.style.backgroundSize = "cover"; scr.style.backgroundRepeat = "no-repeat"; scr.style.backgroundPosition = "center center";
+    scr.style.backgroundSize = "cover"; scr.style.backgroundRepeat = "no-repeat"; scr.style.backgroundPosition = wallpaperPos();
   }
 }
 function syncDisplayControls() {
@@ -968,6 +994,16 @@ function syncDisplayControls() {
   }
   const info = $("albumFileName");
   if (info) info.textContent = deskWall.source === "meadow" ? "기본 배경: 초원 (wallpaper.jpg)" : deskWall.source === "teal" ? "기본 배경: 윈도우 98 청록색 (#008080)" : "";
+  const xr = $("posXRange"), yr = $("posYRange");
+  const px = clampPos(deskWall.posX), py = clampPos(deskWall.posY);
+  if (xr) xr.value = String(px);
+  if (yr) yr.value = String(py);
+  if ($("posXValue")) $("posXValue").textContent = `${px}%`;
+  if ($("posYValue")) $("posYValue").textContent = `${py}%`;
+  document.querySelectorAll(".pos-btn").forEach(b => {
+    const axis = b.dataset.axis, val = Number(b.dataset.val);
+    b.classList.toggle("active", val === (axis === "x" ? px : py));
+  });
 }
 function setDisplayMsg(text) {
   const el = $("displayMsg"); if (!el) return;
@@ -987,15 +1023,15 @@ function applyWallpaper(opts) {
     if (deskWall.fit === "contain") {
       desk.style.backgroundSize = "contain";
       desk.style.backgroundRepeat = "no-repeat";
-      desk.style.backgroundPosition = "center center";
+      desk.style.backgroundPosition = wallpaperPos();
     } else if (deskWall.fit === "repeat") {
       desk.style.backgroundSize = "50% auto";
       desk.style.backgroundRepeat = "repeat";
-      desk.style.backgroundPosition = "center top";
+      desk.style.backgroundPosition = wallpaperPos();
     } else {
       desk.style.backgroundSize = "cover";
       desk.style.backgroundRepeat = "no-repeat";
-      desk.style.backgroundPosition = "center center";
+      desk.style.backgroundPosition = wallpaperPos();
     }
   }
   updateCrtPreview();
@@ -1050,19 +1086,21 @@ function handleWallpaperFile(file) {
     if (saved) {
       try { localStorage.setItem(CUSTOM_NAME_KEY, file.name || name); } catch {}
       deskWall.customName = file.name || name;
-      setDisplayMsg("내 사진 앨범 사진을 배경화면으로 적용했습니다. (전체 보기 — 사진 안 잘리게)");
+      setDisplayMsg("내 사진 앨범 사진을 배경화면으로 적용했습니다. (채우기 — 사진 위치는 아래에서 조절)");
     } else {
       deskWall.customName = file.name || name;
-      setDisplayMsg("저장 공간이 부족해 사진을 기기에 저장하지 못했습니다. (이번 화면에만 적용 · 전체 보기)");
+      setDisplayMsg("저장 공간이 부족해 사진을 기기에 저장하지 못했습니다. (이번 화면에만 적용 · 채우기)");
     }
     deskWall.custom = dataUrl;
     deskWall.source = "album";
-    // 앨범에서 새 사진을 불러오면 잘리지 않도록 '전체 보기(contain)'를 자동 적용한다.
-    deskWall.fit = "contain";
+    // 채우기(cover)를 유지하고 위치는 가운데(50% 50%)부터 시작한다.
+    deskWall.fit = "cover";
+    deskWall.posX = 50;
+    deskWall.posY = 50;
     if (saved) {
       applyWallpaper();
     } else {
-      try { localStorage.setItem(FIT_KEY, deskWall.fit); } catch {}
+      try { localStorage.setItem(FIT_KEY, deskWall.fit); localStorage.setItem(POS_KEY, wallpaperPos()); } catch {}
       applyWallpaper({ save: false });
     }
   };
@@ -1103,17 +1141,29 @@ if ($("displayWindow")) {
       setDisplayMsg(`표시 방법: ${FIT_LABELS[deskWall.fit]}`);
     });
   });
+  const setPos = (axis, val) => {
+    const v = clampPos(val);
+    if (axis === "x") deskWall.posX = v; else deskWall.posY = v;
+    applyWallpaper();
+    setDisplayMsg(`사진 위치: 가로 ${clampPos(deskWall.posX)}% · 세로 ${clampPos(deskWall.posY)}%`);
+  };
+  const xr = $("posXRange"), yr = $("posYRange");
+  if (xr) xr.addEventListener("input", () => { setPos("x", xr.value); playClickSfx(true); });
+  if (yr) yr.addEventListener("input", () => { setPos("y", yr.value); playClickSfx(true); });
+  document.querySelectorAll(".pos-btn").forEach(b => {
+    b.addEventListener("click", () => { setPos(b.dataset.axis, Number(b.dataset.val)); playClickSfx(true); });
+  });
   $("wpApplyBtn").onclick = () => { applyWallpaper(); setDisplayMsg("바탕 화면에 적용했습니다."); playClickSfx(true); };
   $("wpOkBtn").onclick = () => {
     applyWallpaper();
     closeDisplayWindow();
-    statusText.textContent = `배경: ${deskWall.source === "teal" ? "청록색" : deskWall.source === "album" ? "내 사진 앨범" : "초원"} · ${FIT_LABELS[deskWall.fit]}`;
+    statusText.textContent = `배경: ${deskWall.source === "teal" ? "청록색" : deskWall.source === "album" ? "내 사진 앨범" : "초원"} · ${FIT_LABELS[deskWall.fit]} · 위치 ${wallpaperPos()}`;
   };
   $("wpResetBtn").onclick = () => {
-    deskWall = { source: "meadow", fit: "cover", custom: "", customName: "" };
-    try { localStorage.removeItem(CUSTOM_KEY); localStorage.removeItem(CUSTOM_NAME_KEY); } catch {}
+    deskWall = { source: "meadow", fit: "cover", custom: "", customName: "", posX: 50, posY: 50 };
+    try { localStorage.removeItem(CUSTOM_KEY); localStorage.removeItem(CUSTOM_NAME_KEY); localStorage.removeItem(POS_KEY); } catch {}
     applyWallpaper();
-    setDisplayMsg("기본값(초원 배경 · 채우기)으로 복원했습니다.");
+    setDisplayMsg("기본값(초원 배경 · 채우기 · 위치 50% 50%)으로 복원했습니다.");
   };
 }
 

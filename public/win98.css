@@ -560,6 +560,16 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .fit-options { display: flex; flex-direction: column; gap: 3px; }
 .fit-option { display: flex; align-items: center; gap: 5px; font-size: 11px; cursor: pointer; min-height: 21px; }
 .fit-option input { margin: 0; }
+.pos-controls { display: flex; flex-direction: column; gap: 4px; }
+.pos-row { display: flex; align-items: center; gap: 6px; }
+.pos-label { font-size: 11px; width: 26px; flex-shrink: 0; }
+.pos-range { flex: 1; min-width: 0; height: 22px; margin: 0; accent-color: #000080; touch-action: pan-x; }
+.pos-value { font-size: 10px; width: 34px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.pos-quick { display: flex; gap: 3px; margin: 0 0 2px 32px; }
+.pos-btn { flex: 1; font-family: var(--font-ui); font-size: 10px; padding: 3px 2px; min-height: 24px; background: var(--win-face); border: 2px solid; border-color: #fff #808080 #808080 #fff; color: #000; cursor: pointer; }
+.pos-btn:hover { background: #e8f0ff; }
+.pos-btn.active { background: #000080; color: #fff; border-color: #808080 #fff #fff #808080; }
+.pos-btn:active { border-color: #808080 #fff #fff #808080; }
 .display-msg { font-size: 10px; color: #800000; min-height: 13px; line-height: 1.35; }
 .display-buttons { display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
 .display-buttons .win-btn { min-width: 54px; }
