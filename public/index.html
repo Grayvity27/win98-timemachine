@@ -160,6 +160,26 @@
   }
   .recent-sub:hover { background: var(--win-blue-1); color: #fff; }
 
+  /* ===== Windows 98 부팅 화면 오버레이 ===== */
+  .boot-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: linear-gradient(180deg, #5a8fd6 0%, #98c1f2 55%, #dcebfa 100%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .boot-overlay.hidden { display: none; }
+  .boot-card {
+    width: 100%; max-width: 340px; padding: 20px 18px; text-align: center;
+  }
+  .boot-logo {
+    display: inline-grid; grid-template-columns: 22px 22px; gap: 3px;
+    transform: skewY(-6deg); margin-bottom: 10px;
+  }
+  .boot-logo span { display: block; width: 22px; height: 22px; border: 1px solid #000; }
+  .boot-start-btn {
+    width: 100%; margin-top: 14px; min-height: 40px;
+    font-size: 14px; font-weight: 700; background: #000080; color: #fff;
+  }
+
   /* ===== 클래식 WINAMP 스킨 창 ===== */
   .winamp-win {
     position: fixed; right: 10px; bottom: 42px; z-index: 80;
@@ -251,6 +271,18 @@
 </style>
 </head>
 <body>
+<div class="boot-overlay" id="bootOverlay">
+  <div class="boot-card bevel-out">
+    <div class="boot-logo">
+      <span style="background:#f25022;"></span><span style="background:#7fba00;"></span>
+      <span style="background:#00a4ef;"></span><span style="background:#ffb900;"></span>
+    </div>
+    <div style="font-size:20px;font-weight:800;color:#000080;letter-spacing:-0.5px;">Microsoft Windows 98</div>
+    <div style="font-size:12px;color:#333;margin-top:4px;">웹 타임머신 · 1998~2003 추억 여행</div>
+    <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn">🖥️ 전원 켜기 (부팅음 재생)</button>
+  </div>
+</div>
+<audio id="bootAudio" src="/boot.mp3" preload="auto"></audio>
 <div class="desktop">
   <div class="ie-window bevel-out">
     <div class="title-bar">
@@ -360,7 +392,6 @@
     <span style="font-size:10px;color:#00ff55;">STEREO</span>
   </div>
   <div id="ytPlayerHost" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
-  <div id="ytBootHost" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
 </div>
 
 <div class="taskbar">
@@ -674,33 +705,20 @@
     osc.stop(now + 0.038);
   }
 
-  let ytBootPlayer = null;
-  let ytBootReady = false;
   function playStartupChime() {
     if (!sfxOn || startupPlayed) return;
     startupPlayed = true;
-    loadYtApi();
-    if (ytBootReady && ytBootPlayer) {
-      try { ytBootPlayer.playVideo(); return; } catch {}
+    const ba = document.getElementById("bootAudio");
+    if (ba) {
+      ba.currentTime = 0;
+      ba.play().catch(() => {});
     }
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const notes = [392.0, 493.88, 587.33, 783.99];
-    const now = ctx.currentTime;
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now + i * 0.14);
-      gain.gain.setValueAtTime(0.001, now + i * 0.14);
-      gain.gain.linearRampToValueAtTime(0.08, now + i * 0.14 + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.9);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.14);
-      osc.stop(now + i * 0.14 + 0.95);
-    });
   }
+
+  document.getElementById("bootEnterBtn").onclick = () => {
+    playStartupChime();
+    document.getElementById("bootOverlay").classList.add("hidden");
+  };
 
   const MIDI_MELODY = [
     523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46,
@@ -808,14 +826,6 @@
   }
 
   window.onYouTubeIframeAPIReady = function() {
-    ytBootPlayer = new YT.Player("ytBootHost", {
-      height: "1", width: "1",
-      videoId: "2psQTI36k9k",
-      playerVars: { playsinline: 1 },
-      events: {
-        onReady: () => { ytBootReady = true; }
-      }
-    });
     ytPlayer = new YT.Player("ytPlayerHost", {
       height: "1", width: "1",
       videoId: WA_TRACKS[waIdx].vid,
@@ -830,7 +840,6 @@
       }
     });
   };
-  loadYtApi();
 
   function startSpecAnim(on) {
     clearInterval(waSpecTimer);
