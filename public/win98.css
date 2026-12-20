@@ -494,6 +494,8 @@ svg.icon { image-rendering: pixelated; shape-rendering: crispEdges; display: inl
 
 /* ===== mobile tweaks ===== */
 @media (max-width: 640px) {
+  #myPcWindow { left: 4px !important; right: 4px !important; top: 8px !important; width: auto !important; max-width: calc(100vw - 8px) !important; }
+  #myPcWindow .desk-icon { width: 72px; }
   .ie-window { left: 4px !important; right: 4px !important; top: 4px !important; bottom: 36px !important; max-width: none; }
   .desktop-icons { gap: 3px 2px; max-height: calc(100dvh - 46px); }
   .desk-icon { width: 64px; font-size: 10px; }
