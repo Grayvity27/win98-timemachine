@@ -1,0 +1,974 @@
+/* ===== Win98 Web Time Machine desktop ===== */
+let PRESETS = [];
+let DATES = {};
+let currentSite = null;
+
+const $ = (id) => document.getElementById(id);
+const urlInput = $("urlInput"), dateInput = $("dateInput");
+const favMenu = $("favMenu"), progFavTree = $("progFavTree"), favSidebar = $("favSidebar");
+const favToggleBtn = $("favToggleBtn"), welcomeFavGrid = $("welcomeFavGrid");
+const metaBar = $("metaBar"), snapshotBar = $("snapshotBar"), originLink = $("originLink");
+const welcomeScreen = $("welcomeScreen"), previewFrame = $("previewFrame"), frameScroller = $("frameScroller");
+const zoomControls = $("zoomControls"), statusText = $("statusText"), windowTitle = $("windowTitle");
+const ieWindow = $("ieWindow"), startMenu = $("startMenu"), progFlyout = $("progFlyout");
+const selYear = $("selYear"), selMonth = $("selMonth"), selDay = $("selDay"), dateLoading = $("dateLoading");
+const dateBar = $("dateBar");
+
+/* ---------- audio / sfx ---------- */
+let audioCtx = null, sfxOn = true, startupPlayed = false;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playClickSfx(soft) {
+  if (!sfxOn) return;
+  const ctx = ensureAudio(); if (!ctx) return;
+  const go = () => {
+    const now = ctx.currentTime;
+    const bufSize = Math.floor(ctx.sampleRate * 0.025);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.0045));
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(soft ? 1700 : 2200, now); bp.Q.setValueAtTime(1.2, now);
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(soft ? 0.45 : 0.65, now);
+    noise.connect(bp); bp.connect(ng); ng.connect(ctx.destination); noise.start(now);
+    const osc = ctx.createOscillator(), og = ctx.createGain();
+    osc.type = "triangle"; osc.frequency.setValueAtTime(soft ? 760 : 950, now);
+    osc.frequency.exponentialRampToValueAtTime(soft ? 180 : 220, now + 0.022);
+    og.gain.setValueAtTime(soft ? 0.25 : 0.35, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    osc.connect(og); og.connect(ctx.destination); osc.start(now); osc.stop(now + 0.028);
+  };
+  if (ctx.state === "suspended") ctx.resume().then(go).catch(() => {}); else go();
+}
+function playTone(freqs, dur, type) {
+  if (!sfxOn) return;
+  const ctx = ensureAudio(); if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "square"; o.frequency.value = f;
+      const t = now + (i * dur * 0.75);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur);
+    });
+  } catch {}
+}
+window.playClickSfx = playClickSfx;
+window.playTone = playTone;
+
+function playStartupChime() {
+  if (!sfxOn || startupPlayed) return;
+  startupPlayed = true;
+  const ba = $("bootAudio");
+  if (ba) { ba.currentTime = 0; ba.play().catch(() => {}); }
+}
+
+/* ---------- touch cursor + click animation ---------- */
+const touchCursor = $("touchCursor"), cursorUse = $("cursorUse"), clickRing = $("clickRing");
+let lastPointerType = "mouse";
+let lastDown = { x: innerWidth / 2, y: innerHeight / 2 };
+let cursorHideTimer = null;
+let cursorPos = { x: innerWidth * 0.2, y: innerHeight * 0.2 };
+let cursorShown = false;
+
+function showCursor(x, y, down) {
+  cursorPos = { x, y };
+  touchCursor.style.transform = `translate(${x - 1}px, ${y - 1}px)`;
+  cursorUse.setAttribute("href", down ? "#ic-cursor-down" : "#ic-cursor");
+  touchCursor.classList.add("show");
+  cursorShown = true;
+  clearTimeout(cursorHideTimer);
+  cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+}
+function moveCursor(x, y) {
+  cursorPos = { x, y };
+  touchCursor.style.transform = `translate(${x - 1}px, ${y - 1}px)`;
+  if (!cursorShown) { touchCursor.classList.add("show"); cursorShown = true; }
+  clearTimeout(cursorHideTimer);
+  cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+}
+function clickVisual(x, y) {
+  showCursor(x, y, true);
+  playClickSfx(false);
+  clickRing.style.left = x + "px"; clickRing.style.top = y + "px";
+  clickRing.classList.remove("ping"); void clickRing.offsetWidth; clickRing.classList.add("ping");
+  setTimeout(() => showCursor(x, y, false), 95);
+}
+
+document.addEventListener("pointerdown", (e) => {
+  lastPointerType = e.pointerType || "mouse";
+  lastDown = { x: e.clientX, y: e.clientY };
+  if (lastPointerType === "touch") {
+    /* bring cursor to touch spot from a little offset like a real mouse */
+    const ox = e.clientX - 16, oy = e.clientY - 12;
+    touchCursor.style.transform = `translate(${ox}px, ${oy}px)`;
+    requestAnimationFrame(() => showCursor(e.clientX, e.clientY, false));
+    if (!startupPlayed) playStartupChime();
+  }
+}, { capture: true, passive: true });
+
+document.addEventListener("pointermove", (e) => {
+  if (lastPointerType === "touch" && e.pointerType === "touch") moveCursor(e.clientX, e.clientY);
+}, { passive: true });
+
+document.addEventListener("pointerup", (e) => {
+  if (e.pointerType === "touch") {
+    clearTimeout(cursorHideTimer);
+    cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+  }
+}, { passive: true });
+document.addEventListener("pointercancel", (e) => {
+  if (e.pointerType === "touch") {
+    clearTimeout(cursorHideTimer);
+    cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+  }
+}, { passive: true });
+
+let synthClick = false;
+function animateTouchActivate(el) {
+  const x = lastDown.x, y = lastDown.y;
+  const isDeskIcon = el.classList.contains("desk-icon");
+  clickVisual(x, y);
+  if (isDeskIcon) {
+    /* Win98-style double click on desktop icons */
+    setTimeout(() => {
+      if (!sfxOn) return;
+      playClickSfx(true);
+      cursorUse.setAttribute("href", "#ic-cursor-down");
+      setTimeout(() => cursorUse.setAttribute("href", "#ic-cursor"), 80);
+    }, 130);
+    setTimeout(() => handleOpen(el.dataset.open), 280);
+  } else {
+    setTimeout(() => {
+      synthClick = true;
+      try { el.click(); } finally { setTimeout(() => { synthClick = false; }, 0); }
+    }, 115);
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (synthClick) return;
+  if (lastPointerType !== "touch") return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow")) return;
+  const el = e.target.closest("button, a, .tree-row, .desk-icon");
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  animateTouchActivate(el);
+}, true);
+
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+
+/* ---------- desktop icons (mouse) ---------- */
+document.querySelectorAll(".desk-icon").forEach(ic => {
+  ic.addEventListener("click", () => {
+    if (lastPointerType !== "touch") {
+      document.querySelectorAll(".desk-icon").forEach(x => x.classList.remove("selected"));
+      ic.classList.add("selected");
+      playClickSfx(true);
+    }
+  });
+  ic.addEventListener("dblclick", (e) => { e.preventDefault(); handleOpen(ic.dataset.open); });
+});
+
+/* ---------- window open/close helpers ---------- */
+function openIeWindow() {
+  ieWindow.classList.add("open");
+  ieWindow.classList.remove("minimized", "hidden-win");
+  $("taskIeBtn").classList.remove("hidden");
+  $("taskIeBtn").classList.add("pressed");
+}
+function minimizeIeWindow() {
+  ieWindow.classList.remove("open");
+  $("taskIeBtn").classList.remove("pressed");
+}
+function closeIeWindow() {
+  ieWindow.classList.remove("open", "maximized");
+  $("taskIeBtn").classList.add("hidden");
+}
+function openSaimaeul() { window.location.href = "/saimaeul"; }
+
+function handleOpen(name) {
+  closeStartAll();
+  if (name === "myPc") { openIeWindow(); showHome(); }
+  else if (name === "ie") { openIeWindow(); }
+  else if (name === "saimaeul") openSaimaeul();
+  else if (name === "winamp") openWinamp();
+  else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
+  else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
+  else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
+  else if (name === "trash") { openIeWindow(); showHome(); statusText.textContent = "휴지통은 비어 있습니다."; }
+}
+window.handleOpen = handleOpen;
+
+/* ---------- IE content / zoom / iframe pinch ---------- */
+let currentScale = 1;
+function getFitScale() {
+  const w = frameScroller.clientWidth || window.innerWidth - 20;
+  return Math.min(1, Math.max(0.32, +(w / 960).toFixed(2)));
+}
+function applyScale(s) {
+  currentScale = Math.min(3.0, Math.max(0.28, s));
+  previewFrame.style.transform = `scale(${currentScale})`;
+  const ratio = currentScale * innerPinch;
+  const h = Math.max(1400, Math.round((frameScroller.clientHeight || 500) / Math.max(0.2, ratio)));
+  previewFrame.style.height = h + "px";
+}
+let innerPinch = 1; /* inner iframe pinch factor 0.5~3.0 applied to iframe document wrapper */
+
+function ensureZoomWrap(doc) {
+  let w = doc.getElementById("__win98_zoomwrap");
+  if (!w) {
+    w = doc.createElement("div");
+    w.id = "__win98_zoomwrap";
+    const body = doc.body;
+    if (!body) return null;
+    while (body.firstChild) w.appendChild(body.firstChild);
+    body.appendChild(w);
+    w.style.transformOrigin = "0 0";
+    w.style.imageRendering = "pixelated";
+  }
+  return w;
+}
+function applyInnerZoom(z) {
+  innerPinch = Math.min(3.0, Math.max(0.5, z));
+  try {
+    const doc = previewFrame.contentDocument;
+    if (doc && doc.body) {
+      const w = ensureZoomWrap(doc);
+      if (w) {
+        w.style.transform = innerPinch === 1 ? "" : `scale(${innerPinch})`;
+        w.style.width = innerPinch === 1 ? "" : (960 / innerPinch) + "px";
+      }
+    }
+  } catch {}
+  applyScale(currentScale);
+}
+
+let imgQueueToken = 0;
+let docTouchBound = false;
+function showFrameHtml(html) {
+  welcomeScreen.style.display = "none";
+  frameScroller.style.display = "block";
+  zoomControls.classList.add("show");
+  innerPinch = 1;
+  applyScale(getFitScale());
+  const myToken = ++imgQueueToken;
+  const proxied = (html || "").replace(
+    /https:\/\/web\.archive\.org\/web\/(\d+im_\/[^"'\s>]+)/gi,
+    (_, rest) => location.origin + "/api/img?u=" + encodeURIComponent("https://web.archive.org/web/" + rest)
+  );
+  previewFrame.onload = () => {
+    if (myToken !== imgQueueToken) return;
+    try {
+      const doc = previewFrame.contentDocument;
+      if (!doc) return;
+      const imgs = Array.from(doc.querySelectorAll("img"));
+      const retryImg = (im) => {
+        if (im.dataset.retried) return;
+        im.dataset.retried = "1";
+        setTimeout(() => {
+          if (myToken !== imgQueueToken) return;
+          const src = im.getAttribute("src") || "";
+          if (!src) return;
+          im.src = src + (src.includes("?") ? "&" : "?") + "r=1";
+        }, 800 + Math.floor(Math.random() * 1200));
+      };
+      imgs.forEach((im) => {
+        im.loading = "eager";
+        if (im.complete && im.naturalWidth === 0 && im.getAttribute("src")) retryImg(im);
+        else im.addEventListener("error", () => retryImg(im));
+      });
+      /* inner-document pinch + one-finger scroll handling */
+      bindDocTouch(doc);
+      ensureZoomWrap(doc);
+    } catch {}
+  };
+  previewFrame.srcdoc = proxied;
+  frameScroller.scrollTo(0, 0);
+}
+
+function bindDocTouch(doc) {
+  if (!doc || doc.__win98TouchBound) return;
+  doc.__win98TouchBound = true;
+  let pinchD0 = 0, pinchBase = 1, singleY = 0, singleTop = 0, singleMode = false;
+  doc.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 2) {
+      singleMode = false;
+      pinchD0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      pinchBase = innerPinch;
+      e.preventDefault();
+    } else if (e.touches.length === 1) {
+      singleMode = true; singleY = e.touches[0].clientY;
+      singleTop = frameScroller.scrollTop;
+    }
+  }, { passive: false });
+  doc.addEventListener("touchmove", (e) => {
+    if (e.touches.length === 2 && pinchD0 > 8) {
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const z = Math.min(3.0, Math.max(0.5, pinchBase * (d / pinchD0)));
+      applyInnerZoom(z);
+    } else if (e.touches.length === 1 && singleMode) {
+      e.preventDefault();
+      frameScroller.scrollTop = singleTop - (e.touches[0].clientY - singleY);
+    }
+  }, { passive: false });
+  doc.addEventListener("touchend", (e) => {
+    if (e.touches.length < 2) pinchD0 = 0;
+    if (e.touches.length === 0) singleMode = false;
+  }, { passive: true });
+}
+
+/* outer frame pinch/scroll too */
+let outerPinchD0 = 0, outerPinchBase = 1, outerSingleY = 0, outerTop = 0;
+frameScroller.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2) {
+    outerPinchD0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    outerPinchBase = innerPinch;
+  } else if (e.touches.length === 1) { outerSingleY = e.touches[0].clientY; outerTop = frameScroller.scrollTop; }
+}, { passive: true });
+frameScroller.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2 && outerPinchD0 > 8) {
+    e.preventDefault();
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    applyInnerZoom(Math.min(3.0, Math.max(0.5, outerPinchBase * (d / outerPinchD0))));
+  } else if (e.touches.length === 1 && outerPinchD0 === 0) {
+    e.preventDefault();
+    frameScroller.scrollTop = outerTop - (e.touches[0].clientY - outerSingleY);
+  }
+}, { passive: false });
+frameScroller.addEventListener("touchend", (e) => { if (e.touches.length < 2) outerPinchD0 = 0; }, { passive: true });
+
+$("zoomOutBtn").onclick = () => applyInnerZoom(innerPinch - 0.15);
+$("zoomInBtn").onclick = () => applyInnerZoom(innerPinch + 0.15);
+$("zoomFitBtn").onclick = () => { innerPinch = 1; applyInnerZoom(1); applyScale(getFitScale()); };
+
+/* ---------- history / recent ---------- */
+let recentItems = [];
+function recordRecent(title, action) {
+  recentItems = [{ title, action }, ...recentItems.filter(x => x.title !== title)].slice(0, 5);
+  renderRecent();
+}
+function renderRecent() {
+  const rb = $("recentBox"); if (!rb) return;
+  if (!recentItems.length) { rb.innerHTML = `<span style="font-size:10px;color:#666;padding:3px 5px;">아직 본 사이트가 없어요</span>`; return; }
+  rb.innerHTML = "";
+  recentItems.forEach(it => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "recent-sub"; b.textContent = "• " + it.title;
+    b.onclick = () => { closeStartAll(); it.action(); };
+    rb.appendChild(b);
+  });
+}
+renderRecent();
+
+let historyStack = [], historyIdx = -1;
+const navBackBtn = $("navBackBtn");
+function pushHistory(entry) {
+  historyStack = historyStack.slice(0, historyIdx + 1);
+  historyStack.push(entry);
+  historyIdx = historyStack.length - 1;
+  navBackBtn.disabled = historyIdx <= 0;
+}
+navBackBtn.onclick = () => {
+  if (historyIdx <= 0) return;
+  historyIdx--; navBackBtn.disabled = historyIdx <= 0;
+  const item = historyStack[historyIdx]; if (item) item.restore();
+};
+
+function showHome() {
+  frameScroller.style.display = "none";
+  zoomControls.classList.remove("show");
+  metaBar.classList.remove("show");
+  dateBar.style.display = "none";
+  welcomeScreen.style.display = "flex";
+  windowTitle.textContent = "Internet Explorer - 윈도우 98 웹 타임머신";
+  statusText.textContent = "준비됨";
+  currentSite = null;
+}
+$("navHomeBtn").onclick = () => { showHome(); pushHistory({ restore: showHome }); };
+
+/* ---------- date picker (year / month / day) ---------- */
+let datesByUrl = {}, dateLoadToken = 0;
+let suppressDateEvents = false;
+
+function findDateEntry(p) {
+  if (DATES[p.id]) return DATES[p.id];
+  const key = (p.url || "").replace(/^www\./, "").toLowerCase();
+  for (const k in DATES) {
+    const e = DATES[k];
+    if ((e.url || "").replace(/^www\./, "").toLowerCase() === key) return e;
+  }
+  return null;
+}
+
+function fillSelect(sel, pairs, selectedVal) {
+  sel.innerHTML = "";
+  pairs.forEach(([val, label]) => {
+    const o = document.createElement("option"); o.value = val; o.textContent = label;
+    if (val === selectedVal) o.selected = true;
+    sel.appendChild(o);
+  });
+  if (selectedVal && !pairs.some(([v]) => v === selectedVal) && pairs.length) sel.value = pairs[0][0];
+}
+function formatDayLabel(d) { return String(parseInt(d, 10)) + "일"; }
+function populateYears(entry, y, m, d) {
+  const yrs = Object.keys(entry.years || {}).sort();
+  fillSelect(selYear, yrs.map(v => [v, v + "년"]), y);
+  populateMonths(entry, selYear.value, m, d);
+}
+function populateMonths(entry, yy, m, d) {
+  const months = Object.keys((entry.years || {})[yy] || {}).sort();
+  fillSelect(selMonth, months.map(v => [v, parseInt(v, 10) + "월"]), m);
+  populateDays(entry, yy, selMonth.value, d);
+}
+function populateDays(entry, yy, mm, d) {
+  const days = Object.keys(((entry.years || {})[yy] || {})[mm] || {}).sort();
+  fillSelect(selDay, days.map(v => [v, formatDayLabel(v)]), d);
+}
+
+function setupDatePicker(p) {
+  const entry = findDateEntry(p);
+  if (!entry || !entry.years || !Object.keys(entry.years).length) {
+    dateBar.style.display = "none";
+    return;
+  }
+  dateBar.style.display = "flex";
+  const golden = String(p.ts || "");
+  const y = golden.slice(0, 4) || p.date.slice(0, 4), m = golden.slice(4, 6) || p.date.slice(5, 7), d = golden.slice(6, 8) || p.date.slice(8, 10);
+  /* make sure golden day exists in our map */
+  if (entry.years[y] && entry.years[y][m] && entry.years[y][m][d]) entry.years[y][m][d] = golden;
+  suppressDateEvents = true;
+  populateYears(entry, y, m, d);
+  suppressDateEvents = false;
+  dateLoading.textContent = "";
+  dateBar.dataset.siteId = p.id;
+}
+
+function onDateSelectChange() {
+  if (suppressDateEvents || !currentSite) return;
+  const entry = findDateEntry(currentSite);
+  if (!entry) return;
+  suppressDateEvents = true;
+  populateMonths(entry, selYear.value, selMonth.value, selDay.value);
+  populateDays(entry, selYear.value, selMonth.value, selDay.value);
+  suppressDateEvents = false;
+  const yy = selYear.value, mm = selMonth.value, dd = selDay.value;
+  const ts = ((entry.years[yy] || {})[mm] || {})[dd];
+  if (!ts) return;
+  const dateStr = `${yy}-${mm}-${dd}`;
+  const orig = currentSite.orig || (currentSite.url.startsWith("http") ? currentSite.url : "http://" + currentSite.url);
+  dateLoading.textContent = "불러오는 중...";
+  statusText.textContent = `${dateStr} 로딩 중...`;
+  loadSnapshot({ ts, date: dateStr, original: orig, archive_url: `https://web.archive.org/web/${ts}/${orig}` }, false, true);
+}
+[selYear, selMonth, selDay].forEach(sel => sel.addEventListener("change", onDateSelectChange));
+
+/* ---------- snapshot loader ---------- */
+async function loadSnapshot(snap, fromHistory, keepDateBar) {
+  if (!keepDateBar) dateBar.style.display = "none";
+  statusText.textContent = `${snap.date} 로딩 중...`;
+  originLink.href = snap.archive_url;
+  windowTitle.textContent = `${snap.original} (${String(snap.date).slice(0, 10)}) - Internet Explorer`;
+  try {
+    const res = await fetch(`/api/preview?ts=${encodeURIComponent(snap.ts)}&url=${encodeURIComponent(snap.original)}`);
+    const data = await res.json();
+    if (!data.ok) { statusText.textContent = data.error || "불러오기 실패"; dateLoading.textContent = ""; return; }
+    showFrameHtml(data.html);
+    statusText.textContent = `완료 · ${String(snap.date).slice(0, 10)}`;
+    dateLoading.textContent = "";
+    if (!fromHistory) pushHistory({ restore: () => loadSnapshot(snap, true, keepDateBar) });
+  } catch (e) {
+    statusText.textContent = "불러오기 실패";
+    dateLoading.textContent = "";
+  }
+}
+
+function openPreset(p, fromHistory) {
+  currentSite = p;
+  urlInput.value = p.url;
+  dateInput.value = p.date;
+  originLink.href = p.archive_url;
+  windowTitle.textContent = `${p.url} (${p.date}) - Internet Explorer`;
+  snapshotBar.innerHTML = `<button type="button" class="snap-chip selected">${p.date} ★ 즐겨찾기</button>`;
+  metaBar.classList.add("show");
+  setupDatePicker(p);
+  showFrameHtml(p.html);
+  statusText.textContent = `완료 · ${p.date} (즉시 로딩)`;
+  recordRecent(p.label, () => { openIeWindow(); openPreset(p); });
+  highlightTreeSite(p.id);
+  if (!fromHistory) pushHistory({ restore: () => { openIeWindow(); openPreset(p, true); } });
+}
+
+/* ---------- favorites tree (2-level) ---------- */
+const TREE_CATS = [
+  { key: "portal", name: "포털·검색", ids: ["naver", "daum", "yahoo", "empas", "lycos", "dreamwiz", "chollian", "hitel", "nownuri"] },
+  { key: "community", name: "커뮤니티", ids: ["freechal", "damoim", "skylove", "sayclub", "buddybuddy", "iloveschool", "dcinside", "humoruniv"] },
+  { key: "game", name: "게임·음악", ids: ["hangame", "netmarble", "nexon", "bugs", "soribada"] }
+];
+const TREE_KEY = "win98_tree_state_v1";
+let treeState = {};
+try { treeState = JSON.parse(localStorage.getItem(TREE_KEY) || "{}"); } catch { treeState = {}; }
+if (treeState.oldSites === undefined) treeState.oldSites = true;
+["portal", "community", "game"].forEach(k => { if (treeState[k] === undefined) treeState[k] = true; });
+
+function saveTreeState() { try { localStorage.setItem(TREE_KEY, JSON.stringify(treeState)); } catch {} }
+function shortSiteName(p) { return (p.label || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || p.url; }
+
+function makeTreeRow({ depth, label, icon, hasChildren, open, active, onClick, id }) {
+  const row = document.createElement("button");
+  row.type = "button";
+  row.className = "tree-row tree-indent-" + depth + (active ? " active" : "");
+  row.innerHTML = `<span class="tri">${hasChildren ? (open ? "▾" : "▸") : "·"}</span>${icon || ""}<span class="tree-label"></span>`;
+  row.querySelector(".tree-label").textContent = label;
+  row.onclick = onClick;
+  if (id) row.dataset.site = id;
+  return row;
+}
+
+function buildTree(container, opts) {
+  container.innerHTML = "";
+  /* top-level 1: 싸이마을 */
+  const saimaeulRow = document.createElement("button");
+  saimaeulRow.type = "button"; saimaeulRow.className = "tree-row";
+  saimaeulRow.innerHTML = `<span class="tri">·</span><svg class="icon" width="14" height="14"><use href="#ic-saimaeul"/></svg><span class="tree-label">싸이마을</span>`;
+  saimaeulRow.onclick = (e) => { if (opts.closeStart) closeStartAll(); openSaimaeul(); };
+  container.appendChild(saimaeulRow);
+
+  /* top-level 2: 옛날 사이트 */
+  const oldRow = makeTreeRow({
+    depth: 0, label: "옛날 사이트", hasChildren: true, open: treeState.oldSites,
+    icon: `<svg class="icon" width="14" height="14"><use href="#ic-folder"/></svg>`,
+    onClick: () => { treeState.oldSites = !treeState.oldSites; saveTreeState(); buildTrees(); }
+  });
+  container.appendChild(oldRow);
+  const oldBox = document.createElement("div");
+  oldBox.className = "tree-children" + (treeState.oldSites ? " open" : "");
+  container.appendChild(oldBox);
+
+  TREE_CATS.forEach(cat => {
+    const catPs = cat.ids.map(id => PRESETS.find(p => p.id === id)).filter(Boolean);
+    if (catPs.length < 3) return;
+    const catRow = makeTreeRow({
+      depth: 1, label: cat.name, hasChildren: true, open: treeState[cat.key],
+      icon: `<svg class="icon" width="14" height="14"><use href="#ic-folder"/></svg>`,
+      onClick: () => { treeState[cat.key] = !treeState[cat.key]; saveTreeState(); buildTrees(); }
+    });
+    oldBox.appendChild(catRow);
+    const catBox = document.createElement("div");
+    catBox.className = "tree-children" + (treeState[cat.key] ? " open" : "");
+    oldBox.appendChild(catBox);
+    catPs.forEach(p => {
+      const leaf = makeTreeRow({
+        depth: 2, label: shortSiteName(p), id: p.id,
+        active: currentSite && currentSite.id === p.id,
+        onClick: () => { if (opts.closeStart) closeStartAll(); openIeWindow(); openPreset(p); }
+      });
+      catBox.appendChild(leaf);
+    });
+  });
+}
+
+function buildTrees() {
+  buildTree(favMenu, { closeStart: false });
+  buildTree(progFavTree, { closeStart: true });
+}
+function highlightTreeSite(id) {
+  document.querySelectorAll(".tree-row[data-site]").forEach(r => r.classList.toggle("active", r.dataset.site === id));
+}
+
+function renderWelcomeGrid() {
+  welcomeFavGrid.innerHTML = "";
+  TREE_CATS.forEach(cat => {
+    const catPs = cat.ids.map(id => PRESETS.find(p => p.id === id)).filter(Boolean);
+    if (!catPs.length) return;
+    const row = document.createElement("div"); row.className = "fav-tree-row";
+    row.innerHTML = `<div class="fav-tree-name">${cat.name}</div>`;
+    const wrap = document.createElement("div"); wrap.className = "fav-tree-dates";
+    catPs.forEach(p => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "win-btn";
+      b.textContent = `${shortSiteName(p)} (${p.date.slice(0, 7)})`;
+      b.onclick = () => openPreset(p);
+      wrap.appendChild(b);
+    });
+    row.appendChild(wrap); welcomeFavGrid.appendChild(row);
+  });
+}
+
+function renderFavorites() { buildTrees(); renderWelcomeGrid(); }
+
+Promise.all([
+  fetch("/presets.json").then(r => r.json()).catch(() => []),
+  fetch("/dates.json").then(r => r.json()).catch(() => ({}))
+]).then(([presets, dates]) => {
+  PRESETS = Array.isArray(presets) ? presets : [];
+  DATES = dates || {};
+  renderFavorites();
+});
+
+favToggleBtn.onclick = () => {
+  const isOpen = favSidebar.classList.toggle("open");
+  favToggleBtn.classList.toggle("active", isOpen);
+  $("favOpenTab").style.display = isOpen ? "none" : "inline-flex";
+  if (frameScroller.style.display === "block") setTimeout(() => applyScale(getFitScale()), 20);
+};
+$("favCollapseBtn").onclick = () => { favSidebar.classList.remove("open"); favToggleBtn.classList.remove("active"); $("favOpenTab").style.display = "inline-flex"; setTimeout(() => { if (frameScroller.style.display === "block") applyScale(getFitScale()); }, 20); };
+$("favOpenTab").onclick = () => { favSidebar.classList.add("open"); favToggleBtn.classList.add("active"); $("favOpenTab").style.display = "none"; };
+
+/* ---------- search form ---------- */
+async function runSearch(url, dateVal) {
+  const clean = url.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const hit = PRESETS.find(p => p.url.replace(/^www\./, "") === clean.replace(/^www\./, "") && p.date === dateVal);
+  if (hit) { openIeWindow(); openPreset(hit); return; }
+  statusText.textContent = `${dateVal} "${url}" 검색 중...`;
+  try {
+    const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&date=${encodeURIComponent(dateVal)}`);
+    const data = await res.json();
+    if (!data.ok || !data.snapshots.length) { statusText.textContent = data.error || "기록을 찾지 못했습니다."; return; }
+    snapshotBar.innerHTML = "";
+    data.snapshots.forEach((s, i) => {
+      const c = document.createElement("button"); c.type = "button"; c.className = "snap-chip" + (i === 0 ? " selected" : "");
+      c.textContent = s.date.slice(0, 10);
+      c.onclick = () => { snapshotBar.querySelectorAll(".snap-chip").forEach(x => x.classList.remove("selected")); c.classList.add("selected"); loadSnapshot(s); };
+      snapshotBar.appendChild(c);
+    });
+    metaBar.classList.add("show");
+    loadSnapshot(data.snapshots[0]);
+  } catch { statusText.textContent = "검색 실패"; }
+}
+$("searchForm").onsubmit = (e) => { e.preventDefault(); runSearch(urlInput.value.trim(), dateInput.value || "2000-04-08"); };
+
+/* ---------- start menu / taskbar ---------- */
+function closeStartAll() {
+  startMenu.classList.remove("open");
+  progFlyout.classList.remove("open");
+  $("stProgToggle").classList.remove("active");
+}
+$("startBtn").onclick = (e) => {
+  e.stopPropagation();
+  const next = !startMenu.classList.contains("open");
+  closeStartAll();
+  if (next) startMenu.classList.add("open");
+};
+startMenu.onclick = (e) => e.stopPropagation();
+progFlyout.onclick = (e) => e.stopPropagation();
+document.addEventListener("click", closeStartAll);
+
+$("stProgToggle").onclick = () => {
+  const on = progFlyout.classList.toggle("open");
+  $("stProgToggle").classList.toggle("active", on);
+};
+$("stFavOpen").onclick = () => {
+  closeStartAll(); openIeWindow();
+  if (!favSidebar.classList.contains("open")) favToggleBtn.click();
+};
+$("subIe");
+document.querySelectorAll("[data-open]").forEach(el => {
+  if (el.classList.contains("desk-icon")) return;
+  el.addEventListener("click", () => handleOpen(el.dataset.open));
+});
+$("stRecentToggle").onclick = () => $("recentBox").classList.toggle("open");
+$("stShare").onclick = () => { closeStartAll(); $("shareBtn").click(); };
+$("stHome").onclick = () => { closeStartAll(); openIeWindow(); showHome(); pushHistory({ restore: showHome }); };
+$("shareBtn").onclick = async () => {
+  const shareUrl = location.href;
+  if (navigator.share) { try { await navigator.share({ title: "윈도우 98 웹 타임머신", text: "20년 전 네이버·야후 구경하기!", url: shareUrl }); return; } catch {} }
+  try { await navigator.clipboard.writeText(shareUrl); statusText.textContent = "링크가 복사됐습니다!"; } catch {}
+};
+
+/* IE window controls */
+$("ieMinBtn").onclick = minimizeIeWindow;
+$("ieMaxBtn").onclick = () => { ieWindow.classList.toggle("maximized"); setTimeout(() => { if (frameScroller.style.display === "block") applyScale(getFitScale()); }, 30); };
+$("ieCloseBtn").onclick = closeIeWindow;
+$("taskIeBtn").onclick = () => { if (ieWindow.classList.contains("open")) minimizeIeWindow(); else openIeWindow(); };
+$("ieTitleBar").addEventListener("dblclick", () => $("ieMaxBtn").click());
+$("iconMyPc").dataset.open = "myPc";
+
+/* shutdown stops YouTube playback immediately */
+function stopWinampPlayback() {
+  waPlaying = false;
+  clearInterval(waSpecTimer);
+  try { if (ytReady && ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo(); } catch {}
+  if (waSpecEl) waSpecEl.querySelectorAll(".wa-bar").forEach(b => b.style.height = "2px");
+  const wt = $("waTime"); if (wt) wt.textContent = "00:00";
+  const ws = $("waStatus"); if (ws) ws.textContent = "정지됨";
+}
+window.stopWinampPlayback = stopWinampPlayback;
+
+$("stShutdown").onclick = () => {
+  closeStartAll();
+  stopWinampPlayback();
+  const ww = $("winampWin"); ww.classList.remove("open", "minimized");
+  $("taskWaBtn").classList.add("hidden");
+  closeIeWindow();
+  if (window.Minesweeper) window.Minesweeper.close();
+  if (window.FreeCell) window.FreeCell.close();
+  if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
+  startupPlayed = false;
+  $("bootOverlay").classList.remove("hidden");
+};
+
+function updateClock() {
+  const d = new Date(), h = d.getHours(), ap = h < 12 ? "오전" : "오후", h12 = h % 12 || 12;
+  const m = String(d.getMinutes()).padStart(2, "0");
+  const el = $("trayClock"); if (el) el.textContent = `${ap} ${h12}:${m}`;
+}
+updateClock(); setInterval(updateClock, 30000);
+
+$("bootEnterBtn").onclick = () => {
+  ensureAudio(); playStartupChime();
+  $("bootOverlay").classList.add("hidden");
+  /* IE stays closed on boot: teal desktop only */
+  closeIeWindow();
+  showHome();
+};
+$("sfxBtn").onclick = (e) => { e.stopPropagation(); sfxOn = !sfxOn; $("sfxBtn").textContent = sfxOn ? "소리" : "꺼짐"; if (sfxOn) playClickSfx(); };
+document.addEventListener("pointerdown", (e) => {
+  if (!startupPlayed) playStartupChime();
+  if (e.pointerType !== "touch" && e.target.closest("button, a")) playClickSfx(true);
+}, { passive: true });
+
+/* ---------- Winamp + YouTube ---------- */
+const WA_TRACKS = [
+  { title: "Y2K - 헤어진 후에 (1999)", vid: "_wGhBICSc38", dur: "3:33" },
+  { title: "브라운아이즈 - 벌써 일년 (2001)", vid: "7mJLmpuxzaQ", dur: "4:20" },
+  { title: "god - 촛불 하나 (2000)", vid: "d5OyqB4bOHE", dur: "3:31" },
+  { title: "조성모 - 가시나무 (1998)", vid: "s_vBf5Do-D8", dur: "4:12" },
+  { title: "조성모 - To Heaven (1998)", vid: "OYkf3QXmErM", dur: "4:27" },
+  { title: "박효신 - 좋은 사람 (2003)", vid: "W7CcTfUu-mg", dur: "4:34" },
+  { title: "박효신 - 바보 (2000)", vid: "jkKoA3VIi0M", dur: "4:19" },
+  { title: "박효신 - 눈의 꽃 (2004)", vid: "sr3JaQ3h7YA", dur: "5:08" },
+  { title: "H.O.T. - 캔디 (1996)", vid: "XQwsh9Ob2e0", dur: "3:56" },
+  { title: "핑클 - 영원한 사랑 (1999)", vid: "wGbdFm9dAko", dur: "3:50" },
+  { title: "S.E.S. - Dreams Come True (1998)", vid: "udTfbgydspY", dur: "3:48" },
+  { title: "쿨 - 해변의 여인 (1997)", vid: "Vyo8YI-S_yU", dur: "3:47" },
+  { title: "쿨 - 아로하 (2001)", vid: "Ddw83SZD6Go", dur: "4:02" },
+  { title: "김범수 - 보고 싶다 (2000)", vid: "xtmxOrT_55A", dur: "4:46" },
+  { title: "플라이 투 더 스카이 - Missing You (2001)", vid: "hE8kr4UuTTQ", dur: "4:05" },
+  { title: "보아 - No.1 (2002)", vid: "ceZc-5p3g1w", dur: "3:42" }
+];
+window.WA_TRACKS = WA_TRACKS;
+let waIdx = 0, waPlaying = false, ytPlayer = null, ytReady = false, waSpecTimer = null;
+
+const waSpecEl = $("waSpec");
+for (let i = 0; i < 14; i++) { const b = document.createElement("div"); b.className = "wa-bar"; waSpecEl.appendChild(b); }
+const waEqEl = $("waEq");
+(function buildEq() {
+  const scale = document.createElement("div");
+  scale.className = "wa-eq-scale";
+  scale.innerHTML = `<span>+12dB</span><span>0dB</span><span>-12dB</span>`;
+  waEqEl.appendChild(scale);
+  const labels = ["PRE", "60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K"];
+  const pos = [26, 18, 22, 20, 24, 17, 21, 23, 19, 22, 20];
+  labels.forEach((lbl, idx) => {
+    const col = document.createElement("div"); col.className = "wa-eq-col";
+    col.innerHTML = `<div class="wa-eq-track"><div class="wa-eq-thumb" style="top:${pos[idx]}px"></div></div><span class="wa-eq-lbl">${lbl}</span>`;
+    waEqEl.appendChild(col);
+  });
+})();
+function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+function renderWaList() {
+  const pl = $("waPlaylist"); pl.innerHTML = "";
+  WA_TRACKS.forEach((t, i) => {
+    const btn = document.createElement("button"); btn.type = "button";
+    btn.className = "wa-track" + (i === waIdx ? " active" : "");
+    btn.innerHTML = `<span class="wa-track-title">${i + 1}. ${t.title}</span><span>${t.dur || "--:--"}</span>`;
+    btn.onclick = () => playWaTrack(i);
+    pl.appendChild(btn);
+  });
+  $("waTitle").textContent = `${waIdx + 1}. ${WA_TRACKS[waIdx].title}`;
+  updatePlaylistTime();
+  const active = pl.querySelector(".wa-track.active");
+  if (active) setTimeout(() => active.scrollIntoView({ block: "nearest" }), 30);
+}
+function updatePlaylistTime(cur) {
+  const totalSec = WA_TRACKS.reduce((a, t) => a + (function () { const p = String(t.dur || "").split(":"); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : 0; })(), 0);
+  const c = cur !== undefined ? cur : (ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === "function" ? ytPlayer.getCurrentTime() || 0 : 0);
+  const el = $("waPlTime"); if (el) el.textContent = `${fmtTime(c)} / ${fmtTime(totalSec)}`;
+}
+renderWaList();
+
+function loadYtApi() {
+  if (window.YT && window.YT.Player) return;
+  if (document.getElementById("ytApiScript")) return;
+  const s = document.createElement("script"); s.id = "ytApiScript"; s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+}
+function enrichFromPlayer() {
+  if (!ytReady || !ytPlayer) return;
+  try {
+    const data = typeof ytPlayer.getVideoData === "function" ? ytPlayer.getVideoData() : null;
+    const track = WA_TRACKS[waIdx];
+    if (data && data.title && track && track.added && track.title !== data.title) {
+      track.title = data.title; renderWaList();
+    }
+    const dur = typeof ytPlayer.getDuration === "function" ? ytPlayer.getDuration() : 0;
+    if (dur > 0 && track && (track.added || !track.dur || track.dur === "YouTube")) {
+      track.dur = fmtTime(dur); renderWaList();
+    }
+  } catch {}
+}
+window.onYouTubeIframeAPIReady = function () {
+  ytPlayer = new YT.Player("ytPlayerHost", {
+    height: "1", width: "1", videoId: WA_TRACKS[waIdx].vid, playerVars: { playsinline: 1 },
+    events: {
+      onReady: () => { ytReady = true; },
+      onStateChange: (ev) => {
+        if (ev.data === YT.PlayerState.PLAYING || ev.data === YT.PlayerState.BUFFERING) enrichFromPlayer();
+        if (ev.data === YT.PlayerState.ENDED) {
+          if ($("waRepeatBtn").classList.contains("on")) playWaTrack(waIdx);
+          else if ($("waShuffleBtn").classList.contains("on")) playWaTrack(Math.floor(Math.random() * WA_TRACKS.length));
+          else playWaTrack((waIdx + 1) % WA_TRACKS.length);
+        }
+      }
+    }
+  });
+};
+function startSpecAnim(on) {
+  clearInterval(waSpecTimer);
+  if (!on) { waSpecEl.querySelectorAll(".wa-bar").forEach(b => b.style.height = "2px"); return; }
+  waSpecTimer = setInterval(() => {
+    waSpecEl.querySelectorAll(".wa-bar").forEach(b => { b.style.height = (2 + Math.floor(Math.random() * 13)) + "px"; });
+    if (ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
+      const sec = ytPlayer.getCurrentTime() || 0;
+      $("waTime").textContent = fmtTime(sec);
+      const dur = (typeof ytPlayer.getDuration === "function" ? ytPlayer.getDuration() : 0) || 1;
+      const pct = Math.min(100, (sec / dur) * 100);
+      const fill = $("waSeekFill"), knob = $("waSeekKnob");
+      if (fill) fill.style.width = pct + "%";
+      if (knob) knob.style.left = "calc(" + pct + "% - 5px)";
+      updatePlaylistTime(sec);
+      enrichFromPlayer();
+    }
+  }, 220);
+}
+function playWaTrack(idx) {
+  waIdx = idx; renderWaList(); loadYtApi(); waPlaying = true;
+  $("waStatus").textContent = "재생 중 (YouTube)";
+  startSpecAnim(true);
+  const go = () => { if (ytReady && ytPlayer) { ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid); ytPlayer.playVideo(); setTimeout(enrichFromPlayer, 900); } };
+  if (ytReady && ytPlayer) go(); else setTimeout(go, 1200);
+}
+function openWinamp() {
+  const w = $("winampWin");
+  w.classList.add("open"); w.classList.remove("minimized");
+  $("taskWaBtn").classList.remove("hidden"); $("taskWaBtn").classList.add("pressed");
+  loadYtApi();
+}
+function minimizeWinamp() {
+  const w = $("winampWin");
+  w.classList.remove("open");
+  $("taskWaBtn").classList.remove("pressed");
+}
+function closeWinamp() {
+  const w = $("winampWin"); w.classList.remove("open", "minimized");
+  $("taskWaBtn").classList.add("hidden");
+  stopWinampPlayback();
+}
+$("winampTopBtn").onclick = () => { const w = $("winampWin"); if (w.classList.contains("open")) minimizeWinamp(); else openWinamp(); };
+$("waMinBtn").onclick = minimizeWinamp;
+$("waCloseBtn").onclick = closeWinamp;
+$("taskWaBtn").onclick = () => { const w = $("winampWin"); if (w.classList.contains("open")) minimizeWinamp(); else openWinamp(); };
+$("waPlay").onclick = () => playWaTrack(waIdx);
+$("waPause").onclick = () => { waPlaying = false; startSpecAnim(false); $("waStatus").textContent = "일시정지"; if (ytReady && ytPlayer) ytPlayer.pauseVideo(); };
+$("waStop").onclick = () => { waPlaying = false; startSpecAnim(false); $("waTime").textContent = "00:00"; $("waStatus").textContent = "정지됨"; const f=$("waSeekFill"), k=$("waSeekKnob"); if(f)f.style.width="0%"; if(k)k.style.left="0%"; if (ytReady && ytPlayer) ytPlayer.stopVideo(); };
+$("waEjectBtn").onclick = () => $("waStop").click();
+$("waPrev").onclick = () => playWaTrack((waIdx - 1 + WA_TRACKS.length) % WA_TRACKS.length);
+$("waNext").onclick = () => playWaTrack((waIdx + 1) % WA_TRACKS.length);
+["waShuffleBtn", "waRepeatBtn", "waEqOnBtn", "waEqAutoBtn"].forEach(id => {
+  const b = $(id); if (b) b.onclick = () => b.classList.toggle("on");
+});
+if ($("waEqBtn")) $("waEqBtn").onclick = () => {
+  const on = $("waEqPanel").classList.toggle("collapsed");
+  $("waEqBtn").classList.toggle("on", !on);
+};
+if ($("waPlBtn")) $("waPlBtn").onclick = () => {
+  const on = $("waPlPanel").classList.toggle("collapsed");
+  $("waPlBtn").classList.toggle("on", !on);
+};
+if ($("waPresetsBtn")) $("waPresetsBtn").onclick = () => alert("EQ 프리셋\n\nRock · Pop · Classic · Jazz (데모 스킨)");
+if ($("waSelBtn")) $("waSelBtn").onclick = () => { if (WA_TRACKS.length) alert("플레이리스트 " + WA_TRACKS.length + "곡이 모두 선택되었습니다."); };
+if ($("waMiscBtn")) $("waMiscBtn").onclick = () => alert("Winamp 2.x 클래식 스킨\n유튜브 백그라운드 재생 · " + WA_TRACKS.length + "곡");
+if ($("waRemBtn")) $("waRemBtn").onclick = () => {
+  if (WA_TRACKS.length <= 1) return;
+  WA_TRACKS.splice(waIdx, 1); if (waIdx >= WA_TRACKS.length) waIdx = WA_TRACKS.length - 1;
+  renderWaList();
+};
+$("waAddBtn").onclick = async () => {
+  const raw = prompt("추가할 유튜브 영상 주소(URL)나 ID를 입력하세요:");
+  if (!raw) return;
+  const m = raw.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/) || raw.match(/^([A-Za-z0-9_-]{11})$/);
+  if (!m) { alert("유튜브 주소를 확인해 주세요!"); return; }
+  const vid = m[1];
+  let title = "불러오는 중... (YouTube)";
+  let dur = "--:--";
+  try {
+    const res = await fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json");
+    if (res.ok) { const data = await res.json(); if (data.title) title = data.title; }
+  } catch {}
+  WA_TRACKS.push({ title, vid, dur, added: true });
+  renderWaList();
+  playWaTrack(WA_TRACKS.length - 1);
+};
+
+/* Winamp drag + pinch */
+const waWin = $("winampWin");
+let waScale = 1, waX = 0, waY = 0, waPinchDist = 0, waPinchBase = 1;
+let waDrag = false, waDragSX = 0, waDragSY = 0, waDragBX = 0, waDragBY = 0;
+function updateWaTransform() { waWin.style.transform = `translate(${waX}px, ${waY}px) scale(${waScale})`; }
+waWin.addEventListener("touchstart", (e) => {
+  if (e.target.closest("button, .wa-track, .wa-titlebar")) return;
+  if (e.touches.length === 2) {
+    waDrag = false;
+    waPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    waPinchBase = waScale;
+  } else if (e.touches.length === 1) {
+    waDrag = true; waDragSX = e.touches[0].clientX; waDragSY = e.touches[0].clientY; waDragBX = waX; waDragBY = waY;
+  }
+}, { passive: true });
+waWin.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2 && waPinchDist > 10) {
+    e.preventDefault();
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    waScale = Math.min(1.35, Math.max(0.55, waPinchBase * (d / waPinchDist))); updateWaTransform();
+  } else if (e.touches.length === 1 && waDrag) {
+    e.preventDefault(); waX = waDragBX + (e.touches[0].clientX - waDragSX); waY = waDragBY + (e.touches[0].clientY - waDragSY); updateWaTransform();
+  }
+}, { passive: false });
+waWin.addEventListener("touchend", (e) => { if (e.touches.length < 2) waPinchDist = 0; if (e.touches.length === 0) waDrag = false; });
+
+/* generic window dragging by title bar (mouse + touch) */
+function makeDraggable(win, handle) {
+  let sx = 0, sy = 0, bx = 0, by = 0, drag = false;
+  const start = (x, y) => {
+    if (win.classList.contains("maximized")) return;
+    const r = win.getBoundingClientRect();
+    if (!win.dataset.dragged) {
+      win.style.position = "fixed"; win.style.left = r.left + "px"; win.style.top = r.top + "px";
+      win.style.right = "auto"; win.style.bottom = "auto"; win.style.margin = "0";
+      win.dataset.dragged = "1";
+    }
+    drag = true; sx = x; sy = y; bx = parseFloat(win.style.left) || r.left; by = parseFloat(win.style.top) || r.top;
+  };
+  const move = (x, y) => {
+    if (!drag) return;
+    const nx = Math.max(-40, Math.min(innerWidth - 60, bx + (x - sx)));
+    const ny = Math.max(0, Math.min(innerHeight - 70, by + (y - sy)));
+    win.style.left = nx + "px"; win.style.top = ny + "px";
+  };
+  handle.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; start(e.clientX, e.clientY); try { handle.setPointerCapture(e.pointerId); } catch {} });
+  handle.addEventListener("pointermove", (e) => { if (drag) { e.preventDefault(); move(e.clientX, e.clientY); } });
+  handle.addEventListener("pointerup", () => { drag = false; });
+  handle.addEventListener("pointercancel", () => { drag = false; });
+}
+makeDraggable(ieWindow, $("ieTitleBar"));
+makeDraggable(waWin, $("waTitleBar"));
+window.makeWin98Draggable = makeDraggable;
+
+window.addEventListener("resize", () => { if (frameScroller.style.display === "block") applyScale(getFitScale()); });

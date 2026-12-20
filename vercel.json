@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/saimaeul", "destination": "/public/saimaeul/index.html" },
+    { "source": "/saimaeul/(.*)", "destination": "/public/saimaeul/$1" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/public/$1" }
   ]

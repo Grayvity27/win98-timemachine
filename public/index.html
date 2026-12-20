@@ -2,342 +2,187 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 20년 전 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
-<style>
-  :root {
-    --bg-desktop: #008080;
-    --win-face: #c0c0c0;
-    --win-light: #ffffff;
-    --win-hilite: #dfdfdf;
-    --win-shadow: #808080;
-    --win-dark: #404040;
-    --win-blue-1: #000080;
-    --win-blue-2: #1084d0;
-  }
-  * { box-sizing: border-box; -webkit-font-smoothing: none; font-smooth: never; }
-  html, body {
-    margin: 0; padding: 0; height: 100%;
-    background: var(--bg-desktop);
-    font-family: "Galmuri9", "Gulim", "Dotum", sans-serif;
-    font-size: 12px;
-    overflow: hidden;
-  }
-  .desktop {
-    position: relative;
-    display: flex; flex-direction: column;
-    height: 100vh; height: 100dvh;
-    padding: 6px 6px 38px;
-    gap: 6px;
-  }
-  .desktop-icons {
-    position: absolute; left: 10px; top: 10px; z-index: 5;
-    display: flex; flex-direction: column; gap: 14px;
-  }
-  .desk-icon {
-    width: 68px; border: none; background: transparent; color: #fff;
-    font-family: inherit; font-size: 11px; text-align: center;
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    cursor: pointer; padding: 3px; text-shadow: 1px 1px 0 #000;
-  }
-  .desk-icon:active { background: rgb(0 0 128 / .55); outline: 1px dotted #fff; }
-  .desk-glyph { font-size: 26px; line-height: 1; }
-  .bevel-out {
-    background: var(--win-face);
-    border-top: 2px solid var(--win-light);
-    border-left: 2px solid var(--win-light);
-    border-right: 2px solid var(--win-dark);
-    border-bottom: 2px solid var(--win-dark);
-    box-shadow: inset 1px 1px 0 var(--win-hilite), inset -1px -1px 0 var(--win-shadow);
-  }
-  .bevel-in {
-    background: #fff;
-    border-top: 2px solid var(--win-shadow);
-    border-left: 2px solid var(--win-shadow);
-    border-right: 2px solid var(--win-light);
-    border-bottom: 2px solid var(--win-light);
-  }
-  .win-btn {
-    background: var(--win-face);
-    border-top: 2px solid var(--win-light);
-    border-left: 2px solid var(--win-light);
-    border-right: 2px solid var(--win-dark);
-    border-bottom: 2px solid var(--win-dark);
-    color: #000; font-family: inherit; font-size: 12px;
-    padding: 4px 10px; min-height: 30px; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-    text-decoration: none; white-space: nowrap; gap: 4px;
-  }
-  .win-btn:active { border-top: 2px solid var(--win-dark); border-left: 2px solid var(--win-dark); border-right: 2px solid var(--win-light); border-bottom: 2px solid var(--win-light); }
-  .ie-window { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 3px; max-width: 1100px; width: 100%; margin: 0 auto; position: relative; z-index: 10; }
-  .ie-window.minimized { display: none; }
-  .title-bar {
-    background: linear-gradient(90deg, var(--win-blue-1), var(--win-blue-2));
-    color: #fff; padding: 3px 6px; display: flex; align-items: center; justify-content: space-between;
-    font-weight: 700; font-size: 12px; gap: 6px;
-  }
-  .title-btns { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
-  .win-ctrl-btn {
-    min-height: 20px; min-width: 20px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 1;
-  }
-  .menu-bar {
-    display: flex; align-items: center; gap: 4px; padding: 3px 6px;
-    border-bottom: 1px solid var(--win-shadow); position: relative;
-  }
-  .fav-btn {
-    background: #ffffe1;
-    font-weight: 700;
-  }
-  .fav-btn.active {
-    background: #000080;
-    color: #fff;
-  }
-  .workspace-row {
-    flex: 1; min-height: 0; display: flex; gap: 3px; margin: 2px 0;
-  }
-  .fav-sidebar {
-    width: 128px; max-width: 38%; flex-shrink: 0;
-    display: none; flex-direction: column; padding: 3px;
-    background: #f4f4f0; overflow-y: auto; gap: 3px;
-  }
-  .fav-sidebar.open { display: flex; }
-  .fav-side-head {
-    display: flex; align-items: center; justify-content: space-between;
-    font-weight: 700; font-size: 11px; padding: 2px 4px;
-    background: var(--win-face); border-bottom: 1px solid var(--win-shadow);
-  }
-  .fav-group { display: flex; flex-direction: column; gap: 1px; border-bottom: 1px solid #c0c0c0; padding-bottom: 3px; }
-  .fav-group:last-child { border-bottom: none; padding-bottom: 0; }
-  .fav-group-title { font-weight: 700; font-size: 11px; color: #000080; padding: 2px 3px; }
-  .fav-sub-item {
-    display: flex; align-items: center; gap: 3px;
-    padding: 3px 4px 3px 10px; border: none; background: transparent;
-    font-family: inherit; font-size: 10.5px; text-align: left; cursor: pointer; color: #000;
-  }
-  .fav-sub-item:hover, .fav-sub-item.active { background: var(--win-blue-1); color: #fff; }
-  .address-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 6px; border-bottom: 1px solid var(--win-shadow); }
-  .addr-input-wrap { flex: 1 1 160px; display: flex; align-items: center; padding: 2px 6px; min-height: 32px; }
-  #urlInput { border: none; outline: none; width: 100%; font-family: inherit; font-size: 13px; background: transparent; }
-  #dateInput { font-family: inherit; font-size: 12px; padding: 4px 6px; min-height: 32px; background: #fff; border: 1px solid var(--win-shadow); }
-  .meta-bar { display: none; align-items: center; gap: 5px; padding: 4px 6px; background: #d4d0c8; border-bottom: 1px solid var(--win-shadow); }
-  .meta-bar.show { display: flex; }
-  .snap-scroll { flex: 1; display: flex; gap: 4px; overflow-x: auto; }
-  .snap-chip { padding: 3px 8px; font-size: 11px; background: var(--win-face); border: 1px solid var(--win-shadow); cursor: pointer; white-space: nowrap; }
-  .snap-chip.selected { background: #000080; color: #fff; font-weight: 700; }
-  .viewport-wrap { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
-  .frame-scroller { flex: 1; width: 100%; height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; display: none; }
-  #previewFrame { width: 960px; height: 1400px; border: none; background: #fff; display: block; transform-origin: 0 0; }
-  .zoom-controls {
-    position: absolute; right: 8px; bottom: 8px; z-index: 20;
-    display: none; gap: 3px; padding: 3px;
-  }
-  .zoom-controls.show { display: flex; }
-  .zoom-btn { min-height: 24px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
-  .welcome-screen { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 14px; background: #fff; overflow-y: auto; }
-  .welcome-box { max-width: 520px; width: 100%; border: 2px solid #000080; background: #f4f4f0; padding: 14px; text-align: left; }
-  .fav-tree { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-  .fav-tree-row { background: #fff; border: 1px solid #b0b0b0; padding: 8px 10px; }
-  .fav-tree-name { font-weight: 700; font-size: 13px; color: #000080; margin-bottom: 5px; }
-  .fav-tree-dates { display: flex; flex-wrap: wrap; gap: 5px; padding-left: 10px; }
-  .promo-banner {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: #ffffe1; border: 1px solid #808080; padding: 6px 10px; font-size: 12px;
-  }
-  .promo-cta { background: #000080; color: #fff; padding: 4px 10px; text-decoration: none; font-weight: 700; font-size: 11px; white-space: nowrap; }
-  .taskbar {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 34px; padding: 3px 8px;
-    background: var(--win-face); border-top: 2px solid var(--win-light);
-    display: flex; align-items: center; gap: 6px; z-index: 60;
-  }
-  .start-menu {
-    position: fixed; left: 4px; bottom: 36px; z-index: 70;
-    width: 206px; display: none; padding: 3px;
-  }
-  .start-menu.open { display: flex; }
-  .start-stripe {
-    width: 24px; background: linear-gradient(180deg, #000080, #1084d0);
-    color: #fff; font-weight: 700; font-size: 13px; writing-mode: vertical-rl;
-    transform: rotate(180deg); display: flex; align-items: center; padding: 8px 2px;
-    letter-spacing: 1px; flex-shrink: 0;
-  }
-  .start-list { flex: 1; display: flex; flex-direction: column; padding: 2px; gap: 1px; min-width: 0; position: relative; }
-  .start-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%;
-    padding: 6px 7px; border: none; background: transparent;
-    font-family: inherit; font-size: 11.5px; text-align: left; cursor: pointer; color: #000;
-  }
-  .start-item:hover, .start-item.active { background: var(--win-blue-1); color: #fff; }
-  .start-sep { height: 1px; background: var(--win-shadow); margin: 3px 4px; border-bottom: 1px solid var(--win-light); }
-  .sub-flyout {
-    position: fixed; left: 208px; bottom: 130px; z-index: 75;
-    width: 168px; display: none; flex-direction: column; padding: 3px; gap: 1px;
-  }
-  .sub-flyout.open { display: flex; }
-  .tray-box {
-    margin-left: auto; display: flex; align-items: center; gap: 4px;
-    padding: 2px 6px; height: 26px;
-    border-top: 1px solid var(--win-shadow); border-left: 1px solid var(--win-shadow);
-    border-right: 1px solid var(--win-light); border-bottom: 1px solid var(--win-light);
-    font-size: 11px;
-  }
-  .recent-box { display: none; flex-direction: column; padding-left: 14px; gap: 2px; }
-  .recent-box.open { display: flex; }
-  .recent-sub {
-    border: none; background: transparent; text-align: left; padding: 4px 6px;
-    font-family: inherit; font-size: 11px; color: #222; cursor: pointer;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .recent-sub:hover { background: var(--win-blue-1); color: #fff; }
-
-  /* ===== Windows 98 부팅 화면 오버레이 ===== */
-  .boot-overlay {
-    position: fixed; inset: 0; z-index: 200;
-    background: linear-gradient(180deg, #5a8fd6 0%, #98c1f2 55%, #dcebfa 100%);
-    display: flex; align-items: center; justify-content: center; padding: 20px;
-  }
-  .boot-overlay.hidden { display: none; }
-  .boot-card {
-    width: 100%; max-width: 340px; padding: 20px 18px; text-align: center;
-  }
-  .boot-logo {
-    display: inline-grid; grid-template-columns: 22px 22px; gap: 3px;
-    transform: skewY(-6deg); margin-bottom: 10px;
-  }
-  .boot-logo span { display: block; width: 22px; height: 22px; border: 1px solid #000; }
-  .boot-start-btn {
-    width: 100%; margin-top: 14px; min-height: 40px;
-    font-size: 14px; font-weight: 700; background: #000080; color: #fff;
-  }
-
-  /* ===== 클래식 WINAMP 스킨 창 ===== */
-  .winamp-win {
-    position: fixed; right: 10px; bottom: 42px; z-index: 80;
-    width: 288px; max-width: calc(100vw - 20px);
-    background: #232536; color: #00ff55;
-    border: 2px solid #595e7a;
-    box-shadow: 0 8px 24px rgb(0 0 0 / .65), inset 1px 1px 0 #8f96b8;
-    display: none; flex-direction: column;
-    font-family: "JetBrains Mono", "Pretendard", monospace;
-    user-select: none; transform-origin: bottom right; touch-action: none;
-  }
-  .winamp-win.open { display: flex; }
-  .wa-title {
-    background: linear-gradient(90deg, #1b2247, #3a4a8f, #1b2247);
-    color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1px;
-    padding: 3px 6px; display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid #0e101a;
-  }
-  .wa-close {
-    background: #c0c0c0; border: 1px solid #fff; color: #000;
-    font-size: 10px; font-weight: 700; width: 16px; height: 15px; line-height: 12px;
-    cursor: pointer; padding: 0;
-  }
-  .wa-lcd-row {
-    display: flex; gap: 6px; padding: 6px; background: #191b28;
-    border-bottom: 1px solid #3c4059;
-  }
-  .wa-lcd {
-    width: 92px; background: #040705; border: 1px inset #4a4f66;
-    padding: 4px 5px; display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .wa-time { color: #00ff55; font-size: 17px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
-  .wa-spec {
-    display: flex; align-items: flex-end; gap: 2px; height: 18px; margin-top: 4px;
-  }
-  .wa-bar {
-    flex: 1; background: linear-gradient(180deg, #ff3300, #ffcc00 45%, #00ff55);
-    height: 3px; transition: height 120ms linear;
-  }
-  .wa-info {
-    flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
-  }
-  .wa-marquee {
-    background: #040705; border: 1px inset #4a4f66; padding: 3px 5px;
-    color: #00ff55; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .wa-badges {
-    display: flex; align-items: center; gap: 4px; font-size: 9px; color: #00ff55;
-  }
-  .wa-badge { background: #040705; border: 1px solid #3c4059; padding: 1px 4px; }
-  .wa-controls {
-    display: flex; align-items: center; gap: 3px; padding: 5px 6px;
-    background: #2b2e42; border-bottom: 1px solid #4a4f66;
-  }
-  .wa-btn {
-    background: linear-gradient(180deg, #e5e7eb, #9ca3af);
-    border-top: 1px solid #fff; border-left: 1px solid #fff;
-    border-right: 1px solid #374151; border-bottom: 1px solid #374151;
-    color: #111; font-size: 11px; font-weight: 700; height: 22px; min-width: 26px;
-    cursor: pointer; padding: 0 5px;
-  }
-  .wa-btn:active { border-top: 1px solid #374151; border-left: 1px solid #374151; }
-  .wa-eq {
-    display: flex; align-items: flex-end; justify-content: space-between; gap: 4px;
-    padding: 6px 8px; background: #1e2030; border-bottom: 1px solid #4a4f66; height: 52px;
-  }
-  .wa-eq-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-  .wa-eq-track {
-    width: 6px; height: 32px; background: #090b12; border: 1px solid #3c4059; position: relative;
-  }
-  .wa-eq-thumb {
-    position: absolute; left: -2px; width: 8px; height: 5px; background: #facc15; border: 1px solid #000;
-  }
-  .wa-eq-lbl { font-size: 7px; color: #9ca3af; margin-top: 2px; }
-  .wa-pl {
-    background: #040705; padding: 4px; max-height: 118px; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 1px;
-  }
-  .wa-track {
-    border: none; background: transparent; color: #00e64d;
-    font-family: inherit; font-size: 11px; text-align: left;
-    padding: 3px 5px; cursor: pointer; display: flex; justify-content: space-between; gap: 6px;
-  }
-  .wa-track.active { background: #000080; color: #fff; font-weight: 700; }
-  .wa-pl-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    padding: 4px 6px; background: #232536; border-top: 1px solid #3c4059;
-  }
-</style>
+<link rel="stylesheet" href="/win98.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-computer" viewBox="0 0 16 16">
+      <rect x="1" y="2" width="14" height="10" fill="#c0c0c0" stroke="#000" stroke-width="1"/>
+      <rect x="2" y="3" width="12" height="7" fill="#008080"/>
+      <rect x="3" y="4" width="2" height="1" fill="#00ffff"/>
+      <rect x="6" y="5" width="6" height="1" fill="#00ffff"/>
+      <rect x="4" y="7" width="8" height="1" fill="#00ffff"/>
+      <rect x="6" y="12" width="4" height="2" fill="#808080" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="14" width="8" height="1" fill="#000"/>
+    </symbol>
+    <symbol id="ic-ie" viewBox="0 0 16 16">
+      <rect x="4" y="2" width="8" height="1" fill="#0054e3"/>
+      <rect x="2" y="3" width="3" height="1" fill="#0054e3"/><rect x="11" y="3" width="3" height="1" fill="#0054e3"/>
+      <rect x="1" y="4" width="2" height="8" fill="#0054e3"/><rect x="13" y="4" width="2" height="8" fill="#0054e3"/>
+      <rect x="3" y="12" width="3" height="1" fill="#0054e3"/><rect x="10" y="12" width="3" height="1" fill="#0054e3"/>
+      <rect x="4" y="13" width="8" height="1" fill="#0054e3"/>
+      <rect x="4" y="4" width="8" height="2" fill="#3399ff"/>
+      <rect x="3" y="6" width="10" height="2" fill="#3399ff"/>
+      <rect x="5" y="7" width="6" height="2" fill="#ffffff"/>
+      <rect x="4" y="9" width="8" height="2" fill="#3399ff"/>
+      <rect x="3" y="5" width="2" height="1" fill="#ffffff"/>
+      <rect x="6" y="3" width="4" height="1" fill="#99ccff"/>
+      <rect x="7" y="7" width="1" height="1" fill="#000"/>
+    </symbol>
+    <symbol id="ic-saimaeul" viewBox="0 0 16 16">
+      <rect x="7" y="1" width="2" height="1" fill="#c0504d"/>
+      <rect x="5" y="2" width="6" height="1" fill="#c0504d"/><rect x="6" y="2" width="4" height="1" fill="#e08080"/>
+      <rect x="3" y="3" width="10" height="1" fill="#c0504d"/>
+      <rect x="1" y="4" width="14" height="1" fill="#c0504d"/>
+      <rect x="2" y="5" width="12" height="9" fill="#fff4d6" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="7" width="3" height="3" fill="#66ccff" stroke="#000" stroke-width="1"/>
+      <rect x="9" y="7" width="3" height="3" fill="#66ccff" stroke="#000" stroke-width="1"/>
+      <rect x="6" y="10" width="4" height="4" fill="#8b5a2b" stroke="#000" stroke-width="1"/>
+      <rect x="7" y="11" width="1" height="1" fill="#ffff00"/>
+      <rect x="10" y="2" width="2" height="2" fill="#ff6699"/>
+    </symbol>
+    <symbol id="ic-winamp" viewBox="0 0 16 16">
+      <rect x="8" y="1" width="2" height="2" fill="#ffcc00"/>
+      <rect x="7" y="3" width="3" height="2" fill="#ffcc00"/>
+      <rect x="6" y="5" width="4" height="2" fill="#ffcc00"/>
+      <rect x="5" y="7" width="5" height="2" fill="#ffcc00"/>
+      <rect x="7" y="9" width="3" height="2" fill="#ffcc00"/>
+      <rect x="8" y="11" width="2" height="2" fill="#ffcc00"/>
+      <rect x="9" y="13" width="1" height="2" fill="#ffcc00"/>
+      <rect x="9" y="1" width="1" height="3" fill="#000"/><rect x="10" y="4" width="1" height="2" fill="#000"/>
+      <rect x="9" y="6" width="2" height="2" fill="#000"/><rect x="8" y="8" width="2" height="2" fill="#000"/>
+      <rect x="9" y="10" width="2" height="1" fill="#000"/><rect x="10" y="11" width="1" height="2" fill="#000"/>
+      <rect x="6" y="14" width="2" height="1" fill="#000"/>
+    </symbol>
+    <symbol id="ic-mine" viewBox="0 0 16 16">
+      <rect x="7" y="1" width="2" height="14" fill="#000"/>
+      <rect x="1" y="7" width="14" height="2" fill="#000"/>
+      <rect x="3" y="3" width="2" height="2" fill="#000"/><rect x="11" y="3" width="2" height="2" fill="#000"/>
+      <rect x="3" y="11" width="2" height="2" fill="#000"/><rect x="11" y="11" width="2" height="2" fill="#000"/>
+      <rect x="5" y="5" width="6" height="6" fill="#000"/>
+      <rect x="4" y="6" width="8" height="4" fill="#000"/>
+      <rect x="6" y="4" width="4" height="8" fill="#000"/>
+      <rect x="6" y="6" width="2" height="2" fill="#fff"/>
+      <rect x="5" y="2" width="1" height="1" fill="#ffcc00"/><rect x="10" y="2" width="1" height="1" fill="#ffcc00"/>
+    </symbol>
+    <symbol id="ic-freecell" viewBox="0 0 16 16">
+      <rect x="2" y="2" width="8" height="11" fill="#000080" stroke="#000" stroke-width="1"/>
+      <rect x="5" y="4" width="9" height="11" fill="#fff" stroke="#000" stroke-width="1"/>
+      <rect x="7" y="6" width="2" height="2" fill="#d00000"/><rect x="9" y="6" width="2" height="2" fill="#d00000"/>
+      <rect x="6" y="7" width="6" height="2" fill="#d00000"/><rect x="7" y="9" width="4" height="1" fill="#d00000"/>
+      <rect x="8" y="10" width="2" height="2" fill="#d00000"/>
+      <rect x="3" y="4" width="2" height="2" fill="#8ea8ff"/>
+    </symbol>
+    <symbol id="ic-random" viewBox="0 0 16 16">
+      <rect x="2" y="2" width="12" height="12" fill="#fff" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="4" width="2" height="2" fill="#000"/><rect x="10" y="4" width="2" height="2" fill="#000"/>
+      <rect x="7" y="7" width="2" height="2" fill="#d00000"/>
+      <rect x="4" y="10" width="2" height="2" fill="#000"/><rect x="10" y="10" width="2" height="2" fill="#000"/>
+    </symbol>
+    <symbol id="ic-trash" viewBox="0 0 16 16">
+      <rect x="3" y="3" width="10" height="2" fill="#c0c0c0" stroke="#000" stroke-width="1"/>
+      <rect x="6" y="1" width="4" height="2" fill="#c0c0c0" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="5" width="8" height="10" fill="#c0c0c0" stroke="#000" stroke-width="1"/>
+      <rect x="6" y="7" width="1" height="6" fill="#808080"/><rect x="9" y="7" width="1" height="6" fill="#808080"/>
+    </symbol>
+    <symbol id="ic-folder" viewBox="0 0 16 16">
+      <rect x="1" y="4" width="6" height="2" fill="#e0a000" stroke="#000" stroke-width="1"/>
+      <rect x="1" y="5" width="14" height="9" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="2" y="6" width="12" height="1" fill="#fff4a0"/>
+    </symbol>
+    <symbol id="sm-smile" viewBox="0 0 16 16">
+      <rect x="3" y="1" width="10" height="14" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="1" y="3" width="14" height="10" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="5" width="2" height="2" fill="#000"/><rect x="10" y="5" width="2" height="2" fill="#000"/>
+      <rect x="4" y="9" width="8" height="1" fill="#000"/><rect x="3" y="10" width="2" height="1" fill="#000"/><rect x="11" y="10" width="2" height="1" fill="#000"/>
+      <rect x="4" y="4" width="8" height="1" fill="#fff4a0"/>
+    </symbol>
+    <symbol id="sm-ooh" viewBox="0 0 16 16">
+      <rect x="3" y="1" width="10" height="14" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="1" y="3" width="14" height="10" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="4" width="2" height="3" fill="#000"/><rect x="10" y="4" width="2" height="3" fill="#000"/>
+      <rect x="6" y="10" width="4" height="2" fill="#000"/>
+      <rect x="4" y="2" width="8" height="1" fill="#fff4a0"/>
+    </symbol>
+    <symbol id="sm-dead" viewBox="0 0 16 16">
+      <rect x="3" y="1" width="10" height="14" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="1" y="3" width="14" height="10" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="4" y="5" width="1" height="1" fill="#000"/><rect x="5" y="4" width="1" height="1" fill="#000"/><rect x="4" y="4" width="1" height="1" fill="#000"/><rect x="5" y="5" width="1" height="1" fill="#000"/>
+      <rect x="10" y="5" width="1" height="1" fill="#000"/><rect x="11" y="4" width="1" height="1" fill="#000"/><rect x="10" y="4" width="1" height="1" fill="#000"/><rect x="11" y="5" width="1" height="1" fill="#000"/>
+      <rect x="4" y="10" width="8" height="1" fill="#000"/><rect x="3" y="9" width="2" height="1" fill="#000"/><rect x="11" y="9" width="2" height="1" fill="#000"/>
+    </symbol>
+    <symbol id="sm-cool" viewBox="0 0 16 16">
+      <rect x="3" y="1" width="10" height="14" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="1" y="3" width="14" height="10" fill="#ffd700" stroke="#000" stroke-width="1"/>
+      <rect x="2" y="4" width="5" height="3" fill="#000"/><rect x="9" y="4" width="5" height="3" fill="#000"/>
+      <rect x="3" y="5" width="2" height="1" fill="#66ccff"/><rect x="10" y="5" width="2" height="1" fill="#66ccff"/>
+      <rect x="4" y="10" width="8" height="1" fill="#000"/><rect x="3" y="9" width="2" height="1" fill="#000"/><rect x="11" y="9" width="2" height="1" fill="#000"/>
+    </symbol>
+    <symbol id="ic-speaker" viewBox="0 0 16 16">
+      <rect x="2" y="6" width="3" height="4" fill="#c0c0c0" stroke="#000" stroke-width="1"/>
+      <rect x="5" y="4" width="2" height="8" fill="#c0c0c0" stroke="#000" stroke-width="1"/>
+      <rect x="8" y="5" width="1" height="6" fill="#000"/><rect x="10" y="3" width="1" height="10" fill="#000"/>
+      <rect x="12" y="2" width="1" height="12" fill="#000"/>
+    </symbol>
+    <symbol id="ic-cursor" viewBox="0 0 16 16">
+      <path d="M1 1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H8v1H7v1H6v1H5v1H4v1H3v-1H2v-1H1z" fill="#fff" stroke="#000" stroke-width="1"/>
+      <path d="M2 2h1v1h1v1h1v1h1v1h1v1h1v1H6v1H5v2H4v-1H3V3z" fill="#fff"/>
+    </symbol>
+    <symbol id="ic-cursor-down" viewBox="0 0 16 16">
+      <path d="M1 1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H8v1H7v1H6v1H5v1H4v1H3v-1H2v-1H1z" fill="#000" stroke="#000" stroke-width="1"/>
+      <path d="M2 2h1v1h1v1h1v1h1v1h1v1h1v1H6v1H5v2H4v-1H3V3z" fill="#c0c0c0"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Boot screen -->
 <div class="boot-overlay" id="bootOverlay">
-  <div class="boot-card bevel-out">
+  <div class="boot-card">
     <div class="boot-logo">
-      <span style="background:#f25022;"></span><span style="background:#7fba00;"></span>
-      <span style="background:#00a4ef;"></span><span style="background:#ffb900;"></span>
+      <span style="background:#f25022"></span><span style="background:#7fba00"></span>
+      <span style="background:#00a4ef"></span><span style="background:#ffb900"></span>
     </div>
-    <div style="font-size:20px;font-weight:800;color:#000080;letter-spacing:-0.5px;">Microsoft Windows 98</div>
-    <div style="font-size:12px;color:#333;margin-top:4px;">웹 타임머신 · 1998~2003 추억 여행</div>
-    <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn">🖥️ 전원 켜기 (부팅음 재생)</button>
+    <div style="font-size:18px;font-weight:800;color:#000080;">Microsoft Windows 98</div>
+    <div style="font-size:11px;color:#333;margin-top:3px;">웹 타임머신 · 1998~2003 추억 여행</div>
+    <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn"><svg class="icon" width="16" height="16"><use href="#ic-computer"/></svg> 전원 켜기 (부팅음 재생)</button>
   </div>
 </div>
 <audio id="bootAudio" src="/boot.mp3" preload="auto"></audio>
 <audio id="shutdownAudio" src="/shutdown.mp3" preload="auto"></audio>
-<div class="desktop">
-  <div class="desktop-icons">
-    <button type="button" class="desk-icon" id="iconMyPc"><span class="desk-glyph">🖥️</span><span>내 컴퓨터</span></button>
-    <button type="button" class="desk-icon" id="iconIe"><span class="desk-glyph">🌐</span><span>인터넷에<br>연결</span></button>
-    <button type="button" class="desk-icon" id="iconWinamp"><span class="desk-glyph">⚡</span><span>Winamp</span></button>
-    <button type="button" class="desk-icon" id="iconRandom"><span class="desk-glyph">🎲</span><span>랜덤<br>시간여행</span></button>
+
+<div class="desktop" id="desktop">
+  <div class="desktop-icons" id="desktopIcons">
+    <button type="button" class="desk-icon" id="iconMyPc" data-open="myPc"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-computer"/></svg></span><span class="desk-label">내 컴퓨터</span></button>
+    <button type="button" class="desk-icon" id="iconIe" data-open="ie"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-ie"/></svg></span><span class="desk-label">Internet Explorer</span></button>
+    <button type="button" class="desk-icon" id="iconSaimaeul" data-open="saimaeul"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-saimaeul"/></svg></span><span class="desk-label">싸이마을</span></button>
+    <button type="button" class="desk-icon" id="iconWinamp" data-open="winamp"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-winamp"/></svg></span><span class="desk-label">Winamp</span></button>
+    <button type="button" class="desk-icon" id="iconMinesweeper" data-open="minesweeper"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-mine"/></svg></span><span class="desk-label">지뢰 찾기</span></button>
+    <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-freecell"/></svg></span><span class="desk-label">프리셀</span></button>
+    <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-random"/></svg></span><span class="desk-label">랜덤 시간여행</span></button>
+    <button type="button" class="desk-icon" id="iconTrash" data-open="trash"><span class="icon-wrap"><svg class="icon" width="32" height="32"><use href="#ic-trash"/></svg></span><span class="desk-label">휴지통</span></button>
   </div>
-  <div class="ie-window bevel-out" id="ieWindow">
-    <div class="title-bar">
-      <span id="windowTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Microsoft Internet Explorer - 윈도우 98 웹 타임머신</span>
+
+  <!-- Internet Explorer window (closed by default) -->
+  <div class="win-window ie-window" id="ieWindow">
+    <div class="title-bar" id="ieTitleBar">
+      <span class="title-text"><svg class="icon" width="16" height="16"><use href="#ic-ie"/></svg><span id="windowTitle">Internet Explorer</span></span>
       <div class="title-btns">
-        <button type="button" class="win-btn" id="shareBtn" style="min-height:20px;padding:1px 6px;font-size:10.5px;">🔗 공유</button>
-        <button type="button" class="win-btn win-ctrl-btn" id="ieMinBtn">_</button>
+        <button type="button" class="win-btn win-ctrl-btn" id="shareBtn" title="공유" style="min-width:22px;">공유</button>
+        <button type="button" class="win-btn win-ctrl-btn" id="ieMinBtn" title="최소화">_</button>
+        <button type="button" class="win-btn win-ctrl-btn max-btn" id="ieMaxBtn" title="최대화">□</button>
+        <button type="button" class="win-btn win-ctrl-btn" id="ieCloseBtn" title="닫기">✕</button>
       </div>
     </div>
-
     <div class="menu-bar">
-      <button type="button" class="win-btn" id="navBackBtn" disabled>⬅️ 뒤로</button>
-      <button type="button" class="win-btn" id="navHomeBtn">🏠 홈</button>
-      <button type="button" class="win-btn fav-btn" id="favToggleBtn">⭐ 즐겨찾기</button>
-      <button type="button" class="win-btn" id="winampTopBtn" style="margin-left:auto;">⚡ Winamp</button>
+      <button type="button" class="menu-btn" id="navBackBtn" disabled>뒤로</button>
+      <button type="button" class="menu-btn" id="navHomeBtn">홈</button>
+      <button type="button" class="menu-btn fav-btn" id="favToggleBtn">즐겨찾기</button>
+      <button type="button" class="menu-btn" id="winampTopBtn" style="margin-left:auto;">Winamp</button>
     </div>
-
     <form class="address-bar" id="searchForm">
       <b>주소(D)</b>
       <div class="addr-input-wrap bevel-in">
@@ -347,757 +192,255 @@
       <input id="dateInput" type="date" value="2000-04-08" min="1996-01-01" max="2024-12-31">
       <button type="submit" class="win-btn">이동</button>
     </form>
-
+    <div class="date-bar" id="dateBar">
+      <label for="selYear">날짜</label>
+      <span class="w98-select-wrap"><select id="selYear" class="w98-select" aria-label="연도"></select></span>
+      <span class="w98-select-wrap"><select id="selMonth" class="w98-select" aria-label="월"></select></span>
+      <span class="w98-select-wrap"><select id="selDay" class="w98-select" aria-label="일"></select></span>
+      <span class="date-loading" id="dateLoading"></span>
+    </div>
     <div class="meta-bar" id="metaBar">
       <div class="snap-scroll" id="snapshotBar"></div>
-      <a id="originLink" class="win-btn" href="#" target="_blank" rel="noopener">🌐 아카이브 원본</a>
+      <a id="originLink" class="win-btn" href="#" target="_blank" rel="noopener">아카이브 원본</a>
     </div>
-
-    <div class="workspace-row" style="flex-direction: row;">
+    <div class="workspace-row">
+      <aside class="fav-sidebar" id="favSidebar">
+        <div class="fav-side-head"><span>즐겨찾기</span><button type="button" class="win-btn fav-collapse-btn" id="favCollapseBtn" title="패널 접기">◀</button></div>
+        <div class="fav-tree-root" id="favMenu"></div>
+      </aside>
       <div class="viewport-wrap bevel-in" id="viewportWrap">
-      <div class="welcome-screen" id="welcomeScreen">
-        <div class="welcome-box">
-          <h2 style="margin:0 0 6px;color:#000080;">⭐ 윈도우 98 웹 타임머신</h2>
-          <p style="margin:0 0 8px;">아카이브에서 오류 없이 잘 나오는 황금 날짜만 골라 <b>즐겨찾기</b>에 넣어두었어요. 아래 버튼을 누르면 기다림 없이 바로 열립니다!</p>
-          <div class="fav-tree" id="welcomeFavGrid"></div>
-          <p style="margin:10px 0 0;color:#555;font-size:11px;">직접 다른 주소와 년·월·일을 입력해 검색할 수도 있어요.</p>
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-box">
+            <h2>윈도우 98 웹 타임머신</h2>
+            <p style="margin:0 0 6px;">아카이브에서 오류 없이 잘 나오는 황금 날짜만 골라 <b>즐겨찾기</b>에 넣어두었어요. 연도·월·일을 골라 그 시절 다른 날짜도 볼 수 있습니다.</p>
+            <div class="fav-tree" id="welcomeFavGrid"></div>
+            <p style="margin:8px 0 0;color:#555;font-size:10px;">직접 다른 주소와 년·월·일을 입력해 검색할 수도 있어요.</p>
+          </div>
+        </div>
+        <div class="frame-scroller" id="frameScroller">
+          <iframe id="previewFrame" sandbox="allow-same-origin" title="미리보기"></iframe>
+        </div>
+        <div class="zoom-controls bevel-out" id="zoomControls">
+          <button type="button" class="win-btn zoom-btn" id="zoomOutBtn">-</button>
+          <button type="button" class="win-btn zoom-btn" id="zoomFitBtn">PC맞춤</button>
+          <button type="button" class="win-btn zoom-btn" id="zoomInBtn">+</button>
         </div>
       </div>
-      <div class="frame-scroller" id="frameScroller">
-        <iframe id="previewFrame" sandbox="allow-same-origin" title="미리보기"></iframe>
-      </div>
-      <div class="zoom-controls bevel-out" id="zoomControls">
-        <button type="button" class="win-btn zoom-btn" id="zoomOutBtn">-</button>
-        <button type="button" class="win-btn zoom-btn" id="zoomFitBtn">PC맞춤</button>
-        <button type="button" class="win-btn zoom-btn" id="zoomInBtn">+</button>
-      </div>
-    </div>
-    <aside class="fav-sidebar bevel-in" id="favSidebar">
-      <div class="fav-side-head"><span>⭐ 즐겨찾기</span></div>
-      <div id="favMenu"></div>
-    </aside>
-    </div>
-
-    <div class="promo-banner">
-      <span>💡 <b>이 타임머신에 내 서비스·광고 배너를 연결할 수 있는 자리예요</b> (애드센스 / 제휴 링크)</span>
-      <a class="promo-cta" href="#" id="promoLink" target="_blank" rel="noopener">자세히 보기</a>
+      <button type="button" class="win-btn" id="favOpenTab" style="display:none;">◀</button>
     </div>
   </div>
 </div>
 
-<div class="start-menu bevel-out" id="startMenu">
+<!-- Start menu -->
+<div class="start-menu" id="startMenu">
   <div class="start-stripe">Windows98</div>
   <div class="start-list">
-    <button type="button" class="start-item" id="stProgToggle"><span>📂 프로그램(P)</span><span>▸</span></button>
-    <button type="button" class="start-item" id="stFavOpen"><span>⭐ 즐겨찾기(A)</span><span>▸</span></button>
-    <button type="button" class="start-item" id="stRecentToggle"><span>📄 문서(D)</span><span>▸</span></button>
+    <button type="button" class="start-item" id="stProgToggle"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-folder"/></svg>프로그램(P)</span><span>▸</span></button>
+    <button type="button" class="start-item" id="stFavOpen"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-ie"/></svg>즐겨찾기(A)</span><span>▸</span></button>
+    <button type="button" class="start-item" id="stRecentToggle"><span class="start-label">문서(D)</span><span>▸</span></button>
     <div class="recent-box" id="recentBox"></div>
-    <button type="button" class="start-item" id="stShare"><span>🔗 공유하기(F)</span></button>
-    <button type="button" class="start-item" id="stPromo"><span>💰 제작자 추천(S)</span></button>
+    <button type="button" class="start-item" id="stShare"><span class="start-label">공유하기(F)</span></button>
     <div class="start-sep"></div>
-    <button type="button" class="start-item" id="stHome"><span>🏠 홈으로(H)</span></button>
-    <button type="button" class="start-item" id="stShutdown"><span>🔌 시스템 종료(U)...</span></button>
+    <button type="button" class="start-item" id="stHome"><span class="start-label">홈으로(H)</span></button>
+    <button type="button" class="start-item" id="stShutdown"><span class="start-label">시스템 종료(U)...</span></button>
   </div>
 </div>
 
-<div class="sub-flyout bevel-out" id="progFlyout">
-  <button type="button" class="start-item" id="subIe">🌐 Internet Explorer</button>
-  <button type="button" class="start-item" id="subWinamp">⚡ Winamp</button>
-  <button type="button" class="start-item" id="subRandom">🎲 랜덤 시간여행</button>
+<div class="sub-flyout" id="progFlyout">
+  <div class="flyout-section">인터넷</div>
+  <button type="button" class="start-item" data-open="ie"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-ie"/></svg>Internet Explorer</span></button>
+  <button type="button" class="start-item" data-open="saimaeul"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-saimaeul"/></svg>싸이마을</span></button>
+  <div class="flyout-section">게임</div>
+  <button type="button" class="start-item" data-open="minesweeper"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-mine"/></svg>지뢰 찾기</span></button>
+  <button type="button" class="start-item" data-open="freecell"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-freecell"/></svg>프리셀</span></button>
+  <div class="flyout-section">옛날 사이트</div>
+  <div class="flyout-tree fav-tree-root" id="progFavTree"></div>
+  <div class="flyout-section">기타</div>
+  <button type="button" class="start-item" data-open="winamp"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-winamp"/></svg>Winamp</span></button>
+  <button type="button" class="start-item" data-open="random"><span class="start-label"><svg class="icon" width="16" height="16"><use href="#ic-random"/></svg>랜덤 시간여행</span></button>
 </div>
 
+<!-- Winamp -->
 <div class="winamp-win" id="winampWin">
-  <div class="wa-title">
-    <span>⚡ WINAMP</span>
-    <button type="button" class="wa-close" id="waCloseBtn">✕</button>
-  </div>
-  <div class="wa-lcd-row">
-    <div class="wa-lcd">
-      <div class="wa-time" id="waTime">00:00</div>
-      <div class="wa-spec" id="waSpec"></div>
+  <div class="wa-panel" id="waMainPanel">
+    <div class="wa-titlebar" id="waTitleBar">
+      <span class="wa-tb-text">WINAMP</span>
+      <span class="wa-tb-btns">
+        <button type="button" class="wa-tb-btn" id="waMinBtn" title="최소화">_</button>
+        <button type="button" class="wa-tb-btn" id="waCloseBtn" title="닫기">✕</button>
+      </span>
     </div>
-    <div class="wa-info">
-      <div class="wa-marquee" id="waTitle">1. Y2K - 헤어진 후에</div>
-      <div class="wa-badges">
-        <span class="wa-badge">128 kbps</span>
-        <span class="wa-badge">44 kHz</span>
-        <span class="wa-badge" style="margin-left:auto;">YOUTUBE</span>
+    <div class="wa-panel-body">
+      <div class="wa-lcd-row">
+        <div class="wa-lcd">
+          <div class="wa-time-row">
+            <div class="wa-leds"><span class="on">O</span><span>A</span><span>I</span><span>D</span><span>V</span></div>
+            <div class="wa-time" id="waTime">00:00</div>
+          </div>
+          <div class="wa-spec" id="waSpec"></div>
+        </div>
+        <div class="wa-info">
+          <div class="wa-marquee" id="waTitle">1. Y2K - 헤어진 후에</div>
+          <div class="wa-badges">
+            <span class="wa-badge kbps">128 kbps</span>
+            <span class="wa-badge">44 kHz</span>
+            <span class="wa-badge mono">mono</span>
+            <span class="wa-badge stereo">stereo</span>
+          </div>
+          <div class="wa-sliders">
+            <div class="wa-slider"><div class="wa-knob" style="left:72%"></div></div>
+            <div class="wa-slider"><div class="wa-knob" style="left:50%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="wa-seek"><div class="wa-seek-fill" id="waSeekFill"></div><div class="wa-knob" id="waSeekKnob"></div></div>
+      <div class="wa-controls">
+        <button type="button" class="wa-btn" id="waPrev" title="이전">|◀</button>
+        <button type="button" class="wa-btn" id="waPlay" title="재생">▶</button>
+        <button type="button" class="wa-btn" id="waPause" title="일시정지">||</button>
+        <button type="button" class="wa-btn" id="waStop" title="정지">■</button>
+        <button type="button" class="wa-btn" id="waNext" title="다음">▶|</button>
+        <button type="button" class="wa-btn wa-eject" id="waEjectBtn" title="정지/꺼내기">⏏</button>
+        <button type="button" class="wa-btn toggle" id="waShuffleBtn">SHUFFLE</button>
+        <button type="button" class="wa-btn toggle on" id="waRepeatBtn">🔁</button>
+        <button type="button" class="wa-btn toggle on" id="waEqBtn">EQ</button>
+        <button type="button" class="wa-btn toggle on" id="waPlBtn">PL</button>
       </div>
     </div>
   </div>
-  <div class="wa-controls">
-    <button type="button" class="wa-btn" id="waPrev">⏮</button>
-    <button type="button" class="wa-btn" id="waPlay">▶</button>
-    <button type="button" class="wa-btn" id="waPause">⏸</button>
-    <button type="button" class="wa-btn" id="waStop">⏹</button>
-    <button type="button" class="wa-btn" id="waNext">⏭</button>
-    <button type="button" class="wa-btn" id="waAddBtn" style="margin-left:auto;font-size:10px;">+ ADD 유튜브</button>
+
+  <div class="wa-panel" id="waEqPanel">
+    <div class="wa-titlebar"><span class="wa-tb-text">WINAMP EQUALIZER</span></div>
+    <div class="wa-panel-body">
+      <div class="wa-eq-top">
+        <button type="button" class="wa-btn toggle on" id="waEqOnBtn">ON</button>
+        <button type="button" class="wa-btn toggle" id="waEqAutoBtn">AUTO</button>
+        <div class="wa-eq-graph"><svg viewBox="0 0 200 16" preserveAspectRatio="none" shape-rendering="crispEdges"><polyline points="0,9 20,7 40,8 60,6 80,7 100,5 120,7 140,6 160,8 180,6 200,7" fill="none" stroke="#f0d040" stroke-width="1"/><line x1="0" y1="8" x2="200" y2="8" stroke="#6a5a2a" stroke-width="1"/></svg></div>
+        <button type="button" class="wa-btn wa-presets" id="waPresetsBtn">PRESETS</button>
+      </div>
+      <div class="wa-eq" id="waEq"></div>
+    </div>
   </div>
-  <div class="wa-eq" id="waEq"></div>
-  <div class="wa-pl" id="waPlaylist"></div>
-  <div class="wa-pl-foot">
-    <span style="font-size:10px;color:#9ca3af;" id="waStatus">대기 중</span>
-    <span style="font-size:10px;color:#00ff55;">STEREO</span>
+
+  <div class="wa-panel" id="waPlPanel">
+    <div class="wa-titlebar"><span class="wa-tb-text">WINAMP PLAYLIST</span></div>
+    <div class="wa-panel-body">
+      <div class="wa-pl" id="waPlaylist"></div>
+      <div class="wa-pl-foot">
+        <button type="button" class="wa-btn" id="waAddBtn" style="min-width:58px;">ADD +</button>
+        <button type="button" class="wa-btn" id="waRemBtn">REM</button>
+        <button type="button" class="wa-btn" id="waSelBtn">SEL</button>
+        <button type="button" class="wa-btn" id="waMiscBtn">MISC</button>
+        <span class="wa-pl-time" id="waPlTime">00:00 / 0:00</span>
+      </div>
+      <div class="wa-pl-status"><span id="waStatus">대기 중</span><span>STEREO · YOUTUBE</span></div>
+    </div>
   </div>
   <div id="ytPlayerHost" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
 </div>
 
+<!-- Minesweeper window -->
+<div class="win-window ms-window" id="mineWindow">
+  <div class="title-bar">
+    <span class="title-text"><svg class="icon" width="16" height="16"><use href="#ic-mine"/></svg>지뢰 찾기</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="mineMinBtn">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="mineCloseBtn">✕</button>
+    </div>
+  </div>
+  <div class="ms-menu" id="msMenuBar">
+    <button type="button" id="msGameMenuBtn">게임</button>
+    <button type="button" id="msHelpMenuBtn">도움말</button>
+    <div class="ms-dropdown" id="msGameMenu">
+      <button type="button" data-ms="new">새 게임 <span>F2</span></button>
+      <div class="sep"></div>
+      <button type="button" data-ms="beginner">초급 <span>8x8 / 10</span></button>
+      <button type="button" data-ms="intermediate">중급 <span>16x16 / 40</span></button>
+      <button type="button" data-ms="expert">고급 <span>30x16 / 99</span></button>
+      <button type="button" data-ms="custom">사용자 지정...</button>
+      <div class="sep"></div>
+      <button type="button" data-ms="records">기록...</button>
+      <button type="button" data-ms="exit">종료</button>
+    </div>
+    <div class="ms-dropdown" id="msHelpMenu">
+      <button type="button" data-ms="help">도움말 보기</button>
+      <button type="button" data-ms="about">정보</button>
+    </div>
+  </div>
+  <div class="ms-body">
+    <div class="ms-frame">
+      <div class="ms-top">
+        <div class="seg-display" id="msMineCount"></div>
+        <button type="button" class="ms-smiley" id="msSmiley" aria-label="새 게임"><svg class="icon" width="18" height="18"><use id="msSmileyUse" href="#sm-smile"/></svg></button>
+        <div class="seg-display" id="msTimer"></div>
+      </div>
+      <div class="ms-board-wrap"><div class="ms-board" id="msBoard"></div></div>
+      <div class="ms-status"><button type="button" class="win-btn ms-flagmode" id="msFlagMode">깃발 모드: OFF</button> <span id="msStatusText"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FreeCell window -->
+<div class="win-window fc-window" id="fcWindow">
+  <div class="title-bar">
+    <span class="title-text"><svg class="icon" width="16" height="16"><use href="#ic-freecell"/></svg>프리셀</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="fcMinBtn">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="fcCloseBtn">✕</button>
+    </div>
+  </div>
+  <div class="fc-menu" id="fcMenuBar">
+    <button type="button" id="fcGameMenuBtn">게임</button>
+    <button type="button" id="fcHelpMenuBtn">도움말</button>
+    <div class="fc-dropdown" id="fcGameMenu">
+      <button type="button" data-fc="new">새 게임 <span>F2</span></button>
+      <button type="button" data-fc="select">게임 번호 선택...</button>
+      <button type="button" data-fc="undo">실행 취소</button>
+      <button type="button" data-fc="hint">힌트</button>
+      <div class="sep"></div>
+      <button type="button" data-fc="stats">통계...</button>
+      <div class="sep"></div>
+      <button type="button" data-fc="exit">종료</button>
+    </div>
+    <div class="fc-dropdown" id="fcHelpMenu">
+      <button type="button" data-fc="help">도움말 보기</button>
+      <button type="button" data-fc="about">정보</button>
+    </div>
+  </div>
+  <div class="fc-body">
+    <div class="fc-top" id="fcTop"></div>
+    <div class="fc-tableau" id="fcTableau"></div>
+  </div>
+  <div class="fc-statusbar">
+    <span id="fcGameNo">게임 #1</span><span id="fcScore">점수: 0</span><span id="fcTime">시간: 0</span><span id="fcMsg"></span>
+  </div>
+</div>
+
+<!-- Taskbar -->
 <div class="taskbar">
-  <button type="button" class="win-btn" id="startBtn"><b>🪟 시작</b></button>
-  <button type="button" class="win-btn" id="taskIeBtn" style="min-height:24px;padding:1px 8px;font-size:11px;font-weight:700;">🌐 Internet Explorer</button>
+  <button type="button" class="win-btn" id="startBtn"><svg class="icon" width="16" height="16"><use href="#ic-folder"/></svg><b>시작</b></button>
+  <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><svg class="icon" width="16" height="16"><use href="#ic-ie"/></svg>Internet Explorer</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><svg class="icon" width="16" height="16"><use href="#ic-winamp"/></svg>Winamp</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><svg class="icon" width="16" height="16"><use href="#ic-mine"/></svg>지뢰 찾기</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskFcBtn"><svg class="icon" width="16" height="16"><use href="#ic-freecell"/></svg>프리셀</button>
   <div class="tray-box">
-    <button type="button" class="win-btn" id="sfxBtn" style="min-height:20px;padding:0 4px;font-size:10px;">🔊</button>
+    <span class="tray-ico"><svg class="icon" width="16" height="16"><use href="#ic-speaker"/></svg></span>
+    <button type="button" class="win-btn" id="sfxBtn" style="min-height:18px;padding:0 4px;font-size:9px;">소리</button>
     <span id="trayClock" style="font-size:11px;white-space:nowrap;">오전 12:00</span>
   </div>
   <span id="statusText" style="display:none;">준비됨</span>
 </div>
 
-<script>
-  let PRESETS = [];
-  const urlInput = document.getElementById("urlInput");
-  const dateInput = document.getElementById("dateInput");
-  const favMenu = document.getElementById("favMenu");
-  const favSidebar = document.getElementById("favSidebar");
-  const favToggleBtn = document.getElementById("favToggleBtn");
-  const welcomeFavGrid = document.getElementById("welcomeFavGrid");
-  const metaBar = document.getElementById("metaBar");
-  const snapshotBar = document.getElementById("snapshotBar");
-  const originLink = document.getElementById("originLink");
-  const welcomeScreen = document.getElementById("welcomeScreen");
-  const previewFrame = document.getElementById("previewFrame");
-  const frameScroller = document.getElementById("frameScroller");
-  const zoomControls = document.getElementById("zoomControls");
-  const statusText = document.getElementById("statusText");
-  const windowTitle = document.getElementById("windowTitle");
+<!-- Touch mouse cursor -->
+<div id="touchCursor" aria-hidden="true">
+  <svg width="32" height="32" viewBox="0 0 16 16" class="icon">
+    <use id="cursorUse" href="#ic-cursor"/>
+  </svg>
+</div>
+<div class="cursor-click-ring" id="clickRing"></div>
 
-  let currentScale = 1;
-  function getFitScale() {
-    const w = frameScroller.clientWidth || window.innerWidth - 20;
-    return Math.min(1, Math.max(0.32, +(w / 960).toFixed(2)));
-  }
-  function applyScale(s) {
-    currentScale = Math.min(2.0, Math.max(0.28, s));
-    previewFrame.style.transform = `scale(${currentScale})`;
-    const h = Math.max(1400, Math.round((frameScroller.clientHeight || 500) / currentScale));
-    previewFrame.style.height = h + "px";
-  }
-  let imgQueueToken = 0;
-  function showFrameHtml(html) {
-    welcomeScreen.style.display = "none";
-    frameScroller.style.display = "block";
-    zoomControls.classList.add("show");
-    applyScale(getFitScale());
-    const myToken = ++imgQueueToken;
-    const proxied = (html || "").replace(
-      /https:\/\/web\.archive\.org\/web\/(\d+im_\/[^"'\s>]+)/gi,
-      (_, rest) => location.origin + "/api/img?u=" + encodeURIComponent("https://web.archive.org/web/" + rest)
-    );
-    previewFrame.onload = () => {
-      if (myToken !== imgQueueToken) return;
-      try {
-        const doc = previewFrame.contentDocument;
-        if (!doc) return;
-        const imgs = Array.from(doc.querySelectorAll("img"));
-        const retryImg = (im) => {
-          if (im.dataset.retried) return;
-          im.dataset.retried = "1";
-          setTimeout(() => {
-            if (myToken !== imgQueueToken) return;
-            const src = im.getAttribute("src") || "";
-            if (!src) return;
-            im.src = src + (src.includes("?") ? "&" : "?") + "r=1";
-          }, 800 + Math.floor(Math.random() * 1200));
-        };
-        /* 대량 이미지 사이트(60~100개) 429 방지: 실패한 이미지는 0.8~2.0초 뒤 1회만 재시도 */
-        imgs.forEach((im) => {
-          im.loading = "eager";
-          if (im.complete && im.naturalWidth === 0 && im.getAttribute("src")) {
-            retryImg(im); // iframe load 전에 이미 실패한 이미지
-          } else {
-            im.addEventListener("error", () => retryImg(im));
-          }
-        });
-      } catch {}
-    };
-    previewFrame.srcdoc = proxied;
-    frameScroller.scrollTo(0, 0);
-  }
-
-  document.getElementById("zoomOutBtn").onclick = () => applyScale(currentScale - 0.12);
-  document.getElementById("zoomInBtn").onclick = () => applyScale(currentScale + 0.12);
-  document.getElementById("zoomFitBtn").onclick = () => applyScale(getFitScale());
-
-  let pinchStartDist = 0;
-  let pinchStartScale = 1;
-  frameScroller.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 2) {
-      pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      pinchStartScale = currentScale;
-    }
-  }, { passive: true });
-  frameScroller.addEventListener("touchmove", (e) => {
-    if (e.touches.length === 2 && pinchStartDist > 10) {
-      e.preventDefault();
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      applyScale(pinchStartScale * (d / pinchStartDist));
-    }
-  }, { passive: false });
-
-  function recordRecent(title, action) {
-    recentItems = [{ title, action }, ...recentItems.filter(x => x.title !== title)].slice(0, 5);
-    renderRecent();
-  }
-  let recentItems = [];
-  function renderRecent() {
-    const rb = document.getElementById("recentBox");
-    if (!rb) return;
-    if (!recentItems.length) {
-      rb.innerHTML = `<span style="font-size:11px;color:#666;padding:4px 6px;">아직 본 사이트가 없어요</span>`;
-      return;
-    }
-    rb.innerHTML = "";
-    recentItems.forEach(it => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "recent-sub"; b.textContent = "• " + it.title;
-      b.onclick = () => { startMenu.classList.remove("open"); it.action(); };
-      rb.appendChild(b);
-    });
-  }
-  renderRecent();
-
-  let historyStack = [];
-  let historyIdx = -1;
-  const navBackBtn = document.getElementById("navBackBtn");
-
-  function pushHistory(entry) {
-    historyStack = historyStack.slice(0, historyIdx + 1);
-    historyStack.push(entry);
-    historyIdx = historyStack.length - 1;
-    navBackBtn.disabled = historyIdx <= 0;
-  }
-
-  function showHome() {
-    frameScroller.style.display = "none";
-    zoomControls.classList.remove("show");
-    metaBar.classList.remove("show");
-    welcomeScreen.style.display = "flex";
-    windowTitle.textContent = "Microsoft Internet Explorer - 윈도우 98 웹 타임머신";
-    statusText.textContent = "준비됨";
-  }
-
-  navBackBtn.onclick = () => {
-    if (historyIdx <= 0) return;
-    historyIdx--;
-    navBackBtn.disabled = historyIdx <= 0;
-    const item = historyStack[historyIdx];
-    if (item) item.restore();
-  };
-  document.getElementById("navHomeBtn").onclick = () => {
-    showHome();
-    pushHistory({ restore: showHome });
-  };
-
-  function openPreset(p, fromHistory) {
-    urlInput.value = p.url;
-    dateInput.value = p.date;
-    originLink.href = p.archive_url;
-    windowTitle.textContent = `${p.url} (${p.date}) - Internet Explorer`;
-    snapshotBar.innerHTML = `<button type="button" class="snap-chip selected">${p.date} ⭐ 즐겨찾기</button>`;
-    metaBar.classList.add("show");
-    showFrameHtml(p.html);
-    statusText.textContent = `완료 · ${p.date} (즉시 로딩)`;
-    recordRecent(p.label, () => openPreset(p));
-    if (!fromHistory) pushHistory({ restore: () => openPreset(p, true) });
-  }
-
-  function formatYm(dateStr) {
-    const parts = (dateStr || "").split("-");
-    if (parts.length >= 2) return `${parts[0]}년 ${parseInt(parts[1], 10)}월`;
-    return dateStr;
-  }
-
-  function renderFavorites() {
-    favMenu.innerHTML = "";
-    welcomeFavGrid.innerHTML = "";
-
-    const groups = new Map();
-    PRESETS.forEach(p => {
-      const siteName = (p.label || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || p.url;
-      if (!groups.has(siteName)) groups.set(siteName, { name: siteName, url: p.url, items: [] });
-      groups.get(siteName).items.push(p);
-    });
-
-    groups.forEach(g => {
-      const grp = document.createElement("div");
-      grp.className = "fav-group";
-      grp.innerHTML = `<div class="fav-group-title">📁 ${g.name}</div>`;
-      g.items.forEach(p => {
-        const fi = document.createElement("button");
-        fi.type = "button"; fi.className = "fav-sub-item";
-        fi.textContent = `- ${formatYm(p.date)}`;
-        fi.onclick = () => openPreset(p);
-        grp.appendChild(fi);
-      });
-      favMenu.appendChild(grp);
-
-      const row = document.createElement("div");
-      row.className = "fav-tree-row";
-      row.innerHTML = `<div class="fav-tree-name">📁 ${g.name} <span style="font-weight:400;color:#666;font-size:11px;">(${g.url})</span></div>`;
-      const datesWrap = document.createElement("div");
-      datesWrap.className = "fav-tree-dates";
-      g.items.forEach(p => {
-        const wb = document.createElement("button");
-        wb.type = "button"; wb.className = "win-btn";
-        wb.textContent = `- ${formatYm(p.date)}`;
-        wb.onclick = () => openPreset(p);
-        datesWrap.appendChild(wb);
-      });
-      row.appendChild(datesWrap);
-      welcomeFavGrid.appendChild(row);
-    });
-  }
-
-  fetch("/presets.json")
-    .then(r => r.json())
-    .then(list => {
-      PRESETS = Array.isArray(list) ? list : [];
-      renderFavorites();
-    })
-    .catch(() => {});
-
-  favToggleBtn.onclick = () => {
-    const isOpen = favSidebar.classList.toggle("open");
-    favToggleBtn.classList.toggle("active", isOpen);
-    if (frameScroller.style.display === "block") {
-      setTimeout(() => applyScale(getFitScale()), 20);
-    }
-  };
-
-  document.getElementById("shareBtn").onclick = async () => {
-    const shareUrl = location.href;
-    if (navigator.share) {
-      try { await navigator.share({ title: "윈도우 98 웹 타임머신", text: "20년 전 네이버·야후 구경하기!", url: shareUrl }); return; } catch {}
-    }
-    try { await navigator.clipboard.writeText(shareUrl); statusText.textContent = "링크가 복사됐습니다!"; } catch {}
-  };
-
-  async function loadSnapshot(snap, fromHistory) {
-    statusText.textContent = `${snap.date} 로딩 중...`;
-    originLink.href = snap.archive_url;
-    windowTitle.textContent = `${snap.original} (${snap.date.slice(0, 10)}) - Internet Explorer`;
-    const res = await fetch(`/api/preview?ts=${encodeURIComponent(snap.ts)}&url=${encodeURIComponent(snap.original)}`);
-    const data = await res.json();
-    if (!data.ok) { statusText.textContent = data.error || "불러오기 실패"; return; }
-    showFrameHtml(data.html);
-    statusText.textContent = `완료 · ${snap.date}`;
-    if (!fromHistory) pushHistory({ restore: () => loadSnapshot(snap, true) });
-  }
-
-  async function runSearch(url, dateVal) {
-    const hit = PRESETS.find(p => p.url.replace(/^www\./, "") === url.replace(/^www\./, "") && p.date === dateVal);
-    if (hit) { openPreset(hit); return; }
-
-    statusText.textContent = `${dateVal} "${url}" 검색 중...`;
-    const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&date=${encodeURIComponent(dateVal)}`);
-    const data = await res.json();
-    if (!data.ok || !data.snapshots.length) {
-      statusText.textContent = data.error || "기록을 찾지 못했습니다.";
-      return;
-    }
-    snapshotBar.innerHTML = "";
-    data.snapshots.forEach((s, i) => {
-      const c = document.createElement("button");
-      c.type = "button"; c.className = "snap-chip" + (i === 0 ? " selected" : "");
-      c.textContent = s.date.slice(0, 10);
-      c.onclick = () => {
-        snapshotBar.querySelectorAll(".snap-chip").forEach(x => x.classList.remove("selected"));
-        c.classList.add("selected");
-        loadSnapshot(s);
-      };
-      snapshotBar.appendChild(c);
-    });
-    metaBar.classList.add("show");
-    loadSnapshot(data.snapshots[0]);
-  }
-
-  const startBtn = document.getElementById("startBtn");
-  const startMenu = document.getElementById("startMenu");
-  const progFlyout = document.getElementById("progFlyout");
-  const ieWindow = document.getElementById("ieWindow");
-
-  function closeStartAll() {
-    startMenu.classList.remove("open");
-    progFlyout.classList.remove("open");
-    document.getElementById("stProgToggle").classList.remove("active");
-  }
-
-  function openIeWindow() {
-    ieWindow.classList.remove("minimized");
-  }
-
-  startBtn.onclick = (e) => {
-    e.stopPropagation();
-    const next = !startMenu.classList.contains("open");
-    closeStartAll();
-    if (next) startMenu.classList.add("open");
-  };
-  startMenu.onclick = (e) => e.stopPropagation();
-  progFlyout.onclick = (e) => e.stopPropagation();
-  document.addEventListener("click", closeStartAll);
-
-  document.getElementById("stProgToggle").onclick = () => {
-    const on = progFlyout.classList.toggle("open");
-    document.getElementById("stProgToggle").classList.toggle("active", on);
-  };
-  document.getElementById("stFavOpen").onclick = () => {
-    closeStartAll();
-    openIeWindow();
-    if (!favSidebar.classList.contains("open")) favToggleBtn.click();
-  };
-  document.getElementById("subIe").onclick = () => { closeStartAll(); openIeWindow(); };
-  document.getElementById("subWinamp").onclick = () => { closeStartAll(); openWinamp(); };
-  document.getElementById("subRandom").onclick = () => {
-    closeStartAll();
-    openIeWindow();
-    if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]);
-  };
-
-  document.getElementById("ieMinBtn").onclick = () => ieWindow.classList.add("minimized");
-  document.getElementById("taskIeBtn").onclick = () => ieWindow.classList.toggle("minimized");
-  document.getElementById("iconMyPc").onclick = () => { openIeWindow(); showHome(); };
-  document.getElementById("iconIe").onclick = openIeWindow;
-  document.getElementById("iconWinamp").onclick = openWinamp;
-  document.getElementById("iconRandom").onclick = () => {
-    openIeWindow();
-    if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]);
-  };
-
-  document.getElementById("stRecentToggle").onclick = () => {
-    document.getElementById("recentBox").classList.toggle("open");
-  };
-  document.getElementById("stShare").onclick = () => {
-    closeStartAll();
-    document.getElementById("shareBtn").click();
-  };
-  document.getElementById("stPromo").onclick = () => {
-    closeStartAll();
-    openIeWindow();
-    statusText.textContent = "제작자 추천 링크 연결 자리입니다";
-  };
-  document.getElementById("stHome").onclick = () => {
-    closeStartAll();
-    openIeWindow();
-    showHome();
-    pushHistory({ restore: showHome });
-  };
-  document.getElementById("stShutdown").onclick = () => {
-    closeStartAll();
-    if (sfxOn) {
-      const sa = document.getElementById("shutdownAudio");
-      if (sa) {
-        sa.currentTime = 0;
-        sa.play().catch(() => {});
-      }
-    }
-    startupPlayed = false;
-    document.getElementById("bootOverlay").classList.remove("hidden");
-  };
-
-  function updateClock() {
-    const d = new Date();
-    const h = d.getHours();
-    const ap = h < 12 ? "오전" : "오후";
-    const h12 = h % 12 || 12;
-    const m = String(d.getMinutes()).padStart(2, "0");
-    const el = document.getElementById("trayClock");
-    if (el) el.textContent = `${ap} ${h12}:${m}`;
-  }
-  updateClock();
-  setInterval(updateClock, 30000);
-
-  /* ===== Win98 효과음 (Web Audio) ===== */
-  let audioCtx = null;
-  let sfxOn = true;
-  let startupPlayed = false;
-
-  function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playClickSfx() {
-    if (!sfxOn) return;
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const playNow = () => {
-      const now = ctx.currentTime;
-      /* 묵직하고 선명한 볼마우스 "딸깍!" 2단 클릭음 */
-      const bufSize = Math.floor(ctx.sampleRate * 0.025);
-      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) {
-        const env = Math.exp(-i / (ctx.sampleRate * 0.0045));
-        data[i] = (Math.random() * 2 - 1) * env;
-      }
-      const noise = ctx.createBufferSource();
-      noise.buffer = buf;
-      const bp = ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.setValueAtTime(2200, now);
-      bp.Q.setValueAtTime(1.2, now);
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.65, now);
-      noise.connect(bp);
-      bp.connect(nGain);
-      nGain.connect(ctx.destination);
-      noise.start(now);
-
-      const osc = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(950, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.022);
-      oGain.gain.setValueAtTime(0.35, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
-      osc.connect(oGain);
-      oGain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.028);
-    };
-    if (ctx.state === "suspended") {
-      ctx.resume().then(playNow).catch(() => {});
-    } else {
-      playNow();
-    }
-  }
-
-  function playStartupChime() {
-    if (!sfxOn || startupPlayed) return;
-    startupPlayed = true;
-    const ba = document.getElementById("bootAudio");
-    if (ba) {
-      ba.currentTime = 0;
-      ba.play().catch(() => {});
-    }
-  }
-
-  document.getElementById("bootEnterBtn").onclick = () => {
-    ensureAudio();
-    playStartupChime();
-    document.getElementById("bootOverlay").classList.add("hidden");
-  };
-
-  document.getElementById("sfxBtn").onclick = (e) => {
-    e.stopPropagation();
-    sfxOn = !sfxOn;
-    document.getElementById("sfxBtn").textContent = sfxOn ? "🔊" : "🔇";
-    if (sfxOn) playClickSfx();
-  };
-
-  document.addEventListener("pointerdown", (e) => {
-    if (!startupPlayed) playStartupChime();
-    if (e.target && e.target.closest("button, a")) {
-      playClickSfx();
-    }
-  }, { passive: true });
-
-  /* ===== WINAMP + YouTube IFrame 플레이어 ===== */
-  const WA_TRACKS = [
-    { title: "Y2K - 헤어진 후에 (1999)", vid: "_wGhBICSc38", dur: "3:33" },
-    { title: "브라운아이즈 - 벌써 일년 (2001)", vid: "7mJLmpuxzaQ", dur: "4:20" },
-    { title: "god - 촛불 하나 (2000)", vid: "d5OyqB4bOHE", dur: "3:31" }
-  ];
-  let waIdx = 0;
-  let waPlaying = false;
-  let ytPlayer = null;
-  let ytReady = false;
-  let waSpecTimer = null;
-
-  const waSpecEl = document.getElementById("waSpec");
-  for (let i = 0; i < 12; i++) {
-    const b = document.createElement("div");
-    b.className = "wa-bar";
-    waSpecEl.appendChild(b);
-  }
-  const waEqEl = document.getElementById("waEq");
-  ["60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K"].forEach((lbl, idx) => {
-    const col = document.createElement("div");
-    col.className = "wa-eq-col";
-    const pos = [10, 14, 18, 15, 12, 16, 20, 14, 11, 13][idx];
-    col.innerHTML = `<div class="wa-eq-track"><div class="wa-eq-thumb" style="top:${pos}px"></div></div><span class="wa-eq-lbl">${lbl}</span>`;
-    waEqEl.appendChild(col);
-  });
-
-  function renderWaList() {
-    const pl = document.getElementById("waPlaylist");
-    pl.innerHTML = "";
-    WA_TRACKS.forEach((t, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "wa-track" + (i === waIdx ? " active" : "");
-      btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${i + 1}. ${t.title}</span><span>${t.dur}</span>`;
-      btn.onclick = () => playWaTrack(i);
-      pl.appendChild(btn);
-    });
-    document.getElementById("waTitle").textContent = `${waIdx + 1}. ${WA_TRACKS[waIdx].title}`;
-  }
-  renderWaList();
-
-  function loadYtApi() {
-    if (window.YT && window.YT.Player) return;
-    if (document.getElementById("ytApiScript")) return;
-    const s = document.createElement("script");
-    s.id = "ytApiScript";
-    s.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(s);
-  }
-
-  window.onYouTubeIframeAPIReady = function() {
-    ytPlayer = new YT.Player("ytPlayerHost", {
-      height: "1", width: "1",
-      videoId: WA_TRACKS[waIdx].vid,
-      playerVars: { playsinline: 1 },
-      events: {
-        onReady: () => { ytReady = true; },
-        onStateChange: (ev) => {
-          if (ev.data === YT.PlayerState.ENDED) {
-            playWaTrack((waIdx + 1) % WA_TRACKS.length);
-          }
-        }
-      }
-    });
-  };
-
-  function startSpecAnim(on) {
-    clearInterval(waSpecTimer);
-    if (!on) {
-      waSpecEl.querySelectorAll(".wa-bar").forEach(b => b.style.height = "3px");
-      return;
-    }
-    waSpecTimer = setInterval(() => {
-      waSpecEl.querySelectorAll(".wa-bar").forEach(b => {
-        b.style.height = (3 + Math.floor(Math.random() * 15)) + "px";
-      });
-      if (ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
-        const sec = Math.floor(ytPlayer.getCurrentTime() || 0);
-        const m = String(Math.floor(sec / 60)).padStart(2, "0");
-        const s = String(sec % 60).padStart(2, "0");
-        document.getElementById("waTime").textContent = `${m}:${s}`;
-      }
-    }, 220);
-  }
-
-  function playWaTrack(idx) {
-    waIdx = idx;
-    renderWaList();
-    loadYtApi();
-    waPlaying = true;
-    document.getElementById("waStatus").textContent = "재생 중 (YouTube)";
-    startSpecAnim(true);
-    if (ytReady && ytPlayer) {
-      ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid);
-      ytPlayer.playVideo();
-    } else {
-      setTimeout(() => {
-        if (ytReady && ytPlayer) {
-          ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid);
-          ytPlayer.playVideo();
-        }
-      }, 1200);
-    }
-  }
-
-  function openWinamp() {
-    document.getElementById("winampWin").classList.add("open");
-    loadYtApi();
-  }
-
-  document.getElementById("winampTopBtn").onclick = () => {
-    const w = document.getElementById("winampWin");
-    if (w.classList.contains("open")) w.classList.remove("open");
-    else openWinamp();
-  };
-  document.getElementById("stWinamp") && (document.getElementById("stWinamp").onclick = () => {
-    closeStartAll();
-    openWinamp();
-  });
-  document.getElementById("waCloseBtn").onclick = () => {
-    document.getElementById("winampWin").classList.remove("open");
-  };
-
-  /* WINAMP 두 손가락 크기 조절 + 타이틀바 드래그 이동 */
-  const waWin = document.getElementById("winampWin");
-  let waScale = 1, waX = 0, waY = 0;
-  let waPinchDist = 0, waPinchBase = 1;
-  let waDrag = false, waDragSX = 0, waDragSY = 0, waDragBX = 0, waDragBY = 0;
-  function updateWaTransform() {
-    waWin.style.transform = `translate(${waX}px, ${waY}px) scale(${waScale})`;
-  }
-  waWin.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 2) {
-      waDrag = false;
-      waPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      waPinchBase = waScale;
-    } else if (e.touches.length === 1 && !e.target.closest("button, a, input")) {
-      waDrag = true;
-      waDragSX = e.touches[0].clientX;
-      waDragSY = e.touches[0].clientY;
-      waDragBX = waX;
-      waDragBY = waY;
-    }
-  }, { passive: true });
-  waWin.addEventListener("touchmove", (e) => {
-    if (e.touches.length === 2 && waPinchDist > 10) {
-      e.preventDefault();
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      waScale = Math.min(1.35, Math.max(0.55, waPinchBase * (d / waPinchDist)));
-      updateWaTransform();
-    } else if (e.touches.length === 1 && waDrag) {
-      e.preventDefault();
-      waX = waDragBX + (e.touches[0].clientX - waDragSX);
-      waY = waDragBY + (e.touches[0].clientY - waDragSY);
-      updateWaTransform();
-    }
-  }, { passive: false });
-  waWin.addEventListener("touchend", (e) => {
-    if (e.touches.length < 2) waPinchDist = 0;
-    if (e.touches.length === 0) waDrag = false;
-  });
-  document.getElementById("waPlay").onclick = () => playWaTrack(waIdx);
-  document.getElementById("waPause").onclick = () => {
-    waPlaying = false;
-    startSpecAnim(false);
-    document.getElementById("waStatus").textContent = "일시정지";
-    if (ytReady && ytPlayer) ytPlayer.pauseVideo();
-  };
-  document.getElementById("waStop").onclick = () => {
-    waPlaying = false;
-    startSpecAnim(false);
-    document.getElementById("waTime").textContent = "00:00";
-    document.getElementById("waStatus").textContent = "정지됨";
-    if (ytReady && ytPlayer) ytPlayer.stopVideo();
-  };
-  document.getElementById("waPrev").onclick = () => playWaTrack((waIdx - 1 + WA_TRACKS.length) % WA_TRACKS.length);
-  document.getElementById("waNext").onclick = () => playWaTrack((waIdx + 1) % WA_TRACKS.length);
-  document.getElementById("waAddBtn").onclick = () => {
-    const raw = prompt("추가할 유튜브 영상 주소(URL)나 ID를 입력하세요:");
-    if (!raw) return;
-    const m = raw.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/) || raw.match(/^([A-Za-z0-9_-]{11})$/);
-    if (!m) { alert("유튜브 주소를 확인해 주세요!"); return; }
-    WA_TRACKS.push({ title: `추가곡 (${m[1]})`, vid: m[1], dur: "YouTube" });
-    playWaTrack(WA_TRACKS.length - 1);
-  };
-
-  document.getElementById("searchForm").onsubmit = (e) => {
-    e.preventDefault();
-    runSearch(urlInput.value.trim(), dateInput.value || "2000-04-08");
-  };
-</script>
+<script src="/desktop.js"></script>
+<script src="/minesweeper.js"></script>
+<script src="/freecell.js"></script>
 </body>
 </html>
