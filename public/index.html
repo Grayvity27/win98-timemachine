@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>윈도우 98 웹 타임머신 - 20년 전 인터넷 여행</title>
-<meta name="description" content="옛날 인터넷 주소와 연도를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
+<meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
 <style>
   :root {
     --bg-desktop: #008080;
@@ -54,19 +54,39 @@
     color: #000; font-family: inherit; font-size: 12px;
     padding: 4px 10px; min-height: 30px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    text-decoration: none; white-space: nowrap;
+    text-decoration: none; white-space: nowrap; gap: 4px;
   }
   .win-btn:active { border-top: 2px solid var(--win-dark); border-left: 2px solid var(--win-dark); border-right: 2px solid var(--win-light); border-bottom: 2px solid var(--win-light); }
-  .ie-window { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 3px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .ie-window { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 3px; max-width: 1100px; width: 100%; margin: 0 auto; position: relative; }
   .title-bar {
     background: linear-gradient(90deg, var(--win-blue-1), var(--win-blue-2));
     color: #fff; padding: 4px 8px; display: flex; align-items: center; justify-content: space-between;
-    font-weight: 700; font-size: 12px;
+    font-weight: 700; font-size: 12px; gap: 8px;
   }
+  .menu-bar {
+    display: flex; align-items: center; gap: 4px; padding: 3px 6px;
+    border-bottom: 1px solid var(--win-shadow); position: relative;
+  }
+  .fav-btn {
+    background: #ffffe1;
+    font-weight: 700;
+  }
+  .fav-menu {
+    position: absolute; top: 100%; left: 6px; z-index: 50;
+    width: 280px; padding: 4px; display: none; flex-direction: column; gap: 2px;
+  }
+  .fav-menu.open { display: flex; }
+  .fav-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px; border: none; background: transparent;
+    font-family: inherit; font-size: 12px; text-align: left; cursor: pointer; color: #000;
+  }
+  .fav-item:hover { background: var(--win-blue-1); color: #fff; }
+  .fav-item small { opacity: .72; font-size: 11px; }
   .address-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 6px; border-bottom: 1px solid var(--win-shadow); }
-  .addr-input-wrap { flex: 1 1 180px; display: flex; align-items: center; padding: 2px 6px; min-height: 32px; }
+  .addr-input-wrap { flex: 1 1 160px; display: flex; align-items: center; padding: 2px 6px; min-height: 32px; }
   #urlInput { border: none; outline: none; width: 100%; font-family: inherit; font-size: 13px; background: transparent; }
-  #yearSelect { font-family: inherit; font-size: 12px; padding: 4px 6px; min-height: 32px; background: #fff; }
+  #dateInput { font-family: inherit; font-size: 12px; padding: 4px 6px; min-height: 32px; background: #fff; border: 1px solid var(--win-shadow); }
   .links-bar { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-bottom: 1px solid var(--win-shadow); overflow-x: auto; }
   .meta-bar { display: none; align-items: center; gap: 5px; padding: 4px 6px; background: #d4d0c8; border-bottom: 1px solid var(--win-shadow); }
   .meta-bar.show { display: flex; }
@@ -75,8 +95,10 @@
   .snap-chip.selected { background: #000080; color: #fff; font-weight: 700; }
   .viewport-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; margin: 2px 0; }
   #previewFrame { width: 100%; height: 100%; border: none; background: #fff; flex: 1; display: none; }
-  .welcome-screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; background: #fff; text-align: center; }
-  .welcome-box { max-width: 440px; border: 2px solid #000080; background: #f4f4f0; padding: 18px; text-align: left; }
+  .welcome-screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; background: #fff; overflow-y: auto; }
+  .welcome-box { max-width: 480px; width: 100%; border: 2px solid #000080; background: #f4f4f0; padding: 16px; text-align: left; }
+  .fav-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .fav-card-btn { justify-content: flex-start; text-align: left; padding: 7px 10px; font-weight: 600; }
   .promo-banner {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     background: #ffffe1; border: 1px solid #808080; padding: 6px 10px; font-size: 12px;
@@ -93,17 +115,23 @@
 <div class="desktop">
   <div class="ie-window bevel-out">
     <div class="title-bar">
-      <span id="windowTitle">Microsoft Internet Explorer - 윈도우 98 웹 타임머신</span>
+      <span id="windowTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Microsoft Internet Explorer - 윈도우 98 웹 타임머신</span>
       <button type="button" class="win-btn" id="shareBtn" style="min-height:22px;padding:1px 8px;font-size:11px;">🔗 친구에게 공유</button>
+    </div>
+
+    <div class="menu-bar">
+      <button type="button" class="win-btn fav-btn" id="favToggleBtn">⭐ 즐겨찾기 (바로 뜨는 날짜)</button>
+      <span style="font-size:11px;color:#333;">검증된 황금 날짜는 기다림 없이 0.1초 만에 열려요</span>
+      <div class="fav-menu bevel-out" id="favMenu"></div>
     </div>
 
     <form class="address-bar" id="searchForm">
       <b>주소(D)</b>
       <div class="addr-input-wrap bevel-in">
         <span style="color:#666;margin-right:2px;">http://</span>
-        <input id="urlInput" type="text" value="naver.com" placeholder="naver.com">
+        <input id="urlInput" type="text" value="www.naver.com" placeholder="www.yahoo.co.kr">
       </div>
-      <select id="yearSelect"></select>
+      <input id="dateInput" type="date" value="2000-04-08" min="1996-01-01" max="2024-12-31">
       <button type="submit" class="win-btn">이동</button>
     </form>
 
@@ -117,15 +145,15 @@
     <div class="viewport-wrap bevel-in">
       <div class="welcome-screen" id="welcomeScreen">
         <div class="welcome-box">
-          <h2 style="margin:0 0 8px;color:#000080;">🕰️ 윈도우 98 웹 타임머신</h2>
-          <p>옛날 인터넷 주소와 연도를 고르면 20년 전 사이트 모습을 그대로 불러옵니다.</p>
-          <p style="margin:0;color:#555;font-size:12px;">상단 추억 사이트 버튼을 눌러 바로 시작해 보세요!</p>
+          <h2 style="margin:0 0 6px;color:#000080;">⭐ 윈도우 98 웹 타임머신</h2>
+          <p style="margin:0 0 8px;">아카이브에서 오류 없이 잘 나오는 황금 날짜만 골라 <b>즐겨찾기</b>에 넣어두었어요. 아래 버튼을 누르면 기다림 없이 바로 열립니다!</p>
+          <div class="fav-grid" id="welcomeFavGrid"></div>
+          <p style="margin:10px 0 0;color:#555;font-size:11px;">직접 다른 주소와 년·월·일을 입력해 검색할 수도 있어요.</p>
         </div>
       </div>
       <iframe id="previewFrame" sandbox="allow-same-origin" title="미리보기"></iframe>
     </div>
 
-    <!-- 수익/유입 연결 배너 영역 (여기에 광고나 홍보 링크를 연결하세요) -->
     <div class="promo-banner">
       <span>💡 <b>이 타임머신에 내 서비스·광고 배너를 연결할 수 있는 자리예요</b> (애드센스 / 제휴 링크)</span>
       <a class="promo-cta" href="#" id="promoLink" target="_blank" rel="noopener">자세히 보기</a>
@@ -140,18 +168,13 @@
 </div>
 
 <script>
-  const PRESETS = [
-    { label: "네이버 1998", url: "naver.com", year: 1998 },
-    { label: "다음 1999", url: "daum.net", year: 1999 },
-    { label: "야후! 코리아 2000", url: "kr.yahoo.com", year: 2000 },
-    { label: "싸이월드 2001", url: "cyworld.com", year: 2001 },
-    { label: "구글 1998", url: "google.com", year: 1998 },
-    { label: "애플 1997", url: "apple.com", year: 1997 }
-  ];
-
-  const yearSelect = document.getElementById("yearSelect");
+  let PRESETS = [];
   const urlInput = document.getElementById("urlInput");
+  const dateInput = document.getElementById("dateInput");
   const linksBar = document.getElementById("linksBar");
+  const favMenu = document.getElementById("favMenu");
+  const favToggleBtn = document.getElementById("favToggleBtn");
+  const welcomeFavGrid = document.getElementById("welcomeFavGrid");
   const metaBar = document.getElementById("metaBar");
   const snapshotBar = document.getElementById("snapshotBar");
   const originLink = document.getElementById("originLink");
@@ -160,19 +183,57 @@
   const statusText = document.getElementById("statusText");
   const windowTitle = document.getElementById("windowTitle");
 
-  for (let y = 1996; y <= 2024; y++) {
-    const o = document.createElement("option");
-    o.value = y; o.textContent = y + "년";
-    if (y === 1999) o.selected = true;
-    yearSelect.appendChild(o);
+  function openPreset(p) {
+    favMenu.classList.remove("open");
+    urlInput.value = p.url;
+    dateInput.value = p.date;
+    originLink.href = p.archive_url;
+    windowTitle.textContent = `${p.url} (${p.date}) - Internet Explorer`;
+    snapshotBar.innerHTML = `<button type="button" class="snap-chip selected">${p.date} ⭐ 즐겨찾기</button>`;
+    metaBar.classList.add("show");
+    welcomeScreen.style.display = "none";
+    previewFrame.style.display = "block";
+    previewFrame.srcdoc = p.html;
+    statusText.textContent = `완료 · ${p.date} (즉시 로딩)`;
   }
 
-  PRESETS.forEach(p => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "win-btn"; b.textContent = p.label;
-    b.onclick = () => { urlInput.value = p.url; yearSelect.value = p.year; runSearch(p.url, p.year); };
-    linksBar.appendChild(b);
-  });
+  function renderFavorites() {
+    linksBar.innerHTML = "";
+    favMenu.innerHTML = "";
+    welcomeFavGrid.innerHTML = "";
+    PRESETS.forEach(p => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "win-btn"; b.textContent = "⭐ " + p.label;
+      b.onclick = () => openPreset(p);
+      linksBar.appendChild(b);
+
+      const fi = document.createElement("button");
+      fi.type = "button"; fi.className = "fav-item";
+      fi.innerHTML = `<span>⭐ ${p.label}</span><small>${p.url}</small>`;
+      fi.onclick = () => openPreset(p);
+      favMenu.appendChild(fi);
+
+      const wb = document.createElement("button");
+      wb.type = "button"; wb.className = "win-btn fav-card-btn";
+      wb.textContent = "⭐ " + p.label;
+      wb.onclick = () => openPreset(p);
+      welcomeFavGrid.appendChild(wb);
+    });
+  }
+
+  fetch("/presets.json")
+    .then(r => r.json())
+    .then(list => {
+      PRESETS = Array.isArray(list) ? list : [];
+      renderFavorites();
+    })
+    .catch(() => {});
+
+  favToggleBtn.onclick = (e) => {
+    e.stopPropagation();
+    favMenu.classList.toggle("open");
+  };
+  document.addEventListener("click", () => favMenu.classList.remove("open"));
 
   document.getElementById("shareBtn").onclick = async () => {
     const shareUrl = location.href;
@@ -185,7 +246,7 @@
   async function loadSnapshot(snap) {
     statusText.textContent = `${snap.date} 로딩 중...`;
     originLink.href = snap.archive_url;
-    windowTitle.textContent = `${snap.original} (${snap.date.slice(0, 4)}) - Internet Explorer`;
+    windowTitle.textContent = `${snap.original} (${snap.date.slice(0, 10)}) - Internet Explorer`;
     const res = await fetch(`/api/preview?ts=${encodeURIComponent(snap.ts)}&url=${encodeURIComponent(snap.original)}`);
     const data = await res.json();
     if (!data.ok) { statusText.textContent = data.error || "불러오기 실패"; return; }
@@ -195,9 +256,12 @@
     statusText.textContent = `완료 · ${snap.date}`;
   }
 
-  async function runSearch(url, year) {
-    statusText.textContent = `${year}년 "${url}" 검색 중...`;
-    const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&year=${encodeURIComponent(year)}`);
+  async function runSearch(url, dateVal) {
+    const hit = PRESETS.find(p => p.url.replace(/^www\./, "") === url.replace(/^www\./, "") && p.date === dateVal);
+    if (hit) { openPreset(hit); return; }
+
+    statusText.textContent = `${dateVal} "${url}" 검색 중...`;
+    const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&date=${encodeURIComponent(dateVal)}`);
     const data = await res.json();
     if (!data.ok || !data.snapshots.length) {
       statusText.textContent = data.error || "기록을 찾지 못했습니다.";
@@ -221,7 +285,7 @@
 
   document.getElementById("searchForm").onsubmit = (e) => {
     e.preventDefault();
-    runSearch(urlInput.value.trim(), yearSelect.value);
+    runSearch(urlInput.value.trim(), dateInput.value || "2000-04-08");
   };
 </script>
 </body>

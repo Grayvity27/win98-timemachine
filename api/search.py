@@ -24,12 +24,18 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         qs = parse_qs(urlparse(self.path).query)
         raw_url = (qs.get("url") or [""])[0]
+        date_str = (qs.get("date") or [""])[0].strip()
         year_str = (qs.get("year") or ["1999"])[0]
         url = clean_url(raw_url)
-        try:
-            year = int(year_str)
-        except ValueError:
-            year = 1999
+        if date_str and re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+            year = int(date_str[:4])
+            target_ymd = int(date_str.replace("-", ""))
+        else:
+            try:
+                year = int(year_str)
+            except ValueError:
+                year = 1999
+            target_ymd = int(f"{year}0615")
 
         if not url:
             return self._send(400, {"ok": False, "error": "인터넷 주소를 입력해 주세요."})
@@ -75,6 +81,8 @@ class handler(BaseHTTPRequestHandler):
             if not snaps:
                 fallback = True
                 snaps = query(False)
+            if snaps and not fallback:
+                snaps.sort(key=lambda s: abs(int(s["ts"][:8]) - target_ymd))
             self._send(200, {"ok": True, "url": url, "year": year, "fallback_used": fallback, "snapshots": snaps})
         except Exception as e:
             self._send(502, {"ok": False, "error": f"아카이브 조회 실패: {str(e)[:80]}"})
