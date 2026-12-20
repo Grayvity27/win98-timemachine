@@ -797,24 +797,46 @@
     if (!sfxOn) return;
     const ctx = ensureAudio();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    /* 옛날 볼마우스 마이크로 스위치 특유의 단단한 "딸깍!" 타격음 */
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(1900, now);
-    osc.frequency.exponentialRampToValueAtTime(520, now + 0.014);
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1750, now);
-    filter.Q.setValueAtTime(1.8, now);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.018);
+    const playNow = () => {
+      const now = ctx.currentTime;
+      /* 묵직하고 선명한 볼마우스 "딸깍!" 2단 클릭음 */
+      const bufSize = Math.floor(ctx.sampleRate * 0.025);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const env = Math.exp(-i / (ctx.sampleRate * 0.0045));
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(2200, now);
+      bp.Q.setValueAtTime(1.2, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.65, now);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now);
+
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(950, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.022);
+      oGain.gain.setValueAtTime(0.35, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.028);
+    };
+    if (ctx.state === "suspended") {
+      ctx.resume().then(playNow).catch(() => {});
+    } else {
+      playNow();
+    }
   }
 
   function playStartupChime() {
@@ -828,6 +850,7 @@
   }
 
   document.getElementById("bootEnterBtn").onclick = () => {
+    ensureAudio();
     playStartupChime();
     document.getElementById("bootOverlay").classList.add("hidden");
   };
