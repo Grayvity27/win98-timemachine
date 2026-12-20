@@ -1,0 +1,887 @@
+/* ===== 싸이마을 - 자체 제작 미니홈피 (순정 도트) ===== */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const LS_KEY = "saimaeul_v1";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------- 미니미 픽셀 도트 ---------- */
+  const PAL = {
+    K: "#2a1a1a", W: "#ffffff", P: "#ff9ec4", p: "#ffd0e2", B: "#a9744f", b: "#d9a97c",
+    Y: "#ffe066", y: "#fff2a8", G: "#74c97a", g: "#b9ecb9", C: "#8fd6e8", V: "#e6ddff",
+    S: "#ffd9b8", H: "#5b3a29", N: "#3d5a9a", R: "#e05050", O: "#f0a040"
+  };
+  const MOODS = {
+    smile: { E: "#1a1a1a", M: "#c03050", blush: true },
+    cry: { E: "#3d7fd6", M: "#3d7fd6", tear: true },
+    surprise: { E: "#1a1a1a", M: "#d04060", o: true }
+  };
+  const MINIMI = {
+    carnival: { name: "분홍 카니발", map: [
+      "................", "...KK....KK.....", "..KPPK..KPPK....", "..KPPK..KPPK....",
+      ".KPPPPPPPPPPK...", ".KPPPPPPPPPPK...", "KPPpPPPPPPpPPK..", "KPPPEEPPPPEEPK..",
+      "KPPPPPPMMPPPPK..", "KPPPPPPPPPPPPK..", "KpPPPPPPPPPPpK..", ".KPPPPPPPPPPK...",
+      ".KPPPPPPPPPPK...", "..KKPPPPPPKK....", "...KKKKKKKK.....", "................"
+    ], small: ["..K..K..", ".KPPKPK.", "KPPPPPPK", "KPPEEPPK", "KPPMMPPK", ".KPPPPK.", "..KKKK..", "........"] },
+    cat: { name: "고양이", map: [
+      "................", "..KK........KK..", ".KBBK......KBBK.", ".KBBK......KBBK.",
+      "..KBBKKKKKKBBK..", "..KBBBBBBBBBBK..", ".KBBWBBBBBBWBBK.", ".KBBBEEBBEEBBBK.",
+      ".KBBBBMMMMBBBBK.", ".KBBBBBBBBBBBBK.", ".KbBBBBBBBBBBbK.", "..KBBBBBBBBBBK..",
+      "..KBBWBBBBWBBK..", "...KKKKKKKKKK...", "................", "................"
+    ], small: ["K.K..K.K", "KBBKKBBK", "KBBBBBBK", "KBEEBEEK", "KBBMMBBK", ".KBBBBK.", "..KKKK..", "........"] },
+    bear: { name: "곰", map: [
+      "................", "...KK......KK...", "..KBBK....KBBK..", "..KBBK....KBBK..",
+      "..KBBBKKKKBBBK..", ".KBBBBBBBBBBBBK.", ".KBBbBBBBBBbBBK.", ".KBBBEEBBEEBBBK.",
+      ".KBBBBBBBBBBBBK.", ".KBBBBMMMMBBBBK.", ".KbBBBBBBBBBBbK.", "..KBBBBBBBBBBK..",
+      "..KBBbBBBBbBBK..", "...KKKKKKKKKK...", "................", "................"
+    ], small: ["..K..K..", ".KBBBBK.", "KBBBBBBK", "KBEEBEEK", "KBBMMBBK", "KbBBBBbK", ".KBBBBK.", "..KKKK.."] },
+    rabbit: { name: "토끼", map: [
+      "..KK........KK..", ".KWWK......KWWK.", ".KWWK......KWWK.", ".KWWK......KWWK.",
+      ".KWWWK....KWWWK.", "..KWWKKKKKKWWK..", "..KWWWWWWWWWWK..", ".KWWEEWWWWEEWWK.",
+      ".KWWWWWMMWWWWWK.", ".KWWWWWWWWWWWWK.", ".KWWWWWWWWWWWWK.", "..KWWWWWWWWWWK..",
+      "..KWWpWWWWpWWK..", "...KKKKKKKKKK...", "................", "................"
+    ], small: ["K.K..K.K", "KWK..KWK", "KWWKKWWK", "KWEEWEEK", "KWWMMWWK", ".KWWWWK.", "..KKKK..", "........"] },
+    chick: { name: "병아리", map: [
+      ".....KKKKKK.....", "....KYYYYYYK....", "...KYYYYYYYYK...", "...KYYYYYYYYK...",
+      "..KYYYEEYYEEYK..", "..KYYYYYYYYYYK..", "..KYYYYMMYYYYK..", "..KYYYYYYYYYYK..",
+      ".KYYyYYYYYYyYYK.", ".KYYYYYYYYYYYYK.", "..KYYYYYYYYYYK..", "...KYYYYYYYYK...",
+      "....KKYYYYKK....", "......KKKK......", "................", "................"
+    ], small: ["..KKKK..", ".KYYYYK.", "KYEEYEEK", "KYYMMYYK", "KYYYYYYK", ".KYYYYK.", "..KKKK..", "........"] },
+    dino: { name: "공룡", map: [
+      "................", ".....KKKKKK.....", "....KGGGGGGK....", "...KGGGGGGGGK...",
+      "...KGGEEGGEEGK..", "...KGGGGGGGGK...", "...KGGGMMMGGK...", "...KGGGGGGGGK...",
+      "..KGGgGGGGgGGK..", "..KGGGGGGGGGGK..", ".KGGGKKKKGGGGK..", ".KGGGGGGGGGGGK..",
+      ".KGGK....KGGGK..", ".KKK......KKK...", "................", "................"
+    ], small: [".KKKKKK.", "KGGGGGGK", "KGEEGEEK", "KGGMMGGK", "KGGGGGGK", "KGKKKKGK", "KGK..KGK", ".KK..KK."] },
+    ghost: { name: "유령", map: [
+      "................", ".....KKKKKK.....", "....KVVVVVVK....", "...KVVVVVVVVK...",
+      "...KVVVVVVVVK...", "..KVVVEEVVEEVVK.", "..KVVVVVVVVVVVK.", "..KVVVVVMMVVVVK.",
+      "..KVVVVVVVVVVVK.", "..KVVVVVVVVVVVK.", "..KVVWpVVpVVVVK.", "..KVVVVVVVVVVVK.",
+      "..KVVKVVKVVKVVK.", "..KKK.KK.KK.KKK.", "................", "................"
+    ], small: ["..KKKK..", ".KVVVVK.", "KVEEVEEK", "KVVMMVVK", "KVVVVVVK", "KVKVVKVK", "KKKKKKKK", "........"] },
+    student: { name: "학생복", map: [
+      ".....KKKKKK.....", "....KHHHHHHK....", "...KHHHHHHHHK...", "...KHSSSSSSHK...",
+      "...KSSSSSSSSK...", "...KSEESSEESK...", "...KSSSSMMSSK...", "...KSSSSSSSSK...",
+      "....KKSSSSKK....", "...KNNNNNNNNK...", "..KNNNNNNNNNNK..", "..KNNWKNNKWNNK..",
+      "..KNNNWWWWNNNK..", "..KNNNNNNNNNNK..", "...KKK....KKK...", "................"
+    ], small: ["..KKKK..", ".KHHHHK.", ".KSSSSK.", ".KSEESK.", ".KSSMMSK", ".KNNNNK.", "KNNWNNNK", ".KK..KK."] }
+  };
+  window.MINIMI_KEYS = Object.keys(MINIMI);
+
+  function minimiRects(type, mood, small) {
+    const def = MINIMI[type] || MINIMI.carnival;
+    const map = small ? def.small : def.map;
+    const md = MOODS[mood] || MOODS.smile;
+    let out = "";
+    for (let y = 0; y < map.length; y++) {
+      const row = map[y];
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch === "." || ch === " ") continue;
+        let color = PAL[ch];
+        if (ch === "E") color = md.E;
+        if (ch === "M") color = md.M;
+        if (!color) continue;
+        out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`;
+      }
+    }
+    if (md.blush && !small) { out += `<rect x="4" y="9" width="1" height="1" fill="#ff8fb3"/><rect x="11" y="9" width="1" height="1" fill="#ff8fb3"/>`; }
+    if (md.tear) { const ty = small ? 4 : 8; const tx1 = small ? 2 : 5, tx2 = small ? 5 : 10; out += `<rect x="${tx1}" y="${ty}" width="1" height="1" fill="#7fc8ff"/><rect x="${tx2}" y="${ty}" width="1" height="1" fill="#7fc8ff"/>`; }
+    if (md.o && !small) { out += `<rect x="7" y="8" width="2" height="1" fill="#7a2030"/>`; }
+    return out;
+  }
+  function minimiSvg(type, mood, size, small) {
+    const px = size || 48;
+    const vb = small ? "0 0 8 8" : "0 0 16 16";
+    return `<svg width="${px}" height="${px}" viewBox="${vb}" style="shape-rendering:crispEdges;display:block;">${minimiRects(type, mood, small)}</svg>`;
+  }
+  window.minimiSvg = minimiSvg;
+
+  /* ---------- sample photo pixel drawings ---------- */
+  function pixelPhoto(kind) {
+    const c = document.createElement("canvas"); c.width = 160; c.height = 120;
+    const x = c.getContext("2d");
+    const px = (x0, y0, w, h, col) => { x.fillStyle = col; x.fillRect(x0, y0, w, h); };
+    if (kind === "sunset") {
+      px(0, 0, 160, 70, "#ffb07c"); px(0, 40, 160, 30, "#ff8c69"); px(0, 70, 160, 50, "#3d5a9a");
+      px(60, 22, 40, 40, "#ffe066"); px(70, 12, 20, 10, "#ffe066"); px(50, 32, 10, 20, "#ffe066"); px(100, 32, 10, 20, "#ffe066");
+      px(20, 82, 40, 4, "#fff3b0"); px(100, 90, 44, 4, "#fff3b0"); px(50, 74, 30, 3, "#ffd0a0");
+      px(120, 60, 4, 16, "#2f4a80"); px(112, 66, 20, 3, "#2f4a80");
+    } else if (kind === "bear") {
+      px(0, 0, 160, 120, "#bfe6f5"); px(0, 90, 160, 30, "#8fd694");
+      x.drawImage; /* pixel bear */
+      const tmp = document.createElement("div"); tmp.innerHTML = minimiSvg("bear", "smile", 72);
+      /* draw map manually */
+      drawMinimi2D(x, "bear", "smile", 44, 22, 5);
+      px(10, 100, 30, 4, "#5fa86a"); px(120, 104, 24, 4, "#5fa86a");
+    } else if (kind === "computer") {
+      px(0, 0, 160, 120, "#c0c0c0"); px(0, 0, 160, 14, "#000080");
+      px(30, 24, 100, 66, "#e8e4d8"); px(36, 30, 88, 52, "#008080");
+      px(42, 36, 20, 3, "#00ffff"); px(42, 44, 50, 3, "#00ffff"); px(42, 52, 36, 3, "#00ffff");
+      px(64, 90, 32, 12, "#a8a8a8"); px(46, 104, 68, 6, "#808080");
+    } else {
+      px(0, 0, 160, 120, "#ffe3ee"); px(20, 30, 120, 70, "#ffffff");
+      drawMinimi2D(x, "carnival", "smile", 44, 24, 5);
+      px(20, 30, 120, 4, "#d48fa8");
+    }
+    return c.toDataURL("image/jpeg", 0.82);
+  }
+  function drawMinimi2D(ctx, type, mood, ox, oy, scale) {
+    const def = MINIMI[type] || MINIMI.carnival;
+    const md = MOODS[mood] || MOODS.smile;
+    def.map.forEach((row, y) => {
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i]; if (ch === "." || ch === " ") continue;
+        let col = PAL[ch]; if (ch === "E") col = md.E; if (ch === "M") col = md.M; if (!col) continue;
+        ctx.fillStyle = col; ctx.fillRect(ox + i * scale, oy + y * scale, scale, scale);
+      }
+    });
+  }
+
+  /* ---------- storage / default state ---------- */
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function todayStr() { return new Date().toISOString().slice(0, 10); }
+  function defaultState() {
+    return {
+      profile: { name: "한니발의 미니홈피", intro: "오늘도 98년 감성으로 놀러오세요 :)", avatarMode: "minimi", avatarType: "carnival", avatarMood: "smile", photoData: "" },
+      room: { bg: "pink", items: { bed: true, desk: true, window: true, rug: true, poster: true, shelf: true } },
+      acorns: 36,
+      friends: [
+        { name: "카니발", note: "AI 단짝 · 항상 접속 중", type: "ghost", mood: "smile" },
+        { name: "봄날의토끼", note: "싸이마을 1호 이웃", type: "rabbit", mood: "smile" },
+        { name: "98년생개발자", note: "레트로 웹 동호회", type: "student", mood: "surprise" }
+      ],
+      visits: { lastDate: "", today: 1, total: 1284 },
+      diary: [
+        { id: uid(), date: "2026-12-18", title: "겨울방학 첫날", body: "창밖에 눈이 와요. 따뜻한 코코아 한 잔 마시면서 옛날 홈페이지를 구경했어요. 다들 추억 속으로 여행 가요!", pw: "1234", author: "한니발", type: "carnival", mood: "smile" },
+        { id: uid(), date: "2026-12-15", title: "미니룸 꾸미기", body: "오늘은 미니룸에 책상이랑 포스터를 붙였어요. 분홍 벽지에 노란 램프가 포인트예요.", pw: "1234", author: "한니발", type: "carnival", mood: "smile" },
+        { id: uid(), date: "2026-12-10", title: "그땐 그랬지", body: "1999년 겨울엔 PC방에서 친구들이랑 프리셀도 하고, 싸이마을 같은 미니홈피에 글도 남겼죠. 그 감성을 다시 만들어 봐요.", pw: "1234", author: "한니발", type: "student", mood: "smile" }
+      ],
+      photos: [
+        { id: uid(), data: pixelPhoto("sunset"), caption: "1999년 겨울의 노을", date: "2026-12-14" },
+        { id: uid(), data: pixelPhoto("bear"), caption: "곰돌이와 함께 찍은 사진", date: "2026-12-12" },
+        { id: uid(), data: pixelPhoto("computer"), caption: "내 첫 번째 PC", date: "2026-12-09" }
+      ],
+      guestbook: [
+        { id: uid(), nickname: "카니발", pw: "", content: "안녕하세요 한니발님! 싸이마을 첫 방명록이에요. 미니룸이 정말 아기자기하네요. 자주 놀러올게요 ✿", date: "2026-12-19 09:12", scrap: true, type: "ghost", mood: "smile", reply: false },
+        { id: uid(), nickname: "봄날의토끼", pw: "1234", content: "홈피 너무 예뻐요~ 방명록 남기고 갑니다!", date: "2026-12-17 21:40", scrap: false, type: "rabbit", mood: "smile", reply: false },
+        { id: uid(), nickname: "98년생개발자", pw: "1234", content: "배경음악이 너무 좋아요. 단짝 신청합니다!", date: "2026-12-16 14:05", scrap: true, type: "student", mood: "surprise", reply: false }
+      ],
+      meetProfiles: [
+        { id: "p1", owner: false, nickname: "봄날의토끼", gender: "여", birth: "2001-04-12", ageGroup: "20대", region: "서울", intro: "도서관과 카페를 좋아하는 평범한 회사원이에요. 주말엔 사진 찍으러 다녀요.", tags: ["사진", "카페", "영화"], avatarType: "rabbit", avatarMood: "smile", photoData: "", wantGender: "남", wantAge: "20대", wantRegion: "서울", visible: "all", createdAt: "2026-12-18T10:00:00Z", reports: 0, hidden: false },
+        { id: "p2", owner: false, nickname: "야구하는곰", gender: "남", birth: "1994-08-03", ageGroup: "30대", region: "경기", intro: "주말마다 야구장 가고 냉면 먹으러 다녕요. 편하게 이야기 나눠요.", tags: ["야구", "음악", "드라이브"], avatarType: "bear", avatarMood: "smile", photoData: "", wantGender: "여", wantAge: "20대", wantRegion: "전체", visible: "all", createdAt: "2026-12-17T09:00:00Z", reports: 0, hidden: false },
+        { id: "p3", owner: false, nickname: "추억수집가", gender: "여", birth: "1992-02-20", ageGroup: "30대", region: "부산", intro: "옛날 만화책과 영화를 좋아해요. 바다 보면서 커피 마시는 거 좋아합니다.", tags: ["영화", "바다", "커피"], avatarType: "cat", avatarMood: "cry", photoData: "", wantGender: "남", wantAge: "30대", wantRegion: "전체", visible: "photo", createdAt: "2026-12-15T12:00:00Z", reports: 0, hidden: false },
+        { id: "p4", owner: false, nickname: "98년생개발자", gender: "남", birth: "1998-11-01", ageGroup: "20대", region: "서울", intro: "레트로 웹 사이트 만드는 게 취미예요. 주말엔 전시회도 봅니다.", tags: ["개발", "전시", "음악"], avatarType: "student", avatarMood: "smile", photoData: "", wantGender: "여", wantAge: "20대", wantRegion: "서울", visible: "all", createdAt: "2026-12-14T08:00:00Z", reports: 0, hidden: false }
+      ],
+      meetMessages: [
+        { id: "m1", from: "봄날의토끼", to: "한니발", text: "안녕하세요! 프로필 보고 인사 남겨요. 주말에 시간 괜찮으세요?", date: "2026-12-19 11:20", read: false, direction: "in" },
+        { id: "m2", from: "야구하는곰", to: "한니발", text: "반가워요~ 대화 나눠요!", date: "2026-12-18 17:02", read: true, direction: "in" }
+      ],
+      meetBlocked: [],
+      meetReports: {}
+    };
+  }
+
+  let S = null;
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    S = raw ? JSON.parse(raw) : null;
+  } catch { S = null; }
+  if (!S || !S.profile) S = defaultState();
+  /* migrate missing keys */
+  const def = defaultState();
+  for (const k in def) if (S[k] === undefined) S[k] = def[k];
+
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+    catch (e) { alert("저장 공간이 가득 찼어요. 사진을 조금 줄여 주세요."); }
+  }
+
+  /* ---------- visitors ---------- */
+  (function countVisit() {
+    const t = todayStr();
+    if (S.visits.lastDate !== t) {
+      S.visits.lastDate = t;
+      S.visits.today = 1 + Math.floor(Math.random() * 18);
+      S.visits.total = (S.visits.total || 0) + 1 + Math.floor(Math.random() * 7);
+      persist();
+    }
+  })();
+
+  function addAcorn(n) { S.acorns += n; persist(); renderAcorns(); }
+  function renderAcorns() { $("acornCount").textContent = S.acorns; }
+
+  /* ---------- miniroom ---------- */
+  const ROOM_BGS = {
+    pink: { name: "분홍 방", wall: "#fde7ef", pattern: "#f8d3e0", floor: "#e8c9a8", floor2: "#d9b894", accent: "#d48fa8" },
+    sky: { name: "하늘 방", wall: "#dff3ff", pattern: "#c9e6fa", floor: "#d8c4a0", floor2: "#c8b28c", accent: "#6aa9d8" },
+    mint: { name: "민트 방", wall: "#e2f7ea", pattern: "#c9eed8", floor: "#e0d0b0", floor2: "#cfbd98", accent: "#66b083" },
+    yellow: { name: "노랑 방", wall: "#fff5cf", pattern: "#f7e7a8", floor: "#e6cba0", floor2: "#d4b887", accent: "#d4a53a" }
+  };
+
+  function roomSvg() {
+    const bg = ROOM_BGS[S.room.bg] || ROOM_BGS.pink;
+    const it = S.room.items || {};
+    let s = `<svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" style="shape-rendering:crispEdges;image-rendering:pixelated;">`;
+    /* wall + floor */
+    s += `<rect x="0" y="0" width="320" height="108" fill="${bg.wall}"/>`;
+    for (let x = 0; x < 320; x += 24) s += `<rect x="${x}" y="0" width="10" height="108" fill="${bg.pattern}"/>`;
+    s += `<rect x="0" y="108" width="320" height="42" fill="${bg.floor}"/>`;
+    for (let i = 0; i < 8; i++) s += `<rect x="${i * 40}" y="108" width="40" height="2" fill="${bg.floor2}"/>`;
+    s += `<rect x="0" y="106" width="320" height="3" fill="${bg.accent}"/>`;
+    /* window */
+    if (it.window !== false) {
+      s += `<rect x="22" y="18" width="74" height="54" fill="#8b5a2b"/><rect x="26" y="22" width="66" height="46" fill="#9ad8ff"/>`;
+      s += `<rect x="30" y="42" width="22" height="8" fill="#ffffff"/><rect x="36" y="38" width="12" height="4" fill="#ffffff"/>`;
+      s += `<rect x="70" y="30" width="14" height="6" fill="#ffffff"/><rect x="74" y="27" width="6" height="3" fill="#ffffff"/>`;
+      s += `<rect x="56" y="22" width="4" height="46" fill="#8b5a2b"/><rect x="26" y="42" width="66" height="4" fill="#8b5a2b"/>`;
+      s += `<rect x="18" y="14" width="82" height="5" fill="${bg.accent}"/><rect x="18" y="72" width="82" height="4" fill="${bg.accent}"/>`;
+      s += `<rect x="16" y="18" width="8" height="54" fill="#ffd0e2"/><rect x="94" y="18" width="8" height="54" fill="#ffd0e2"/>`;
+    }
+    /* poster */
+    if (it.poster !== false) {
+      s += `<rect x="228" y="16" width="46" height="56" fill="#8b5a2b"/><rect x="232" y="20" width="38" height="48" fill="#fff6d6"/>`;
+      s += `<rect x="246" y="30" width="10" height="4" fill="#ff6699"/><rect x="242" y="34" width="18" height="6" fill="#ff6699"/><rect x="246" y="40" width="10" height="4" fill="#ff6699"/><rect x="250" y="44" width="2" height="4" fill="#ff6699"/>`;
+      s += `<rect x="238" y="54" width="26" height="2" fill="#d48fa8"/><rect x="242" y="58" width="18" height="2" fill="#d48fa8"/>`;
+    }
+    /* shelf */
+    if (it.shelf !== false) {
+      s += `<rect x="278" y="80" width="38" height="5" fill="#8b5a2b"/>`;
+      s += `<rect x="282" y="66" width="5" height="14" fill="#e05050"/><rect x="288" y="70" width="5" height="10" fill="#3d5a9a"/><rect x="294" y="64" width="5" height="16" fill="#74c97a"/><rect x="300" y="69" width="5" height="11" fill="#f0a040"/>`;
+    }
+    /* desk */
+    if (it.desk !== false) {
+      s += `<rect x="190" y="92" width="86" height="8" fill="#b07a4a"/><rect x="194" y="100" width="6" height="26" fill="#8b5a2b"/><rect x="266" y="100" width="6" height="26" fill="#8b5a2b"/>`;
+      s += `<rect x="226" y="70" width="26" height="18" fill="#e8e4d8"/><rect x="230" y="73" width="18" height="12" fill="#008080"/><rect x="231" y="93" width="16" height="3" fill="#c0c0c0"/>`;
+      s += `<rect x="256" y="76" width="10" height="16" fill="#ffe066"/><rect x="254" y="74" width="14" height="4" fill="#f0a040"/>`;
+    }
+    /* bed */
+    if (it.bed !== false) {
+      s += `<rect x="14" y="92" width="120" height="38" fill="#8b5a2b"/><rect x="18" y="86" width="30" height="16" fill="#ffffff"/>`;
+      s += `<rect x="44" y="88" width="86" height="28" fill="#ffb6c1"/><rect x="44" y="88" width="86" height="6" fill="#ffd0e2"/>`;
+      s += `<rect x="14" y="124" width="8" height="10" fill="#6b442a"/><rect x="126" y="124" width="8" height="10" fill="#6b442a"/>`;
+    }
+    /* rug */
+    if (it.rug !== false) {
+      s += `<rect x="112" y="116" width="88" height="24" fill="#c9a0dc"/><rect x="118" y="120" width="76" height="16" fill="#e2c6f0"/><rect x="128" y="124" width="56" height="8" fill="#c9a0dc"/>`;
+    }
+    /* standing minimi */
+    const px = S.profile;
+    if (px.avatarMode === "photo" && px.photoData) {
+      s += `<image href="${px.photoData}" x="146" y="70" width="44" height="44" image-rendering="pixelated"/>`;
+    } else {
+      const mx = 148, my = 68, ms = 2.6;
+      let mr = minimiRects(px.avatarType || "carnival", px.avatarMood || "smile", false);
+      s += `<g transform="translate(${mx},${my}) scale(${ms})">${mr}</g>`;
+      /* shadow */
+      s += `<rect x="148" y="110" width="40" height="4" fill="#000" opacity=".18"/>`;
+    }
+    s += `</svg>`;
+    return s;
+  }
+  function renderRoom() {
+    $("miniroomCanvas").innerHTML = roomSvg();
+    $("roomCaption").textContent = "미니룸 · " + (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name;
+  }
+
+  /* ---------- side / top render ---------- */
+  function avatarHTML(size, small) {
+    const p = S.profile;
+    if (p.avatarMode === "photo" && p.photoData) return `<img src="${p.photoData}" alt="프로필 사진">`;
+    return minimiSvg(p.avatarType || "carnival", p.avatarMood || "smile", size, small);
+  }
+  function renderHeader() {
+    $("profileAvatar").innerHTML = avatarHTML(96);
+    $("profileName").textContent = S.profile.name;
+    $("profileIntro").textContent = S.profile.intro;
+    $("todayCount").textContent = S.visits.today;
+    $("totalCount").textContent = S.visits.total.toLocaleString();
+    $("roomToday").textContent = S.visits.today;
+    $("roomTotal").textContent = S.visits.total.toLocaleString();
+    renderAcorns();
+    renderFriends();
+    renderRoom();
+  }
+  function renderFriends() {
+    const fl = $("friendList");
+    $("friendCount").textContent = "(" + S.friends.length + ")";
+    fl.innerHTML = "";
+    S.friends.forEach(f => {
+      const d = document.createElement("div"); d.className = "friend-row";
+      d.innerHTML = `<span class="mini-avatar">${minimiSvg(f.type, f.mood || "smile", 20, true)}</span><span><span class="dot">›</span> ${esc(f.name)}<br><span class="tiny">${esc(f.note || "")}</span></span>`;
+      d.onclick = () => openFriendHome(f);
+      fl.appendChild(d);
+    });
+  }
+
+  /* ---------- tabs ---------- */
+  let currentTab = "diary";
+  function showTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".mh-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".win-menubar [data-goto]").forEach(b => b.classList.toggle("active", b.dataset.goto === tab));
+    renderPanel();
+    $("mhPanel").scrollIntoView({ block: "nearest" });
+  }
+  document.querySelectorAll(".mh-tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => showTab(b.dataset.goto));
+
+  function renderPanel() {
+    const p = $("mhPanel");
+    if (currentTab === "diary") renderDiary(p);
+    else if (currentTab === "photo") renderPhoto(p);
+    else if (currentTab === "guestbook") renderGuestbook(p);
+    else if (currentTab === "profile") renderProfile(p);
+    else if (currentTab === "meet") renderMeet(p);
+  }
+
+  /* ----- diary ----- */
+  function renderDiary(p) {
+    p.innerHTML = `
+      <div class="tab-head"><span class="tab-title">다이어리</span><span class="tiny">총 ${S.diary.length}편</span></div>
+      <div style="border:1px dashed #d8cbb0;background:#fffaf3;padding:6px;margin-bottom:8px;">
+        <div class="form-row"><label>제목</label><input id="diaryTitle" class="input98" style="flex:1;min-width:120px;" maxlength="60" placeholder="오늘의 제목"></div>
+        <div class="form-row"><label>비밀번호</label><input id="diaryPw" class="input98" style="width:74px;" maxlength="12" placeholder="1234"></div>
+        <textarea id="diaryBody" class="input98" maxlength="1200" placeholder="오늘 있었던 일을 적어 보세요."></textarea>
+        <div class="pixel-btn-row" style="margin-top:4px;"><button type="button" class="btn-dot pink" id="diarySaveBtn">글 남기기 (+2 알밤)</button></div>
+      </div>
+      <div id="diaryList"></div>`;
+    $("diarySaveBtn").onclick = () => {
+      const title = $("diaryTitle").value.trim(), body = $("diaryBody").value.trim(), pw = $("diaryPw").value.trim() || "1234";
+      if (!title || !body) { alert("제목과 내용을 적어 주세요."); return; }
+      S.diary.unshift({ id: uid(), date: todayStr(), title, body, pw, author: S.profile.name.replace(/의 미니홈피$/, ""), type: S.profile.avatarType, mood: S.profile.avatarMood });
+      persist(); addAcorn(2); renderDiary(p);
+    };
+    const list = $("diaryList");
+    S.diary.forEach(d => {
+      const el = document.createElement("div"); el.className = "diary-item";
+      el.innerHTML = `<h4>${esc(d.title)}</h4>
+        <div class="diary-meta"><span class="mini-avatar">${minimiSvg(d.type || "carnival", d.mood || "smile", 20, true)}</span><span>${esc(d.author || "한니발")}</span><span>${esc(d.date)}</span><button type="button" class="btn-dot small" data-del="${d.id}">삭제</button></div>
+        <div class="diary-body">${esc(d.body)}</div>`;
+      el.querySelector("[data-del]").onclick = () => deleteWithPw(S.diary, d.id, d.pw, () => renderDiary(p));
+      list.appendChild(el);
+    });
+  }
+  function deleteWithPw(arr, id, pw, after) {
+    const input = prompt("비밀번호를 입력하세요 (기본 1234):");
+    if (input === null) return;
+    if (String(input) !== String(pw || "1234")) { alert("비밀번호가 맞지 않아요."); return; }
+    const i = arr.findIndex(x => x.id === id); if (i >= 0) arr.splice(i, 1);
+    persist(); after();
+  }
+
+  /* ----- photos ----- */
+  function renderPhoto(p) {
+    p.innerHTML = `
+      <div class="tab-head"><span class="tab-title">사진첩</span><span class="tiny">총 ${S.photos.length}장</span></div>
+      <div style="border:1px dashed #d8cbb0;background:#fffaf3;padding:6px;margin-bottom:8px;">
+        <div class="form-row"><label>사진 올리기</label><input type="file" id="photoFile" accept="image/*" class="input98" style="flex:1;min-width:140px;"></div>
+        <div class="form-row"><label>설명</label><input id="photoCap" class="input98" style="flex:1;min-width:120px;" maxlength="60" placeholder="사진 설명"></div>
+        <div class="pixel-btn-row"><button type="button" class="btn-dot blue" id="photoUpBtn">올리기 (+3 알밤)</button><span class="tiny">사진은 자동으로 줄여서 이 브라우저에 저장됩니다.</span></div>
+      </div>
+      <div class="photo-grid" id="photoGrid"></div>`;
+    $("photoUpBtn").onclick = () => {
+      const f = $("photoFile").files && $("photoFile").files[0];
+      if (!f) { alert("사진 파일을 골라 주세요."); return; }
+      const cap = $("photoCap").value.trim() || "내가 올린 사진";
+      resizeImageFile(f, 600, (dataUrl) => {
+        S.photos.unshift({ id: uid(), data: dataUrl, caption: cap, date: todayStr() });
+        persist(); addAcorn(3); renderPhoto(p);
+      });
+    };
+    const grid = $("photoGrid");
+    S.photos.forEach(ph => {
+      const el = document.createElement("div"); el.className = "photo-card";
+      el.innerHTML = `<div class="photo-thumb"><img src="${ph.data}" alt="${esc(ph.caption)}"></div>
+        <div class="photo-cap">${esc(ph.caption)}<br><span class="tiny">${esc(ph.date)}</span> <button type="button" class="btn-dot small" data-del="${ph.id}">삭제</button></div>`;
+      el.querySelector("[data-del]").onclick = () => { const i = S.photos.findIndex(x => x.id === ph.id); if (i >= 0) { S.photos.splice(i, 1); persist(); renderPhoto(p); } };
+      grid.appendChild(el);
+    });
+  }
+  function resizeImageFile(file, maxSize, cb) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        const r = Math.min(1, maxSize / Math.max(w, h));
+        w = Math.max(1, Math.round(w * r)); h = Math.max(1, Math.round(h * r));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const ctx = c.getContext("2d"); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = () => alert("이미지를 읽을 수 없어요.");
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ----- guestbook ----- */
+  function renderGuestbook(p) {
+    p.innerHTML = `
+      <div class="tab-head"><span class="tab-title">방명록</span><span class="tiny">총 ${S.guestbook.length}개 · 스크랩 ${S.guestbook.filter(g => g.scrap).length}개</span></div>
+      <div style="border:1px dashed #d8cbb0;background:#fffaf3;padding:6px;margin-bottom:8px;">
+        <div class="form-row"><label>닉네임</label><input id="gbNick" class="input98" style="width:110px;" maxlength="20" placeholder="닉네임"></div>
+        <div class="form-row"><label>비밀번호</label><input id="gbPw" class="input98" style="width:80px;" maxlength="12" placeholder="1234"></div>
+        <textarea id="gbContent" class="input98" maxlength="400" placeholder="방명록에 인사 한마디 남겨 주세요."></textarea>
+        <div class="form-row" style="margin-top:4px;"><label style="min-width:auto;"><input type="checkbox" id="gbScrap"> 스크랩</label><button type="button" class="btn-dot pink" id="gbSaveBtn">방명록 남기기 (+1 알밤)</button></div>
+      </div>
+      <div id="gbList"></div>`;
+    $("gbSaveBtn").onclick = () => {
+      const nickname = $("gbNick").value.trim(), content = $("gbContent").value.trim(), pw = $("gbPw").value.trim() || "1234";
+      if (!nickname || !content) { alert("닉네임과 내용을 적어 주세요."); return; }
+      const masked = maskContact(content);
+      S.guestbook.unshift({ id: uid(), nickname, pw, content: masked.text, date: todayStr() + " " + new Date().toTimeString().slice(0, 5), scrap: $("gbScrap").checked, type: S.profile.avatarType, mood: S.profile.avatarMood, reply: false });
+      persist(); addAcorn(1);
+      if (masked.masked) alert("연락처로 보이는 내용은 자동으로 가려서 저장했어요.");
+      renderGuestbook(p);
+    };
+    const list = $("gbList");
+    S.guestbook.forEach(g => {
+      const el = document.createElement("div"); el.className = "gb-item" + (g.reply ? " reply" : "");
+      el.innerHTML = `<div class="gb-meta"><span class="mini-avatar">${minimiSvg(g.type || "carnival", g.mood || "smile", 20, true)}</span><b>${esc(g.nickname)}</b><span>${esc(g.date)}</span>${g.scrap ? `<span class="scrap-badge">★ 스크랩</span>` : ""}<button type="button" class="btn-dot small" data-del="${g.id}" style="margin-left:auto;">삭제</button></div><div class="gb-body">${esc(g.content)}</div>`;
+      el.querySelector("[data-del]").onclick = () => deleteWithPw(S.guestbook, g.id, g.pw, () => renderGuestbook(p));
+      list.appendChild(el);
+    });
+  }
+  $("friendRequestBtn").onclick = () => {
+    const name = prompt("단짝 신청할 닉네임을 적어 주세요:", "카니발");
+    if (!name) return;
+    if (S.friends.some(f => f.name === name)) { alert("이미 단짝이에요!"); return; }
+    S.friends.push({ name: name.trim(), note: "새 단짝", type: "carnival", mood: "smile" });
+    S.acorns += 5; persist(); renderHeader();
+    alert(name + "님께 단짝 신청을 보냈어요! 수락되면 목록에 표시됩니다. (+5 알밤)");
+  };
+
+  /* ----- profile ----- */
+  let pickMinimi = { type: "carnival", mood: "smile" };
+  function renderProfile(p) {
+    pickMinimi = { type: S.profile.avatarType || "carnival", mood: S.profile.avatarMood || "smile" };
+    p.innerHTML = `
+      <div class="tab-head"><span class="tab-title">프로필 · 미니홈피 꾸미기</span></div>
+      <div class="form-row"><label>이름</label><input id="pfName" class="input98" style="flex:1;min-width:140px;" maxlength="30" value="${esc(S.profile.name)}"></div>
+      <div class="form-row"><label>한 줄 소개</label><input id="pfIntro" class="input98" style="flex:1;min-width:140px;" maxlength="100" value="${esc(S.profile.intro)}"></div>
+      <div class="side-title" style="margin-top:8px;">미니미 고르기 (직접 그린 도트 캐릭터)</div>
+      <div class="form-row"><label>표정</label>
+        <button type="button" class="btn-dot small mood-btn" data-mood="smile">웃음</button>
+        <button type="button" class="btn-dot small mood-btn" data-mood="cry">울음</button>
+        <button type="button" class="btn-dot small mood-btn" data-mood="surprise">놀람</button>
+      </div>
+      <div class="minimi-grid" id="minimiGrid"></div>
+      <div class="minimi-preview">
+        <div class="big" id="minimiBig"></div>
+        <div><div class="tiny">16x16 축소용 도트</div><div class="small" id="minimiSmall"></div></div>
+        <div style="margin-left:auto;display:flex;flex-direction:column;gap:4px;">
+          <button type="button" class="btn-dot pink" id="minimiApplyBtn">이 미니미로 저장</button>
+          <label class="btn-dot small" style="cursor:pointer;">사진으로 변경<input type="file" id="pfPhotoFile" accept="image/*" style="display:none;"></label>
+        </div>
+      </div>
+      <div class="side-title" style="margin-top:10px;">미니룸 배경 (4종)</div>
+      <div class="room-bg-opts" id="roomBgOpts"></div>
+      <div class="side-title" style="margin-top:8px;">미니룸 아이템</div>
+      <div class="item-list" id="roomItems"></div>
+      <div class="pixel-btn-row" style="margin-top:10px;"><button type="button" class="btn-dot blue" id="pfSaveBtn">프로필 저장</button><span class="tiny">모든 변경은 이 브라우저에 자동 저장됩니다.</span></div>`;
+
+    function renderMinimiPicker() {
+      const grid = $("minimiGrid"); grid.innerHTML = "";
+      Object.keys(MINIMI).forEach(key => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "minimi-opt" + (pickMinimi.type === key ? " selected" : "");
+        b.innerHTML = minimiSvg(key, pickMinimi.mood, 40) + `<span>${MINIMI[key].name}</span>`;
+        b.onclick = () => { pickMinimi.type = key; renderMinimiPicker(); };
+        grid.appendChild(b);
+      });
+      $("minimiBig").innerHTML = minimiSvg(pickMinimi.type, pickMinimi.mood, 72);
+      $("minimiSmall").innerHTML = minimiSvg(pickMinimi.type, pickMinimi.mood, 16, true);
+      document.querySelectorAll(".mood-btn").forEach(b => b.classList.toggle("pink", b.dataset.mood === pickMinimi.mood));
+    }
+    renderMinimiPicker();
+    document.querySelectorAll(".mood-btn").forEach(b => b.onclick = () => { pickMinimi.mood = b.dataset.mood; renderMinimiPicker(); });
+    $("minimiApplyBtn").onclick = () => {
+      S.profile.avatarType = pickMinimi.type; S.profile.avatarMood = pickMinimi.mood; S.profile.avatarMode = "minimi";
+      persist(); renderHeader(); alert("미니미가 저장되었어요!");
+    };
+    $("pfPhotoFile").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      resizeImageFile(f, 320, (dataUrl) => {
+        S.profile.photoData = dataUrl; S.profile.avatarMode = "photo";
+        persist(); renderHeader(); alert("프로필 사진이 변경되었어요!");
+      });
+    };
+    const bgOpts = $("roomBgOpts"); bgOpts.innerHTML = "";
+    Object.keys(ROOM_BGS).forEach(k => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "room-bg-opt" + (S.room.bg === k ? " selected" : "");
+      b.innerHTML = `<div class="room-bg-swatch" style="background:${ROOM_BGS[k].wall};border-bottom:8px solid ${ROOM_BGS[k].floor};"></div>${ROOM_BGS[k].name}`;
+      b.onclick = () => { S.room.bg = k; persist(); renderRoom(); renderProfile(p); };
+      bgOpts.appendChild(b);
+    });
+    const itemsWrap = $("roomItems"); itemsWrap.innerHTML = "";
+    [["bed", "침대"], ["desk", "책상"], ["window", "창문"], ["rug", "러그"], ["poster", "포스터"], ["shelf", "선반"]].forEach(([k, label]) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "item-chip" + (S.room.items[k] !== false ? " on" : "");
+      b.textContent = label;
+      b.onclick = () => { S.room.items[k] = S.room.items[k] === false; persist(); renderRoom(); renderProfile(p); };
+      itemsWrap.appendChild(b);
+    });
+    $("pfSaveBtn").onclick = () => {
+      const name = $("pfName").value.trim(), intro = $("pfIntro").value.trim();
+      if (!name) { alert("이름을 적어 주세요."); return; }
+      S.profile.name = name; S.profile.intro = intro;
+      persist(); renderHeader(); alert("프로필이 저장되었어요!");
+    };
+  }
+
+  /* ---------- BGM (자체 작곡 오르골) ---------- */
+  let bgmTimer = null, bgmStep = 0, bgmOn = false, bgmCtx = null;
+  const MELODY = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 784, 659, 587];
+  function bgmTick() {
+    if (!bgmOn) return;
+    try {
+      if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (bgmCtx.state === "suspended") bgmCtx.resume();
+      const now = bgmCtx.currentTime;
+      const o = bgmCtx.createOscillator(), g = bgmCtx.createGain();
+      o.type = "square"; o.frequency.value = MELODY[bgmStep % MELODY.length];
+      g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      o.connect(g); g.connect(bgmCtx.destination); o.start(now); o.stop(now + 0.34);
+      bgmStep++;
+    } catch {}
+  }
+  $("bgmPlayBtn").onclick = () => {
+    if (bgmOn) return;
+    bgmOn = true; $("bgmDisc").classList.add("playing"); $("bgmPlayBtn").textContent = "▶ 재생중";
+    bgmTick(); bgmTimer = setInterval(bgmTick, 360);
+  };
+  $("bgmStopBtn").onclick = () => {
+    bgmOn = false; clearInterval(bgmTimer); bgmTimer = null; bgmStep = 0;
+    $("bgmDisc").classList.remove("playing"); $("bgmPlayBtn").textContent = "▶ 재생";
+  };
+
+  /* ---------- contact masking ---------- */
+  function maskContact(text) {
+    let out = String(text || "");
+    let masked = false;
+    const patterns = [
+      /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g,
+      /(카카오톡?|카톡|kakao|kakaotalk|kakao\s*id|오픈채팅)\s*[:：]?\s*[A-Za-z0-9_.-]{3,}/gi,
+      /(계좌|농협|국민|신한|우리|하나|카카오뱅크|토스)\s*[:：]?\s*[\d-]{6,}/g,
+      /\b\d{2,4}[-.\s]\d{3,4}[-.\s]\d{4}\b/g,
+      /\b[\w.+-]+@[\w-]+\.[\w.]+\b/g
+    ];
+    patterns.forEach(re => {
+      out = out.replace(re, (m) => {
+        masked = true;
+        const visible = m.slice(0, 2);
+        return visible + m.slice(2).replace(/[A-Za-z0-9가-힣]/g, "*");
+      });
+    });
+    return { text: out, masked };
+  }
+  window.maskContact = maskContact;
+
+  /* ---------- meet data adapter ---------- */
+  const LocalMeetAdapter = {
+    async listProfiles() { return JSON.parse(JSON.stringify(S.meetProfiles)); },
+    async saveProfile(profile) {
+      const i = S.meetProfiles.findIndex(x => x.id === profile.id);
+      if (i >= 0) S.meetProfiles[i] = profile; else S.meetProfiles.unshift(profile);
+      persist(); return profile;
+    },
+    async listMessages() { return JSON.parse(JSON.stringify(S.meetMessages)); },
+    async sendMessage(msg) { S.meetMessages.unshift(msg); persist(); return msg; },
+    async reportProfile(id, reason) {
+      const p = S.meetProfiles.find(x => x.id === id); if (!p) return;
+      p.reports = (p.reports || 0) + 1;
+      p.reportReasons = p.reportReasons || []; p.reportReasons.push(reason);
+      if (p.reports >= 3) p.hidden = true;
+      persist();
+    },
+    async blockProfile(id) { if (!S.meetBlocked.includes(id)) S.meetBlocked.push(id); persist(); },
+    async unblockProfile(id) { S.meetBlocked = S.meetBlocked.filter(x => x !== id); persist(); }
+  };
+  const ApiMeetAdapter = {
+    async listProfiles() { const r = await fetch("/api/profiles"); const d = await r.json(); return d.profiles || []; },
+    async saveProfile(profile) { const r = await fetch("/api/profiles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) }); return r.json(); },
+    async listMessages() { return []; },
+    async sendMessage(msg) { return msg; },
+    async reportProfile() {}, async blockProfile() {}, async unblockProfile() {}
+  };
+  const MeetStore = LocalMeetAdapter; /* 나중에 서버 DB를 붙일 때 ApiMeetAdapter로 교체 */
+  window.MeetStore = MeetStore;
+
+  function ageFromBirth(birth) {
+    if (!birth) return 0;
+    const b = new Date(birth), n = new Date();
+    let age = n.getFullYear() - b.getFullYear();
+    const m = n.getMonth() - b.getMonth();
+    if (m < 0 || (m === 0 && n.getDate() < b.getDate())) age--;
+    return age;
+  }
+  function ageGroupOf(age) {
+    if (age < 20) return "10대";
+    if (age < 30) return "20대";
+    if (age < 40) return "30대";
+    if (age < 50) return "40대";
+    return "50대+";
+  }
+  const REGIONS = ["서울", "경기", "인천", "부산", "대구", "대전", "광주", "울산", "기타"];
+  const AGE_GROUPS = ["20대", "30대", "40대", "50대+"];
+  let meetFilter = { gender: "", age: "", region: "", tag: "" };
+  let meetMsgBox = "in";
+
+  function renderMeet(p) {
+    const myProfile = S.meetProfiles.find(x => x.owner);
+    p.innerHTML = `
+      <div class="tab-head"><span class="tab-title">만남 게시판</span>
+        <span class="pixel-btn-row"><button type="button" class="btn-dot small" id="meetMsgBtn">쪽지함</button><button type="button" class="btn-dot small" id="meetBlockedBtn">차단 목록</button></span>
+      </div>
+      <div class="meet-notice">이 페이지는 추억 재현용 데모이며, 실제 회원·매칭 서비스가 아닙니다. 모든 프로필은 이 브라우저에만 저장됩니다. 지인 초대 없이 누구나 직접 프로필을 등록하는 공개 방식입니다.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="btn-dot pink" id="meetRegBtn">내 프로필 ${myProfile ? "수정" : "등록"}</button>
+        <button type="button" class="btn-dot" id="meetClearBtn">필터 초기화</button>
+      </div>
+      <div class="meet-filter">
+        <select id="mfGender" class="input98"><option value="">성별 전체</option><option value="남">남</option><option value="여">여</option></select>
+        <select id="mfAge" class="input98"><option value="">연령대 전체</option>${AGE_GROUPS.map(a => `<option value="${a}">${a}</option>`).join("")}</select>
+        <select id="mfRegion" class="input98"><option value="">지역 전체</option>${REGIONS.map(r => `<option value="${r}">${r}</option>`).join("")}</select>
+        <input id="mfTag" class="input98" style="flex:1;min-width:90px;" placeholder="관심사 검색 (예: 음악)">
+      </div>
+      <div id="meetRegBox" class="hidden" style="border:2px solid #d48fa8;background:#fff7fa;padding:8px;margin-bottom:8px;"></div>
+      <div id="meetListWrap"></div>
+      <div class="meet-notice" style="margin-top:8px;">안전 장치: 만 19세 이상만 등록 가능 · 신고 3회 누적 시 자동 숨김 · 연락처 패턴 자동 마스킹 · 차단한 상대는 목록과 쪽지에서 가려집니다.</div>`;
+
+    $("mfGender").value = meetFilter.gender; $("mfAge").value = meetFilter.age; $("mfRegion").value = meetFilter.region; $("mfTag").value = meetFilter.tag;
+    ["mfGender", "mfAge", "mfRegion"].forEach(id => $(id).onchange = () => { meetFilter.gender = $("mfGender").value; meetFilter.age = $("mfAge").value; meetFilter.region = $("mfRegion").value; renderMeetList(); });
+    $("mfTag").oninput = () => { meetFilter.tag = $("mfTag").value.trim().toLowerCase(); renderMeetList(); };
+    $("meetClearBtn").onclick = () => { meetFilter = { gender: "", age: "", region: "", tag: "" }; renderMeet(p); };
+    $("meetRegBtn").onclick = () => openMeetReg(p);
+    $("meetMsgBtn").onclick = () => openMsgBox("in");
+    $("meetBlockedBtn").onclick = () => openBlockedList();
+
+    renderMeetList();
+    if (myProfile) { /* nothing else */ }
+  }
+
+  function renderMeetList() {
+    const wrap = $("meetListWrap"); if (!wrap) return;
+    let list = S.meetProfiles.filter(pr => !S.meetBlocked.includes(pr.id) && !pr.hidden && (pr.reports || 0) < 3);
+    if (meetFilter.gender) list = list.filter(pr => pr.gender === meetFilter.gender);
+    if (meetFilter.age) list = list.filter(pr => pr.ageGroup === meetFilter.age);
+    if (meetFilter.region) list = list.filter(pr => pr.region === meetFilter.region);
+    if (meetFilter.tag) list = list.filter(pr => (pr.tags || []).join(" ").toLowerCase().includes(meetFilter.tag) || (pr.intro || "").toLowerCase().includes(meetFilter.tag));
+    list = [...list].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    if (!list.length) { wrap.innerHTML = `<div class="tiny" style="padding:10px;text-align:center;">조건에 맞는 프로필이 없어요.</div>`; return; }
+    let html = `<table class="meet-table"><thead><tr><th>프로필</th><th>성별/나이</th><th>지역</th><th>소개</th><th>관심사</th><th>관리</th></tr></thead><tbody>`;
+    list.forEach(pr => {
+      const av = (pr.avatarMode === "photo" && pr.photoData) ? `<img src="${pr.photoData}" alt="">` : minimiSvg(pr.avatarType || "carnival", pr.avatarMood || "smile", 30);
+      const maskedIntro = maskContact(pr.intro || "").text;
+      html += `<tr>
+        <td><div class="meet-profile"><span class="av">${av}</span><span><b>${esc(pr.nickname)}</b>${pr.owner ? ` <span class="tag">내 프로필</span>` : ""}<br><span class="tiny">${esc(pr.createdAt || "").slice(0, 10)}</span></span></div></td>
+        <td>${esc(pr.gender)} · ${esc(pr.ageGroup)} (${esc(pr.region)})</td>
+        <td>${esc(pr.region)}</td>
+        <td>${esc(maskedIntro)}<br><span class="tiny">찾는 상대: ${esc(pr.wantGender || "무관")} · ${esc(pr.wantAge || "무관")} · ${esc(pr.wantRegion || "무관")}${pr.visible === "photo" ? " · 사진 비공개" : ""}</span></td>
+        <td>${(pr.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</td>
+        <td><div class="pixel-btn-row">
+          <button type="button" class="btn-dot small" data-act="wave" data-id="${pr.id}">파도타기</button>
+          <button type="button" class="btn-dot small" data-act="msg" data-id="${pr.id}">쪽지</button>
+          <button type="button" class="btn-dot small" data-act="report" data-id="${pr.id}">신고</button>
+          <button type="button" class="btn-dot small" data-act="block" data-id="${pr.id}">차단</button>
+        </div></td></tr>`;
+    });
+    html += `</tbody></table>`;
+    wrap.innerHTML = html;
+    wrap.querySelectorAll("button[data-act]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.id, act = b.dataset.act;
+      const pr = S.meetProfiles.find(x => x.id === id); if (!pr) return;
+      if (act === "wave") openFriendHome({ name: pr.nickname, note: pr.intro, type: pr.avatarType, mood: pr.avatarMood }, pr);
+      else if (act === "msg") openSendMsg(pr);
+      else if (act === "report") {
+        const reason = prompt("신고 사유를 선택해 주세요:\n1. 부적절한 사진\n2. 사기·광고\n3. 욕설·비하\n4. 기타 (번호 또는 내용 입력)", "1");
+        if (!reason) return;
+        await MeetStore.reportProfile(id, reason);
+        const updated = S.meetProfiles.find(x => x.id === id);
+        if (updated && (updated.reports || 0) >= 3) alert("신고가 3회 누적되어 해당 프로필이 자동으로 숨겨졌습니다.");
+        else alert("신고가 접수되었습니다. (누적 " + ((updated && updated.reports) || 1) + "회)");
+        renderMeetList();
+      } else if (act === "block") {
+        if (!confirm(pr.nickname + "님을 차단할까요? 목록과 쪽지에서 완전히 가려집니다.")) return;
+        await MeetStore.blockProfile(id); renderMeetList(); alert("차단되었습니다.");
+      }
+    });
+  }
+
+  function openMeetReg(p) {
+    const box = $("meetRegBox");
+    const my = S.meetProfiles.find(x => x.owner) || {};
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="side-title">내 만남 프로필 등록</div>
+      <div class="form-row"><label>닉네임</label><input id="mrNick" class="input98" style="flex:1;" maxlength="16" value="${esc(my.nickname || "")}"></div>
+      <div class="form-row"><label>성별</label><select id="mrGender" class="input98"><option value="남">남</option><option value="여">여</option></select>
+        <label style="min-width:auto;">생년월일</label><input type="date" id="mrBirth" class="input98" value="${esc(my.birth || "")}"></div>
+      <div class="form-row"><label>지역</label><select id="mrRegion" class="input98">${REGIONS.map(r => `<option value="${r}">${r}</option>`).join("")}</select>
+        <span class="tiny">만 19세 이상만 등록할 수 있습니다.</span></div>
+      <div class="form-row"><label>소개</label><input id="mrIntro" class="input98" style="flex:1;" maxlength="120" value="${esc(my.intro || "")}" placeholder="한 줄 소개"></div>
+      <div class="form-row"><label>관심사</label><input id="mrTags" class="input98" style="flex:1;" value="${esc((my.tags || []).join(", "))}" placeholder="예: 음악, 영화, 카페"></div>
+      <div class="form-row"><label>찾는 상대</label>
+        <select id="mrWantGender" class="input98"><option value="무관">성별 무관</option><option value="남">남</option><option value="여">여</option></select>
+        <select id="mrWantAge" class="input98"><option value="무관">연령 무관</option>${AGE_GROUPS.map(a => `<option value="${a}">${a}</option>`).join("")}</select>
+        <select id="mrWantRegion" class="input98"><option value="전체">지역 무관</option>${REGIONS.map(r => `<option value="${r}">${r}</option>`).join("")}</select>
+      </div>
+      <div class="form-row"><label>공개 범위</label>
+        <label style="min-width:auto;"><input type="radio" name="mrVisible" value="all" checked> 전체 공개</label>
+        <label style="min-width:auto;"><input type="radio" name="mrVisible" value="photo"> 사진만 비공개</label>
+        <label style="min-width:auto;"><input type="radio" name="mrAvatar" value="minimi" checked> 미니미</label>
+        <label style="min-width:auto;"><input type="radio" name="mrAvatar" value="photo"> 사진 올리기</label>
+        <input type="file" id="mrPhotoFile" accept="image/*" class="input98" style="max-width:150px;">
+      </div>
+      <div class="tiny">※ 전화번호·카톡ID·계좌번호 등 연락처는 자동으로 가려집니다.</div>
+      <div class="pixel-btn-row" style="margin-top:6px;"><button type="button" class="btn-dot pink" id="mrSaveBtn">등록하기</button><button type="button" class="btn-dot small" id="mrCancelBtn">닫기</button></div>`;
+    $("mrGender").value = my.gender || "남"; $("mrRegion").value = my.region || "서울";
+    $("mrWantGender").value = my.wantGender || "무관"; $("mrWantAge").value = my.wantAge || "무관"; $("mrWantRegion").value = my.wantRegion || "전체";
+    if (my.visible) document.querySelectorAll("input[name=mrVisible]").forEach(r => r.checked = r.value === my.visible);
+    let uploadedPhoto = my.photoData || "";
+    $("mrPhotoFile").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      resizeImageFile(f, 320, (d) => { uploadedPhoto = d; document.querySelector('input[name=mrAvatar][value=photo]').checked = true; });
+    };
+    $("mrCancelBtn").onclick = () => box.classList.add("hidden");
+    $("mrSaveBtn").onclick = async () => {
+      const nickname = $("mrNick").value.trim(), birth = $("mrBirth").value, intro = $("mrIntro").value.trim();
+      if (!nickname) { alert("닉네임을 적어 주세요."); return; }
+      if (!birth) { alert("생년월일을 입력해 주세요."); return; }
+      const age = ageFromBirth(birth);
+      if (age < 19) { alert("만 19세 이상만 등록할 수 있습니다. (현재 " + age + "세)"); return; }
+      const masked = maskContact(intro);
+      if (masked.masked) alert("연락처로 보이는 내용은 자동으로 가려서 등록합니다.");
+      const avatarMode = document.querySelector('input[name=mrAvatar]:checked').value === "photo" && uploadedPhoto ? "photo" : "minimi";
+      const profile = {
+        id: my.id || "me_" + uid(),
+        owner: true,
+        nickname,
+        gender: $("mrGender").value,
+        birth,
+        ageGroup: ageGroupOf(age),
+        region: $("mrRegion").value,
+        intro: masked.text,
+        tags: $("mrTags").value.split(/[,\s]+/).map(s => s.trim()).filter(Boolean).slice(0, 8),
+        avatarMode, avatarType: my.avatarType || S.profile.avatarType || "carnival", avatarMood: my.avatarMood || "smile", photoData: uploadedPhoto,
+        wantGender: $("mrWantGender").value, wantAge: $("mrWantAge").value, wantRegion: $("mrWantRegion").value,
+        visible: document.querySelector('input[name=mrVisible]:checked').value,
+        createdAt: my.createdAt || new Date().toISOString(),
+        reports: my.reports || 0, hidden: false
+      };
+      await MeetStore.saveProfile(profile);
+      alert("프로필이 등록되었습니다!");
+      renderMeet(p);
+    };
+  }
+
+  function openSendMsg(pr) {
+    const modal = $("meetModal"); modal.classList.add("open");
+    $("meetModalTitle").textContent = pr.nickname + "님께 쪽지 보내기";
+    $("meetModalBody").innerHTML = `<textarea id="sendMsgText" class="input98" maxlength="500" placeholder="쪽지 내용을 적어 주세요."></textarea>
+      <div class="tiny" style="margin:4px 0;">연락처로 보이는 내용은 자동으로 가려집니다.</div>
+      <div class="pixel-btn-row"><button type="button" class="btn-dot pink" id="sendMsgBtn">쪽지 보내기</button></div>`;
+    $("sendMsgBtn").onclick = async () => {
+      const text = $("sendMsgText").value.trim(); if (!text) { alert("내용을 적어 주세요."); return; }
+      const masked = maskContact(text);
+      if (masked.masked) alert("연락처로 보이는 내용은 자동으로 가려서 보냅니다.");
+      const myName = (S.meetProfiles.find(x => x.owner) || {}).nickname || "한니발";
+      await MeetStore.sendMessage({ id: "m_" + uid(), from: myName, to: pr.nickname, text: masked.text, date: todayStr() + " " + new Date().toTimeString().slice(0, 5), read: true, direction: "sent" });
+      modal.classList.remove("open");
+      alert("쪽지를 보냈습니다. (보낸 편지함에서 확인할 수 있어요)");
+    };
+  }
+
+  function openMsgBox(tab) {
+    meetMsgBox = tab || "in";
+    const modal = $("meetModal"); modal.classList.add("open");
+    $("meetModalTitle").textContent = "쪽지함";
+    function draw() {
+      let msgs = S.meetMessages.filter(m => m.direction === "in" || m.direction === "sent");
+      msgs = msgs.filter(m => {
+        const other = m.direction === "in" ? m.from : m.to;
+        const pr = S.meetProfiles.find(x => x.nickname === other);
+        return !pr || !S.meetBlocked.includes(pr.id);
+      });
+      msgs.filter(m => m.direction === meetMsgBox).sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach(() => {});
+      const listIn = msgs.filter(m => m.direction === "in"), listSent = msgs.filter(m => m.direction === "sent");
+      const arr = meetMsgBox === "in" ? listIn : listSent;
+      $("meetModalBody").innerHTML = `
+        <div class="msg-tabs">
+          <button type="button" class="btn-dot small ${meetMsgBox === "in" ? "pink" : ""}" id="msgTabIn">받은 편지함 (${listIn.length})</button>
+          <button type="button" class="btn-dot small ${meetMsgBox === "sent" ? "pink" : ""}" id="msgTabSent">보낸 편지함 (${listSent.length})</button>
+        </div>
+        ${arr.length ? arr.map(m => {
+          const other = m.direction === "in" ? m.from : m.to;
+          const pr = S.meetProfiles.find(x => x.nickname === other);
+          return `<div class="msg-item"><div class="mhead"><b>${m.direction === "in" ? "보낸 사람: " : "받는 사람: "}${esc(other)}</b><span>${esc(m.date)}</span></div>
+            <div>${esc(m.text)}</div>
+            <div class="pixel-btn-row" style="margin-top:3px;">
+              ${pr ? `<button type="button" class="btn-dot small" data-msg-report="${pr.id}">신고</button><button type="button" class="btn-dot small" data-msg-block="${pr.id}">차단</button>` : ""}
+              <button type="button" class="btn-dot small" data-msg-del="${m.id}">삭제</button>
+            </div></div>`;
+        }).join("") : `<div class="tiny" style="padding:8px;text-align:center;">쪽지가 없어요.</div>`}`;
+      $("msgTabIn").onclick = () => { meetMsgBox = "in"; draw(); };
+      $("msgTabSent").onclick = () => { meetMsgBox = "sent"; draw(); };
+      $("meetModalBody").querySelectorAll("[data-msg-report]").forEach(b => b.onclick = async () => {
+        const reason = prompt("신고 사유:", "욕설·비하"); if (!reason) return;
+        await MeetStore.reportProfile(b.dataset.msgReport, reason); alert("신고가 접수되었습니다."); draw();
+      });
+      $("meetModalBody").querySelectorAll("[data-msg-block]").forEach(b => b.onclick = async () => {
+        if (!confirm("이 상대를 차단할까요?")) return;
+        await MeetStore.blockProfile(b.dataset.msgBlock);
+        const pr = S.meetProfiles.find(x => x.id === b.dataset.msgBlock);
+        if (pr) S.meetMessages = S.meetMessages.filter(m => m.from !== pr.nickname && m.to !== pr.nickname);
+        persist(); draw(); renderMeetList();
+      });
+      $("meetModalBody").querySelectorAll("[data-msg-del]").forEach(b => b.onclick = () => {
+        S.meetMessages = S.meetMessages.filter(m => m.id !== b.dataset.msgDel); persist(); draw();
+      });
+    }
+    draw();
+  }
+
+  function openBlockedList() {
+    const modal = $("meetModal"); modal.classList.add("open");
+    $("meetModalTitle").textContent = "차단 목록";
+    const blocked = S.meetProfiles.filter(p => S.meetBlocked.includes(p.id));
+    $("meetModalBody").innerHTML = blocked.length ? blocked.map(p => `<div class="msg-item"><b>${esc(p.nickname)}</b> <button type="button" class="btn-dot small" data-unblock="${p.id}">차단 해제</button></div>`).join("") : `<div class="tiny">차단한 상대가 없습니다.</div>`;
+    $("meetModalBody").querySelectorAll("[data-unblock]").forEach(b => b.onclick = async () => {
+      await MeetStore.unblockProfile(b.dataset.unblock); openBlockedList(); renderMeetList();
+    });
+  }
+
+  function openFriendHome(f, meetProfile) {
+    const modal = $("meetModal"); modal.classList.add("open");
+    $("meetModalTitle").textContent = f.name + "님의 미니홈피";
+    const type = f.type || "carnival", mood = f.mood || "smile";
+    $("meetModalBody").innerHTML = `
+      <div style="display:flex;gap:8px;align-items:center;background:#fff7fa;border:1px dashed #d48fa8;padding:6px;">
+        <div style="width:64px;height:64px;background:#fff;border:1px solid #b89a6a;">${minimiSvg(type, mood, 62)}</div>
+        <div><b style="font-size:12px;color:#b03a6b;">${esc(f.name)}</b><br><span class="tiny">${esc(f.note || "")}</span>
+        ${meetProfile ? `<br><span class="tiny">${esc(meetProfile.gender)} · ${esc(meetProfile.ageGroup)} · ${esc(meetProfile.region)}</span>` : ""}</div>
+      </div>
+      ${meetProfile ? `<div style="margin-top:6px;font-size:10px;line-height:1.6;">${esc(maskContact(meetProfile.intro || "").text)}<br>${(meetProfile.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+      <div class="side-title" style="margin-top:8px;">방명록 한 줄</div>
+      <textarea id="waveMsg" class="input98" maxlength="200" placeholder="이 미니홈피에 인사 남기기"></textarea>
+      <div class="pixel-btn-row" style="margin-top:4px;"><button type="button" class="btn-dot pink" id="waveSend">인사 남기기</button>
+      ${meetProfile && !meetProfile.owner ? `<button type="button" class="btn-dot small" id="waveDm">쪽지 보내기</button>` : ""}</div>`;
+    $("waveSend").onclick = () => {
+      const text = $("waveMsg").value.trim(); if (!text) return;
+      const masked = maskContact(text);
+      S.guestbook.unshift({ id: uid(), nickname: "한니발", pw: "1234", content: masked.text, date: todayStr() + " " + new Date().toTimeString().slice(0, 5), scrap: false, type: S.profile.avatarType, mood: S.profile.avatarMood, reply: false });
+      persist(); modal.classList.remove("open"); alert(f.name + "님의 미니홈피에 인사를 남겼어요! (내 방명록에도 기록됩니다)");
+      if (masked.masked) alert("연락처로 보이는 내용은 자동으로 가려졌어요.");
+    };
+    if ($("waveDm")) $("waveDm").onclick = () => openSendMsg(meetProfile);
+  }
+
+  /* ---------- boot ---------- */
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest(".miniroom, .minimi-grid, .photo-card")) e.preventDefault(); });
+  renderHeader();
+  showTab("diary");
+})();

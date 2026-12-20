@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>싸이마을 - 내 미니홈피</title>
+<link rel="stylesheet" href="/saimaeul/saimaeul.css">
+</head>
+<body>
+<div class="saim-window">
+  <div class="title-bar">
+    <span style="display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+      <svg width="16" height="16" viewBox="0 0 16 16" style="shape-rendering:crispEdges"><rect x="7" y="1" width="2" height="1" fill="#c0504d"/><rect x="3" y="3" width="10" height="1" fill="#c0504d"/><rect x="1" y="4" width="14" height="1" fill="#c0504d"/><rect x="2" y="5" width="12" height="9" fill="#fff4d6" stroke="#000"/><rect x="4" y="7" width="3" height="3" fill="#66ccff"/><rect x="9" y="7" width="3" height="3" fill="#66ccff"/><rect x="6" y="10" width="4" height="4" fill="#8b5a2b"/></svg>
+      싸이마을 - 내 미니홈피
+    </span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">_</button>
+      <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">□</button>
+      <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">✕</button>
+    </div>
+  </div>
+  <div class="win-menubar">
+    <button type="button" class="menu-btn" onclick="window.location.href='/'">바탕화면</button>
+    <button type="button" class="menu-btn" data-goto="diary">다이어리</button>
+    <button type="button" class="menu-btn" data-goto="photo">사진첩</button>
+    <button type="button" class="menu-btn" data-goto="guestbook">방명록</button>
+    <button type="button" class="menu-btn" data-goto="profile">프로필</button>
+    <button type="button" class="menu-btn" data-goto="meet">만남</button>
+    <span class="spacer"></span>
+    <span class="tiny" style="padding-right:4px;">싸이마을 · 추억 재현</span>
+  </div>
+  <div class="saim-scroll">
+    <div class="mh-wrap">
+      <div class="mh-top">
+        <div class="mh-logo">
+          <svg width="26" height="26" viewBox="0 0 16 16"><rect x="7" y="1" width="2" height="1" fill="#c0504d"/><rect x="5" y="2" width="6" height="1" fill="#c0504d"/><rect x="3" y="3" width="10" height="1" fill="#c0504d"/><rect x="1" y="4" width="14" height="1" fill="#c0504d"/><rect x="2" y="5" width="12" height="9" fill="#fff4d6" stroke="#8b5a2b"/><rect x="4" y="7" width="3" height="3" fill="#66ccff" stroke="#8b5a2b"/><rect x="9" y="7" width="3" height="3" fill="#66ccff" stroke="#8b5a2b"/><rect x="6" y="10" width="4" height="4" fill="#8b5a2b"/><rect x="10" y="2" width="2" height="2" fill="#ff6699"/></svg>
+          싸이마을
+        </div>
+        <div class="mh-top-right">
+          <span class="acorn-box"><svg width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="3" y="1" width="6" height="2" fill="#8b5a2b"/><rect x="2" y="3" width="8" height="1" fill="#8b5a2b"/><rect x="2" y="4" width="8" height="5" fill="#c98b3a"/><rect x="3" y="9" width="6" height="1" fill="#8b5a2b"/><rect x="4" y="10" width="4" height="1" fill="#8b5a2b"/><rect x="4" y="4" width="2" height="2" fill="#e8b96a"/></svg> 알밤 <b id="acornCount">36</b></span>
+          <button type="button" class="btn-dot pink" id="friendRequestBtn">단짝 신청</button>
+        </div>
+      </div>
+      <div class="mh-layout">
+        <aside class="mh-side">
+          <div class="profile-card">
+            <div class="profile-avatar" id="profileAvatar"></div>
+            <div class="profile-name" id="profileName">한니발의 미니홈피</div>
+            <div class="profile-intro" id="profileIntro">오늘도 98년 감성으로 놀러오세요 :)</div>
+            <div class="counter-box">
+              <div>오늘 방문자<br><b id="todayCount">1</b></div>
+              <div>총 방문자<br><b id="totalCount">1284</b></div>
+            </div>
+          </div>
+          <div class="side-section">
+            <div class="side-title">내 단짝 <span class="tiny" id="friendCount"></span></div>
+            <div id="friendList"></div>
+          </div>
+          <div class="side-section">
+            <div class="side-title">BGM 플레이어</div>
+            <div class="bgm-box">
+              <div class="bgm-disc" id="bgmDisc"></div>
+              <div style="flex:1;min-width:0;">
+                <div id="bgmTitle" style="font-size:9px;color:#6b5a44;word-break:break-all;">추억의 오르골 (자체 작곡)</div>
+                <div class="pixel-btn-row" style="margin-top:3px;">
+                  <button type="button" class="btn-dot small" id="bgmPlayBtn">▶ 재생</button>
+                  <button type="button" class="btn-dot small" id="bgmStopBtn">■ 정지</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+        <main class="mh-main">
+          <div class="miniroom">
+            <div class="room-counters">
+              <div class="room-counter">TODAY<b id="roomToday">1</b></div>
+              <div class="room-counter">TOTAL<b id="roomTotal">1284</b></div>
+            </div>
+            <div class="miniroom-canvas" id="miniroomCanvas"></div>
+            <div class="room-caption" id="roomCaption">미니룸 · 분홍 방</div>
+          </div>
+          <div class="mh-tabs" id="mhTabs">
+            <button type="button" class="mh-tab" data-tab="diary">다이어리</button>
+            <button type="button" class="mh-tab" data-tab="photo">사진첩</button>
+            <button type="button" class="mh-tab" data-tab="guestbook">방명록</button>
+            <button type="button" class="mh-tab" data-tab="profile">프로필</button>
+            <button type="button" class="mh-tab" data-tab="meet">만남</button>
+          </div>
+          <div class="mh-panel" id="mhPanel"></div>
+        </main>
+      </div>
+      <div class="mh-footer">
+        팬 메이드 추억 재현 페이지 · 상업 서비스 아님<br>
+        <span id="footerNote">이 페이지의 캐릭터·그림·아이콘은 모두 직접 그린 도트입니다.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- meet modals -->
+<div class="meet-modal" id="meetModal">
+  <div class="modal-win">
+    <div class="modal-head"><span id="meetModalTitle">쪽지</span><button type="button" class="btn-dot small" onclick="document.getElementById('meetModal').classList.remove('open')">닫기 ✕</button></div>
+    <div class="modal-body" id="meetModalBody"></div>
+  </div>
+</div>
+
+<script src="/saimaeul/app.js"></script>
+</body>
+</html>
