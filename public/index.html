@@ -481,15 +481,44 @@
     const h = Math.max(1400, Math.round((frameScroller.clientHeight || 500) / currentScale));
     previewFrame.style.height = h + "px";
   }
+  let imgQueueToken = 0;
   function showFrameHtml(html) {
     welcomeScreen.style.display = "none";
     frameScroller.style.display = "block";
     zoomControls.classList.add("show");
     applyScale(getFitScale());
+    const myToken = ++imgQueueToken;
     const proxied = (html || "").replace(
       /https:\/\/web\.archive\.org\/web\/(\d+im_\/[^"'\s>]+)/gi,
       (_, rest) => location.origin + "/api/img?u=" + encodeURIComponent("https://web.archive.org/web/" + rest)
     );
+    previewFrame.onload = () => {
+      if (myToken !== imgQueueToken) return;
+      try {
+        const doc = previewFrame.contentDocument;
+        if (!doc) return;
+        const imgs = Array.from(doc.querySelectorAll("img"));
+        const retryImg = (im) => {
+          if (im.dataset.retried) return;
+          im.dataset.retried = "1";
+          setTimeout(() => {
+            if (myToken !== imgQueueToken) return;
+            const src = im.getAttribute("src") || "";
+            if (!src) return;
+            im.src = src + (src.includes("?") ? "&" : "?") + "r=1";
+          }, 800 + Math.floor(Math.random() * 1200));
+        };
+        /* 대량 이미지 사이트(60~100개) 429 방지: 실패한 이미지는 0.8~2.0초 뒤 1회만 재시도 */
+        imgs.forEach((im) => {
+          im.loading = "eager";
+          if (im.complete && im.naturalWidth === 0 && im.getAttribute("src")) {
+            retryImg(im); // iframe load 전에 이미 실패한 이미지
+          } else {
+            im.addEventListener("error", () => retryImg(im));
+          }
+        });
+      } catch {}
+    };
     previewFrame.srcdoc = proxied;
     frameScroller.scrollTo(0, 0);
   }
