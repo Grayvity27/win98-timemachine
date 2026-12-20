@@ -53,14 +53,16 @@ class handler(BaseHTTPRequestHandler):
             base_orig = orig if orig.startswith("http") else f"http://{orig}"
 
             def rewrite_attr(m):
-                attr, q, val = m.group(1), m.group(2), m.group(3)
-                low = val.lower()
-                if low.startswith("data:") or low.startswith("javascript:") or "/web/" in low:
+                attr = m.group(1)
+                q = m.group(2) or '"'
+                val = m.group(3) if m.group(2) else m.group(4)
+                low = (val or "").lower()
+                if not val or low.startswith("data:") or low.startswith("javascript:") or "/web/" in low:
                     return m.group(0)
                 abs_u = urljoin(base_orig, val)
                 return f'{attr}={q}https://web.archive.org/web/{ts}im_/{abs_u}{q}'
 
-            html = re.sub(r'\b(src|background)\s*=\s*(["\'])(.*?)\2', rewrite_attr, html, flags=re.IGNORECASE)
+            html = re.sub(r'\b(src|background)\s*=\s*(?:(["\'])(.*?)\2|([^\s>"\']+))', rewrite_attr, html, flags=re.IGNORECASE)
 
             base_tag = f'<base href="https://web.archive.org/web/{ts}/" target="_blank">'
             if re.search(r"<head\b[^>]*>", html, flags=re.IGNORECASE):
