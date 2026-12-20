@@ -729,6 +729,27 @@ function updateClock() {
 }
 updateClock(); setInterval(updateClock, 30000);
 
+/* ---------- desktop background (meadow wallpaper / classic teal) ---------- */
+const BG_KEY = "win98_desktop_bg";
+let deskBg = "meadow";
+try { deskBg = localStorage.getItem(BG_KEY) === "teal" ? "teal" : "meadow"; } catch {}
+function applyDesktopBg(mode, save) {
+  const m = mode === "teal" ? "teal" : "meadow";
+  document.body.classList.toggle("bg-teal", m === "teal");
+  const label = $("stBgLabel");
+  if (label) label.textContent = m === "teal" ? "배경 바꾸기 (청록)" : "배경 바꾸기 (초원)";
+  if (save !== false) { try { localStorage.setItem(BG_KEY, m); } catch {} }
+}
+applyDesktopBg(deskBg, false);
+$("stBgToggle").onclick = (e) => {
+  e.stopPropagation();
+  deskBg = deskBg === "teal" ? "meadow" : "teal";
+  applyDesktopBg(deskBg);
+  closeStartAll();
+  statusText.textContent = deskBg === "teal" ? "배경: 청록색 (클래식)" : "배경: 초원";
+  playClickSfx(true);
+};
+
 $("bootEnterBtn").onclick = () => {
   ensureAudio(); playStartupChime();
   $("bootOverlay").classList.add("hidden");

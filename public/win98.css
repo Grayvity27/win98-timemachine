@@ -65,7 +65,9 @@ img.icon { object-fit: contain; }
 .desktop {
   position: relative; height: 100vh; height: 100dvh;
   padding: 6px 6px 36px; overflow: hidden;
+  background: #008080 url('/wallpaper.jpg') center center / cover no-repeat;
 }
+body.bg-teal .desktop { background: var(--bg-desktop); }
 .desktop-icons {
   position: absolute; left: 8px; top: 8px; z-index: 5;
   display: flex; flex-direction: column; flex-wrap: wrap; max-height: calc(100dvh - 48px);
