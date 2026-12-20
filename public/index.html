@@ -1054,7 +1054,7 @@
       waDrag = false;
       waPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       waPinchBase = waScale;
-    } else if (e.touches.length === 1 && e.target.closest(".wa-title")) {
+    } else if (e.touches.length === 1 && !e.target.closest("button, a, input")) {
       waDrag = true;
       waDragSX = e.touches[0].clientX;
       waDragSY = e.touches[0].clientY;
