@@ -146,6 +146,12 @@
       profile: { name: "한니발의 미니홈피", intro: "오늘도 98년 감성으로 놀러오세요 :)", avatarMode: "minimi", avatarType: "carnival", avatarMood: "smile", photoData: "" },
       room: { bg: "pink", items: { bed: true, desk: true, window: true, rug: true, poster: true, shelf: true } },
       acorns: 36,
+      todayMood: { emoji: "😊", label: "설레임" },
+      friendSay: [
+        { id: uid(), name: "카니발", text: "한니발님 홈피는 들어올 때마다 98년으로 돌아가는 기분이에요!", date: "2026-12-19" },
+        { id: uid(), name: "봄날의토끼", text: "미니룸 분홍 벽지 너무 예뻐요. 자주 놀러올게요 ✿", date: "2026-12-18" },
+        { id: uid(), name: "98년생개발자", text: "BGM 플레이리스트 최고! 링크 추가 기능 좋아요.", date: "2026-12-17" }
+      ],
       friends: [
         { name: "카니발", note: "AI 단짝 · 항상 접속 중", type: "ghost", mood: "smile" },
         { name: "봄날의토끼", note: "싸이마을 1호 이웃", type: "rabbit", mood: "smile" },
@@ -209,7 +215,7 @@
   })();
 
   function addAcorn(n) { S.acorns += n; persist(); renderAcorns(); }
-  function renderAcorns() { $("acornCount").textContent = S.acorns; }
+  function renderAcorns() { const el = $("acornCount"); if (el) el.textContent = S.acorns; }
 
   /* ---------- miniroom ---------- */
   const ROOM_BGS = {
@@ -222,66 +228,125 @@
   function roomSvg() {
     const bg = ROOM_BGS[S.room.bg] || ROOM_BGS.pink;
     const it = S.room.items || {};
-    let s = `<svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" style="shape-rendering:crispEdges;image-rendering:pixelated;">`;
-    /* wall + floor */
-    s += `<rect x="0" y="0" width="320" height="108" fill="${bg.wall}"/>`;
-    for (let x = 0; x < 320; x += 24) s += `<rect x="${x}" y="0" width="10" height="108" fill="${bg.pattern}"/>`;
-    s += `<rect x="0" y="108" width="320" height="42" fill="${bg.floor}"/>`;
-    for (let i = 0; i < 8; i++) s += `<rect x="${i * 40}" y="108" width="40" height="2" fill="${bg.floor2}"/>`;
-    s += `<rect x="0" y="106" width="320" height="3" fill="${bg.accent}"/>`;
-    /* window */
-    if (it.window !== false) {
-      s += `<rect x="22" y="18" width="74" height="54" fill="#8b5a2b"/><rect x="26" y="22" width="66" height="46" fill="#9ad8ff"/>`;
-      s += `<rect x="30" y="42" width="22" height="8" fill="#ffffff"/><rect x="36" y="38" width="12" height="4" fill="#ffffff"/>`;
-      s += `<rect x="70" y="30" width="14" height="6" fill="#ffffff"/><rect x="74" y="27" width="6" height="3" fill="#ffffff"/>`;
-      s += `<rect x="56" y="22" width="4" height="46" fill="#8b5a2b"/><rect x="26" y="42" width="66" height="4" fill="#8b5a2b"/>`;
-      s += `<rect x="18" y="14" width="82" height="5" fill="${bg.accent}"/><rect x="18" y="72" width="82" height="4" fill="${bg.accent}"/>`;
-      s += `<rect x="16" y="18" width="8" height="54" fill="#ffd0e2"/><rect x="94" y="18" width="8" height="54" fill="#ffd0e2"/>`;
+    const P = (u, v, h) => [ +(160 * u + 160 * v).toFixed(1), +(148 - 32 * u + 40 * v - (h || 0)).toFixed(1) ];
+    const pts = (arr) => arr.map(p => p.join(",")).join(" ");
+    const poly = (arr, fill, extra) => `<polygon points="${pts(arr)}" fill="${fill}"${extra ? " " + extra : ""}/>`;
+    const line = (a, b, stroke, w, o) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${w || 1}"${o ? ` opacity="${o}"` : ""}/>`;
+    /* isometric box sitting on the floor (or on h0) */
+    const box = (u0, u1, v0, v1, h, topC, frontC, sideC, h0) => {
+      h0 = h0 || 0;
+      let out = "";
+      out += poly([P(u0, v1, h), P(u1, v1, h), P(u1, v1, h0), P(u0, v1, h0)], frontC);
+      out += poly([P(u1, v0, h), P(u1, v1, h), P(u1, v1, h0), P(u1, v0, h0)], sideC);
+      out += poly([P(u0, v0, h), P(u1, v0, h), P(u1, v1, h), P(u0, v1, h)], topC);
+      return out;
+    };
+    let s = `<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid meet" style="shape-rendering:crispEdges;image-rendering:pixelated;">`;
+    /* floor diamond + two walls meeting at a diagonal corner */
+    s += poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], bg.floor);
+    for (let k = 1; k < 6; k++) {
+      const t = k / 6;
+      s += line(P(0, t), P(1, t), bg.floor2, 1, .75);
+      s += line(P(t, 0), P(t, 1), bg.floor2, 1, .45);
     }
-    /* poster */
-    if (it.poster !== false) {
-      s += `<rect x="228" y="16" width="46" height="56" fill="#8b5a2b"/><rect x="232" y="20" width="38" height="48" fill="#fff6d6"/>`;
-      s += `<rect x="246" y="30" width="10" height="4" fill="#ff6699"/><rect x="242" y="34" width="18" height="6" fill="#ff6699"/><rect x="246" y="40" width="10" height="4" fill="#ff6699"/><rect x="250" y="44" width="2" height="4" fill="#ff6699"/>`;
-      s += `<rect x="238" y="54" width="26" height="2" fill="#d48fa8"/><rect x="242" y="58" width="18" height="2" fill="#d48fa8"/>`;
+    s += poly([[0, 34], [160, 6], [160, 116], [0, 148]], bg.wall);
+    s += poly([[160, 6], [320, 34], [320, 148], [160, 116]], bg.wall);
+    /* wallpaper stripes following each wall */
+    for (let k = 0; k < 8; k++) {
+      const t0 = k / 8, t1 = t0 + 0.055;
+      const lx0 = 160 * t0, lx1 = 160 * t1;
+      s += poly([[lx0, 34 - 28 * t0], [lx1, 34 - 28 * t1], [lx1, 148 - 32 * t1], [lx0, 148 - 32 * t0]], bg.pattern, 'opacity=".65"');
+      const rx0 = 160 + 160 * t0, rx1 = 160 + 160 * t1;
+      s += poly([[rx0, 6 + 28 * t0], [rx1, 6 + 28 * t1], [rx1, 116 + 32 * t1], [rx0, 116 + 32 * t0]], bg.pattern, 'opacity=".65"');
     }
-    /* shelf */
-    if (it.shelf !== false) {
-      s += `<rect x="278" y="80" width="38" height="5" fill="#8b5a2b"/>`;
-      s += `<rect x="282" y="66" width="5" height="14" fill="#e05050"/><rect x="288" y="70" width="5" height="10" fill="#3d5a9a"/><rect x="294" y="64" width="5" height="16" fill="#74c97a"/><rect x="300" y="69" width="5" height="11" fill="#f0a040"/>`;
-    }
-    /* desk */
-    if (it.desk !== false) {
-      s += `<rect x="190" y="92" width="86" height="8" fill="#b07a4a"/><rect x="194" y="100" width="6" height="26" fill="#8b5a2b"/><rect x="266" y="100" width="6" height="26" fill="#8b5a2b"/>`;
-      s += `<rect x="226" y="70" width="26" height="18" fill="#e8e4d8"/><rect x="230" y="73" width="18" height="12" fill="#008080"/><rect x="231" y="93" width="16" height="3" fill="#c0c0c0"/>`;
-      s += `<rect x="256" y="76" width="10" height="16" fill="#ffe066"/><rect x="254" y="74" width="14" height="4" fill="#f0a040"/>`;
-    }
-    /* bed */
-    if (it.bed !== false) {
-      s += `<rect x="14" y="92" width="120" height="38" fill="#8b5a2b"/><rect x="18" y="86" width="30" height="16" fill="#ffffff"/>`;
-      s += `<rect x="44" y="88" width="86" height="28" fill="#ffb6c1"/><rect x="44" y="88" width="86" height="6" fill="#ffd0e2"/>`;
-      s += `<rect x="14" y="124" width="8" height="10" fill="#6b442a"/><rect x="126" y="124" width="8" height="10" fill="#6b442a"/>`;
-    }
+    s += line([0, 34], [160, 6], "#ffffff", 2, .55);
+    s += line([160, 6], [320, 34], "#ffffff", 2, .55);
+    s += poly([[0, 139], [160, 107], [160, 116], [0, 148]], bg.accent);
+    s += poly([[160, 107], [320, 139], [320, 148], [160, 116]], bg.accent);
+    s += line([160, 6], [160, 116], bg.accent, 1, .55);
     /* rug */
     if (it.rug !== false) {
-      s += `<rect x="112" y="116" width="88" height="24" fill="#c9a0dc"/><rect x="118" y="120" width="76" height="16" fill="#e2c6f0"/><rect x="128" y="124" width="56" height="8" fill="#c9a0dc"/>`;
+      s += poly([P(0.14, 0.56), P(0.54, 0.56), P(0.62, 0.92), P(0.22, 0.92)], "#b98fd4");
+      s += poly([P(0.19, 0.61), P(0.49, 0.61), P(0.55, 0.86), P(0.25, 0.86)], "#e2c6f0");
+      s += poly([P(0.27, 0.67), P(0.42, 0.67), P(0.45, 0.79), P(0.30, 0.79)], "#c9a0dc");
     }
-    /* standing minimi */
+    /* window on the left wall */
+    if (it.window !== false) {
+      s += poly([[22, 58], [96, 45], [96, 94], [22, 107]], "#8b5a2b");
+      s += poly([[26, 62], [92, 50], [92, 90], [26, 102]], "#9ad8ff");
+      s += poly([[26, 62], [92, 50], [92, 59], [26, 71]], "#c4ecff");
+      s += poly([[34, 92], [52, 89], [58, 84], [42, 86]], "#ffffff");
+      s += poly([[66, 61], [80, 58.5], [84, 62], [70, 64.5]], "#ffffff");
+      s += poly([[57, 49], [61, 48.4], [61, 97.4], [57, 98.2]], "#8b5a2b");
+      s += poly([[26, 80], [92, 68], [92, 72], [26, 84]], "#8b5a2b");
+      s += poly([[15, 56], [27, 54], [27, 106], [15, 108]], "#ffb6c1");
+      s += poly([[91, 44], [104, 42], [104, 95], [91, 94]], "#ffb6c1");
+      s += line([21, 58], [21, 106], "#ffd0e2", 1);
+      s += line([97, 46], [97, 93], "#ffd0e2", 1);
+      s += line([13, 55], [105, 41], "#b89a6a", 2);
+    }
+    /* poster on the right wall */
+    if (it.poster !== false) {
+      s += poly([[221, 52], [271, 61], [271, 106], [221, 97]], "#8b5a2b");
+      s += poly([[225, 56], [267, 63], [267, 102], [225, 94]], "#fff6d6");
+      s += poly([[239, 68], [245, 68], [247, 72], [243, 77], [241, 77], [237, 72]], "#ff7aa8");
+      s += poly([[247, 68], [253, 69], [255, 73], [251, 78], [249, 78], [245, 72]], "#ff7aa8");
+      s += line([230, 86], [262, 92], "#d48fa8", 1.5);
+      s += line([231, 90], [255, 95], "#d48fa8", 1.5);
+    }
+    /* bookshelf on the right wall */
+    if (it.shelf !== false) {
+      s += poly([[283, 89], [316, 95], [316, 118], [283, 112]], "#8b5a2b");
+      s += poly([[285, 92], [314, 97], [314, 101], [285, 96]], "#6b442a");
+      s += poly([[286, 96], [290, 97], [290, 110], [286, 109]], "#e05050");
+      s += poly([[292, 97], [296, 98], [296, 112], [292, 111]], "#3d5a9a");
+      s += poly([[298, 98], [302, 99], [302, 113], [298, 112]], "#74c97a");
+      s += poly([[304, 99], [308, 100], [308, 114], [304, 113]], "#f0a040");
+      s += poly([[283, 104], [316, 110], [316, 113], [283, 107]], "#6b442a");
+    }
+    /* bed (left) */
+    if (it.bed !== false) {
+      s += box(0.05, 0.42, 0.12, 0.56, 14, "#ffb6c1", "#8b5a2b", "#6b442a");
+      s += box(0.07, 0.40, 0.14, 0.54, 17, "#ffd0e2", "#d48fa8", "#b06a86");
+      s += poly([P(0.08, 0.16, 20), P(0.24, 0.16, 20), P(0.24, 0.28, 20), P(0.08, 0.28, 20)], "#ffffff");
+      s += poly([P(0.24, 0.16, 20), P(0.24, 0.28, 20), P(0.24, 0.28, 17), P(0.24, 0.16, 17)], "#e0d6c8");
+      s += poly([P(0.08, 0.28, 20), P(0.24, 0.28, 20), P(0.24, 0.28, 17), P(0.08, 0.28, 17)], "#cfc3b0");
+      s += line(P(0.26, 0.20, 17.5), P(0.26, 0.50, 17.5), "#ff8fb3", 2);
+    }
+    /* desk with computer (right) */
+    if (it.desk !== false) {
+      s += box(0.76, 0.98, 0.52, 0.80, 24, "#c98f5a", "#8b5a2b", "#6b442a");
+      s += box(0.82, 0.94, 0.56, 0.66, 46, "#e8e4d8", "#b8b4a8", "#9a968a", 24);
+      s += poly([P(0.84, 0.66, 43), P(0.92, 0.66, 43), P(0.92, 0.66, 29), P(0.84, 0.66, 29)], "#008080");
+      s += poly([P(0.855, 0.66, 41), P(0.905, 0.66, 41), P(0.905, 0.66, 33), P(0.855, 0.66, 33)], "#66d9ff");
+      s += line(P(0.96, 0.56, 24), P(0.96, 0.56, 42), "#6b442a", 2);
+      s += poly([P(0.90, 0.54, 42), P(0.96, 0.53, 48), P(0.99, 0.58, 44), P(0.93, 0.59, 41)], "#ffe066");
+    }
+    /* small plant near the front-left corner */
+    s += line([113, 171], [113, 158], "#5b3a29", 2);
+    s += poly([[107, 152], [113, 149], [113, 155], [107, 157]], "#74c97a");
+    s += poly([[113, 150], [120, 152], [120, 158], [113, 155]], "#4fae62");
+    s += poly([[109, 146], [115, 144], [113, 151], [108, 151]], "#b9ecb9");
+    s += poly([[109, 157], [117, 157], [116, 166], [110, 166]], "#b07a4a");
+    /* standing minimi (our own dot character) */
     const px = S.profile;
+    const mPos = P(0.30, 0.70, 0);
+    const mx = Math.round(mPos[0] - 22), my = Math.round(mPos[1] - 43);
+    s += `<rect x="${mPos[0] - 20}" y="${mPos[1] - 5}" width="40" height="6" fill="#000" opacity=".18"/>`;
     if (px.avatarMode === "photo" && px.photoData) {
-      s += `<image href="${px.photoData}" x="146" y="70" width="44" height="44" image-rendering="pixelated"/>`;
+      s += `<image href="${px.photoData}" x="${mx}" y="${my}" width="44" height="44" image-rendering="pixelated"/>`;
     } else {
-      const mx = 148, my = 68, ms = 2.6;
-      let mr = minimiRects(px.avatarType || "carnival", px.avatarMood || "smile", false);
-      s += `<g transform="translate(${mx},${my}) scale(${ms})">${mr}</g>`;
-      /* shadow */
-      s += `<rect x="148" y="110" width="40" height="4" fill="#000" opacity=".18"/>`;
+      const mr = minimiRects(px.avatarType || "carnival", px.avatarMood || "smile", false);
+      s += `<g transform="translate(${mx},${my}) scale(2.7)">${mr}</g>`;
     }
+    s += `<rect x="1" y="1" width="318" height="188" fill="none" stroke="#b89a6a" stroke-width="2"/>`;
     s += `</svg>`;
     return s;
   }
   function renderRoom() {
-    $("miniroomCanvas").innerHTML = roomSvg();
-    $("roomCaption").textContent = "미니룸 · " + (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name;
+    const c = $("miniroomCanvas"); if (!c) return;
+    c.innerHTML = roomSvg();
+    const cap = $("roomCaption"); if (cap) cap.textContent = "미니룸 · " + (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name;
   }
 
   /* ---------- side / top render ---------- */
@@ -290,21 +355,57 @@
     if (p.avatarMode === "photo" && p.photoData) return `<img src="${p.photoData}" alt="프로필 사진">`;
     return minimiSvg(p.avatarType || "carnival", p.avatarMood || "smile", size, small);
   }
+
+  const TODAY_MOODS = [["😊", "설레임"], ["🥰", "행복"], ["😌", "평온"], ["😎", "쿨함"], ["😢", "뻔한 슬픔"], ["🔥", "신남"], ["🍀", "행운"]];
+  function renderMood() {
+    const m = S.todayMood || { emoji: "😊", label: "설레임" };
+    const em = $("moodEmoji"), lb = $("moodLabel"), pick = $("moodPick");
+    if (em) em.textContent = m.emoji;
+    if (lb) lb.textContent = m.label;
+    if (!pick) return;
+    pick.innerHTML = TODAY_MOODS.map(([e, l]) => `<button type="button" class="mood-opt${(e === m.emoji && l === m.label) ? " on" : ""}" data-emoji="${e}" data-label="${l}">${e} ${l}</button>`).join("");
+    pick.querySelectorAll(".mood-opt").forEach(b => b.onclick = (ev) => {
+      ev.stopPropagation();
+      S.todayMood = { emoji: b.dataset.emoji, label: b.dataset.label };
+      persist(); pick.classList.add("hidden"); renderMood();
+    });
+  }
+  if ($("moodBox")) {
+    const toggleMood = (e) => { if (e) e.stopPropagation(); $("moodPick").classList.toggle("hidden"); };
+    $("moodBox").onclick = toggleMood;
+    $("moodBox").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleMood(e); } };
+    document.addEventListener("click", (e) => {
+      const pick = $("moodPick");
+      if (pick && !e.target.closest("#moodBox") && !e.target.closest("#moodPick")) pick.classList.add("hidden");
+    });
+  }
+
   function renderHeader() {
-    $("profileAvatar").innerHTML = avatarHTML(96);
-    $("profileName").textContent = S.profile.name;
-    $("profileIntro").textContent = S.profile.intro;
-    $("todayCount").textContent = S.visits.today;
-    $("totalCount").textContent = S.visits.total.toLocaleString();
-    $("roomToday").textContent = S.visits.today;
-    $("roomTotal").textContent = S.visits.total.toLocaleString();
+    if ($("profileAvatar")) $("profileAvatar").innerHTML = avatarHTML(96);
+    if ($("profileName")) $("profileName").textContent = S.profile.name;
+    if ($("profileIntro")) $("profileIntro").textContent = S.profile.intro;
+    if ($("homeTitle")) $("homeTitle").textContent = S.profile.name;
+    if ($("todayCount")) $("todayCount").textContent = S.visits.today;
+    if ($("totalCount")) $("totalCount").textContent = S.visits.total.toLocaleString();
+    if ($("roomToday")) $("roomToday").textContent = S.visits.today;
+    if ($("roomTotal")) $("roomTotal").textContent = S.visits.total.toLocaleString();
+    renderMood();
     renderAcorns();
     renderFriends();
     renderRoom();
   }
   function renderFriends() {
-    const fl = $("friendList");
-    $("friendCount").textContent = "(" + S.friends.length + ")";
+    const sel = $("waveSelect");
+    if ($("friendCount")) $("friendCount").textContent = "(" + S.friends.length + ")";
+    if (sel) {
+      sel.innerHTML = `<option value="">단짝 골라 파도타기 ▾</option>` + S.friends.map(f => `<option value="${esc(f.name)}">${esc(f.name)} — ${esc(f.note || "")}</option>`).join("");
+      sel.onchange = () => {
+        const f = S.friends.find(x => x.name === sel.value);
+        sel.value = "";
+        if (f) openFriendHome(f);
+      };
+    }
+    const fl = $("friendList"); if (!fl) return;
     fl.innerHTML = "";
     S.friends.forEach(f => {
       const d = document.createElement("div"); d.className = "friend-row";
@@ -315,23 +416,83 @@
   }
 
   /* ---------- tabs ---------- */
-  let currentTab = "diary";
+  let currentTab = "home";
   function showTab(tab) {
     currentTab = tab;
-    document.querySelectorAll(".mh-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".bm-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".win-menubar [data-goto]").forEach(b => b.classList.toggle("active", b.dataset.goto === tab));
     renderPanel();
+    if (window.innerWidth <= 520) {
+      const sc = document.querySelector(".saim-scroll");
+      const rp = document.querySelector(".page-right");
+      if (sc && rp) {
+        const top = rp.getBoundingClientRect().top + sc.scrollTop;
+        const stageTop = document.querySelector(".db-stage");
+        const base = stageTop ? stageTop.getBoundingClientRect().top + sc.scrollTop + 30 : top;
+        sc.scrollTo({ top: Math.max(0, base), behavior: "smooth" });
+      }
+    }
   }
-  document.querySelectorAll(".mh-tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll(".bm-tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => showTab(b.dataset.goto));
 
   function renderPanel() {
     const p = $("mhPanel");
-    if (currentTab === "diary") renderDiary(p);
+    if (currentTab === "home") renderHome(p);
+    else if (currentTab === "diary") renderDiary(p);
     else if (currentTab === "photo") renderPhoto(p);
     else if (currentTab === "guestbook") renderGuestbook(p);
     else if (currentTab === "profile") renderProfile(p);
     else if (currentTab === "meet") renderMeet(p);
+  }
+
+  /* ----- home (diary book right page) ----- */
+  function renderHome(p) {
+    const news = [];
+    if (S.photos[0]) news.push({ tab: "photo", badge: "사진첩", cls: "badge-photo", text: S.photos[0].caption, date: S.photos[0].date || "" });
+    if (S.diary[0]) news.push({ tab: "diary", badge: "다이어리", cls: "badge-diary", text: S.diary[0].title, date: S.diary[0].date || "" });
+    if (S.guestbook[0]) news.push({ tab: "guestbook", badge: "방명록", cls: "badge-gb", text: S.guestbook[0].nickname + ": " + String(S.guestbook[0].content || "").slice(0, 24), date: String(S.guestbook[0].date || "").slice(0, 10) });
+    if (S.diary[1]) news.push({ tab: "diary", badge: "다이어리", cls: "badge-diary", text: S.diary[1].title, date: S.diary[1].date || "" });
+    if (S.guestbook[1] && news.length < 4) news.push({ tab: "guestbook", badge: "방명록", cls: "badge-gb", text: S.guestbook[1].nickname + ": " + String(S.guestbook[1].content || "").slice(0, 24), date: String(S.guestbook[1].date || "").slice(0, 10) });
+    p.innerHTML = `
+      <div class="home-updated">
+        <div class="un-list">
+          <div class="sec-cap">Updated news <small>새 소식</small></div>
+          ${news.slice(0, 4).map(n => `<button type="button" class="un-item" data-go="${n.tab}"><span class="badge ${n.cls}">${n.badge}</span><span class="un-text">${esc(n.text)}</span><span class="un-date">${esc(String(n.date).slice(5, 10))}</span></button>`).join("")}
+        </div>
+        <div class="un-counters">
+          <button type="button" class="uc-cell" data-go="diary"><span>다이어리</span><b>${S.diary.length}/${S.diary.length}</b></button>
+          <button type="button" class="uc-cell" data-go="photo"><span>사진첩</span><b>${S.photos.length}/${S.photos.length}</b></button>
+          <button type="button" class="uc-cell" data-go="guestbook"><span>방명록</span><b>${S.guestbook.length}/${S.guestbook.length}</b></button>
+          <div class="uc-cell"><span>알밤</span><b id="acornCount">${S.acorns}</b></div>
+        </div>
+      </div>
+      <div class="home-room">
+        <div class="sec-cap room-cap"><span>Mini Room</span><small>Storyroom</small><em>날 키운 싸이마을, 추억은 돌아왔어!</em></div>
+        <div class="miniroom-canvas" id="miniroomCanvas"></div>
+        <div class="miniroom-links"><button type="button" class="link-btn" data-go="profile">▸ 미니룸 꾸미기</button><span class="tiny">|</span><span class="tiny">배경·가구는 프로필 탭에서 바꿔요 · ${esc((ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name)}</span></div>
+      </div>
+      <div class="home-friends">
+        <div class="sec-cap">What friends say <small>단짝 한마디</small></div>
+        <div id="friendSayList"></div>
+        <div class="fs-form"><input id="friendSayInput" class="input98" type="text" maxlength="120" placeholder="단짝에게 한마디 남겨 보세요"><button type="button" class="btn-dot small pink" id="friendSayBtn">한마디 쓰기</button></div>
+      </div>`;
+    p.querySelectorAll("[data-go]").forEach(b => b.onclick = () => showTab(b.dataset.go));
+    $("friendSayBtn").onclick = () => {
+      const t = $("friendSayInput").value.trim();
+      if (!t) { alert("한마디를 적어 주세요."); return; }
+      S.friendSay.unshift({ id: uid(), name: (S.profile.name || "한니발").replace(/의 미니홈피$/, ""), text: t, date: todayStr() });
+      persist(); $("friendSayInput").value = ""; renderFriendSay();
+    };
+    renderRoom();
+    renderFriendSay();
+  }
+  function renderFriendSay() {
+    const wrap = $("friendSayList"); if (!wrap) return;
+    const list = (S.friendSay || []).slice(0, 6);
+    wrap.innerHTML = list.length
+      ? list.map(f => `<div class="fs-item"><span class="fs-badge">${esc(f.name)}</span><span class="fs-text">${esc(f.text)}</span></div>`).join("")
+      : `<div class="tiny" style="padding:3px 0;">첫 한마디를 남겨 보세요!</div>`;
   }
 
   /* ----- diary ----- */
@@ -532,7 +693,7 @@
     };
   }
 
-  /* ---------- BGM (자체 작곡 오르골) ---------- */
+  /* ---------- BGM (오르골 + 유튜브 링크 플레이리스트) ---------- */
   let bgmTimer = null, bgmStep = 0, bgmOn = false, bgmCtx = null;
   const MELODY = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 784, 659, 587];
   function bgmTick() {
@@ -548,15 +709,219 @@
       bgmStep++;
     } catch {}
   }
-  $("bgmPlayBtn").onclick = () => {
+
+  const BGM_LS = "saimaeul_bgm_v1";
+  const DEFAULT_BGM = [
+    { id: "organ", type: "organ", title: "추억의 오르골 (자체 작곡)" },
+    { id: "yt-7mJLmpuxzaQ", type: "yt", vid: "7mJLmpuxzaQ", title: "브라운아이즈 - 벌써 일년 (2001)" },
+    { id: "yt-d5OyqB4bOHE", type: "yt", vid: "d5OyqB4bOHE", title: "god - 촛불 하나 (2000)" },
+    { id: "yt-dYIT_jeUBKg", type: "yt", vid: "dYIT_jeUBKg", title: "프리스타일 - Y (Please Tell Me Why)" },
+    { id: "yt-Ddw83SZD6Go", type: "yt", vid: "Ddw83SZD6Go", title: "쿨 - 아로하 (2001)" }
+  ];
+  let bgmList = [], bgmIndex = 0, bgmState = "stopped", bgmLoadedKey = "";
+  try {
+    const saved = JSON.parse(localStorage.getItem(BGM_LS) || "null");
+    if (saved && Array.isArray(saved.list) && saved.list.length) {
+      bgmList = saved.list.map(t => ({ ...t }));
+      bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(saved.index) || 0));
+    }
+  } catch { bgmList = []; }
+  if (!bgmList.length) { bgmList = DEFAULT_BGM.map(t => ({ ...t })); bgmIndex = 0; }
+  function persistBgm() { try { localStorage.setItem(BGM_LS, JSON.stringify({ list: bgmList, index: bgmIndex })); } catch {} }
+
+  let ytApiPromise = null, ytPlayer = null, ytReady = false, ytPendingPlay = false, ytFails = 0;
+  function loadYtApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve();
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise((resolve) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () { try { if (prev) prev(); } catch {} resolve(); };
+      const sc = document.createElement("script");
+      sc.src = "https://www.youtube.com/iframe_api";
+      sc.async = true;
+      document.head.appendChild(sc);
+      setTimeout(resolve, 9000);
+    });
+    return ytApiPromise;
+  }
+  function ensureYtPlayer(initialVid) {
+    if (ytPlayer && ytReady) return Promise.resolve();
+    if (ytPlayer && !ytReady) {
+      return new Promise((resolve) => {
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+          if (ytReady || !ytPlayer || Date.now() - t0 > 9000) { clearInterval(iv); resolve(); }
+        }, 120);
+      });
+    }
+    return loadYtApi().then(() => new Promise((resolve) => {
+      if (!(window.YT && window.YT.Player)) { resolve(); return; }
+      ytPlayer = new window.YT.Player("ytBgmHost", {
+        height: "1", width: "1", videoId: initialVid || "",
+        playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0 },
+        events: {
+          onReady: () => { ytReady = true; resolve(); },
+          onStateChange: (ev) => {
+            try {
+              if (ev.data === window.YT.PlayerState.PLAYING) { ytFails = 0; setBgmStatus(""); }
+              if (ev.data === window.YT.PlayerState.ENDED && bgmState === "playing") playNextTrack();
+            } catch {}
+          },
+          onError: () => {
+            if (bgmState !== "playing") return;
+            ytFails++;
+            if (ytFails >= Math.max(2, bgmList.length)) {
+              stopBgmInternal(); setBgmStatus("재생할 수 있는 곡이 없어요. 링크를 확인해 주세요."); return;
+            }
+            setBgmStatus("이 영상을 바로 재생할 수 없어요. 다음 곡으로 넘어갑니다.");
+            setTimeout(() => { if (bgmState === "playing") playNextTrack(); }, 900);
+          }
+        }
+      });
+      setTimeout(resolve, 9000);
+    }));
+  }
+
+  function currentTrack() { return bgmList[bgmIndex] || bgmList[0]; }
+  function setBgmStatus(msg) { const el = $("bgmStatus"); if (el) el.textContent = msg || ""; }
+  function updateBgmNow() {
+    const t = currentTrack();
+    const titleEl = $("bgmTitle");
+    if (titleEl) { const txt = t ? t.title : ""; if (titleEl.textContent !== txt) titleEl.textContent = txt; }
+    const dock = $("bgmDock"); if (dock) dock.classList.toggle("playing", bgmState === "playing");
+    const disc = $("bgmDisc"); if (disc) disc.classList.toggle("playing", bgmState === "playing");
+    const pb = $("bgmPlayBtn"); if (pb) pb.textContent = bgmState === "playing" ? "▶ 재생중" : "▶ 재생";
+  }
+  function renderBgmList() {
+    const list = $("bgmList"); if (!list) return;
+    list.innerHTML = bgmList.map((t, i) => `
+      <div class="bgm-item${i === bgmIndex ? " active" : ""}">
+        <button type="button" class="bgm-item-play" data-idx="${i}">
+          <span class="bgm-item-ico">${t.type === "organ" ? "♪" : "▶"}</span><span class="bgm-item-title">${esc(t.title)}</span>
+        </button>
+        ${t.type === "organ" ? "" : `<button type="button" class="bgm-del" data-del="${i}" title="삭제" aria-label="곡 삭제">✕</button>`}
+      </div>`).join("");
+    list.querySelectorAll("[data-idx]").forEach(b => b.onclick = () => {
+      bgmIndex = +b.dataset.idx; persistBgm(); bgmState = "playing"; playBgm();
+    });
+    list.querySelectorAll("[data-del]").forEach(b => b.onclick = (e) => {
+      e.stopPropagation();
+      const idx = +b.dataset.del;
+      if (idx === bgmIndex && bgmState !== "stopped") stopBgmInternal();
+      bgmList.splice(idx, 1);
+      if (!bgmList.length) { bgmList = DEFAULT_BGM.map(t => ({ ...t })); bgmIndex = 0; }
+      else if (bgmIndex >= bgmList.length) bgmIndex = bgmList.length - 1;
+      persistBgm(); renderBgmList(); updateBgmNow();
+      setBgmStatus("곡을 삭제했어요.");
+    });
+  }
+  function startOrgan() {
     if (bgmOn) return;
-    bgmOn = true; $("bgmDisc").classList.add("playing"); $("bgmPlayBtn").textContent = "▶ 재생중";
+    bgmOn = true; bgmStep = 0;
     bgmTick(); bgmTimer = setInterval(bgmTick, 360);
+  }
+  function stopOrgan() { bgmOn = false; clearInterval(bgmTimer); bgmTimer = null; bgmStep = 0; }
+  function stopYtInternal() { if (ytPlayer && ytReady && ytPlayer.stopVideo) { try { ytPlayer.stopVideo(); } catch {} } }
+  function pauseYtInternal() { if (ytPlayer && ytReady && ytPlayer.pauseVideo) { try { ytPlayer.pauseVideo(); } catch {} } }
+
+  const audioBus = ("BroadcastChannel" in window) ? new BroadcastChannel("win98-audio") : null;
+  if (audioBus) audioBus.onmessage = (e) => {
+    if (e.data && e.data.from === "winamp" && e.data.type === "play" && bgmState === "playing") {
+      pauseBgm(true);
+      setBgmStatus("Winamp이 재생 중이라 BGM을 잠시 멈췄어요.");
+    }
   };
-  $("bgmStopBtn").onclick = () => {
-    bgmOn = false; clearInterval(bgmTimer); bgmTimer = null; bgmStep = 0;
-    $("bgmDisc").classList.remove("playing"); $("bgmPlayBtn").textContent = "▶ 재생";
+  function announcePlay() { if (audioBus) { try { audioBus.postMessage({ from: "saimaeul", type: "play" }); } catch {} } }
+
+  function startYtCurrent() {
+    const t = currentTrack();
+    if (!t || t.type !== "yt") return;
+    if (!(ytReady && ytPlayer)) {
+      ytPendingPlay = true;
+      ensureYtPlayer(t.vid).then(() => {
+        if (!ytPendingPlay) return;
+        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} }
+        else { ytPendingPlay = false; stopBgmInternal(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
+      });
+      return;
+    }
+    try { ytPlayer.loadVideoById(t.vid); ytPlayer.playVideo(); } catch {}
+  }
+  function playBgm() {
+    const t = currentTrack(); if (!t) return;
+    announcePlay();
+    setBgmStatus("");
+    if (bgmState === "paused" && bgmLoadedKey === t.id) {
+      bgmState = "playing"; updateBgmNow(); renderBgmList();
+      if (t.type === "organ") startOrgan();
+      else if (ytReady && ytPlayer) { try { ytPlayer.playVideo(); } catch {} } else startYtCurrent();
+      return;
+    }
+    stopOrgan(); stopYtInternal();
+    bgmLoadedKey = t.id;
+    bgmState = "playing";
+    updateBgmNow(); renderBgmList();
+    if (t.type === "organ") startOrgan();
+    else startYtCurrent();
+  }
+  function pauseBgm(silent) {
+    if (bgmState !== "playing") return;
+    bgmState = "paused";
+    stopOrgan(); pauseYtInternal(); ytPendingPlay = false;
+    updateBgmNow(); renderBgmList();
+    if (!silent) setBgmStatus("일시정지됨");
+  }
+  function stopBgmInternal() {
+    bgmState = "stopped"; bgmLoadedKey = ""; ytPendingPlay = false; ytFails = 0;
+    stopOrgan(); stopYtInternal();
+    updateBgmNow(); renderBgmList();
+  }
+  function stopBgm() { stopBgmInternal(); setBgmStatus("정지됨"); }
+  function playNextTrack() {
+    if (!bgmList.length) return;
+    bgmIndex = (bgmIndex + 1) % bgmList.length;
+    persistBgm();
+    bgmState = "playing";
+    playBgm();
+  }
+
+  if ($("bgmPlayBtn")) $("bgmPlayBtn").onclick = () => { if (bgmState === "playing") return; if (bgmState === "stopped") setBgmStatus(""); playBgm(); };
+  if ($("bgmPauseBtn")) $("bgmPauseBtn").onclick = () => pauseBgm(false);
+  if ($("bgmStopBtn")) $("bgmStopBtn").onclick = () => stopBgm();
+  if ($("bgmNextBtn")) $("bgmNextBtn").onclick = () => { bgmState = "playing"; playNextTrack(); };
+  if ($("bgmAddBtn")) $("bgmAddBtn").onclick = () => {
+    const row = $("bgmAddRow");
+    row.classList.toggle("hidden");
+    if (!row.classList.contains("hidden")) $("bgmUrlInput").focus();
   };
+  function parseYoutubeId(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/) || s.match(/^([A-Za-z0-9_-]{11})$/);
+    return m ? m[1] : "";
+  }
+  async function addBgmFromUrl() {
+    const vid = parseYoutubeId($("bgmUrlInput").value);
+    if (!vid) { setBgmStatus("유튜브 주소나 11자리 영상 ID를 넣어 주세요."); return; }
+    if (bgmList.some(t => t.vid === vid)) { setBgmStatus("이미 플레이리스트에 있는 곡이에요."); return; }
+    const btn = $("bgmAddSubmit");
+    btn.disabled = true; btn.textContent = "확인 중...";
+    let title = "YouTube 영상 (" + vid + ")";
+    try {
+      const res = await fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json");
+      if (res.ok) { const d = await res.json(); if (d && d.title) title = d.title; }
+    } catch {}
+    bgmList.push({ id: "yt-" + vid + "-" + uid().slice(-4), type: "yt", vid, title });
+    persistBgm(); renderBgmList(); updateBgmNow();
+    $("bgmUrlInput").value = ""; $("bgmAddRow").classList.add("hidden");
+    btn.disabled = false; btn.textContent = "추가";
+    setBgmStatus("플레이리스트에 추가했어요. 목록에서 눌러 재생해 보세요!");
+  }
+  if ($("bgmAddSubmit")) $("bgmAddSubmit").onclick = addBgmFromUrl;
+  if ($("bgmUrlInput")) $("bgmUrlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addBgmFromUrl(); } });
+
+  renderBgmList();
+  updateBgmNow();
 
   /* ---------- contact masking ---------- */
   function maskContact(text) {
@@ -882,6 +1247,12 @@
 
   /* ---------- boot ---------- */
   document.addEventListener("contextmenu", (e) => { if (e.target.closest(".miniroom, .minimi-grid, .photo-card")) e.preventDefault(); });
+  if ($("editProfileBtn")) $("editProfileBtn").onclick = () => showTab("profile");
+  if ($("historyBtn")) $("historyBtn").onclick = () => {
+    const modal = $("meetModal"); modal.classList.add("open");
+    $("meetModalTitle").textContent = "방문 히스토리";
+    $("meetModalBody").innerHTML = `<div class="msg-item">오늘 방문자 <b>${S.visits.today}</b>명</div><div class="msg-item">총 방문자 <b>${S.visits.total.toLocaleString()}</b>명</div><div class="tiny">미니홈피 기록은 이 브라우저에 저장됩니다.</div>`;
+  };
   renderHeader();
-  showTab("diary");
+  showTab("home");
 })();

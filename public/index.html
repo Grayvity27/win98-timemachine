@@ -120,10 +120,6 @@
       <a id="originLink" class="win-btn" href="#" target="_blank" rel="noopener">아카이브 원본</a>
     </div>
     <div class="workspace-row">
-      <aside class="fav-sidebar" id="favSidebar">
-        <div class="fav-side-head"><span>즐겨찾기</span><button type="button" class="win-btn fav-collapse-btn" id="favCollapseBtn" title="패널 접기">◀</button></div>
-        <div class="fav-tree-root" id="favMenu"></div>
-      </aside>
       <div class="viewport-wrap bevel-in" id="viewportWrap">
         <div class="welcome-screen" id="welcomeScreen">
           <div class="welcome-box">
@@ -142,6 +138,10 @@
           <button type="button" class="win-btn zoom-btn" id="zoomInBtn">+</button>
         </div>
       </div>
+      <aside class="fav-sidebar" id="favSidebar">
+        <div class="fav-side-head"><span>즐겨찾기</span><button type="button" class="win-btn fav-collapse-btn" id="favCollapseBtn" title="패널 접기">▶</button></div>
+        <div class="fav-tree-root" id="favMenu"></div>
+      </aside>
       <button type="button" class="win-btn" id="favOpenTab" style="display:none;">◀</button>
     </div>
   </div>
@@ -376,7 +376,6 @@
     <use id="cursorUse" href="#ic-cursor"/>
   </svg>
 </div>
-<div class="cursor-click-ring" id="clickRing"></div>
 
 <script src="/desktop.js"></script>
 <script src="/minesweeper.js"></script>

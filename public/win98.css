@@ -191,7 +191,7 @@ img.icon { object-fit: contain; }
 
 /* favorites sidebar tree */
 .fav-sidebar {
-  width: 136px; max-width: 42%; flex-shrink: 0; display: none; flex-direction: column;
+  width: 128px; flex-shrink: 0; display: none; flex-direction: column;
   padding: 2px; background: #fff; overflow-y: auto; overflow-x: hidden;
   border: 2px solid; border-color: #808080 #fff #fff #808080;
 }
@@ -400,12 +400,6 @@ img.icon { object-fit: contain; }
 }
 #touchCursor.show { opacity: 1; transition: opacity 0.05s; }
 #touchCursor.clicking { transform-origin: 0 0; }
-.cursor-click-ring {
-  position: fixed; width: 18px; height: 18px; margin-left: -9px; margin-top: -9px;
-  border: 2px solid #ffff00; z-index: 9998; pointer-events: none; opacity: 0;
-}
-.cursor-click-ring.ping { animation: ringPing 0.28s linear; }
-@keyframes ringPing { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.5); } }
 
 /* ===== Minesweeper ===== */
 .ms-window { width: auto; left: 120px; top: 72px; }
@@ -503,7 +497,7 @@ img.icon { object-fit: contain; }
   .desktop-icons { gap: 3px 2px; max-height: calc(100dvh - 46px); }
   .desk-icon { width: 64px; font-size: 10px; }
   .sub-flyout { left: 4px; bottom: 33px; width: calc(100vw - 8px); max-height: 76dvh; }
-  .fav-sidebar { width: 122px; max-width: 44%; }
+  .fav-sidebar { width: 128px; max-width: 46%; }
   .date-bar { gap: 2px; }
   .w98-select { padding: 1px 15px 1px 3px; }
   .wa-controls { flex-wrap: wrap; }

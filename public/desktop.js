@@ -70,7 +70,7 @@ function playStartupChime() {
 }
 
 /* ---------- touch cursor + click animation ---------- */
-const touchCursor = $("touchCursor"), cursorUse = $("cursorUse"), clickRing = $("clickRing");
+const touchCursor = $("touchCursor"), cursorUse = $("cursorUse");
 let lastPointerType = "mouse";
 let lastDown = { x: innerWidth / 2, y: innerHeight / 2 };
 let cursorHideTimer = null;
@@ -96,8 +96,6 @@ function moveCursor(x, y) {
 function clickVisual(x, y) {
   showCursor(x, y, true);
   playClickSfx(false);
-  clickRing.style.left = x + "px"; clickRing.style.top = y + "px";
-  clickRing.classList.remove("ping"); void clickRing.offsetWidth; clickRing.classList.add("ping");
   setTimeout(() => showCursor(x, y, false), 95);
 }
 
@@ -765,6 +763,15 @@ const WA_TRACKS = [
 ];
 window.WA_TRACKS = WA_TRACKS;
 let waIdx = 0, waPlaying = false, ytPlayer = null, ytReady = false, waSpecTimer = null;
+const audioBus = ("BroadcastChannel" in window) ? new BroadcastChannel("win98-audio") : null;
+if (audioBus) audioBus.onmessage = (e) => {
+  if (e.data && e.data.from === "saimaeul" && e.data.type === "play" && waPlaying) {
+    waPlaying = false; startSpecAnim(false);
+    const ws = $("waStatus"); if (ws) ws.textContent = "싸이마을 BGM 재생 중 (Winamp 멈춤)";
+    if (ytReady && ytPlayer) { try { ytPlayer.pauseVideo(); } catch {} }
+  }
+};
+function announceWinampPlay() { if (audioBus) { try { audioBus.postMessage({ from: "winamp", type: "play" }); } catch {} } }
 
 const waSpecEl = $("waSpec");
 for (let i = 0; i < 14; i++) { const b = document.createElement("div"); b.className = "wa-bar"; waSpecEl.appendChild(b); }
@@ -858,7 +865,7 @@ function startSpecAnim(on) {
   }, 220);
 }
 function playWaTrack(idx) {
-  waIdx = idx; renderWaList(); loadYtApi(); waPlaying = true;
+  waIdx = idx; renderWaList(); loadYtApi(); waPlaying = true; announceWinampPlay();
   $("waStatus").textContent = "재생 중 (YouTube)";
   startSpecAnim(true);
   const go = () => { if (ytReady && ytPlayer) { ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid); ytPlayer.playVideo(); setTimeout(enrichFromPlayer, 900); } };
