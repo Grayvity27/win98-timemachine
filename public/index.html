@@ -314,6 +314,7 @@
   </div>
 </div>
 <audio id="bootAudio" src="/boot.mp3" preload="auto"></audio>
+<audio id="shutdownAudio" src="/shutdown.mp3" preload="auto"></audio>
 <div class="desktop">
   <div class="desktop-icons">
     <button type="button" class="desk-icon" id="iconMyPc"><span class="desk-glyph">🖥️</span><span>내 컴퓨터</span></button>
@@ -759,6 +760,13 @@
   };
   document.getElementById("stShutdown").onclick = () => {
     closeStartAll();
+    if (sfxOn) {
+      const sa = document.getElementById("shutdownAudio");
+      if (sa) {
+        sa.currentTime = 0;
+        sa.play().catch(() => {});
+      }
+    }
     startupPlayed = false;
     document.getElementById("bootOverlay").classList.remove("hidden");
   };
