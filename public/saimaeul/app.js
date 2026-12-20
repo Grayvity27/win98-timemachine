@@ -321,7 +321,6 @@
     document.querySelectorAll(".mh-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".win-menubar [data-goto]").forEach(b => b.classList.toggle("active", b.dataset.goto === tab));
     renderPanel();
-    $("mhPanel").scrollIntoView({ block: "nearest" });
   }
   document.querySelectorAll(".mh-tab").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => showTab(b.dataset.goto));
@@ -565,7 +564,8 @@
     let masked = false;
     const patterns = [
       /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g,
-      /(카카오톡?|카톡|kakao|kakaotalk|kakao\s*id|오픈채팅)\s*[:：]?\s*[A-Za-z0-9_.-]{3,}/gi,
+      /(카카오톡?|카톡|kakao|kakaotalk|kakao\s*id|오픈채팅)(\s*(아이디|id))?\s*[:：]?\s*[A-Za-z0-9_.-]{3,}/gi,
+      /\b(?=[A-Za-z0-9_.-]{5,}\b)(?=[A-Za-z0-9_.-]*[A-Za-z])(?=[A-Za-z0-9_.-]*\d)[A-Za-z0-9_.-]+\b/g,
       /(계좌|농협|국민|신한|우리|하나|카카오뱅크|토스)\s*[:：]?\s*[\d-]{6,}/g,
       /\b\d{2,4}[-.\s]\d{3,4}[-.\s]\d{4}\b/g,
       /\b[\w.+-]+@[\w-]+\.[\w.]+\b/g

@@ -13,8 +13,12 @@ class handler(BaseHTTPRequestHandler):
         url = (qs.get("url") or [""])[0].strip()
         path = os.path.join(os.path.dirname(__file__), "..", "public", "dates.json")
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except Exception:
+                req0 = urllib.request.Request("https://win98-timemachine.vercel.app/dates.json", headers={"User-Agent": "Win98TimeMachine/1.0"})
+                data = json.loads(urllib.request.urlopen(req0, timeout=15).read().decode("utf-8"))
             if site and site in data:
                 return self._send(200, {"ok": True, "site": site, **data[site]})
             if url:

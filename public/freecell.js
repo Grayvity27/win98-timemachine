@@ -12,8 +12,8 @@
   const SUIT_CHARS = { club: "♣", diamond: "♦", heart: "♥", spade: "♠" };
   const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
   function isRed(card) { return card.suit === 1 || card.suit === 2; }
-  function rankOf(card) { return card.id % 13; }
-  function suitOf(card) { return Math.floor(card.id / 13); }
+  function rankOf(id) { return id % 13; }
+  function suitOf(id) { return Math.floor(id / 13); }
   function cardObj(id) { return { id, suit: suitOf(id), rank: rankOf(id) }; }
 
   function suitSvg(suitIdx, px) {

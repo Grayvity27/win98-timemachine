@@ -119,7 +119,8 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
 .minimi-opt { border: 2px solid #d8cbb0; background: #fff; padding: 3px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 8px; }
 .minimi-opt.selected { border-color: #d14d7c; background: #fff0f5; }
 .minimi-opt svg { width: 100%; max-width: 42px; height: auto; }
-.minimi-preview { display: flex; align-items: center; gap: 10px; background: #fff7fa; border: 1px dashed #d48fa8; padding: 8px; }
+.minimi-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff7fa; border: 1px dashed #d48fa8; padding: 8px; }
+.minimi-preview label.btn-dot { white-space: nowrap; }
 .minimi-preview .big { width: 72px; height: 72px; background: #fff; border: 1px solid #b89a6a; }
 .minimi-preview .small { width: 16px; height: 16px; }
 .room-bg-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 5px 0; }
