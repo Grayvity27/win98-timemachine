@@ -327,7 +327,7 @@
     <div class="wa-panel-body">
       <div class="wa-pl" id="waPlaylist"></div>
       <div class="wa-pl-foot">
-        <button type="button" class="wa-btn" id="waAddBtn" style="min-width:58px;">ADD +</button>
+        <button type="button" class="wa-btn" id="waAddBtn" style="min-width:62px;">ADD + 유튜브</button>
         <button type="button" class="wa-btn" id="waRemBtn">REM</button>
         <button type="button" class="wa-btn" id="waSelBtn">SEL</button>
         <button type="button" class="wa-btn" id="waMiscBtn">MISC</button>
@@ -337,6 +337,28 @@
     </div>
   </div>
   <div id="ytPlayerHost" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
+</div>
+
+<!-- My Computer window -->
+<div class="win-window" id="myPcWindow" style="left:110px;top:70px;width:430px;max-width:calc(100vw - 16px);">
+  <div class="title-bar">
+    <span class="title-text"><svg class="icon" width="16" height="16"><use href="#ic-computer"/></svg>내 컴퓨터</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="myPcMinBtn">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="myPcCloseBtn">✕</button>
+    </div>
+  </div>
+  <div class="menu-bar" style="display:flex;align-items:center;gap:2px;padding:2px 4px;border-bottom:1px solid #808080;background:#c0c0c0;">
+    <span class="menu-btn">파일(F)</span><span class="menu-btn">편집(E)</span><span class="menu-btn">보기(V)</span><span class="menu-btn">도움말(H)</span>
+  </div>
+  <div style="padding:2px;background:#c0c0c0;">
+    <div class="bevel-in" style="background:#fff;padding:12px;display:flex;flex-wrap:wrap;gap:16px;min-height:170px;align-content:flex-start;">
+      <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="drive"><span class="icon-wrap"><svg class="icon" width="32" height="32" viewBox="0 0 16 16"><rect x="1" y="4" width="14" height="8" fill="#c0c0c0" stroke="#000"/><rect x="3" y="6" width="10" height="1" fill="#fff"/><rect x="3" y="9" width="6" height="1" fill="#000"/><rect x="11" y="8" width="2" height="2" fill="#00e000"/></svg></span><span class="desk-label">로컬 디스크 (C:)</span></button>
+      <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="floppy"><span class="icon-wrap"><svg class="icon" width="32" height="32" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="#808080" stroke="#000"/><rect x="4" y="2" width="8" height="5" fill="#c0c0c0"/><rect x="5" y="9" width="6" height="5" fill="#fff"/><rect x="9" y="3" width="2" height="3" fill="#000"/></svg></span><span class="desk-label">3.5 플로피 (A:)</span></button>
+      <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="cd"><span class="icon-wrap"><svg class="icon" width="32" height="32" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" fill="#c0c0c0" stroke="#000"/><rect x="4" y="5" width="8" height="2" fill="#808080"/><rect x="5" y="9" width="6" height="2" fill="#fff"/></svg></span><span class="desk-label">CD-ROM (D:)</span></button>
+      <div style="width:100%;font-size:10px;color:#555;margin-top:4px;">1998~2003년 인터넷 추억이 저장된 디스크입니다. C:를 두 번 누르면 웹 타임머신이 열립니다.</div>
+    </div>
+  </div>
 </div>
 
 <!-- Minesweeper window -->
@@ -419,6 +441,7 @@
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><svg class="icon" width="16" height="16"><use href="#ic-folder"/></svg><b>시작</b></button>
+  <button type="button" class="win-btn task-btn hidden" id="taskMyPcBtn"><svg class="icon" width="16" height="16"><use href="#ic-computer"/></svg>내 컴퓨터</button>
   <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><svg class="icon" width="16" height="16"><use href="#ic-ie"/></svg>Internet Explorer</button>
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><svg class="icon" width="16" height="16"><use href="#ic-winamp"/></svg>Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><svg class="icon" width="16" height="16"><use href="#ic-mine"/></svg>지뢰 찾기</button>

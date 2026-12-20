@@ -194,10 +194,17 @@ function closeIeWindow() {
   $("taskIeBtn").classList.add("hidden");
 }
 function openSaimaeul() { window.location.href = "/saimaeul"; }
+function openMyPcWindow() {
+  const w = $("myPcWindow"); if (!w) return;
+  w.classList.add("open"); w.classList.remove("hidden-win");
+  $("taskMyPcBtn").classList.remove("hidden"); $("taskMyPcBtn").classList.add("pressed");
+}
+function minimizeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.remove("pressed"); }
+function closeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.add("hidden"); }
 
 function handleOpen(name) {
   closeStartAll();
-  if (name === "myPc") { openIeWindow(); showHome(); }
+  if (name === "myPc") { openMyPcWindow(); }
   else if (name === "ie") { openIeWindow(); }
   else if (name === "saimaeul") openSaimaeul();
   else if (name === "winamp") openWinamp();
@@ -272,12 +279,13 @@ function showFrameHtml(html) {
       if (!doc) return;
       const imgs = Array.from(doc.querySelectorAll("img"));
       const retryImg = (im) => {
-        if (im.dataset.retried) return;
+        if (im.dataset.retried) { im.style.visibility = "hidden"; return; }
         im.dataset.retried = "1";
         setTimeout(() => {
           if (myToken !== imgQueueToken) return;
           const src = im.getAttribute("src") || "";
           if (!src) return;
+          im.addEventListener("error", () => { im.style.visibility = "hidden"; }, { once: true });
           im.src = src + (src.includes("?") ? "&" : "?") + "r=1";
         }, 800 + Math.floor(Math.random() * 1200));
       };
@@ -538,7 +546,7 @@ function buildTree(container, opts) {
   /* top-level 1: 싸이마을 */
   const saimaeulRow = document.createElement("button");
   saimaeulRow.type = "button"; saimaeulRow.className = "tree-row";
-  saimaeulRow.innerHTML = `<span class="tri">·</span><svg class="icon" width="14" height="14"><use href="#ic-saimaeul"/></svg><span class="tree-label">싸이마을</span>`;
+  saimaeulRow.innerHTML = `<span class="tri">·</span><svg class="icon" width="16" height="16" viewBox="0 0 16 16" style="shape-rendering:crispEdges"><rect x="3" y="4" width="10" height="9" fill="#ff9ec4"/><rect x="2" y="6" width="12" height="5" fill="#ff9ec4"/><rect x="4" y="2" width="2" height="3" fill="#ff9ec4"/><rect x="10" y="2" width="2" height="3" fill="#ff9ec4"/><rect x="5" y="7" width="2" height="2" fill="#1a1a1a"/><rect x="9" y="7" width="2" height="2" fill="#1a1a1a"/><rect x="6" y="10" width="4" height="1" fill="#c03050"/></svg><span class="tree-label">싸이마을</span>`;
   saimaeulRow.onclick = (e) => { if (opts.closeStart) closeStartAll(); openSaimaeul(); };
   container.appendChild(saimaeulRow);
 
@@ -708,6 +716,7 @@ $("stShutdown").onclick = () => {
   const ww = $("winampWin"); ww.classList.remove("open", "minimized");
   $("taskWaBtn").classList.add("hidden");
   closeIeWindow();
+  if ($("myPcWindow")) closeMyPcWindow();
   if (window.Minesweeper) window.Minesweeper.close();
   if (window.FreeCell) window.FreeCell.close();
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
@@ -972,3 +981,15 @@ makeDraggable(waWin, $("waTitleBar"));
 window.makeWin98Draggable = makeDraggable;
 
 window.addEventListener("resize", () => { if (frameScroller.style.display === "block") applyScale(getFitScale()); });
+
+/* myPc window controls */
+if ($("myPcWindow")) {
+  $("myPcMinBtn").onclick = minimizeMyPcWindow;
+  $("myPcCloseBtn").onclick = closeMyPcWindow;
+  $("taskMyPcBtn").onclick = () => { if ($("myPcWindow").classList.contains("open")) minimizeMyPcWindow(); else openMyPcWindow(); };
+  $("myPcWindow").querySelectorAll("[data-pc]").forEach(b => b.addEventListener("dblclick", () => {
+    if (b.dataset.pc === "drive") { closeMyPcWindow(); openIeWindow(); showHome(); }
+    else alert("Windows 98 웹 타임머신\n\n이 컴퓨터는 1998년의 인터넷을 여행하는 추억용 데스크입니다.");
+  }));
+  makeDraggable($("myPcWindow"), $("myPcWindow").querySelector(".title-bar"));
+}
