@@ -70,7 +70,10 @@
         <div class="diary-book">
           <aside class="page page-left">
             <div class="lp-counts">TODAY <b id="todayCount">14</b><span class="sep">|</span>TOTAL <b id="totalCount">1,287</b></div>
-            <div class="lp-photo" id="profileAvatar"></div>
+            <div class="lp-photo-wrap">
+              <div class="lp-photo" id="profileAvatar" role="button" tabindex="0" title="눌러서 대문 사진 바꾸기" aria-label="대문 사진 바꾸기"></div>
+              <span class="lp-photo-badge" aria-hidden="true">📷</span>
+            </div>
 
             <div class="mood-box" id="moodBox" role="button" tabindex="0" title="눌러서 오늘 기분 바꾸기">
               <span class="mood-cap">TODAY IS...</span>
@@ -137,6 +140,23 @@
     <div class="modal-body" id="meetModalBody"></div>
   </div>
 </div>
+
+<!-- avatar (대문사진) modal -->
+<div class="meet-modal" id="avatarModal" role="dialog" aria-modal="true" aria-labelledby="avatarModalTitle">
+  <div class="modal-win av-modal">
+    <div class="modal-head"><span id="avatarModalTitle">대문 사진 바꾸기</span><button type="button" class="btn-dot small" id="avatarModalClose">닫기 ✕</button></div>
+    <div class="modal-body av-modal-body">
+      <div class="av-current" id="avatarModalPreview"></div>
+      <label class="btn-dot pink av-choice" for="avatarPhotoInput">📷 사진앨범·카메라에서 선택</label>
+      <div class="tiny av-hint">사진앨범에서 고르거나 카메라로 바로 찍을 수 있어요.<br>사진은 정사각 480px로 줄여 이 브라우저에 저장됩니다.</div>
+      <button type="button" class="btn-dot av-choice" id="avatarMinimiBtn">미니미 선택 (도트 캐릭터)</button>
+      <button type="button" class="btn-dot av-choice" id="avatarRestoreBtn">미니미로 되돌리기</button>
+      <input type="file" id="avatarPhotoInput" accept="image/*" class="vh-file" aria-label="사진앨범 또는 카메라에서 대문 사진 고르기">
+    </div>
+  </div>
+</div>
+
+<div class="saim-toast" id="saimToast" role="status" aria-live="polite"></div>
 
 <!-- hidden YouTube player host for BGM -->
 <div id="ytBgmHost" aria-hidden="true"></div>

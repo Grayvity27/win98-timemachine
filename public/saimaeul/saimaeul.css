@@ -141,8 +141,12 @@ body { padding: 6px; min-height: 100dvh; display: flex; align-items: stretch; ju
 .lp-counts { font-size: 9px; color: #6b5a44; border-bottom: 1px dashed #cdbfa8; padding-bottom: 4px; text-align: center; white-space: nowrap; }
 .lp-counts b { color: #d14d7c; font-size: 11px; }
 .lp-counts .sep { margin: 0 3px; color: #b7a78c; }
-.lp-photo { width: 118px; height: 118px; margin: 4px auto 2px; background: #fff; border: 2px solid #b89a6a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.lp-photo svg, .lp-photo img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+.lp-photo-wrap { position: relative; width: 118px; margin: 4px auto 2px; }
+.lp-photo { width: 100%; height: 118px; background: #fff; border: 2px solid #b89a6a; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lp-photo:focus-visible { outline: 2px solid #d14d7c; outline-offset: 2px; }
+.lp-photo svg { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+.lp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lp-photo-badge { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; line-height: 16px; text-align: center; background: #ffd9e8; border: 2px solid #b89a6a; font-size: 10px; pointer-events: none; box-shadow: 1px 1px 0 rgba(170,100,130,.25); }
 .mood-box { display: flex; flex-direction: column; align-items: center; gap: 1px; background: #fff4f8; border: 2px solid #e3a9be; padding: 4px 3px; cursor: pointer; user-select: none; box-shadow: 2px 2px 0 rgba(170,100,130,.18); }
 .mood-cap { font-size: 8px; letter-spacing: 1px; color: #b06080; }
 .mood-val { font-size: 10px; color: #6b3a52; }
@@ -239,7 +243,7 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
 .minimi-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff7fa; border: 1px dashed #d48fa8; padding: 8px; }
 .minimi-preview label.btn-dot { white-space: nowrap; }
 .minimi-preview .big { width: 72px; height: 72px; background: #fff; border: 1px solid #b89a6a; }
-.minimi-preview .small { width: 16px; height: 16px; }
+.minimi-preview #minimiSmall { width: 16px; height: 16px; }
 .room-bg-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 5px 0; }
 .room-bg-opt { border: 2px solid #d8cbb0; padding: 3px; cursor: pointer; text-align: center; font-size: 9px; background: #fff; }
 .room-bg-opt.selected { border-color: #d14d7c; background: #fff0f5; }
@@ -260,6 +264,18 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
 .tag { display: inline-block; background: #e4f1ff; border: 1px solid #9bbde0; padding: 0 4px; margin: 1px 1px 0 0; font-size: 8px; color: #345b82; }
 .meet-modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: none; align-items: center; justify-content: center; padding: 12px; }
 .meet-modal.open { display: flex; }
+.av-modal-body { display: flex; flex-direction: column; gap: 7px; }
+.av-current { width: 96px; height: 96px; margin: 0 auto; background: #fff; border: 2px solid #b89a6a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.av-current svg { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+.av-current img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-choice { display: block; width: 100%; min-height: 34px; padding: 6px 8px; font-size: 11px; text-align: center; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.minimi-actions { margin-left: auto; display: flex; flex-direction: column; gap: 4px; }
+.minimi-actions > label, .minimi-actions > button { text-align: center; white-space: nowrap; cursor: pointer; }
+.av-choice:disabled { opacity: .45; cursor: default; }
+.av-hint { text-align: center; line-height: 1.55; }
+.vh-file { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.saim-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(8px); background: #2a1a1a; color: #fff; border: 2px solid #ffd9e8; padding: 6px 10px; font-family: var(--font-px); font-size: 10px; line-height: 1.4; text-align: center; max-width: 88vw; z-index: 80; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+.saim-toast.show { opacity: .95; transform: translateX(-50%) translateY(0); }
 .modal-win { width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto; background: #f7f2e4; border: 2px solid #b89a6a; padding: 0; font-family: var(--font-px); }
 .modal-head { background: #ffd9e8; border-bottom: 2px solid #d48fa8; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: #b03a6b; }
 .modal-body { padding: 9px; }
@@ -295,7 +311,11 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
   .lp-counts { font-size: 7px; padding-bottom: 2px; }
   .lp-counts b { font-size: 9px; }
   .lp-counts .sep { margin: 0 1px; }
-  .lp-photo { width: 68px; height: 68px; margin: 2px auto; }
+  .lp-photo-wrap { width: 68px; margin: 2px auto; }
+  .lp-photo { height: 68px; }
+  .lp-photo-badge { width: 15px; height: 15px; line-height: 11px; font-size: 8px; right: -3px; bottom: -3px; }
+  .av-current { width: 84px; height: 84px; }
+  .av-choice { min-height: 30px; font-size: 10px; padding: 4px 6px; }
   .mood-box { padding: 2px 1px; }
   .mood-cap { font-size: 7px; }
   .mood-val { font-size: 8px; }
@@ -337,6 +357,7 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
   .minimi-opt { font-size: 7px; padding: 2px; }
   .minimi-preview { padding: 4px; gap: 5px; }
   .minimi-preview .big { width: 54px; height: 54px; }
+  .minimi-actions { width: 100%; margin-left: 0; flex-direction: column; align-items: stretch; }
   .room-bg-opts { gap: 3px; }
   .meet-filter { padding: 3px; gap: 3px; }
   .meet-notice { font-size: 8px; padding: 3px 4px; }

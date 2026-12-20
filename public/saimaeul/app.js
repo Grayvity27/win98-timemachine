@@ -334,7 +334,7 @@
     const mx = Math.round(mPos[0] - 22), my = Math.round(mPos[1] - 43);
     s += `<rect x="${mPos[0] - 20}" y="${mPos[1] - 5}" width="40" height="6" fill="#000" opacity=".18"/>`;
     if (px.avatarMode === "photo" && px.photoData) {
-      s += `<image href="${px.photoData}" x="${mx}" y="${my}" width="44" height="44" image-rendering="pixelated"/>`;
+      s += `<image href="${px.photoData}" x="${mx}" y="${my}" width="44" height="44" preserveAspectRatio="xMidYMid slice" image-rendering="pixelated"/>`;
     } else {
       const mr = minimiRects(px.avatarType || "carnival", px.avatarMood || "smile", false);
       s += `<g transform="translate(${mx},${my}) scale(2.7)">${mr}</g>`;
@@ -355,6 +355,84 @@
     if (p.avatarMode === "photo" && p.photoData) return `<img src="${p.photoData}" alt="프로필 사진">`;
     return minimiSvg(p.avatarType || "carnival", p.avatarMood || "smile", size, small);
   }
+
+  /* ---------- 대문 사진: 사진앨범·카메라에서 선택 / 미니미로 되돌리기 ---------- */
+  function showToast(msg) {
+    const el = $("saimToast"); if (!el) return;
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+  function resizeImageSquare(file, size, cb) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.max(1, Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height));
+        const sx = Math.floor(((img.naturalWidth || img.width) - s) / 2);
+        const sy = Math.floor(((img.naturalHeight || img.height) - s) / 2);
+        const c = document.createElement("canvas"); c.width = size; c.height = size;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, sx, sy, s, s, 0, 0, size, size);
+        cb(c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => alert("이미지를 읽을 수 없어요.");
+      img.src = reader.result;
+    };
+    reader.onerror = () => alert("사진 파일을 읽을 수 없어요.");
+    reader.readAsDataURL(file);
+  }
+  function applyAvatarPhotoFile(file) {
+    if (!file) return;
+    if (file.type && !/^image\//.test(file.type)) { alert("사진 파일만 고를 수 있어요."); return; }
+    resizeImageSquare(file, 480, (dataUrl) => {
+      S.profile.photoData = dataUrl;
+      S.profile.avatarMode = "photo";
+      persist();
+      renderHeader();
+      renderAvatarModal();
+      closeAvatarModal();
+      showToast("대문 사진이 변경되었어요!");
+    });
+  }
+  function restoreMinimiAvatar() {
+    S.profile.avatarMode = "minimi";
+    persist();
+    renderHeader();
+    renderAvatarModal();
+    closeAvatarModal();
+    showToast("도트 미니미로 되돌렸어요!");
+  }
+  function renderAvatarModal() {
+    const pv = $("avatarModalPreview"); if (pv) pv.innerHTML = avatarHTML(96);
+    const rb = $("avatarRestoreBtn");
+    if (rb) {
+      const isPhoto = S.profile.avatarMode === "photo" && !!S.profile.photoData;
+      rb.disabled = !isPhoto;
+      rb.title = isPhoto ? "도트 미니미로 되돌리기" : "이미 도트 미니미로 되어 있어요";
+    }
+  }
+  function openAvatarModal() { const m = $("avatarModal"); if (!m) return; renderAvatarModal(); m.classList.add("open"); }
+  function closeAvatarModal() { const m = $("avatarModal"); if (m) m.classList.remove("open"); }
+  if ($("profileAvatar")) {
+    $("profileAvatar").onclick = openAvatarModal;
+    $("profileAvatar").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openAvatarModal(); } };
+  }
+  if ($("avatarModalClose")) $("avatarModalClose").onclick = closeAvatarModal;
+  if ($("avatarModal")) $("avatarModal").addEventListener("click", (e) => { if (e.target === $("avatarModal")) closeAvatarModal(); });
+  if ($("avatarPhotoInput")) $("avatarPhotoInput").onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    applyAvatarPhotoFile(f);
+  };
+  if ($("avatarMinimiBtn")) $("avatarMinimiBtn").onclick = () => {
+    closeAvatarModal();
+    showTab("profile");
+    setTimeout(() => { const g = $("minimiGrid"); if (g && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "center" }); }, 140);
+  };
+  if ($("avatarRestoreBtn")) $("avatarRestoreBtn").onclick = restoreMinimiAvatar;
 
   const TODAY_MOODS = [["😊", "설레임"], ["🥰", "행복"], ["😌", "평온"], ["😎", "쿨함"], ["😢", "뻔한 슬픔"], ["🔥", "신남"], ["🍀", "행운"]];
   function renderMood() {
@@ -632,9 +710,11 @@
       <div class="minimi-preview">
         <div class="big" id="minimiBig"></div>
         <div><div class="tiny">16x16 축소용 도트</div><div class="small" id="minimiSmall"></div></div>
-        <div style="margin-left:auto;display:flex;flex-direction:column;gap:4px;">
+        <div class="minimi-actions">
           <button type="button" class="btn-dot pink" id="minimiApplyBtn">이 미니미로 저장</button>
-          <label class="btn-dot small" style="cursor:pointer;">사진으로 변경<input type="file" id="pfPhotoFile" accept="image/*" style="display:none;"></label>
+          <label class="btn-dot small" for="pfPhotoFile">📷 사진앨범·카메라에서 선택</label>
+          <button type="button" class="btn-dot small" id="minimiRestoreBtn">미니미로 되돌리기</button>
+          <input type="file" id="pfPhotoFile" accept="image/*" class="vh-file">
         </div>
       </div>
       <div class="side-title" style="margin-top:10px;">미니룸 배경 (4종)</div>
@@ -663,12 +743,15 @@
       persist(); renderHeader(); alert("미니미가 저장되었어요!");
     };
     $("pfPhotoFile").onchange = (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      resizeImageFile(f, 320, (dataUrl) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      resizeImageSquare(f, 480, (dataUrl) => {
         S.profile.photoData = dataUrl; S.profile.avatarMode = "photo";
-        persist(); renderHeader(); alert("프로필 사진이 변경되었어요!");
+        persist(); renderHeader(); showToast("프로필 사진이 변경되었어요!");
       });
     };
+    $("minimiRestoreBtn").onclick = () => { restoreMinimiAvatar(); renderProfile(p); };
     const bgOpts = $("roomBgOpts"); bgOpts.innerHTML = "";
     Object.keys(ROOM_BGS).forEach(k => {
       const b = document.createElement("button"); b.type = "button";
