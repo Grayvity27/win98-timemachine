@@ -446,7 +446,6 @@
   <button type="button" class="win-btn" id="startBtn"><b>🪟 시작</b></button>
   <button type="button" class="win-btn" id="taskIeBtn" style="min-height:24px;padding:1px 8px;font-size:11px;font-weight:700;">🌐 Internet Explorer</button>
   <div class="tray-box">
-    <button type="button" class="win-btn" id="bgmBtn" style="min-height:20px;padding:0 5px;font-size:10px;">🎵 미디</button>
     <button type="button" class="win-btn" id="sfxBtn" style="min-height:20px;padding:0 4px;font-size:10px;">🔊</button>
     <span id="trayClock" style="font-size:11px;white-space:nowrap;">오전 12:00</span>
   </div>
@@ -783,11 +782,9 @@
   updateClock();
   setInterval(updateClock, 30000);
 
-  /* ===== Win98 효과음 & 미디 배경음 (Web Audio) ===== */
+  /* ===== Win98 효과음 (Web Audio) ===== */
   let audioCtx = null;
   let sfxOn = true;
-  let bgmOn = false;
-  let bgmTimer = null;
   let startupPlayed = false;
 
   function ensureAudio() {
@@ -863,51 +860,11 @@
     document.getElementById("bootOverlay").classList.add("hidden");
   };
 
-  const MIDI_MELODY = [
-    523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46,
-    659.25, 783.99, 1046.5, 783.99, 587.33, 659.25, 523.25, 0
-  ];
-  let midiStep = 0;
-  function stepMidi() {
-    if (!bgmOn) return;
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const freq = MIDI_MELODY[midiStep % MIDI_MELODY.length];
-    midiStep++;
-    if (freq > 0) {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.045, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.36);
-    }
-  }
-
   document.getElementById("sfxBtn").onclick = (e) => {
     e.stopPropagation();
     sfxOn = !sfxOn;
     document.getElementById("sfxBtn").textContent = sfxOn ? "🔊" : "🔇";
     if (sfxOn) playClickSfx();
-  };
-  document.getElementById("bgmBtn").onclick = (e) => {
-    e.stopPropagation();
-    bgmOn = !bgmOn;
-    document.getElementById("bgmBtn").textContent = bgmOn ? "🎵 미디 ON" : "🎵 미디 OFF";
-    if (bgmOn) {
-      ensureAudio();
-      midiStep = 0;
-      stepMidi();
-      bgmTimer = setInterval(stepMidi, 380);
-    } else {
-      clearInterval(bgmTimer);
-      bgmTimer = null;
-    }
   };
 
   document.addEventListener("pointerdown", (e) => {
