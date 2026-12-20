@@ -159,6 +159,95 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .recent-sub:hover { background: var(--win-blue-1); color: #fff; }
+
+  /* ===== 클래식 WINAMP 스킨 창 ===== */
+  .winamp-win {
+    position: fixed; right: 10px; bottom: 42px; z-index: 80;
+    width: 288px; max-width: calc(100vw - 20px);
+    background: #232536; color: #00ff55;
+    border: 2px solid #595e7a;
+    box-shadow: 0 8px 24px rgb(0 0 0 / .65), inset 1px 1px 0 #8f96b8;
+    display: none; flex-direction: column;
+    font-family: "JetBrains Mono", "Pretendard", monospace;
+    user-select: none;
+  }
+  .winamp-win.open { display: flex; }
+  .wa-title {
+    background: linear-gradient(90deg, #1b2247, #3a4a8f, #1b2247);
+    color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    padding: 3px 6px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #0e101a;
+  }
+  .wa-close {
+    background: #c0c0c0; border: 1px solid #fff; color: #000;
+    font-size: 10px; font-weight: 700; width: 16px; height: 15px; line-height: 12px;
+    cursor: pointer; padding: 0;
+  }
+  .wa-lcd-row {
+    display: flex; gap: 6px; padding: 6px; background: #191b28;
+    border-bottom: 1px solid #3c4059;
+  }
+  .wa-lcd {
+    width: 92px; background: #040705; border: 1px inset #4a4f66;
+    padding: 4px 5px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .wa-time { color: #00ff55; font-size: 17px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
+  .wa-spec {
+    display: flex; align-items: flex-end; gap: 2px; height: 18px; margin-top: 4px;
+  }
+  .wa-bar {
+    flex: 1; background: linear-gradient(180deg, #ff3300, #ffcc00 45%, #00ff55);
+    height: 3px; transition: height 120ms linear;
+  }
+  .wa-info {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .wa-marquee {
+    background: #040705; border: 1px inset #4a4f66; padding: 3px 5px;
+    color: #00ff55; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .wa-badges {
+    display: flex; align-items: center; gap: 4px; font-size: 9px; color: #00ff55;
+  }
+  .wa-badge { background: #040705; border: 1px solid #3c4059; padding: 1px 4px; }
+  .wa-controls {
+    display: flex; align-items: center; gap: 3px; padding: 5px 6px;
+    background: #2b2e42; border-bottom: 1px solid #4a4f66;
+  }
+  .wa-btn {
+    background: linear-gradient(180deg, #e5e7eb, #9ca3af);
+    border-top: 1px solid #fff; border-left: 1px solid #fff;
+    border-right: 1px solid #374151; border-bottom: 1px solid #374151;
+    color: #111; font-size: 11px; font-weight: 700; height: 22px; min-width: 26px;
+    cursor: pointer; padding: 0 5px;
+  }
+  .wa-btn:active { border-top: 1px solid #374151; border-left: 1px solid #374151; }
+  .wa-eq {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 4px;
+    padding: 6px 8px; background: #1e2030; border-bottom: 1px solid #4a4f66; height: 52px;
+  }
+  .wa-eq-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .wa-eq-track {
+    width: 6px; height: 32px; background: #090b12; border: 1px solid #3c4059; position: relative;
+  }
+  .wa-eq-thumb {
+    position: absolute; left: -2px; width: 8px; height: 5px; background: #facc15; border: 1px solid #000;
+  }
+  .wa-eq-lbl { font-size: 7px; color: #9ca3af; margin-top: 2px; }
+  .wa-pl {
+    background: #040705; padding: 4px; max-height: 118px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .wa-track {
+    border: none; background: transparent; color: #00e64d;
+    font-family: inherit; font-size: 11px; text-align: left;
+    padding: 3px 5px; cursor: pointer; display: flex; justify-content: space-between; gap: 6px;
+  }
+  .wa-track.active { background: #000080; color: #fff; font-weight: 700; }
+  .wa-pl-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 4px 6px; background: #232536; border-top: 1px solid #3c4059;
+  }
 </style>
 </head>
 <body>
@@ -173,6 +262,7 @@
       <button type="button" class="win-btn" id="navBackBtn" disabled>⬅️ 뒤로</button>
       <button type="button" class="win-btn" id="navHomeBtn">🏠 홈</button>
       <button type="button" class="win-btn fav-btn" id="favToggleBtn">⭐ 즐겨찾기</button>
+      <button type="button" class="win-btn" id="winampTopBtn" style="margin-left:auto;">⚡ Winamp</button>
     </div>
 
     <form class="address-bar" id="searchForm">
@@ -226,6 +316,7 @@
   <div class="start-stripe">Windows 98</div>
   <div class="start-list">
     <button type="button" class="start-item" id="stRandom">🎲 랜덤 시간여행 (추억 뽑기)</button>
+    <button type="button" class="start-item" id="stWinamp">⚡ Winamp (유튜브 음악)</button>
     <button type="button" class="start-item" id="stRecentToggle">📂 최근 본 사이트 ▸</button>
     <div class="recent-box" id="recentBox"></div>
     <button type="button" class="start-item" id="stShare">🔗 친구한테 이 화면 공유</button>
@@ -233,6 +324,42 @@
     <button type="button" class="start-item" id="stPromo">💰 제작자 추천 (제휴/홍보)</button>
     <button type="button" class="start-item" id="stHome">🏠 처음 화면으로</button>
   </div>
+</div>
+
+<div class="winamp-win" id="winampWin">
+  <div class="wa-title">
+    <span>⚡ WINAMP</span>
+    <button type="button" class="wa-close" id="waCloseBtn">✕</button>
+  </div>
+  <div class="wa-lcd-row">
+    <div class="wa-lcd">
+      <div class="wa-time" id="waTime">00:00</div>
+      <div class="wa-spec" id="waSpec"></div>
+    </div>
+    <div class="wa-info">
+      <div class="wa-marquee" id="waTitle">1. Y2K - 헤어진 후에</div>
+      <div class="wa-badges">
+        <span class="wa-badge">128 kbps</span>
+        <span class="wa-badge">44 kHz</span>
+        <span class="wa-badge" style="margin-left:auto;">YOUTUBE</span>
+      </div>
+    </div>
+  </div>
+  <div class="wa-controls">
+    <button type="button" class="wa-btn" id="waPrev">⏮</button>
+    <button type="button" class="wa-btn" id="waPlay">▶</button>
+    <button type="button" class="wa-btn" id="waPause">⏸</button>
+    <button type="button" class="wa-btn" id="waStop">⏹</button>
+    <button type="button" class="wa-btn" id="waNext">⏭</button>
+    <button type="button" class="wa-btn" id="waAddBtn" style="margin-left:auto;font-size:10px;">+ ADD 유튜브</button>
+  </div>
+  <div class="wa-eq" id="waEq"></div>
+  <div class="wa-pl" id="waPlaylist"></div>
+  <div class="wa-pl-foot">
+    <span style="font-size:10px;color:#9ca3af;" id="waStatus">대기 중</span>
+    <span style="font-size:10px;color:#00ff55;">STEREO</span>
+  </div>
+  <div id="ytPlayerHost" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
 </div>
 
 <div class="taskbar">
@@ -621,6 +748,154 @@
       playClickSfx();
     }
   }, { passive: true });
+
+  /* ===== WINAMP + YouTube IFrame 플레이어 ===== */
+  const WA_TRACKS = [
+    { title: "Y2K - 헤어진 후에 (1999)", vid: "_wGhBICSc38", dur: "3:33" },
+    { title: "브라운아이즈 - 벌써 일년 (2001)", vid: "7mJLmpuxzaQ", dur: "4:20" },
+    { title: "god - 촛불 하나 (2000)", vid: "d5OyqB4bOHE", dur: "3:31" }
+  ];
+  let waIdx = 0;
+  let waPlaying = false;
+  let ytPlayer = null;
+  let ytReady = false;
+  let waSpecTimer = null;
+
+  const waSpecEl = document.getElementById("waSpec");
+  for (let i = 0; i < 12; i++) {
+    const b = document.createElement("div");
+    b.className = "wa-bar";
+    waSpecEl.appendChild(b);
+  }
+  const waEqEl = document.getElementById("waEq");
+  ["60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K"].forEach((lbl, idx) => {
+    const col = document.createElement("div");
+    col.className = "wa-eq-col";
+    const pos = [10, 14, 18, 15, 12, 16, 20, 14, 11, 13][idx];
+    col.innerHTML = `<div class="wa-eq-track"><div class="wa-eq-thumb" style="top:${pos}px"></div></div><span class="wa-eq-lbl">${lbl}</span>`;
+    waEqEl.appendChild(col);
+  });
+
+  function renderWaList() {
+    const pl = document.getElementById("waPlaylist");
+    pl.innerHTML = "";
+    WA_TRACKS.forEach((t, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wa-track" + (i === waIdx ? " active" : "");
+      btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${i + 1}. ${t.title}</span><span>${t.dur}</span>`;
+      btn.onclick = () => playWaTrack(i);
+      pl.appendChild(btn);
+    });
+    document.getElementById("waTitle").textContent = `${waIdx + 1}. ${WA_TRACKS[waIdx].title}`;
+  }
+  renderWaList();
+
+  function loadYtApi() {
+    if (window.YT && window.YT.Player) return;
+    if (document.getElementById("ytApiScript")) return;
+    const s = document.createElement("script");
+    s.id = "ytApiScript";
+    s.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(s);
+  }
+
+  window.onYouTubeIframeAPIReady = function() {
+    ytPlayer = new YT.Player("ytPlayerHost", {
+      height: "1", width: "1",
+      videoId: WA_TRACKS[waIdx].vid,
+      playerVars: { playsinline: 1 },
+      events: {
+        onReady: () => { ytReady = true; },
+        onStateChange: (ev) => {
+          if (ev.data === YT.PlayerState.ENDED) {
+            playWaTrack((waIdx + 1) % WA_TRACKS.length);
+          }
+        }
+      }
+    });
+  };
+
+  function startSpecAnim(on) {
+    clearInterval(waSpecTimer);
+    if (!on) {
+      waSpecEl.querySelectorAll(".wa-bar").forEach(b => b.style.height = "3px");
+      return;
+    }
+    waSpecTimer = setInterval(() => {
+      waSpecEl.querySelectorAll(".wa-bar").forEach(b => {
+        b.style.height = (3 + Math.floor(Math.random() * 15)) + "px";
+      });
+      if (ytReady && ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
+        const sec = Math.floor(ytPlayer.getCurrentTime() || 0);
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        document.getElementById("waTime").textContent = `${m}:${s}`;
+      }
+    }, 220);
+  }
+
+  function playWaTrack(idx) {
+    waIdx = idx;
+    renderWaList();
+    loadYtApi();
+    waPlaying = true;
+    document.getElementById("waStatus").textContent = "재생 중 (YouTube)";
+    startSpecAnim(true);
+    if (ytReady && ytPlayer) {
+      ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid);
+      ytPlayer.playVideo();
+    } else {
+      setTimeout(() => {
+        if (ytReady && ytPlayer) {
+          ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid);
+          ytPlayer.playVideo();
+        }
+      }, 1200);
+    }
+  }
+
+  function openWinamp() {
+    document.getElementById("winampWin").classList.add("open");
+    loadYtApi();
+  }
+
+  document.getElementById("winampTopBtn").onclick = () => {
+    const w = document.getElementById("winampWin");
+    if (w.classList.contains("open")) w.classList.remove("open");
+    else openWinamp();
+  };
+  document.getElementById("stWinamp").onclick = () => {
+    startMenu.classList.remove("open");
+    openWinamp();
+  };
+  document.getElementById("waCloseBtn").onclick = () => {
+    document.getElementById("winampWin").classList.remove("open");
+  };
+  document.getElementById("waPlay").onclick = () => playWaTrack(waIdx);
+  document.getElementById("waPause").onclick = () => {
+    waPlaying = false;
+    startSpecAnim(false);
+    document.getElementById("waStatus").textContent = "일시정지";
+    if (ytReady && ytPlayer) ytPlayer.pauseVideo();
+  };
+  document.getElementById("waStop").onclick = () => {
+    waPlaying = false;
+    startSpecAnim(false);
+    document.getElementById("waTime").textContent = "00:00";
+    document.getElementById("waStatus").textContent = "정지됨";
+    if (ytReady && ytPlayer) ytPlayer.stopVideo();
+  };
+  document.getElementById("waPrev").onclick = () => playWaTrack((waIdx - 1 + WA_TRACKS.length) % WA_TRACKS.length);
+  document.getElementById("waNext").onclick = () => playWaTrack((waIdx + 1) % WA_TRACKS.length);
+  document.getElementById("waAddBtn").onclick = () => {
+    const raw = prompt("추가할 유튜브 영상 주소(URL)나 ID를 입력하세요:");
+    if (!raw) return;
+    const m = raw.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/) || raw.match(/^([A-Za-z0-9_-]{11})$/);
+    if (!m) { alert("유튜브 주소를 확인해 주세요!"); return; }
+    WA_TRACKS.push({ title: `추가곡 (${m[1]})`, vid: m[1], dur: "YouTube" });
+    playWaTrack(WA_TRACKS.length - 1);
+  };
 
   document.getElementById("searchForm").onsubmit = (e) => {
     e.preventDefault();
