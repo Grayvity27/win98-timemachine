@@ -1050,14 +1050,21 @@ function handleWallpaperFile(file) {
     if (saved) {
       try { localStorage.setItem(CUSTOM_NAME_KEY, file.name || name); } catch {}
       deskWall.customName = file.name || name;
-      setDisplayMsg("내 사진 앨범 사진을 배경화면으로 적용했습니다.");
+      setDisplayMsg("내 사진 앨범 사진을 배경화면으로 적용했습니다. (전체 보기 — 사진 안 잘리게)");
     } else {
       deskWall.customName = file.name || name;
-      setDisplayMsg("저장 공간이 부족해 사진을 기기에 저장하지 못했습니다. (이번 화면에만 적용)");
+      setDisplayMsg("저장 공간이 부족해 사진을 기기에 저장하지 못했습니다. (이번 화면에만 적용 · 전체 보기)");
     }
     deskWall.custom = dataUrl;
     deskWall.source = "album";
-    if (saved) applyWallpaper(); else applyWallpaper({ save: false });
+    // 앨범에서 새 사진을 불러오면 잘리지 않도록 '전체 보기(contain)'를 자동 적용한다.
+    deskWall.fit = "contain";
+    if (saved) {
+      applyWallpaper();
+    } else {
+      try { localStorage.setItem(FIT_KEY, deskWall.fit); } catch {}
+      applyWallpaper({ save: false });
+    }
   };
   img.onerror = () => {
     URL.revokeObjectURL(objUrl);
