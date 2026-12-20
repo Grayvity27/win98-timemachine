@@ -488,7 +488,7 @@
     applyScale(getFitScale());
     const proxied = (html || "").replace(
       /https:\/\/web\.archive\.org\/web\/(\d+im_\/[^"'\s>]+)/gi,
-      (_, rest) => "/api/img?u=" + encodeURIComponent("https://web.archive.org/web/" + rest)
+      (_, rest) => location.origin + "/api/img?u=" + encodeURIComponent("https://web.archive.org/web/" + rest)
     );
     previewFrame.srcdoc = proxied;
     frameScroller.scrollTo(0, 0);
