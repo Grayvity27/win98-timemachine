@@ -902,7 +902,16 @@
 
   /* ---------- tabs ---------- */
   let currentTab = "home";
+  /* 만남 게시판은 잠시 내려 두었어요. 예전 #meet / #match 링크나 저장된 탭은 홈으로 돌아갑니다. */
+  const SAIM_TABS = ["home", "profile", "diary", "photo", "guestbook"];
+  const RETIRED_TABS = ["meet", "match", "meeting", "만남", "matchmaking"];
+  function normalizeTab(tab) {
+    const t = String(tab == null ? "" : tab).trim().toLowerCase().replace(/^#/, "");
+    if (SAIM_TABS.includes(t)) return t;
+    return "home";
+  }
   function showTab(tab) {
+    tab = normalizeTab(tab);
     currentTab = tab;
     document.querySelectorAll(".bm-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".win-menubar [data-goto]").forEach(b => b.classList.toggle("active", b.dataset.goto === tab));
@@ -928,7 +937,7 @@
     else if (currentTab === "photo") renderPhoto(p);
     else if (currentTab === "guestbook") renderGuestbook(p);
     else if (currentTab === "profile") renderProfile(p);
-    else if (currentTab === "meet") renderMeet(p);
+    else renderHome(p);
   }
 
   /* ----- home (diary book right page) ----- */
@@ -1589,6 +1598,7 @@
     try {
       if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (bgmCtx.state === "suspended") bgmCtx.resume();
+      if (bgmCtx.state === "running") confirmBgmAutoPlaying();
       const now = bgmCtx.currentTime;
       const o = bgmCtx.createOscillator(), g = bgmCtx.createGain();
       o.type = "square"; o.frequency.value = MELODY[bgmStep % MELODY.length];
@@ -1651,7 +1661,10 @@
           onReady: () => { ytReady = true; resolve(); },
           onStateChange: (ev) => {
             try {
-              if (ev.data === window.YT.PlayerState.PLAYING) { ytFails = 0; setBgmStatus(""); }
+              if (ev.data === window.YT.PlayerState.PLAYING) { ytFails = 0; setBgmStatus(""); confirmBgmAutoPlaying(); }
+              if (ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED) {
+                if (bgmAutoPending && (bgmState === "playing" || bgmState === "photo")) setBgmStatus(BGM_UNLOCK_HINT);
+              }
               if (ev.data === window.YT.PlayerState.ENDED) {
                 if (bgmState === "playing") playNextTrack();
                 else if (bgmState === "photo") { bgmState = "photo_paused"; updateBgmNow(); renderBgmList(); setBgmStatus("사진첩 배경음악이 끝났어요."); }
@@ -1774,12 +1787,14 @@
   }
   function pauseBgm(silent) {
     if (bgmState !== "playing") return;
+    cancelBgmAutoplay();
     bgmState = "paused";
     stopOrgan(); pauseYtInternal(); ytPendingPlay = false;
     updateBgmNow(); renderBgmList();
     if (!silent) setBgmStatus("일시정지됨");
   }
   function stopBgmInternal() {
+    cancelBgmAutoplay();
     bgmState = "stopped"; bgmLoadedKey = ""; ytPendingPlay = false; ytFails = 0;
     stopOrgan(); stopYtInternal();
     updateBgmNow(); renderBgmList();
@@ -1791,6 +1806,107 @@
     persistBgm();
     bgmState = "playing";
     playBgm();
+  }
+
+  /* ---------- BGM 자동재생: 미니홈피에 들어오면 노래가 바로 나와요 ----------
+     - 노래가 터지면(사용자가 직접 추가한 유튜브 곡 우선 → 현재/첫 곡 → 오르골) 자동으로 재생을 시도합니다.
+     - 브라우저가 소리 있는 자동재생을 막으면(특히 iOS Safari) 첫 터치/클릭/키 입력 순간에
+       AudioContext.resume() 와 ytPlayer.playVideo() 를 바로 호출해 재생을 이어 붙입니다. */
+  const BGM_UNLOCK_HINT = "화면을 한 번 톡 누르면 BGM이 바로 재생돼요 ♪";
+  const BGM_UNLOCK_EVENTS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
+  let bgmAutoPending = false, bgmAutoHintTimer = null;
+  let bgmAutoIndex = -1;
+
+  function isUserAddedBgmTrack(t) {
+    return !!(t && t.type === "yt" && t.vid && t.id !== ("yt-" + t.vid));
+  }
+  function pickAutoplayBgmIndex() {
+    if (!Array.isArray(bgmList) || !bgmList.length) return 0;
+    const cur = bgmList[bgmIndex];
+    if (isUserAddedBgmTrack(cur)) return bgmIndex;            /* 지금 곡이 내가 추가한 유튜브 곡이면 그 곡 */
+    const userIdx = bgmList.findIndex(isUserAddedBgmTrack);   /* 내가 추가한 유튜브 곡이 있으면 그 곡 우선 */
+    if (userIdx >= 0) return userIdx;
+    if (cur && cur.type === "yt") return bgmIndex;            /* 현재 곡 */
+    const ytIdx = bgmList.findIndex(t => t && t.type === "yt");
+    if (ytIdx >= 0) return ytIdx;                              /* 첫 유튜브 곡 */
+    return 0;                                                  /* 마지막엔 추억의 오르골 */
+  }
+  function isCurrentBgmAudiblyPlaying() {
+    try {
+      if (photoBgm) {
+        const st = (ytReady && ytPlayer && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1;
+        return st === 1 || st === 3;
+      }
+      const t = currentTrack(); if (!t) return false;
+      if (t.type === "organ") return !!(bgmOn && bgmCtx && bgmCtx.state === "running");
+      const st = (ytReady && ytPlayer && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1;
+      return st === 1 || st === 3;
+    } catch { return false; }
+  }
+  function disarmBgmAutoplayUnlock() {
+    BGM_UNLOCK_EVENTS.forEach(ev => document.removeEventListener(ev, onBgmUnlockGesture, true));
+    clearTimeout(bgmAutoHintTimer);
+    bgmAutoPending = false;
+  }
+  function confirmBgmAutoPlaying() {
+    if (!bgmAutoPending) return;
+    if (!isCurrentBgmAudiblyPlaying()) return;
+    const wasHinted = ($("bgmStatus") && $("bgmStatus").textContent === BGM_UNLOCK_HINT);
+    disarmBgmAutoplayUnlock();
+    if (wasHinted) setBgmStatus("");
+  }
+  function nudgeBgmOnUserGesture() {
+    if (!bgmAutoPending) return;
+    if (bgmState !== "playing" && bgmState !== "photo") return; /* 사용자가 직접 멈춘 상태면 건드리지 않음 */
+    try {
+      if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (bgmCtx && bgmCtx.state === "suspended") { const pr = bgmCtx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
+    } catch {}
+    try {
+      if (ytReady && ytPlayer && ytPlayer.playVideo) {
+        const st = (ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1);
+        if (st !== 1 && st !== 3) ytPlayer.playVideo();
+      }
+    } catch {}
+    setTimeout(() => {
+      if (!bgmAutoPending) return;
+      if (isCurrentBgmAudiblyPlaying()) { confirmBgmAutoPlaying(); return; }
+      if (bgmState === "playing" || bgmState === "photo") {
+        if ($("bgmStatus") && $("bgmStatus").textContent !== BGM_UNLOCK_HINT) setBgmStatus(BGM_UNLOCK_HINT);
+      }
+    }, 450);
+  }
+  function onBgmUnlockGesture() { nudgeBgmOnUserGesture(); }
+  function armBgmAutoplayUnlock() {
+    if (bgmAutoPending) return;
+    bgmAutoPending = true;
+    BGM_UNLOCK_EVENTS.forEach(ev => document.addEventListener(ev, onBgmUnlockGesture, { capture: true, passive: true }));
+    clearTimeout(bgmAutoHintTimer);
+    bgmAutoHintTimer = setTimeout(() => {
+      if (!bgmAutoPending) return;
+      if (isCurrentBgmAudiblyPlaying()) { confirmBgmAutoPlaying(); return; }
+      if (bgmState === "playing" || bgmState === "photo") setBgmStatus(BGM_UNLOCK_HINT);
+    }, 1200);
+  }
+  function autoplayBgmOnEnter() {
+    if (photoBgm) return; /* 사진첩 배경음악이 이미 흐르고 있으면 그대로 둠 */
+    const saveIdx = bgmIndex;
+    /* 페이지를 새로 열면 항상 처음 상태이므로 저장된 인덱스를 기준으로 곡을 고름 */
+    bgmIndex = pickAutoplayBgmIndex();
+    bgmAutoIndex = bgmIndex;
+    if (bgmIndex !== saveIdx) persistBgm();
+    bgmState = "playing";
+    bgmLoadedKey = "";
+    playBgm();
+    armBgmAutoplayUnlock();
+    /* 오르골처럼 즉시 소리가 나는 경우를 빠르게 확인 */
+    setTimeout(() => { if (bgmAutoPending && isCurrentBgmAudiblyPlaying()) confirmBgmAutoPlaying(); }, 420);
+    setTimeout(() => { if (bgmAutoPending && !isCurrentBgmAudiblyPlaying() && (bgmState === "playing" || bgmState === "photo")) setBgmStatus(BGM_UNLOCK_HINT); }, 1500);
+  }
+  function cancelBgmAutoplay() {
+    if (!bgmAutoPending) return;
+    disarmBgmAutoplayUnlock();
+    if ($("bgmStatus") && $("bgmStatus").textContent === BGM_UNLOCK_HINT) setBgmStatus("");
   }
 
   /* ---------- photo BGM: 사진에 붙인 유튜브 곡을 BGM 플레이어로 재생 / 목록 복귀 ---------- */
@@ -1828,12 +1944,14 @@
   }
   function pausePhotoBgm(silent) {
     if (bgmState !== "photo") return;
+    cancelBgmAutoplay();
     bgmState = "photo_paused"; pauseYtInternal(); ytPendingPlay = false;
     updateBgmNow(); renderBgmList();
     if (!silent) setBgmStatus("일시정지됨");
   }
   function stopPhotoBgm() {
     if (bgmState !== "photo" && bgmState !== "photo_paused") { if (photoBgm) photoBgm = null; return; }
+    cancelBgmAutoplay();
     stopYtInternal(); stopOrgan(); ytPendingPlay = false; ytFails = 0;
     bgmState = "stopped"; bgmLoadedKey = "";
     if (photoBgm) bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(photoBgm.prevIndex) || 0));
@@ -1912,6 +2030,25 @@
 
   renderBgmList();
   updateBgmNow();
+
+  /* 페이지에 들어오자마자 BGM 자동재생 시도 (desktop의 싸이마을 아이콘은 ?autoplay=1 을 붙여 들어옴) */
+  try { sessionStorage.removeItem("saimaeul_autoplay"); } catch {}
+  setTimeout(() => { try { autoplayBgmOnEnter(); } catch {} }, 0);
+
+  /* 간단한 BGM 상태 조회 API (디버깅·자동검증용) */
+  window.SaimBgm = {
+    state: () => {
+      let ps = -1;
+      try { ps = (ytReady && ytPlayer && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1; } catch {}
+      return {
+        bgmState, bgmOn, bgmIndex, track: currentTrack() ? currentTrack().title : "",
+        trackId: currentTrack() ? currentTrack().id : "", trackType: currentTrack() ? currentTrack().type : "",
+        ytReady, playerState: ps, organCtx: bgmCtx ? bgmCtx.state : "", autoPending: bgmAutoPending,
+        audiblyPlaying: isCurrentBgmAudiblyPlaying(), photoBgm: !!photoBgm,
+        status: ($("bgmStatus") || {}).textContent || ""
+      };
+    }
+  };
 
   /* ---------- contact masking ---------- */
   function maskContact(text) {
@@ -2246,5 +2383,48 @@
     $("meetModalBody").innerHTML = `<div class="msg-item">오늘 방문자 <b>${S.visits.today}</b>명</div><div class="msg-item">총 방문자 <b>${S.visits.total.toLocaleString()}</b>명</div><div class="tiny">미니홈피 기록은 이 브라우저에 저장됩니다.</div>`;
   };
   renderHeader();
-  showTab("home");
+
+  /* 만남 게시판은 잠시 내려 두었어요 — #meet / #match 링크나 저장된 meet 탭은 홈(home)으로 깔끔하게 대체 */
+  (function migrateRetiredTabs() {
+    const retire = (v) => RETIRED_TABS.includes(String(v || "").trim().toLowerCase().replace(/^#/, ""));
+    try {
+      if (S && typeof S === "object") {
+        ["lastTab", "tab", "currentTab", "activeTab", "savedTab"].forEach(k => { if (retire(S[k])) S[k] = "home"; });
+      }
+      try {
+        const rawS = localStorage.getItem(LS_KEY);
+        if (rawS) {
+          const obj = JSON.parse(rawS);
+          let changed = false;
+          ["lastTab", "tab", "currentTab", "activeTab", "savedTab"].forEach(k => { if (retire(obj[k])) { obj[k] = "home"; changed = true; } });
+          if (changed) localStorage.setItem(LS_KEY, JSON.stringify(obj));
+        }
+      } catch {}
+      ["saimaeul_tab", "saimaeul_last_tab", "saimaeul_active_tab", "saimaeul_tab_v1"].forEach(k => {
+        let v = null; try { v = localStorage.getItem(k); } catch {}
+        if (v == null) { try { v = sessionStorage.getItem(k); } catch {} }
+        if (v != null && retire(v)) { try { localStorage.setItem(k, "home"); sessionStorage.setItem(k, "home"); } catch {} }
+      });
+    } catch {}
+  })();
+  function hashTabRequest() {
+    try {
+      const raw = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim().toLowerCase();
+      if (!raw) return "";
+      if (RETIRED_TABS.includes(raw)) return "__retired__";
+      return SAIM_TABS.includes(raw) ? raw : "";
+    } catch { return ""; }
+  }
+  function clearRetiredHash() {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch { try { location.hash = ""; } catch {} }
+  }
+  const bootHashTab = hashTabRequest();
+  if (bootHashTab === "__retired__") clearRetiredHash();
+  showTab(bootHashTab && bootHashTab !== "__retired__" ? bootHashTab : "home");
+  window.addEventListener("hashchange", () => {
+    const req = hashTabRequest();
+    if (!req) return;
+    if (req === "__retired__") { clearRetiredHash(); showTab("home"); return; }
+    showTab(req);
+  });
 })();

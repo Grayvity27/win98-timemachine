@@ -6,6 +6,7 @@
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
 <link rel="stylesheet" href="/win98.css">
+<link rel="stylesheet" href="/podoshop.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -83,6 +84,7 @@
     <button type="button" class="desk-icon" id="iconMyPc" data-open="myPc"><span class="icon-wrap"><img class="icon" src="/icons/my-computer.png" width="32" height="32" alt=""></span><span class="desk-label">내 컴퓨터</span></button>
     <button type="button" class="desk-icon" id="iconIe" data-open="ie"><span class="icon-wrap"><img class="icon" src="/icons/ie.png" width="32" height="32" alt=""></span><span class="desk-label">Internet Explorer</span></button>
     <button type="button" class="desk-icon" id="iconSaimaeul" data-open="saimaeul"><span class="icon-wrap"><img class="icon" src="/icons/saimaeul.png" width="32" height="32" alt=""></span><span class="desk-label">싸이마을</span></button>
+    <button type="button" class="desk-icon" id="iconPodoshop" data-open="podoshop"><span class="icon-wrap"><img class="icon" src="/icons/podoshop.png" width="32" height="32" alt=""></span><span class="desk-label">🍇 포도샵</span></button>
     <button type="button" class="desk-icon" id="iconWinamp" data-open="winamp"><span class="icon-wrap"><img class="icon" src="/icons/winamp.png" width="32" height="32" alt=""></span><span class="desk-label">Winamp</span></button>
     <button type="button" class="desk-icon" id="iconMinesweeper" data-open="minesweeper"><span class="icon-wrap"><img class="icon" src="/icons/minesweeper.png" width="32" height="32" alt=""></span><span class="desk-label">지뢰 찾기</span></button>
     <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><img class="icon" src="/icons/freecell.png" width="32" height="32" alt=""></span><span class="desk-label">프리셀</span></button>
@@ -179,6 +181,8 @@
   <div class="flyout-section">게임</div>
   <button type="button" class="start-item" data-open="minesweeper"><span class="start-label"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</span></button>
   <button type="button" class="start-item" data-open="freecell"><span class="start-label"><img class="icon" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</span></button>
+  <div class="flyout-section">사진</div>
+  <button type="button" class="start-item" data-open="podoshop"><span class="start-label"><img class="icon" src="/icons/podoshop-16.png" width="16" height="16" alt="">🍇 포도샵 (사진 편집기)</span></button>
   <div class="flyout-section">옛날 사이트</div>
   <div class="flyout-tree fav-tree-root" id="progFavTree"></div>
   <div class="flyout-section">기타</div>
@@ -552,6 +556,74 @@
   </div>
 </div>
 
+<!-- 🍇 포도샵 (Podoshop — Win98 retro photo editor) -->
+<div class="win-window podo-window" id="podoWindow" role="dialog" aria-label="포도샵 - 사진 편집기">
+  <div class="title-bar" id="podoTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/podoshop-16.png" width="16" height="16" alt=""><span>🍇 포도샵 - 사진 편집기</span></span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="podoMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn max-btn" id="podoMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="podoCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="menu-bar podo-menubar">
+    <span class="menu-btn">파일(F)</span><span class="menu-btn">편집(E)</span><span class="menu-btn">보기(V)</span><span class="menu-btn">도움말(H)</span>
+  </div>
+  <div class="podo-body">
+    <!-- gallery view -->
+    <section class="podo-gallery" id="podoGallery">
+      <div class="podo-bar">
+        <button type="button" class="win-btn podo-btn podo-primary" id="podoAddPhotoBtn">📷 사진 추가</button>
+        <button type="button" class="win-btn podo-btn" id="podoMergeBtn" disabled>⚡ 1장 합치기</button>
+        <button type="button" class="win-btn podo-btn" id="podoMergeUndoBtn" hidden>↩ 합치기 취소</button>
+        <button type="button" class="win-btn podo-btn" id="podoShareBtn" disabled>📤 저장·공유</button>
+        <span style="flex:1 1 0;"></span>
+        <button type="button" class="win-btn podo-btn podo-danger" id="podoClearAllBtn" disabled>비우기</button>
+      </div>
+      <div class="podo-gallery-scroll" id="podoGalleryScroll">
+        <div class="podo-empty" id="podoEmpty">
+          <img class="podo-empty-grape" src="/icons/podoshop.png" width="48" height="48" alt="">
+          <div><b>🍇 포도샵</b>에 오신 걸 환영해요!<br>사진을 찍거나 앨범에서 추가해 보세요.<br>여러 장을 1장으로 합치고 텍스트·도형·포스트잇을 붙일 수 있어요.</div>
+          <button type="button" class="win-btn podo-btn" id="podoEmptyAddBtn">📷 사진 찍기 · 앨범에서 추가</button>
+        </div>
+        <div class="podo-grid" id="podoGrid" hidden></div>
+        <div class="podo-empty-mini" id="podoGalleryTip" hidden>사진을 한 번 누르면 꾸미기 창이 열려요 · 여러 장이면 [⚡ 1장 합치기]</div>
+      </div>
+    </section>
+    <!-- studio view -->
+    <section class="podo-studio podo-hidden" id="podoStudio">
+      <div class="podo-studio-top">
+        <button type="button" class="win-btn podo-btn" id="podoStudioClose">◀ 목록</button>
+        <button type="button" class="win-btn podo-btn" id="podoUndoBtn" disabled>↶ 되돌리기</button>
+        <button type="button" class="win-btn podo-btn podo-danger" id="podoClearItemsBtn">모두 지우기</button>
+        <button type="button" class="win-btn podo-btn podo-primary" id="podoSaveBtn">💾 저장</button>
+      </div>
+      <div class="podo-stage" id="podoStage">
+        <div class="podo-hint" id="podoHint">한 손가락 이동 · 두 손가락 크기/회전</div>
+        <canvas class="podo-canvas" id="podoCanvas"></canvas>
+      </div>
+      <div class="podo-selbar" id="podoSelBar">
+        <button type="button" class="win-btn podo-btn" id="podoSmallerBtn">작게 −</button>
+        <button type="button" class="win-btn podo-btn" id="podoBiggerBtn">크게 ＋</button>
+        <button type="button" class="win-btn podo-btn" id="podoRotateBtn">회전 ↻</button>
+        <button type="button" class="win-btn podo-btn podo-sel-del" id="podoDeleteBtn">삭제</button>
+      </div>
+      <div class="podo-tools">
+        <button type="button" class="win-btn podo-tool" id="podoAddTextBtn"><b>T</b><span>텍스트</span></button>
+        <button type="button" class="win-btn podo-tool" id="podoAddShapeBtn"><b>⭕</b><span>도형 포인트</span></button>
+        <button type="button" class="win-btn podo-tool" id="podoAddNoteBtn"><b>📝</b><span>포스트잇</span></button>
+      </div>
+    </section>
+    <!-- add text/shape/note dialog -->
+    <div class="podo-sheet" id="podoSheet">
+      <div class="podo-sheet-box" id="podoSheetBox"></div>
+    </div>
+  </div>
+  <div class="podo-statusbar"><span id="podoStatus">준비됨</span><span id="podoStatusMeta">사진 0장</span></div>
+  <input type="file" id="podoFileInput" accept="image/*" multiple class="podo-file-input" aria-label="사진 찍기 또는 앨범에서 추가">
+  <div class="podo-toast" id="podoToast"></div>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
@@ -560,6 +632,7 @@
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskFcBtn"><img class="icon" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskPodoBtn"><img class="icon" src="/icons/podoshop-16.png" width="16" height="16" alt="">🍇 포도샵</button>
   <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
   <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
   <div class="tray-box">
@@ -606,6 +679,7 @@
 <script src="/desktop.js"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
+<script src="/podoshop.js"></script>
 <script src="/helper.js"></script>
 </body>
 </html>

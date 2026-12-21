@@ -22,6 +22,36 @@
 
   const ORB = '<span class="helper-orb" aria-hidden="true"></span>';
 
+  /* ---------- real dog sounds (CC0 recordings, Freesound) ----------
+     dog-whine.mp3 : "Chihuahua Puppy Whine" by AustinXYZ (freesound.org/s/350593) — CC0
+     dog-pant.mp3  : "Dog Panting" by nataliabm09 (freesound.org/s/533369) — CC0 */
+  const DOG_WHINE_URL = "/helper/dog-whine.mp3";
+  const DOG_PANT_URL = "/helper/dog-pant.mp3";
+  let whineAudio = null, pantAudio = null, lastSoundKind = "";
+  function dogSoundEnabled() {
+    try { if (typeof sfxOn !== "undefined") return !!sfxOn; } catch {}
+    const b = document.getElementById("sfxBtn");
+    return !b || b.textContent !== "꺼짐";
+  }
+  function playDogSound(kind) {
+    if (!dogSoundEnabled()) return;
+    try {
+      let a;
+      if (kind === "pant") {
+        if (!pantAudio) { pantAudio = new Audio(DOG_PANT_URL); pantAudio.preload = "auto"; }
+        a = pantAudio;
+      } else {
+        if (!whineAudio) { whineAudio = new Audio(DOG_WHINE_URL); whineAudio.preload = "auto"; }
+        a = whineAudio;
+      }
+      try { a.pause(); a.currentTime = 0; } catch {}
+      const p = a.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      lastSoundKind = kind === "pant" ? "pant" : "whine";
+      helper.dataset.lastSound = lastSoundKind;
+    } catch {}
+  }
+
   /* ---------- bubble views ---------- */
   function greetingHtml() {
     return `
@@ -75,11 +105,12 @@
   function hiddenFeaturesHtml() {
     return `
       <div class="helper-title">숨은 기능들</div>
-      <p class="helper-text">게임·싸이마을·업데이트 보관함·배경 바꾸기가 숨어 있답니다!</p>
+      <p class="helper-text">게임·포도샵·싸이마을·업데이트 보관함·배경 바꾸기가 숨어 있답니다!</p>
       <div class="helper-actions">
         <button type="button" class="helper-action" data-ha="open" data-open="minesweeper">${ORB}<span>지뢰 찾기 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="freecell">${ORB}<span>프리셀 열어줘</span></button>
-        <button type="button" class="helper-action" data-ha="open" data-open="saimaeul">${ORB}<span>싸이마을 미니홈피·방명록·만남</span></button>
+        <button type="button" class="helper-action" data-ha="open" data-open="podoshop">${ORB}<span>🍇 포도샵 (사진 편집기) 열어줘</span></button>
+        <button type="button" class="helper-action" data-ha="open" data-open="saimaeul">${ORB}<span>싸이마을 미니홈피·방명록</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="trash">${ORB}<span>휴지통 = 업데이트 내역 보관함</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="bg">${ORB}<span>바탕화면 배경 바꾸기 (내 앨범 사진도 OK)</span></button>
       </div>
@@ -229,6 +260,7 @@
     if (kind === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
     else if (kind === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
     else if (kind === "saimaeul") { if (typeof handleOpen === "function") handleOpen("saimaeul"); }
+    else if (kind === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
     else if (kind === "trash") { if (typeof openRecycleWindow === "function") openRecycleWindow(); }
     else if (kind === "bg") { if (typeof openDisplayWindow === "function") openDisplayWindow(); }
   }
@@ -238,6 +270,7 @@
     if (!btn) return;
     e.stopPropagation();
     const act = btn.dataset.ha;
+    if (act !== "hide" && e.detail === 0) playDogSound("pant"); /* keyboard / assistive activation */
     if (act === "guide") { switchView("guide"); }
     else if (act === "recommend") { switchView("recommend"); }
     else if (act === "hidden") { switchView("hidden"); }
@@ -259,6 +292,12 @@
     }
   });
   content.addEventListener("pointerdown", () => { clearIdle(); });
+  /* 물음/도움말 항목을 누르면 "헥헥" — 실제 사용자 제스처 안에서 바로 재생되도록 pointerup에서 처리 (iOS 오디오 잠금 해제) */
+  content.addEventListener("pointerup", (e) => {
+    const btn = e.target.closest("[data-ha]");
+    if (!btn || btn.dataset.ha === "hide") return;
+    playDogSound("pant");
+  });
   closeBtn.addEventListener("click", (e) => { e.stopPropagation(); hideHelper(); });
 
   /* ---------- dog tap + drag ---------- */
@@ -318,6 +357,7 @@
 
   function handleDogTap() {
     clearIdle();
+    playDogSound("whine");
     if (sleeping) { wakeHelper(true); return; }
     if (bubbleOpen) { closeBubble(); celebrateSmall(); }
     else { openBubble("home"); celebrate(); }
@@ -395,8 +435,10 @@
     sleep: sleepHelper,
     wake: () => wakeHelper(true),
     toggleTray: toggleFromTray,
-    state: () => ({ bubbleOpen, sleeping, hidden, dragging, offsetX, offsetY })
+    playSound: playDogSound,
+    state: () => ({ bubbleOpen, sleeping, hidden, dragging, offsetX, offsetY, lastSound: lastSoundKind })
   };
+  window.OfficeHelper.lastSound = () => lastSoundKind;
 
   renderView("home");
 })();

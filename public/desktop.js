@@ -210,7 +210,7 @@ function animateTouchActivate(el) {
 document.addEventListener("click", (e) => {
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -249,7 +249,10 @@ function closeIeWindow() {
   ieWindow.classList.remove("open", "maximized");
   $("taskIeBtn").classList.add("hidden");
 }
-function openSaimaeul() { window.location.href = "/saimaeul"; }
+function openSaimaeul() {
+  try { sessionStorage.setItem("saimaeul_autoplay", "1"); } catch {}
+  window.location.href = "/saimaeul?autoplay=1";
+}
 function openMyPcWindow() {
   const w = $("myPcWindow"); if (!w) return;
   w.classList.add("open"); w.classList.remove("hidden-win");
@@ -269,6 +272,7 @@ function handleOpen(name) {
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
   else if (name === "trash") { openRecycleWindow(); }
+  else if (name === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
 }
 window.handleOpen = handleOpen;
 
@@ -898,6 +902,7 @@ $("stShutdown").onclick = () => {
   closeDisplayWindow();
   if (window.Minesweeper) window.Minesweeper.close();
   if (window.FreeCell) window.FreeCell.close();
+  if (window.PodoShop) window.PodoShop.close();
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
   startupPlayed = false;
   $("bootOverlay").classList.remove("hidden");
