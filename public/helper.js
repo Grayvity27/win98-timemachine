@@ -270,7 +270,6 @@
     if (!btn) return;
     e.stopPropagation();
     const act = btn.dataset.ha;
-    if (act !== "hide" && e.detail === 0) playDogSound("pant"); /* keyboard / assistive activation */
     if (act === "guide") { switchView("guide"); }
     else if (act === "recommend") { switchView("recommend"); }
     else if (act === "hidden") { switchView("hidden"); }
@@ -294,6 +293,13 @@
   content.addEventListener("pointerdown", () => { clearIdle(); });
   /* 물음/도움말 항목을 누르면 "헥헥" — 실제 사용자 제스처 안에서 바로 재생되도록 pointerup에서 처리 (iOS 오디오 잠금 해제) */
   content.addEventListener("pointerup", (e) => {
+    const btn = e.target.closest("[data-ha]");
+    if (!btn || btn.dataset.ha === "hide") return;
+    playDogSound("pant");
+  });
+  /* 키보드(Enter/스페이스)로 항목을 골라도 "헥헥" */
+  content.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
     const btn = e.target.closest("[data-ha]");
     if (!btn || btn.dataset.ha === "hide") return;
     playDogSound("pant");
