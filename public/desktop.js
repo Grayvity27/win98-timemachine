@@ -70,43 +70,97 @@ function playStartupChime() {
 }
 
 /* ---------- touch cursor + click animation ---------- */
+/* Authentic Windows 98 pointer bitmaps (32x32 canvas, shown at 34px → arrow ≈20px tall) */
 const touchCursor = $("touchCursor"), cursorUse = $("cursorUse");
+const CURSOR_SCALE = 34 / 32;
+const CURSOR_DEFS = {
+  arrow: { href: "#ic-cursor", hx: 0, hy: 0 },
+  hand:  { href: "#ic-cursor-hand", hx: 5, hy: 0 },
+  wait:  { href: "#ic-cursor-wait", hx: 6, hy: 10 },
+  text:  { href: "#ic-cursor-text", hx: 4, hy: 8 },
+};
 let lastPointerType = "mouse";
 let lastDown = { x: innerWidth / 2, y: innerHeight / 2 };
 let cursorHideTimer = null;
 let cursorPos = { x: innerWidth * 0.2, y: innerHeight * 0.2 };
 let cursorShown = false;
+let cursorDown = false;
+let cursorKind = "arrow";
+let cursorBusy = 0;
+let touchPressed = false;
 
-function showCursor(x, y, down) {
+function cursorKindAt(x, y) {
+  if (cursorBusy > 0) return "wait";
+  const el = document.elementFromPoint(x, y);
+  if (!el) return "arrow";
+  if (el.closest("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]), textarea")) return "text";
+  if (el.closest("button, a[href], .desk-icon, .tree-row, .snap-chip, label, select, [role='button']")) return "hand";
+  return "arrow";
+}
+function placeCursor(x, y, down) {
   cursorPos = { x, y };
-  touchCursor.style.transform = `translate(${x - 1}px, ${y - 1}px)`;
-  cursorUse.setAttribute("href", down ? "#ic-cursor-down" : "#ic-cursor");
+  cursorDown = !!down;
+  const d = CURSOR_DEFS[cursorKind] || CURSOR_DEFS.arrow;
+  const hx = d.hx * CURSOR_SCALE, hy = d.hy * CURSOR_SCALE;
+  touchCursor.style.transformOrigin = `${hx}px ${hy}px`;
+  touchCursor.style.transform = `translate(${x - hx}px, ${y - hy}px) scale(${cursorDown ? 0.88 : 1})`;
+}
+function setCursorKind(kind) {
+  if (!CURSOR_DEFS[kind]) kind = "arrow";
+  if (kind === cursorKind) return;
+  cursorKind = kind;
+  cursorUse.setAttribute("href", CURSOR_DEFS[kind].href);
+  if (cursorShown) placeCursor(cursorPos.x, cursorPos.y, cursorDown);
+}
+function armCursorHide() {
+  clearTimeout(cursorHideTimer);
+  cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+}
+function showCursor(x, y, down) {
+  placeCursor(x, y, down);
   touchCursor.classList.add("show");
   cursorShown = true;
-  clearTimeout(cursorHideTimer);
-  cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+  armCursorHide();
 }
 function moveCursor(x, y) {
-  cursorPos = { x, y };
-  touchCursor.style.transform = `translate(${x - 1}px, ${y - 1}px)`;
+  setCursorKind(cursorKindAt(x, y));
+  placeCursor(x, y, cursorDown);
   if (!cursorShown) { touchCursor.classList.add("show"); cursorShown = true; }
-  clearTimeout(cursorHideTimer);
-  cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+  armCursorHide();
 }
 function clickVisual(x, y) {
+  setCursorKind(cursorKindAt(x, y));
   showCursor(x, y, true);
   playClickSfx(false);
   setTimeout(() => showCursor(x, y, false), 95);
+}
+/* Loading (hourglass) state — also switches the desktop mouse cursor via body.loading */
+function setCursorBusy(on) {
+  cursorBusy = Math.max(0, cursorBusy + (on ? 1 : -1));
+  document.body.classList.toggle("loading", cursorBusy > 0);
+  if (cursorShown) setCursorKind(cursorKindAt(cursorPos.x, cursorPos.y));
 }
 
 document.addEventListener("pointerdown", (e) => {
   lastPointerType = e.pointerType || "mouse";
   lastDown = { x: e.clientX, y: e.clientY };
   if (lastPointerType === "touch") {
+    touchPressed = true;
+    setCursorKind(cursorKindAt(e.clientX, e.clientY));
+    const d = CURSOR_DEFS[cursorKind] || CURSOR_DEFS.arrow;
+    const hx = d.hx * CURSOR_SCALE, hy = d.hy * CURSOR_SCALE;
     /* bring cursor to touch spot from a little offset like a real mouse */
-    const ox = e.clientX - 16, oy = e.clientY - 12;
-    touchCursor.style.transform = `translate(${ox}px, ${oy}px)`;
-    requestAnimationFrame(() => showCursor(e.clientX, e.clientY, false));
+    const ox = e.clientX - hx - 9, oy = e.clientY - hy - 6;
+    touchCursor.classList.add("approach", "show");
+    touchCursor.style.transformOrigin = `${hx}px ${hy}px`;
+    touchCursor.style.transform = `translate(${ox}px, ${oy}px) scale(1)`;
+    cursorShown = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        touchCursor.classList.remove("approach");
+        showCursor(e.clientX, e.clientY, touchPressed);
+      });
+    });
     if (!startupPlayed) playStartupChime();
   }
 }, { capture: true, passive: true });
@@ -117,14 +171,17 @@ document.addEventListener("pointermove", (e) => {
 
 document.addEventListener("pointerup", (e) => {
   if (e.pointerType === "touch") {
-    clearTimeout(cursorHideTimer);
-    cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+    touchPressed = false;
+    setCursorKind(cursorKindAt(e.clientX, e.clientY));
+    placeCursor(e.clientX, e.clientY, false);
+    armCursorHide();
   }
 }, { passive: true });
 document.addEventListener("pointercancel", (e) => {
   if (e.pointerType === "touch") {
-    clearTimeout(cursorHideTimer);
-    cursorHideTimer = setTimeout(() => { touchCursor.classList.remove("show"); cursorShown = false; }, 1600);
+    touchPressed = false;
+    placeCursor(cursorPos.x, cursorPos.y, false);
+    armCursorHide();
   }
 }, { passive: true });
 
@@ -138,8 +195,8 @@ function animateTouchActivate(el) {
     setTimeout(() => {
       if (!sfxOn) return;
       playClickSfx(true);
-      cursorUse.setAttribute("href", "#ic-cursor-down");
-      setTimeout(() => cursorUse.setAttribute("href", "#ic-cursor"), 80);
+      showCursor(x, y, true);
+      setTimeout(() => showCursor(x, y, false), 80);
     }, 130);
     setTimeout(() => handleOpen(el.dataset.open), 280);
   } else {
@@ -485,6 +542,7 @@ async function loadSnapshot(snap, fromHistory, keepDateBar) {
   statusText.textContent = `${snap.date} 로딩 중...`;
   originLink.href = snap.archive_url;
   windowTitle.textContent = `${snap.original} (${String(snap.date).slice(0, 10)}) - Internet Explorer`;
+  setCursorBusy(true);
   try {
     const res = await fetch(`/api/preview?ts=${encodeURIComponent(snap.ts)}&url=${encodeURIComponent(snap.original)}`);
     const data = await res.json();
@@ -496,6 +554,8 @@ async function loadSnapshot(snap, fromHistory, keepDateBar) {
   } catch (e) {
     statusText.textContent = "불러오기 실패";
     dateLoading.textContent = "";
+  } finally {
+    setCursorBusy(false);
   }
 }
 
@@ -636,6 +696,7 @@ async function runSearch(url, dateVal) {
   const hit = PRESETS.find(p => p.url.replace(/^www\./, "") === clean.replace(/^www\./, "") && p.date === dateVal);
   if (hit) { openIeWindow(); openPreset(hit); return; }
   statusText.textContent = `${dateVal} "${url}" 검색 중...`;
+  setCursorBusy(true);
   try {
     const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&date=${encodeURIComponent(dateVal)}`);
     const data = await res.json();
@@ -648,8 +709,9 @@ async function runSearch(url, dateVal) {
       snapshotBar.appendChild(c);
     });
     metaBar.classList.add("show");
-    loadSnapshot(data.snapshots[0]);
+    await loadSnapshot(data.snapshots[0]);
   } catch { statusText.textContent = "검색 실패"; }
+  finally { setCursorBusy(false); }
 }
 $("searchForm").onsubmit = (e) => { e.preventDefault(); runSearch(urlInput.value.trim(), dateInput.value || "2000-04-08"); };
 

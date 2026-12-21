@@ -394,14 +394,15 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .wa-pl-time { margin-left: auto; background: #050505; border: 1px solid #30304a; color: #00e000; font-size: 8px; padding: 1px 4px; white-space: nowrap; }
 .wa-pl-status { font-size: 7px; color: #9a9ab0; padding: 0 4px 3px; display: flex; justify-content: space-between; }
 
-/* ===== Touch mouse cursor ===== */
+/* ===== Touch mouse cursor (authentic Windows 98 pointer bitmap) ===== */
 #touchCursor {
-  position: fixed; left: 0; top: 0; width: 32px; height: 32px; z-index: 9999;
+  position: fixed; left: 0; top: 0; width: 34px; height: 34px; z-index: 9999;
   pointer-events: none; opacity: 0; transition: opacity 0.35s;
-  will-change: transform; image-rendering: pixelated;
+  will-change: transform; transform-origin: 0 0; image-rendering: pixelated;
 }
+#touchCursor svg { display: block; width: 34px; height: 34px; image-rendering: pixelated; }
 #touchCursor.show { opacity: 1; transition: opacity 0.05s; }
-#touchCursor.clicking { transform-origin: 0 0; }
+#touchCursor.approach { transition: opacity 0.05s, transform 0.12s ease-out; }
 
 /* ===== Minesweeper ===== */
 .ms-window { width: auto; left: 120px; top: 72px; }
@@ -605,4 +606,19 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
   .notepad-body { font-size: 11.5px; padding: 7px 8px 12px; }
   .crt-bezel { width: 184px; padding: 8px 8px 11px; }
   .crt-screen { height: 106px; }
+}
+
+
+/* ===== Windows 98 cursor set for mouse users ===== */
+html, body { cursor: url('/cursors/arrow.png') 0 0, default; }
+a, a *, button, button *, .win-btn, .desk-icon, .desk-icon *, .tree-row, .snap-chip, label, select,
+[role="button"], [onclick] { cursor: url('/cursors/hand.png') 5 0, pointer; }
+.win-btn:disabled, button:disabled { cursor: url('/cursors/arrow.png') 0 0, default; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="file"]):not([type="range"]),
+textarea { cursor: url('/cursors/text.png') 4 8, text; }
+body.loading, body.loading * { cursor: url('/cursors/wait.png') 6 10, wait !important; }
+@media (pointer: coarse) {
+  html, body, a, button, .win-btn, .desk-icon, .tree-row, .snap-chip, label, select,
+  input, textarea, [role="button"], [onclick] { cursor: default; }
+  body.loading, body.loading * { cursor: auto !important; }
 }
