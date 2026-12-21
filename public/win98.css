@@ -783,7 +783,7 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
 .office-helper.sleeping .dog-sit { display: none; }
 .office-helper.sleeping .dog-sleep { display: block; transform-origin: 100% 100%; animation: helperSleepBreath 3.8s ease-in-out infinite; }
 
-.helper-zzz { position: absolute; left: 14px; bottom: 32px; width: 42px; height: 58px; display: none; pointer-events: none; z-index: 4; }
+.helper-zzz { position: absolute; left: 10px; bottom: 46px; width: 42px; height: 58px; display: none; pointer-events: none; z-index: 4; }
 .office-helper.sleeping .helper-zzz { display: block; }
 .helper-zzz .z {
   position: absolute; font-family: "Galmuri9", "Gulim", "Courier New", monospace; font-weight: 900;
