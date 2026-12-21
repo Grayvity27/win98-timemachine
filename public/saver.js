@@ -16,7 +16,7 @@
   if (!overlay || !video) return;
 
   const HINT = "🌙 미스터리 화면보호기 · 화면을 터치하면 깨어납니다";
-  const HINT_MUSIC = "🌙 미스터리 화면보호기 · 🎵 음악 계속 재생 중 · 화면을 터치하면 깨어납니다";
+  const HINT_MUSIC = "🌙 화면보호기 · 🎵 음악 계속 재생 중 · 터치하면 깨어납니다";
   const SOURCE = "/saver-mystery.mp4";
 
   let active = false;
@@ -156,7 +156,7 @@
     fbResize();
     fbStars = [];
     for (let i = 0; i < 520; i++) fbStars.push(fbNewStar(true));
-    showHint(musicKept ? "🌙 별빛 화면보호기 · 🎵 음악 계속 재생 중 · 화면을 터치하면 깨어납니다" : "🌙 별빛 화면보호기 · 화면을 터치하면 깨어납니다");
+    showHint(musicKept ? "🌙 별빛 화면보호기 · 🎵 음악 계속 재생 중 · 터치하면 깨어납니다" : "🌙 별빛 화면보호기 · 화면을 터치하면 깨어납니다");
     fbLast = performance.now();
     cancelAnimationFrame(fbRaf);
     fbRaf = requestAnimationFrame(fbFrame);
