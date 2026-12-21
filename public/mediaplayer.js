@@ -160,11 +160,19 @@
   }
   function updateVolumeUI() {
     const pct = Math.round(mp.vol * 100);
-    $("mpMuteBtn")?.classList.toggle("muted", mp.muted);
-    const fill = $("mpVolFill"), thumb = $("mpVolThumb"), vol = $("mpVol");
+    const isMuted = mp.muted || mp.vol === 0;
+    $("mpMuteBtn")?.classList.toggle("muted", isMuted);
+    const fill = $("mpVolFill"), thumb = $("mpVolThumb"), vol = $("mpVol"), val = $("mpVolVal");
     if (fill) fill.style.width = pct + "%";
     if (thumb) thumb.style.left = `calc(8px + (100% - 16px) * ${pct / 100})`;
-    if (vol) vol.setAttribute("aria-valuenow", String(pct));
+    if (vol) {
+      vol.setAttribute("aria-valuenow", String(pct));
+      vol.setAttribute("aria-valuetext", isMuted ? "음소거" : pct + "%");
+    }
+    if (val) {
+      val.textContent = isMuted ? "음소거" : pct + "%";
+      val.classList.toggle("muted", isMuted);
+    }
     applyVol();
   }
   function setVolumeFromEvent(e) {
@@ -194,10 +202,11 @@
       setVolumeFromEvent(e);
       e.preventDefault();
     });
-    vol.addEventListener("pointermove", (e) => { if (dragging) setVolumeFromEvent(e); });
+    vol.addEventListener("pointermove", (e) => { if (dragging) { setVolumeFromEvent(e); e.preventDefault(); } });
     const end = () => { dragging = false; };
     vol.addEventListener("pointerup", end);
     vol.addEventListener("pointercancel", end);
+    vol.addEventListener("lostpointercapture", end);
     vol.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === "ArrowUp") { mp.vol = Math.min(1, mp.vol + 0.05); updateVolumeUI(); e.preventDefault(); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { mp.vol = Math.max(0, mp.vol - 0.05); updateVolumeUI(); e.preventDefault(); }
@@ -701,8 +710,8 @@
   };
   $("mpPauseBtn").onclick = () => { if (mp.state === "playing") togglePlayPause(); };
   $("mpStopBtn").onclick = stopPlayback;
-  $("mpPrevBtn").onclick = () => stepEpisode(-1, false);
-  $("mpNextBtn").onclick = () => stepEpisode(1, false);
+  $("mpPrevBtn").onclick = () => stepEpisode(-1, true);
+  $("mpNextBtn").onclick = () => stepEpisode(1, true);
   $("mpRewBtn").onclick = () => seekBy(-10);
   $("mpFfBtn").onclick = () => seekBy(10);
   $("mpListBtn").onclick = () => {
@@ -722,14 +731,10 @@
     const idx = parseInt(sel.value, 10) || 0;
     mp.idx = idx;
     try { localStorage.setItem(STORE_EP, String(idx)); } catch {}
-    if (mp.state === "playing" || mp.state === "connecting" || mp.state === "paused") {
-      playEpisode(idx);
-    } else {
-      mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
-      refreshUI();
-      const info = parseTitle(EPISODES[idx].title);
-      setNotice(`${info.clean} — ▶ 재생을 누르면 재생됩니다.`);
-    }
+    const info = parseTitle(EPISODES[idx].title);
+    setNotice(`${info.clean} — 선택한 방송을 바로 재생합니다...`);
+    /* 어떤 상태(정지·오류 포함)에서도 목록에서 고르면 즉시 재생 */
+    playEpisode(idx);
   });
 
   window.addEventListener("resize", () => {

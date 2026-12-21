@@ -169,13 +169,21 @@
   /* ---------- volume ---------- */
   function updateVolumeUI() {
     const pct = Math.round(rp.vol * 100);
-    $("realMuteBtn")?.classList.toggle("muted", rp.muted);
-    const fill = $("realVolFill"), thumb = $("realVolThumb"), vol = $("realVol");
+    const isMuted = rp.muted || rp.vol === 0;
+    $("realMuteBtn")?.classList.toggle("muted", isMuted);
+    const fill = $("realVolFill"), thumb = $("realVolThumb"), vol = $("realVol"), val = $("realVolVal");
     if (fill) fill.style.width = pct + "%";
     if (thumb) thumb.style.left = `calc(8px + (100% - 16px) * ${pct / 100})`;
-    if (vol) vol.setAttribute("aria-valuenow", String(pct));
+    if (vol) {
+      vol.setAttribute("aria-valuenow", String(pct));
+      vol.setAttribute("aria-valuetext", isMuted ? "음소거" : pct + "%");
+    }
+    if (val) {
+      val.textContent = isMuted ? "음소거" : pct + "%";
+      val.classList.toggle("muted", isMuted);
+    }
     try { audio.volume = Math.max(0, Math.min(1, rp.vol)); } catch {}
-    audio.muted = rp.muted || rp.vol === 0;
+    audio.muted = isMuted;
   }
   function setVolumeFromEvent(e) {
     const vol = $("realVol");
@@ -204,13 +212,14 @@
       setVolumeFromEvent(e);
       e.preventDefault();
     });
-    vol.addEventListener("pointermove", (e) => { if (dragging) setVolumeFromEvent(e); });
+    vol.addEventListener("pointermove", (e) => { if (dragging) { setVolumeFromEvent(e); e.preventDefault(); } });
     const end = () => { dragging = false; };
     vol.addEventListener("pointerup", end);
     vol.addEventListener("pointercancel", end);
+    vol.addEventListener("lostpointercapture", end);
     vol.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") { rp.vol = Math.min(1, rp.vol + 0.05); updateVolumeUI(); e.preventDefault(); }
-      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { rp.vol = Math.max(0, rp.vol - 0.05); updateVolumeUI(); e.preventDefault(); }
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { rp.vol = Math.min(1, rp.vol + 0.05); try { localStorage.setItem(STORE_VOL, String(Math.round(rp.vol * 100))); } catch {} updateVolumeUI(); e.preventDefault(); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { rp.vol = Math.max(0, rp.vol - 0.05); try { localStorage.setItem(STORE_VOL, String(Math.round(rp.vol * 100))); } catch {} updateVolumeUI(); e.preventDefault(); }
     });
   })();
 
@@ -393,12 +402,7 @@
     rp.currentId = next.id;
     if (sel) sel.value = next.id;
     try { localStorage.setItem(STORE_STATION, next.id); } catch {}
-    if (rp.state === "playing" || rp.state === "connecting" || rp.state === "paused") {
-      startPlayback(next.id);
-    } else {
-      refreshUI();
-      setNotice(`${next.desc} — ▶ 재생을 누르면 생방송이 시작됩니다.`);
-    }
+    startPlayback(next.id);
   }
 
   audio.addEventListener("playing", () => {
@@ -781,13 +785,10 @@
   sel.addEventListener("change", () => {
     rp.currentId = sel.value;
     try { localStorage.setItem(STORE_STATION, rp.currentId); } catch {}
-    if (rp.state === "playing" || rp.state === "connecting" || rp.state === "paused") {
-      startPlayback(rp.currentId);
-    } else {
-      refreshUI();
-      const st = currentStation();
-      setNotice(st ? `${st.desc} — ▶ 재생을 누르면 생방송이 시작됩니다.` : "");
-    }
+    const st = currentStation();
+    if (st) setNotice(`${st.name} — 선택한 방송국을 바로 재생합니다...`);
+    /* 어떤 상태(정지·오류 포함)에서도 방송국을 고르면 즉시 재생 */
+    startPlayback(rp.currentId);
   });
 
   document.addEventListener("visibilitychange", () => {

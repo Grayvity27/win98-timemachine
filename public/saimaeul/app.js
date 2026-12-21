@@ -408,7 +408,7 @@
   function defaultState() {
     return {
       profile: { name: "한니발의 미니홈피", intro: "오늘도 98년 감성으로 놀러오세요 :)", avatarMode: "minimi", avatarType: "carnival", avatarMood: "smile", photoData: "" },
-      room: { bg: "pink", items: { bed: true, desk: true, window: true, rug: true, poster: true, shelf: true }, minimi: { mode: "dot", type: "pickle", mood: "smile" } },
+      room: { bg: "pink", items: { bed: true, desk: true, window: true, rug: true, poster: true, shelf: true, clock: true, lamp: true, plant: true, plushie: true }, pos: {}, minimi: { mode: "dot", type: "pickle", mood: "smile" } },
       acorns: 36,
       todayMood: { emoji: "😊", label: "설레임" },
       friendSay: [
@@ -464,6 +464,7 @@
   if (!S.room) S.room = def.room;
   if (!S.room.items) S.room.items = def.room.items;
   if (!S.room.minimi) S.room.minimi = { mode: "dot", type: "pickle", mood: "smile" };
+  if (!S.room.pos) S.room.pos = {};
 
   /* ---------- 미니룸 미니미 (대문 사진/대문 미니미와 분리, 내 피클 캐릭터는 전용 키에 저장) ---------- */
   const MINIMI_IMG_LS = "saimaeul_minimi_img";
@@ -496,145 +497,530 @@
   function addAcorn(n) { S.acorns += n; persist(); renderAcorns(); }
   function renderAcorns() { const el = $("acornCount"); if (el) el.textContent = S.acorns; }
 
-  /* ---------- miniroom ---------- */
+  /* ---------- miniroom (modular layered pixel-art room) ---------- */
   const ROOM_BGS = {
-    pink: { name: "분홍 방", wall: "#fde7ef", pattern: "#f8d3e0", floor: "#e8c9a8", floor2: "#d9b894", accent: "#d48fa8" },
-    sky: { name: "하늘 방", wall: "#dff3ff", pattern: "#c9e6fa", floor: "#d8c4a0", floor2: "#c8b28c", accent: "#6aa9d8" },
-    mint: { name: "민트 방", wall: "#e2f7ea", pattern: "#c9eed8", floor: "#e0d0b0", floor2: "#cfbd98", accent: "#66b083" },
-    yellow: { name: "노랑 방", wall: "#fff5cf", pattern: "#f7e7a8", floor: "#e6cba0", floor2: "#d4b887", accent: "#d4a53a" }
+    pink: {
+      name: "분홍 방", wall: "#fde9f0", wall2: "#f8d5e3", pattern: "#f0b9d0",
+      trim: "#d98ea9", trimHi: "#f4c3d5", floor: "#d9a877", floor2: "#b9834f", floorHi: "#ebc397",
+      accent: "#b98fd4", rug: "#c9a0dc", rug2: "#edd8f6", blanket: "#ff9ec4", blanket2: "#ffd0e2",
+      curtain: "#ffb6c1", curtain2: "#ffd9e2", sky1: "#6fc3f2", sky2: "#b9e6ff"
+    },
+    sky: {
+      name: "하늘 방", wall: "#e2f3ff", wall2: "#cde7fa", pattern: "#a9d2ee",
+      trim: "#6aa9d8", trimHi: "#b5dcf5", floor: "#d8c4a0", floor2: "#b89c72", floorHi: "#ecdfc6",
+      accent: "#5c9bd0", rug: "#8fc3e8", rug2: "#d2eafb", blanket: "#8fc3e8", blanket2: "#cfe8fa",
+      curtain: "#a9d6f5", curtain2: "#d9eefc", sky1: "#4fb2e8", sky2: "#a8e0ff"
+    },
+    mint: {
+      name: "민트 방", wall: "#e3f7ea", wall2: "#cdeede", pattern: "#a8ddc0",
+      trim: "#66b083", trimHi: "#b6e5c8", floor: "#e0d0b0", floor2: "#c0a67e", floorHi: "#f0e4ca",
+      accent: "#4f9f72", rug: "#8fd0ae", rug2: "#d2f2e2", blanket: "#7cc79a", blanket2: "#c2ead0",
+      curtain: "#9bd9b6", curtain2: "#d4f3e2", sky1: "#6fc3f2", sky2: "#b9e6ff"
+    },
+    yellow: {
+      name: "노랑 방", wall: "#fff5cf", wall2: "#fbe9a9", pattern: "#f2d67c",
+      trim: "#d4a53a", trimHi: "#f2d98e", floor: "#e6cba0", floor2: "#c9aa76", floorHi: "#f4e3c2",
+      accent: "#c9922a", rug: "#f0cf7a", rug2: "#fbf0c9", blanket: "#ffb84d", blanket2: "#ffe0a8",
+      curtain: "#ffd98a", curtain2: "#fff1cc", sky1: "#6fc3f2", sky2: "#b9e6ff"
+    }
   };
   const ROOM_BG_IMG_LS = "saimaeul_room_bg_img";
   let roomBgImg = "";
   try { roomBgImg = localStorage.getItem(ROOM_BG_IMG_LS) || ""; } catch { roomBgImg = ""; }
 
+  const RPAL = {
+    wood: "#8b5a2b", woodD: "#6b442a", woodL: "#c98f5a", woodHi: "#eec08b", woodXL: "#f6d9b0",
+    ink: "#3a2a20", cream: "#fff6dc", white: "#ffffff", shade: "#2a1a12"
+  };
+
+  /* compact pixel rect list -> one <path> per colour */
+  function roomPx(list) {
+    const by = new Map();
+    for (const [x, y, w, h, c] of list) {
+      let arr = by.get(c);
+      if (!arr) { arr = []; by.set(c, arr); }
+      arr.push(`M${x} ${y}h${w}v${h}h${-w}z`);
+    }
+    let out = "";
+    by.forEach((d, c) => { out += `<path d="${d.join("")}" fill="${c}"/>`; });
+    return out;
+  }
+  const rfmt = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
+  function rq(pts, fill, extra) {
+    return `<polygon points="${pts.map(p => rfmt(p[0]) + "," + rfmt(p[1])).join(" ")}" fill="${fill}"${extra ? " " + extra : ""}/>`;
+  }
+  /* floor projection F(u,v) in 160x95 room space */
+  function roomF(u, v) { return [80 * (u + v), 74 - 16 * u + 16 * v]; }
+  /* wall projection: left wall x 0..80, right wall x 80..160 */
+  function wallPt(left, s, t) {
+    if (left) {
+      const x = 80 * s, yTop = 16 - 14 * s, yBot = 74 - 16 * s;
+      return [x, yTop + t * (yBot - yTop)];
+    }
+    const x = 80 + 80 * s, yTop = 2 + 14 * s, yBot = 58 + 16 * s;
+    return [x, yTop + t * (yBot - yTop)];
+  }
+
+  /* ---------- room background: wallpaper + crown/base molding + hardwood planks ---------- */
+  function roomBgArt(bg) {
+    let s = "";
+    /* walls */
+    s += rq([[0, 16], [80, 2], [80, 58], [0, 74]], bg.wall);
+    s += rq([[80, 2], [160, 16], [160, 74], [80, 58]], bg.wall);
+    /* striped wallpaper following each wall + pixel motif dots */
+    for (let x = 0; x < 160; x += 8) {
+      const x0 = x, x1 = x + 8, left = x < 80;
+      let t0, t1, b0, b1;
+      if (left) {
+        t0 = 16 - 14 * (x0 / 80); t1 = 16 - 14 * (x1 / 80);
+        b0 = 74 - 16 * (x0 / 80); b1 = 74 - 16 * (x1 / 80);
+      } else {
+        t0 = 2 + 14 * ((x0 - 80) / 80); t1 = 2 + 14 * ((x1 - 80) / 80);
+        b0 = 58 + 16 * ((x0 - 80) / 80); b1 = 58 + 16 * ((x1 - 80) / 80);
+      }
+      const alt = Math.floor(x / 8) % 2 === 0;
+      if (alt) s += rq([[x0, t0], [x1, t1], [x1, b1], [x0, b0]], bg.wall2);
+      s += rq([[x0, t0], [x0 + 1, t0 + 0.18], [x0 + 1, b0 + 0.2], [x0, b0]], bg.wall, 'opacity=".6"');
+      for (let k = 0; k < 5; k++) {
+        const tt = 0.18 + k * 0.19 + (alt ? 0.09 : 0);
+        if (tt > 0.86) continue;
+        const cx = left ? (x0 + 4) / 80 : (x0 - 80 + 4) / 80;
+        const wp = wallPt(left, cx, tt);
+        const mx = Math.round(wp[0] - 1), my = Math.round(wp[1]);
+        if (alt) {
+          /* tiny 3x3 heart-ish motif on the dark stripes */
+          s += `<rect x="${mx}" y="${my}" width="2" height="1" fill="${bg.pattern}"/>`
+            + `<rect x="${mx - 1}" y="${my + 1}" width="4" height="1" fill="${bg.pattern}"/>`
+            + `<rect x="${mx}" y="${my + 2}" width="2" height="1" fill="${bg.pattern}"/>`;
+        } else {
+          s += `<rect x="${mx}" y="${my + 1}" width="2" height="2" fill="${bg.pattern}"/>`;
+        }
+      }
+    }
+    /* crown molding */
+    s += rq([[0, 16], [80, 2], [80, 4.6], [0, 18.6]], bg.trim);
+    s += rq([[80, 2], [160, 16], [160, 18.6], [80, 4.6]], bg.trim);
+    s += rq([[0, 17.4], [80, 3.4], [80, 4.6], [0, 18.6]], bg.trimHi);
+    s += rq([[80, 3.4], [160, 17.4], [160, 18.6], [80, 4.6]], bg.trimHi);
+    s += rq([[0, 19.4], [80, 5.4], [80, 6], [0, 20]], bg.wall, 'opacity=".55"');
+    s += rq([[80, 5.4], [160, 19.4], [160, 20], [80, 6]], bg.wall, 'opacity=".55"');
+    /* baseboard */
+    s += rq([[0, 70], [80, 54], [80, 58], [0, 74]], bg.trim);
+    s += rq([[80, 54], [160, 70], [160, 74], [80, 58]], bg.trim);
+    s += rq([[0, 70], [80, 54], [80, 55.2], [0, 71.2]], bg.trimHi);
+    s += rq([[80, 54], [160, 70], [160, 71.2], [80, 55.2]], bg.trimHi);
+    for (let x = 5; x < 80; x += 9) {
+      const y = 71.6 - 0.2 * x;
+      s += `<rect x="${x}" y="${rfmt(y)}" width="1" height="2" fill="${bg.trim}"/>`;
+      s += `<rect x="${x + 80}" y="${rfmt(y + 56)}" width="1" height="2" fill="${bg.trim}"/>`;
+    }
+    /* hardwood floor diamond */
+    s += rq([[0, 74], [80, 58], [160, 74], [80, 90]], bg.floor);
+    /* plank bands parallel to u, alternate tone + staggered joints + knots */
+    const bands = 8;
+    for (let k = 0; k < bands; k++) {
+      const v0 = k / bands, v1 = (k + 1) / bands;
+      const a = roomF(0, v0), b = roomF(1, v0), c = roomF(1, v1), d = roomF(0, v1);
+      if (k % 2 === 0) s += rq([a, b, c, d], bg.floorHi, 'opacity=".62"');
+      if (k > 0) s += `<line x1="${rfmt(a[0])}" y1="${rfmt(a[1])}" x2="${rfmt(b[0])}" y2="${rfmt(b[1])}" stroke="${bg.floor2}" stroke-width="1" opacity=".8"/>`;
+      const us = [(k * 0.37 + 0.18) % 1, (k * 0.61 + 0.55) % 1];
+      us.forEach(u => {
+        const p0 = roomF(u, v0), p1 = roomF(u, v1);
+        s += `<line x1="${rfmt(p0[0])}" y1="${rfmt(p0[1])}" x2="${rfmt(p1[0])}" y2="${rfmt(p1[1])}" stroke="${bg.floor2}" stroke-width="1" opacity=".55"/>`;
+      });
+    }
+    [[0.30, 0.42], [0.62, 0.30], [0.48, 0.74], [0.76, 0.58], [0.24, 0.66]].forEach(([u, v]) => {
+      const p = roomF(u, v);
+      s += `<rect x="${Math.round(p[0])}" y="${Math.round(p[1])}" width="2" height="1" fill="${bg.floor2}"/>`;
+    });
+    /* floor front edge + soft highlight near window */
+    s += `<line x1="0" y1="74" x2="80" y2="90" stroke="${bg.floor2}" stroke-width="1"/>`;
+    s += `<line x1="80" y1="90" x2="160" y2="74" stroke="${bg.floor2}" stroke-width="1"/>`;
+    s += rq([[18, 78], [56, 70], [108, 84], [70, 88]], "#ffffff", 'opacity=".07"');
+    return s;
+  }
+
+  /* ---------- modular pixel-art props (all coordinates in 160x95 room space) ---------- */
+  function drawWindow(bg) {
+    let s = "";
+    /* warm sunlight patch on the floor */
+    s += rq([[12, 51], [45, 43], [114, 82], [64, 88]], "#fff8c8", 'opacity=".22"');
+    /* curtain rod + finials */
+    s += `<line x1="2" y1="21" x2="53" y2="12.4" stroke="${RPAL.woodD}" stroke-width="2"/>`;
+    s += `<rect x="1" y="20" width="3" height="3" fill="${RPAL.wood}"/>`;
+    s += `<rect x="51" y="10" width="4" height="3" fill="${RPAL.wood}"/>`;
+    /* window frame (outer dark, mid wood, highlight) */
+    s += rq([[7, 22], [46, 14], [46, 42], [7, 50]], RPAL.woodD);
+    s += rq([[8, 23], [45, 15], [45, 41], [8, 49]], RPAL.wood);
+    s += rq([[9, 24.4], [44, 16.6], [44, 39.4], [9, 47]], RPAL.woodHi);
+    /* sky bands, hill, clouds, sun */
+    s += rq([[10, 25.6], [43, 17.8], [43, 39.2], [10, 47]], bg.sky2);
+    s += rq([[10, 25.6], [43, 17.8], [43, 24.8], [10, 32.6]], bg.sky1);
+    s += rq([[10, 42], [43, 34.2], [43, 39.2], [10, 47]], "#8fd694");
+    s += rq([[10, 42], [20, 39.6], [25, 40.8], [10, 44.3]], "#6cbb78");
+    const cloud = (x, y, w) => {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="2" fill="#ffffff"/>`
+        + `<rect x="${x + 2}" y="${y - 2}" width="${w - 4}" height="2" fill="#ffffff"/>`;
+      return s;
+    };
+    cloud(13, 31, 9); cloud(26, 27, 9); cloud(30, 36, 7);
+    s += `<rect x="37" y="21" width="3" height="3" fill="#ffe066"/>`;
+    /* window muntins */
+    s += rq([[25, 22.4], [27, 21.9], [27, 42.9], [25, 43.4]], RPAL.woodL);
+    s += rq([[25, 22.4], [26, 22.2], [26, 43.1], [25, 43.4]], RPAL.woodHi);
+    s += rq([[10, 34.6], [43, 26.8], [43, 28.8], [10, 36.6]], RPAL.woodL);
+    s += rq([[10, 34.6], [43, 26.8], [43, 27.5], [10, 35.3]], RPAL.woodHi);
+    s += `<line x1="9" y1="47.4" x2="44" y2="39.6" stroke="${RPAL.woodXL}" stroke-width="1"/>`;
+    /* windowsill */
+    s += rq([[5, 49], [48, 40.5], [48, 44], [5, 52.5]], RPAL.wood);
+    s += rq([[5, 49], [48, 40.5], [48, 42], [5, 50.5]], RPAL.woodHi);
+    s += rq([[7, 52], [10, 51.3], [10, 55.6], [7, 56.2]], RPAL.woodD);
+    s += rq([[43, 44.4], [46, 43.7], [46, 48.2], [43, 48.9]], RPAL.woodD);
+    /* curtains with folds, tie-back and scalloped hem */
+    s += rq([[3, 20.5], [11, 19.1], [11, 53.5], [3, 55.5]], bg.curtain);
+    s += rq([[5, 21], [7, 20.7], [7, 52.2], [5, 52.8]], bg.curtain2);
+    s += rq([[9, 19.5], [10.5, 19.2], [10.5, 52.8], [9, 53.3]], bg.curtain2);
+    s += rq([[3, 45.6], [11, 44], [11, 46.6], [3, 48.2]], bg.accent, 'opacity=".85"');
+    for (let i = 0; i < 4; i++) s += `<rect x="${3 + i * 2}" y="${rfmt(55 - i * 0.42)}" width="2" height="2" fill="${bg.curtain}"/>`;
+    s += rq([[44, 13.5], [52, 12.2], [52, 46.6], [44, 48.2]], bg.curtain);
+    s += rq([[46, 14], [48, 13.6], [48, 46.8], [46, 47.3]], bg.curtain2);
+    s += rq([[50, 12.8], [51.5, 12.5], [51.5, 46.4], [50, 46.8]], bg.curtain2);
+    s += rq([[44, 40.8], [52, 39.4], [52, 42], [44, 43.6]], bg.accent, 'opacity=".85"');
+    for (let i = 0; i < 4; i++) s += `<rect x="${44 + i * 2}" y="${rfmt(47.8 - i * 0.34)}" width="2" height="2" fill="${bg.curtain}"/>`;
+    /* curtain rings */
+    [4, 9, 45, 50].forEach((x) => {
+      const y = Math.round(20.8 - (x - 4) * 0.168);
+      s += `<rect x="${x}" y="${y}" width="2" height="2" fill="${RPAL.woodHi}"/>`;
+    });
+    return s;
+  }
+
+  function drawPoster() {
+    let s = "";
+    /* wooden frame */
+    s += rq([[112, 12], [134, 16.5], [134, 33], [112, 29]], RPAL.woodD);
+    s += rq([[113.5, 13.5], [132.5, 17.5], [132.5, 31.5], [113.5, 28]], RPAL.wood);
+    s += rq([[115, 15.5], [131, 19], [131, 30.5], [115, 27.5]], "#fff6d6");
+    s += rq([[116, 16.6], [130, 19.8], [130, 20.5], [116, 17.3]], "#f3c7d6");
+    /* pixel heart (follows wall slant a little) */
+    const hrows = ["..X.X..", ".XXXXX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+    hrows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] !== "X") continue;
+        const x = 119 + i;
+        const y = 18 + j + Math.round(i * 0.2);
+        s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${(i === 1 && j === 2) || (i === 5 && j === 2) ? "#ffb3cc" : "#ff7aa8"}"/>`;
+      }
+    });
+    /* caption line + corner tape */
+    s += rq([[116.5, 24.4], [129.5, 27], [129.5, 28], [116.5, 25.4]], "#d48fa8");
+    s += rq([[118, 26.4], [125, 27.8], [125, 28.6], [118, 27.2]], "#e8b3c8");
+    s += rq([[112, 12], [118, 13.2], [118, 15], [112, 13.8]], "#ffe9a8", 'opacity=".9"');
+    return s;
+  }
+
+  function drawClock() {
+    let s = "";
+    /* little shadow + top knob */
+    s += rq([[93, 13], [105, 15], [105, 23], [93, 21]], "#000000", 'opacity=".12"');
+    s += `<rect x="97" y="9" width="2" height="2" fill="${RPAL.woodD}"/>`;
+    /* octagonal retro wall clock */
+    s += rq([[95, 12], [101, 12], [104, 15], [104, 19], [101, 22], [95, 22], [92, 19], [92, 15]], RPAL.woodD);
+    s += rq([[96, 13.5], [100, 13.5], [102, 16], [102, 18.5], [100, 20.5], [96, 20.5], [94, 18.5], [94, 16]], "#fffaf0");
+    s += `<rect x="98" y="14" width="1" height="1" fill="#b89a6a"/>`
+      + `<rect x="101" y="17" width="1" height="1" fill="#b89a6a"/>`
+      + `<rect x="98" y="20" width="1" height="1" fill="#b89a6a"/>`
+      + `<rect x="95" y="17" width="1" height="1" fill="#b89a6a"/>`;
+    s += `<rect x="98" y="15" width="1" height="3" fill="${RPAL.ink}"/>`
+      + `<rect x="98" y="17" width="3" height="1" fill="${RPAL.ink}"/>`
+      + `<rect x="98" y="17" width="1" height="1" fill="#e05050"/>`;
+    return s;
+  }
+
+  function drawShelf() {
+    let s = "";
+    /* shelf board with highlight + brackets */
+    s += rq([[136, 26], [158, 30], [158, 34], [136, 30]], RPAL.woodD);
+    s += rq([[136, 26], [158, 30], [158, 31.6], [136, 27.6]], RPAL.woodHi);
+    s += rq([[136, 30], [158, 34], [158, 34.6], [136, 30.6]], RPAL.wood);
+    s += rq([[139, 31], [142, 31.6], [142, 38], [139, 38]], RPAL.wood);
+    s += rq([[152, 33.6], [155, 34.2], [155, 40.6], [152, 40.6]], RPAL.wood);
+    /* colourful books */
+    const shelfY = (x) => 26 + (x - 136) * 0.2;
+    [[138, 3, 8, "#e05050", "#ffb3b3"], [141, 3, 8, "#3d5a9a", "#a9c4f0"], [144, 2, 7, "#74c97a", "#c9f0cd"],
+     [146, 3, 7, "#f0a040", "#ffe0b0"], [149, 2, 6, "#9b6bd6", "#dcc6f5"], [151, 3, 6, "#e05050", "#ffb3b3"]]
+      .forEach(([x, w, h, c, hi]) => {
+        const by = Math.round(shelfY(x) * 2) / 2;
+        s += `<rect x="${x}" y="${rfmt(by - h)}" width="${w}" height="${h}" fill="${c}"/>`;
+        s += `<rect x="${x}" y="${rfmt(by - h)}" width="1" height="${h}" fill="${hi}"/>`;
+        s += `<rect x="${x}" y="${rfmt(by - 2)}" width="${w}" height="1" fill="#ffffff" opacity=".55"/>`;
+      });
+    /* tiny vase with leaf on the right end */
+    s += `<rect x="154.5" y="23.5" width="3" height="6" fill="#e8a878"/>`
+      + `<rect x="154.5" y="23.5" width="1" height="6" fill="#ffd0b0"/>`
+      + `<rect x="155" y="21" width="1" height="3" fill="#4f9a4f"/>`
+      + `<rect x="153.5" y="20.5" width="2" height="2" fill="#74c97a"/>`
+      + `<rect x="156.5" y="19.5" width="2" height="2" fill="#b9ecb9"/>`;
+    return s;
+  }
+
+  function drawRug(bg) {
+    let s = "";
+    const corner = (u, v) => {
+      const p = roomF(u, v);
+      return [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2];
+    };
+    const quadUV = (u0, u1, v0, v1, fill, extra) =>
+      rq([corner(u0, v0), corner(u1, v0), corner(u1, v1), corner(u0, v1)], fill, extra);
+    /* fringe tassels along the front edge */
+    for (let u = 0.16; u <= 0.745; u += 0.035) {
+      const a = corner(u, 0.92), b = corner(u, 0.968);
+      s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${bg.rug2}" stroke-width="1"/>`;
+    }
+    for (let v = 0.46; v <= 0.92; v += 0.07) {
+      const a = corner(0.16, v), b = corner(0.125, v);
+      s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${bg.rug2}" stroke-width="1"/>`;
+      const c = corner(0.74, v), d = corner(0.775, v);
+      s += `<line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="${bg.rug2}" stroke-width="1"/>`;
+    }
+    /* rug body, inset border and inner panel */
+    s += quadUV(0.16, 0.74, 0.46, 0.92, bg.rug);
+    s += quadUV(0.19, 0.71, 0.50, 0.88, bg.rug2, 'opacity=".8"');
+    s += quadUV(0.225, 0.675, 0.54, 0.84, bg.rug);
+    /* woven diamond motifs */
+    const motif = (u, v, col) => {
+      const p = corner(u, v);
+      const px = Math.round(p[0]), py = Math.round(p[1]);
+      s += `<rect x="${px - 1}" y="${py}" width="3" height="1" fill="${col}"/>`
+        + `<rect x="${px}" y="${py - 1}" width="1" height="3" fill="${col}"/>`;
+    };
+    [0.31, 0.45, 0.59].forEach(u => motif(u, 0.66, bg.accent));
+    [0.38, 0.52].forEach(u => motif(u, 0.76, bg.rug2));
+    /* dashed stitch border */
+    const st = [corner(0.18, 0.49), corner(0.72, 0.49), corner(0.72, 0.89), corner(0.18, 0.89)];
+    s += `<polygon points="${st.map(p => p.join(",")).join(" ")}" fill="none" stroke="${bg.accent}" stroke-width="1" stroke-dasharray="2 2" opacity=".65"/>`;
+    return s;
+  }
+
+  function drawBed(bg) {
+    const L = [];
+    /* floor shadow */
+    L.push([4, 31, 46, 3, "#000000"]);
+    /* headboard (left) with heart carving */
+    L.push([1, 4, 6, 27, RPAL.woodD], [2, 4, 5, 26, RPAL.wood], [2, 6, 1, 21, RPAL.woodL]);
+    L.push([3, 1, 3, 2, RPAL.woodD], [2, 2, 5, 2, RPAL.wood], [1, 4, 6, 2, RPAL.woodD]);
+    L.push([3, 9, 1, 1, "#ffd0e2"], [5, 9, 1, 1, "#ffd0e2"], [3, 10, 3, 2, "#ffd0e2"], [4, 12, 1, 1, "#ffd0e2"]);
+    /* footboard (right) */
+    L.push([46, 10, 6, 22, RPAL.woodD], [46, 10, 5, 21, RPAL.wood], [47, 11, 1, 16, RPAL.woodL]);
+    L.push([47, 8, 4, 2, RPAL.woodD], [48, 7, 2, 1, RPAL.wood]);
+    /* wooden rail + legs */
+    L.push([6, 25, 42, 5, RPAL.woodD], [6, 25, 42, 1, RPAL.woodL], [6, 29, 4, 5, RPAL.woodD], [44, 29, 4, 5, RPAL.woodD], [24, 30, 4, 4, RPAL.woodD]);
+    /* mattress */
+    L.push([7, 15, 41, 11, "#c9bca6"], [8, 16, 39, 9, "#fff8ec"], [8, 23, 39, 2, "#e9dfcc"], [45, 16, 2, 9, "#e4d8c2"]);
+    L.push([9, 17, 36, 1, "#ffffff"]);
+    /* fluffy pillow with two pink stripes */
+    L.push([9, 9, 14, 9, "#c9bfae"], [10, 10, 12, 7, "#ffffff"], [10, 15, 12, 2, "#e8e2d6"], [11, 10, 7, 1, "#ffffff"]);
+    L.push([12, 12, 2, 3, "#ffd0e2"], [16, 12, 2, 3, "#ffd0e2"]);
+    /* cosy blanket: folded top, quilt stripes, hanging drape with scalloped hem */
+    L.push([22, 12, 24, 5, bg.blanket2], [22, 12, 24, 1, "#ffffff"]);
+    L.push([22, 17, 24, 8, bg.blanket]);
+    for (let i = 0; i < 6; i++) L.push([23 + i * 4, 18, 2, 7, bg.blanket2]);
+    L.push([22, 17, 24, 1, bg.blanket2]);
+    L.push([22, 25, 24, 5, bg.blanket]);
+    for (let i = 0; i < 6; i++) L.push([22 + i * 4, 30, 4, 2, bg.blanket]);
+    L.push([22, 25, 24, 1, bg.blanket2]);
+    /* little heart patch on the blanket */
+    const patch = [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."];
+    patch.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) if (row[i] === "X") L.push([31 + i, 19 + j, 1, 1, "#fff0f6"]);
+    });
+    return roomPx(L);
+  }
+
+  function drawPlushie() {
+    const L = [];
+    /* teddy bear plush sitting on the bed */
+    L.push([1, 11, 10, 2, "#000000"]);
+    L.push([1, 0, 2, 2, "#a87343"], [9, 0, 2, 2, "#a87343"], [1, 0, 1, 1, "#ffd0e2"], [9, 0, 1, 1, "#ffd0e2"]);
+    L.push([2, 1, 8, 6, "#b07a4a"], [2, 1, 8, 1, "#c98f5a"], [3, 6, 6, 1, "#966233"]);
+    /* ears inner + face */
+    L.push([4, 3, 1, 1, "#3a2a20"], [7, 3, 1, 1, "#3a2a20"]);
+    L.push([5, 4, 2, 1, "#5b3a29"], [5, 5, 2, 1, "#f6e0c0"]);
+    L.push([3, 4, 1, 1, "#ff9ec4"], [8, 4, 1, 1, "#ff9ec4"]);
+    /* body, cream belly, arms, legs, bow */
+    L.push([3, 7, 6, 5, "#b07a4a"], [4, 8, 4, 3, "#f6e0c0"]);
+    L.push([1, 7, 2, 4, "#a87343"], [9, 7, 2, 4, "#a87343"]);
+    L.push([2, 11, 3, 2, "#a87343"], [7, 11, 3, 2, "#a87343"], [3, 12, 1, 1, "#f6e0c0"], [8, 12, 1, 1, "#f6e0c0"]);
+    L.push([4, 7, 1, 2, "#ff7aa8"], [7, 7, 1, 2, "#ff7aa8"], [5, 7, 2, 1, "#e05050"]);
+    return roomPx(L);
+  }
+
+  function drawDesk(bg) {
+    const L = [];
+    /* shadow under the desk */
+    L.push([2, 34, 50, 3, "#000000"]);
+    /* desk top slab */
+    L.push([0, 16, 52, 5, "#b9834f"], [0, 16, 52, 4, "#d9a56f"], [0, 16, 52, 1, RPAL.woodHi], [0, 20, 52, 1, RPAL.woodD]);
+    /* left legs + right drawer cabinet */
+    L.push([2, 21, 4, 14, RPAL.woodD], [2, 21, 1, 14, RPAL.woodL], [7, 21, 2, 13, RPAL.woodD]);
+    L.push([32, 21, 18, 14, RPAL.woodD], [33, 22, 16, 12, RPAL.wood]);
+    L.push([35, 23, 12, 5, RPAL.woodL], [35, 23, 12, 1, RPAL.woodHi], [40, 25, 2, 1, RPAL.woodD]);
+    L.push([35, 29, 12, 4, RPAL.woodL], [35, 29, 12, 1, RPAL.woodHi], [40, 30, 2, 1, RPAL.woodD]);
+    /* retro PC tower tucked under the left side */
+    L.push([9, 23, 9, 12, "#8f866f"], [10, 23, 7, 11, "#d8cfbc"], [10, 24, 5, 1, "#8f866f"], [10, 26, 5, 1, "#8f866f"], [10, 28, 5, 1, "#8f866f"]);
+    L.push([11, 31, 1, 1, "#4fd06a"], [14, 23, 3, 11, "#c3b9a2"]);
+    /* CRT monitor */
+    L.push([10, 0, 22, 14, "#4a4136"], [11, 1, 20, 12, "#e8e0cc"], [11, 1, 20, 1, "#fff8e8"], [29, 2, 2, 10, "#c3b9a2"]);
+    L.push([13, 3, 16, 9, "#0d5c6b"], [14, 4, 14, 2, "#1f8fa0"], [14, 6, 14, 3, "#167a8c"], [14, 9, 14, 2, "#2a6f95"]);
+    L.push([14, 10, 14, 1, "#3f9a57"], [15, 4, 4, 1, "#6fe0f0"], [14, 5, 1, 1, "#ffffff"], [16, 5, 1, 1, "#ffe066"], [18, 5, 1, 1, "#ffffff"]);
+    L.push([24, 12, 4, 1, "#ffe066"]);
+    L.push([18, 13, 6, 2, "#b8b0a0"], [16, 15, 10, 1, "#9a968a"], [17, 16, 8, 1, "#d8cfbc"]);
+    /* speakers left & right of monitor */
+    [3, 34].forEach((sx) => {
+      L.push([sx, 7, 5, 9, "#4a4136"], [sx + 1, 8, 3, 7, "#d8cfbc"], [sx + 2, 8, 1, 1, "#8f866f"], [sx + 1, 10, 3, 3, "#4a4136"], [sx + 2, 11, 1, 1, "#b8b0a0"]);
+    });
+    /* keyboard, mouse, mug */
+    L.push([6, 17, 22, 3, "#4a4136"], [7, 17, 20, 2, "#e4dcc8"], [14, 18, 6, 1, "#8f866f"]);
+    for (let kx = 8; kx < 26; kx += 2) if (kx < 13 || kx > 20) L.push([kx, 18, 1, 1, "#8f866f"]);
+    L.push([31, 17, 4, 3, "#4a4136"], [31, 17, 3, 2, "#e4dcc8"], [34, 16, 1, 1, "#8f866f"], [35, 15, 2, 1, "#8f866f"]);
+    L.push([43, 14, 3, 3, "#ff8eb3"], [43, 14, 3, 1, "#ffc4d8"], [46, 15, 1, 1, "#ff8eb3"], [44, 12, 1, 2, "#ffffff"]);
+    return roomPx(L);
+  }
+
+  function drawLamp() {
+    let s = "";
+    /* warm halo */
+    s += `<circle cx="8" cy="8" r="16" fill="#ffe066" opacity=".15"/>`;
+    s += `<circle cx="8" cy="8" r="9" fill="#fff2a8" opacity=".2"/>`;
+    /* pole, pull-chain and base */
+    s += roomPx([
+      [7, 12, 2, 34, RPAL.woodD], [7, 12, 1, 34, RPAL.woodL], [10, 17, 1, 8, "#d4a53a"], [9, 25, 2, 2, "#ffe066"],
+      [3, 46, 10, 2, RPAL.wood], [2, 48, 12, 2, RPAL.woodD], [4, 44, 8, 2, RPAL.woodL]
+    ]);
+    /* glowing shade */
+    s += roomPx([
+      [7, 0, 2, 2, RPAL.woodD],
+      [4, 2, 8, 4, "#fff2a8"], [2, 6, 12, 4, "#ffe066"], [1, 10, 14, 2, "#e8a93a"],
+      [5, 3, 2, 6, "#fffbe0"], [10, 3, 1, 6, "#fffbe0"]
+    ]);
+    return s;
+  }
+
+  function drawPlant() {
+    const L = [];
+    L.push([2, 22, 12, 3, "#000000"]);
+    /* pot */
+    L.push([1, 15, 14, 3, "#e8a878"], [1, 17, 14, 1, "#c97d4d"], [3, 18, 10, 6, "#d98b5a"], [11, 18, 2, 6, "#b86a3f"], [4, 18, 1, 5, "#f0b48c"], [3, 15, 10, 1, "#6b442a"]);
+    /* stem + leaves */
+    L.push([7, 8, 2, 7, "#4f9a4f"]);
+    L.push([1, 7, 5, 3, "#4fae62"], [2, 6, 3, 2, "#74c97a"], [0, 11, 4, 2, "#74c97a"]);
+    L.push([9, 6, 6, 3, "#4fae62"], [11, 5, 3, 2, "#74c97a"], [12, 10, 4, 2, "#74c97a"]);
+    L.push([5, 1, 3, 4, "#74c97a"], [7, 0, 3, 3, "#b9ecb9"], [4, 3, 3, 3, "#4fae62"], [8, 2, 4, 3, "#4fae62"], [6, 2, 1, 2, "#d6f5d6"]);
+    L.push([9, 1, 2, 2, "#ffe066"]);
+    return roomPx(L);
+  }
+
+  const ROOM_ITEM_DEFS = {
+    window: { label: "창문", x: 0, y: 0, draw: (bg) => drawWindow(bg) },
+    poster: { label: "포스터", x: 0, y: 0, draw: () => drawPoster() },
+    clock: { label: "벽시계", x: 0, y: 0, draw: () => drawClock() },
+    shelf: { label: "선반", x: 0, y: 0, draw: () => drawShelf() },
+    rug: { label: "러그", x: 0, y: 0, draw: (bg) => drawRug(bg) },
+    bed: { label: "침대", x: 2, y: 46, draw: (bg) => drawBed(bg) },
+    plushie: { label: "인형", x: 26, y: 50, draw: () => drawPlushie() },
+    desk: { label: "책상", x: 104, y: 42, draw: (bg) => drawDesk(bg) },
+    lamp: { label: "스탠드", x: 55, y: 32, draw: () => drawLamp() },
+    plant: { label: "화분", x: 112, y: 60, draw: () => drawPlant() }
+  };
+  const ROOM_ITEM_ORDER = ["window", "poster", "clock", "shelf", "rug", "bed", "plushie", "desk", "lamp", "plant"];
+
+  function roomItemSvg(key, bg) {
+    const def = ROOM_ITEM_DEFS[key];
+    if (!def) return "";
+    const pos = (S.room.pos && S.room.pos[key]) || {};
+    const dx = def.x + (Number(pos.x) || 0);
+    const dy = def.y + (Number(pos.y) || 0);
+    return `<g class="room-item" data-room-item="${key}" transform="translate(${rfmt(dx)},${rfmt(dy)})">${def.draw(bg)}</g>`;
+  }
+
   function roomSvg() {
     const bg = ROOM_BGS[S.room.bg] || ROOM_BGS.pink;
     const customBg = !!roomBgImg;
     const it = S.room.items || {};
-    const P = (u, v, h) => [ +(160 * u + 160 * v).toFixed(1), +(148 - 32 * u + 40 * v - (h || 0)).toFixed(1) ];
-    const pts = (arr) => arr.map(p => p.join(",")).join(" ");
-    const poly = (arr, fill, extra) => `<polygon points="${pts(arr)}" fill="${fill}"${extra ? " " + extra : ""}/>`;
-    const line = (a, b, stroke, w, o) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${w || 1}"${o ? ` opacity="${o}"` : ""}/>`;
-    /* isometric box sitting on the floor (or on h0) */
-    const box = (u0, u1, v0, v1, h, topC, frontC, sideC, h0) => {
-      h0 = h0 || 0;
-      let out = "";
-      out += poly([P(u0, v1, h), P(u1, v1, h), P(u1, v1, h0), P(u0, v1, h0)], frontC);
-      out += poly([P(u1, v0, h), P(u1, v1, h), P(u1, v1, h0), P(u1, v0, h0)], sideC);
-      out += poly([P(u0, v0, h), P(u1, v0, h), P(u1, v1, h), P(u0, v1, h)], topC);
-      return out;
-    };
     let s = `<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid meet" style="shape-rendering:crispEdges;image-rendering:${customBg ? "auto" : "pixelated"};">`;
     if (customBg) {
-      /* 내 배경 사진: 방 프레임 전체에 꽉 채워(cover) 깔고, 가구·미니미가 그 위에 선다 */
+      /* 내 배경 사진: 방 전체에 깔고 그 위에 가구·미니미가 선다 */
       s += `<image href="${roomBgImg}" x="0" y="0" width="320" height="190" preserveAspectRatio="xMidYMid slice" style="image-rendering:auto;"/>`;
       s += `<rect x="0" y="118" width="320" height="72" fill="#000" opacity=".12"/>`;
       s += `<rect x="0" y="0" width="320" height="190" fill="#ffffff" opacity=".05"/>`;
-    } else {
-      /* floor diamond + two walls meeting at a diagonal corner */
-      s += poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], bg.floor);
-      for (let k = 1; k < 6; k++) {
-        const t = k / 6;
-        s += line(P(0, t), P(1, t), bg.floor2, 1, .75);
-        s += line(P(t, 0), P(t, 1), bg.floor2, 1, .45);
-      }
-      s += poly([[0, 34], [160, 6], [160, 116], [0, 148]], bg.wall);
-      s += poly([[160, 6], [320, 34], [320, 148], [160, 116]], bg.wall);
-      /* wallpaper stripes following each wall */
-      for (let k = 0; k < 8; k++) {
-        const t0 = k / 8, t1 = t0 + 0.055;
-        const lx0 = 160 * t0, lx1 = 160 * t1;
-        s += poly([[lx0, 34 - 28 * t0], [lx1, 34 - 28 * t1], [lx1, 148 - 32 * t1], [lx0, 148 - 32 * t0]], bg.pattern, 'opacity=".65"');
-        const rx0 = 160 + 160 * t0, rx1 = 160 + 160 * t1;
-        s += poly([[rx0, 6 + 28 * t0], [rx1, 6 + 28 * t1], [rx1, 116 + 32 * t1], [rx0, 116 + 32 * t0]], bg.pattern, 'opacity=".65"');
-      }
-      s += line([0, 34], [160, 6], "#ffffff", 2, .55);
-      s += line([160, 6], [320, 34], "#ffffff", 2, .55);
-      s += poly([[0, 139], [160, 107], [160, 116], [0, 148]], bg.accent);
-      s += poly([[160, 107], [320, 139], [320, 148], [160, 116]], bg.accent);
-      s += line([160, 6], [160, 116], bg.accent, 1, .55);
     }
-    /* rug */
-    if (it.rug !== false) {
-      s += poly([P(0.14, 0.56), P(0.54, 0.56), P(0.62, 0.92), P(0.22, 0.92)], "#b98fd4");
-      s += poly([P(0.19, 0.61), P(0.49, 0.61), P(0.55, 0.86), P(0.25, 0.86)], "#e2c6f0");
-      s += poly([P(0.27, 0.67), P(0.42, 0.67), P(0.45, 0.79), P(0.30, 0.79)], "#c9a0dc");
-    }
-    /* window on the left wall */
-    if (it.window !== false) {
-      s += poly([[22, 58], [96, 45], [96, 94], [22, 107]], "#8b5a2b");
-      s += poly([[26, 62], [92, 50], [92, 90], [26, 102]], "#9ad8ff");
-      s += poly([[26, 62], [92, 50], [92, 59], [26, 71]], "#c4ecff");
-      s += poly([[34, 92], [52, 89], [58, 84], [42, 86]], "#ffffff");
-      s += poly([[66, 61], [80, 58.5], [84, 62], [70, 64.5]], "#ffffff");
-      s += poly([[57, 49], [61, 48.4], [61, 97.4], [57, 98.2]], "#8b5a2b");
-      s += poly([[26, 80], [92, 68], [92, 72], [26, 84]], "#8b5a2b");
-      s += poly([[15, 56], [27, 54], [27, 106], [15, 108]], "#ffb6c1");
-      s += poly([[91, 44], [104, 42], [104, 95], [91, 94]], "#ffb6c1");
-      s += line([21, 58], [21, 106], "#ffd0e2", 1);
-      s += line([97, 46], [97, 93], "#ffd0e2", 1);
-      s += line([13, 55], [105, 41], "#b89a6a", 2);
-    }
-    /* poster on the right wall */
-    if (it.poster !== false) {
-      s += poly([[221, 52], [271, 61], [271, 106], [221, 97]], "#8b5a2b");
-      s += poly([[225, 56], [267, 63], [267, 102], [225, 94]], "#fff6d6");
-      s += poly([[239, 68], [245, 68], [247, 72], [243, 77], [241, 77], [237, 72]], "#ff7aa8");
-      s += poly([[247, 68], [253, 69], [255, 73], [251, 78], [249, 78], [245, 72]], "#ff7aa8");
-      s += line([230, 86], [262, 92], "#d48fa8", 1.5);
-      s += line([231, 90], [255, 95], "#d48fa8", 1.5);
-    }
-    /* bookshelf on the right wall */
-    if (it.shelf !== false) {
-      s += poly([[283, 89], [316, 95], [316, 118], [283, 112]], "#8b5a2b");
-      s += poly([[285, 92], [314, 97], [314, 101], [285, 96]], "#6b442a");
-      s += poly([[286, 96], [290, 97], [290, 110], [286, 109]], "#e05050");
-      s += poly([[292, 97], [296, 98], [296, 112], [292, 111]], "#3d5a9a");
-      s += poly([[298, 98], [302, 99], [302, 113], [298, 112]], "#74c97a");
-      s += poly([[304, 99], [308, 100], [308, 114], [304, 113]], "#f0a040");
-      s += poly([[283, 104], [316, 110], [316, 113], [283, 107]], "#6b442a");
-    }
-    /* bed (left) */
-    if (it.bed !== false) {
-      s += box(0.05, 0.42, 0.12, 0.56, 14, "#ffb6c1", "#8b5a2b", "#6b442a");
-      s += box(0.07, 0.40, 0.14, 0.54, 17, "#ffd0e2", "#d48fa8", "#b06a86");
-      s += poly([P(0.08, 0.16, 20), P(0.24, 0.16, 20), P(0.24, 0.28, 20), P(0.08, 0.28, 20)], "#ffffff");
-      s += poly([P(0.24, 0.16, 20), P(0.24, 0.28, 20), P(0.24, 0.28, 17), P(0.24, 0.16, 17)], "#e0d6c8");
-      s += poly([P(0.08, 0.28, 20), P(0.24, 0.28, 20), P(0.24, 0.28, 17), P(0.08, 0.28, 17)], "#cfc3b0");
-      s += line(P(0.26, 0.20, 17.5), P(0.26, 0.50, 17.5), "#ff8fb3", 2);
-    }
-    /* desk with computer (right) */
-    if (it.desk !== false) {
-      s += box(0.76, 0.98, 0.52, 0.80, 24, "#c98f5a", "#8b5a2b", "#6b442a");
-      s += box(0.82, 0.94, 0.56, 0.66, 46, "#e8e4d8", "#b8b4a8", "#9a968a", 24);
-      s += poly([P(0.84, 0.66, 43), P(0.92, 0.66, 43), P(0.92, 0.66, 29), P(0.84, 0.66, 29)], "#008080");
-      s += poly([P(0.855, 0.66, 41), P(0.905, 0.66, 41), P(0.905, 0.66, 33), P(0.855, 0.66, 33)], "#66d9ff");
-      s += line(P(0.96, 0.56, 24), P(0.96, 0.56, 42), "#6b442a", 2);
-      s += poly([P(0.90, 0.54, 42), P(0.96, 0.53, 48), P(0.99, 0.58, 44), P(0.93, 0.59, 41)], "#ffe066");
-    }
-    /* small plant near the front-left corner */
-    s += line([113, 171], [113, 158], "#5b3a29", 2);
-    s += poly([[107, 152], [113, 149], [113, 155], [107, 157]], "#74c97a");
-    s += poly([[113, 150], [120, 152], [120, 158], [113, 155]], "#4fae62");
-    s += poly([[109, 146], [115, 144], [113, 151], [108, 151]], "#b9ecb9");
-    s += poly([[109, 157], [117, 157], [116, 166], [110, 166]], "#b07a4a");
+    /* 160x95 pixel-art space scaled 2x into the 320x190 viewBox */
+    s += `<g transform="scale(2)">`;
+    if (!customBg) s += roomBgArt(bg);
+    ROOM_ITEM_ORDER.forEach((key) => {
+      if (it[key] !== false) s += roomItemSvg(key, bg);
+    });
     /* standing minimi (room-only character, separate from the cover avatar) */
     const rm = getRoomMinimi();
-    const mPos = P(0.30, 0.70, 0);
-    const mx = Math.round(mPos[0] - 24), my = Math.round(mPos[1] - 48);
-    s += `<rect x="${mPos[0] - 22}" y="${mPos[1] - 5}" width="44" height="6" fill="#000" opacity=".18"/>`;
+    const mx = 68, my = 56; /* base point (80, 80) */
+    s += `<rect x="69" y="78" width="22" height="4" fill="#000" opacity=".18"/>`;
     if (rm.mode === "custom") {
-      s += `<g transform="translate(${mx},${my})"><g class="minimi-sprite minimi-custom-hop"><image href="${rm.img}" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMax meet" image-rendering="pixelated"/></g></g>`;
+      s += `<g transform="translate(${mx},${my})"><g class="minimi-sprite minimi-custom-hop"><image href="${rm.img}" x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMax meet" image-rendering="pixelated"/></g></g>`;
     } else if (rm.type === "pickle") {
-      s += `<g transform="translate(${mx},${my}) scale(3.0)">${pickleAnimatedRects(rm.mood)}</g>`;
+      s += `<g transform="translate(${mx},${my}) scale(1.5)">${pickleAnimatedRects(rm.mood)}</g>`;
     } else {
-      const mr = minimiRects(rm.type, rm.mood, false);
-      s += `<g transform="translate(${mx},${my}) scale(3.0)"><g class="minimi-sprite minimi-hop">${mr}</g></g>`;
+      s += `<g transform="translate(${mx},${my}) scale(1.5)"><g class="minimi-sprite minimi-hop">${minimiRects(rm.type, rm.mood, false)}</g></g>`;
     }
-    s += `<rect x="1" y="1" width="318" height="188" fill="none" stroke="#b89a6a" stroke-width="2"/>`;
-    s += `</svg>`;
+    s += `<rect x="0.75" y="0.75" width="158.5" height="93.5" fill="none" stroke="#b89a6a" stroke-width="1.5"/>`;
+    s += `</g></svg>`;
     return s;
   }
+
+  function bindRoomPreviewDrag(el) {
+    if (el.dataset.roomDrag === "1") return;
+    el.dataset.roomDrag = "1";
+    let drag = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (el.id !== "profileRoomPreview") return;
+      const g = e.target && e.target.closest ? e.target.closest("[data-room-item]") : null;
+      if (!g) return;
+      const key = g.getAttribute("data-room-item");
+      const def = ROOM_ITEM_DEFS[key];
+      const svg = el.querySelector("svg");
+      if (!def || !svg) return;
+      const r = svg.getBoundingClientRect();
+      const sc = Math.min(r.width / 320, r.height / 190) * 2; /* CSS px per 160-space unit */
+      const pos = (S.room.pos && S.room.pos[key]) || {};
+      drag = { key, id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: Number(pos.x) || 0, oy: Number(pos.y) || 0, sc, g, def };
+      try { svg.setPointerCapture(e.pointerId); } catch {}
+      el.classList.add("dragging-item");
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const sc = Math.max(0.2, drag.sc);
+      let nx = drag.ox + (e.clientX - drag.sx) / sc;
+      let ny = drag.oy + (e.clientY - drag.sy) / sc;
+      nx = Math.max(-60, Math.min(60, nx));
+      ny = Math.max(-45, Math.min(35, ny));
+      nx = Math.max(-20 - drag.def.x, Math.min(150 - drag.def.x, nx));
+      ny = Math.max(-10 - drag.def.y, Math.min(80 - drag.def.y, ny));
+      if (!S.room.pos) S.room.pos = {};
+      S.room.pos[drag.key] = { x: Math.round(nx), y: Math.round(ny) };
+      drag.g.setAttribute("transform", `translate(${rfmt(drag.def.x + S.room.pos[drag.key].x)},${rfmt(drag.def.y + S.room.pos[drag.key].y)})`);
+      e.preventDefault();
+    });
+    const end = (e) => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      drag = null;
+      el.classList.remove("dragging-item");
+      persist();
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+
   function renderRoom() {
     const markup = roomSvg();
     const bgName = (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name;
@@ -643,6 +1029,7 @@
       el.classList.toggle("has-custom-bg", !!roomBgImg);
       if (roomBgImg) el.style.backgroundImage = 'url("' + roomBgImg + '")';
       else el.style.backgroundImage = "";
+      bindRoomPreviewDrag(el);
     });
     const cap = $("roomCaption"); if (cap) cap.textContent = "미니룸 · " + (roomBgImg ? "내 배경 사진" : bgName);
     const note = $("roomBgModeNote");
@@ -1142,7 +1529,8 @@
     uploadPhotoDraft = null; uploadStickers = []; uploadMusicDraft = null;
     p.innerHTML = `
       <div class="tab-head"><span class="tab-title">사진첩</span><span class="tiny">총 ${S.photos.length}장</span></div>
-      <div class="photo-upload-box">
+      <button type="button" class="btn-dot pink photo-upload-toggle" id="photoUploadToggle" aria-expanded="false" aria-controls="photoUploadBox">📸 새 사진 올리기 <span class="photo-toggle-arrow">▾</span></button>
+      <div class="photo-upload-box hidden" id="photoUploadBox">
         <div class="photo-up-title">🖼️ 새 사진 올리기 <span class="tiny">· 설명·스티커·음악 꾸미기</span></div>
         <div class="form-row photo-file-row">
           <label class="btn-dot small pink photo-file-label" for="photoFile">📁 사진 고르기</label>
@@ -1162,7 +1550,7 @@
         <div class="photo-music-status" id="photoMusicStatus"></div>
         <div class="pixel-btn-row"><button type="button" class="btn-dot blue" id="photoUpBtn">올리기 (+3 알밤)</button><span class="tiny">사진은 자동으로 줄여 이 브라우저에 저장돼요.</span></div>
       </div>
-      <div class="photo-grid" id="photoGrid"></div>`;
+      <div class="photo-feed" id="photoGrid"></div>`;
 
     $("photoFile").onchange = (e) => {
       const f = e.target.files && e.target.files[0];
@@ -1227,6 +1615,13 @@
       showToast("사진을 올렸어요! (+3 알밤)");
       renderPhoto(p);
     };
+    const uploadBox = $("photoUploadBox"), toggleBtn = $("photoUploadToggle");
+    toggleBtn.onclick = () => {
+      const isOpen = uploadBox.classList.toggle("hidden") === false;
+      toggleBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      toggleBtn.classList.toggle("open", isOpen);
+      if (isOpen && uploadBox.scrollIntoView) setTimeout(() => uploadBox.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
+    };
     renderPhotoGrid(p);
   }
 
@@ -1236,18 +1631,29 @@
     grid.innerHTML = "";
     if (!S.photos.length) { grid.innerHTML = `<div class="tiny" style="padding:4px 0;">아직 사진이 없어요. 첫 사진을 올려 보세요!</div>`; return; }
     S.photos.forEach(ph => {
-      const el = document.createElement("div"); el.className = "photo-card"; el.dataset.pid = ph.id;
+      const el = document.createElement("article"); el.className = "photo-card photo-post"; el.dataset.pid = ph.id;
       const mu = photoMusic(ph), t = photoTitle(ph), d = photoDesc(ph);
-      const snip = d ? (d.length > 70 ? d.slice(0, 70) + "…" : d) : "";
+      const stCount = photoStickers(ph).length;
       el.innerHTML = `
         <button type="button" class="photo-open" data-open="${ph.id}" aria-label="${esc(t)} 크게 보기">
           <div class="photo-thumb">${photoStageHTML(ph)}</div>
         </button>
-        ${mu ? `<button type="button" class="photo-music-badge" data-play="${ph.id}" title="이 사진의 배경음악 듣기">♪ ${esc(mu.title)}</button>` : ""}
-        <div class="photo-cap">
-          <button type="button" class="photo-title-btn" data-open="${ph.id}">${esc(t)}</button>
-          ${snip ? `<div class="photo-desc-snip">${esc(snip)}</div>` : ""}
-          <div class="photo-meta"><span class="tiny">${esc(ph.date)}</span><button type="button" class="btn-dot small" data-del="${ph.id}">삭제</button></div>
+        <div class="photo-post-body">
+          <div class="photo-post-head">
+            <button type="button" class="photo-title-btn" data-open="${ph.id}">${esc(t)}</button>
+            <span class="photo-post-date tiny">${esc(ph.date)}</span>
+          </div>
+          ${d ? `<div class="photo-post-desc">${esc(d)}</div>` : `<div class="photo-post-desc empty tiny">설명이 없어요. ✎ 크게 보기에서 설명·스티커·음악을 꾸밀 수 있어요.</div>`}
+          <div class="photo-post-tags">
+            ${mu ? `<button type="button" class="photo-music-badge" data-play="${ph.id}" title="이 사진의 배경음악 듣기">▶ ♪ ${esc(mu.title)}</button>` : ""}
+            ${stCount ? `<span class="photo-sticker-count">스티커 ${stCount}개</span>` : ""}
+          </div>
+          <div class="photo-meta">
+            <span class="photo-post-actions">
+              <button type="button" class="btn-dot small" data-open="${ph.id}">크게 보기</button>
+              <button type="button" class="btn-dot small" data-del="${ph.id}">삭제</button>
+            </span>
+          </div>
         </div>`;
       el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openPhotoModal(ph.id));
       const pb = el.querySelector("[data-play]");
@@ -1507,8 +1913,10 @@
         <button type="button" class="btn-dot small" id="roomBgResetBtn">기본 배경으로 되돌리기</button>
         <input type="file" id="roomBgFile" accept="image/*" class="vh-file" aria-label="미니룸 배경으로 쓸 사진 고르기">
       </div>
-      <div class="side-title" style="margin-top:8px;">미니룸 아이템</div>
+      <div class="side-title" style="margin-top:8px;">미니룸 아이템 · 배치 꾸미기</div>
+      <div class="tiny" style="margin-bottom:3px;">이름을 누르면 아이템을 켜고 꺼요. 아래 미리보기에서 아이템을 손가락으로 끌면 자리를 옮길 수 있어요.</div>
       <div class="item-list" id="roomItems"></div>
+      <div class="pixel-btn-row" style="margin-top:6px;"><button type="button" class="btn-dot small" id="roomPosResetBtn">↺ 아이템 위치 초기화</button><span class="tiny">옮긴 가구를 처음 자리로 되돌려요.</span></div>
       <div class="pixel-btn-row" style="margin-top:10px;"><button type="button" class="btn-dot blue" id="pfSaveBtn">프로필 저장</button><span class="tiny">모든 변경은 이 브라우저에 자동 저장됩니다.</span></div>`;
 
     function renderMinimiPicker() {
@@ -1574,13 +1982,19 @@
       }, 350);
     });
     const itemsWrap = $("roomItems"); itemsWrap.innerHTML = "";
-    [["bed", "침대"], ["desk", "책상"], ["window", "창문"], ["rug", "러그"], ["poster", "포스터"], ["shelf", "선반"]].forEach(([k, label]) => {
+    ROOM_ITEM_ORDER.forEach((k) => {
+      const def = ROOM_ITEM_DEFS[k]; if (!def) return;
       const b = document.createElement("button"); b.type = "button";
       b.className = "item-chip" + (S.room.items[k] !== false ? " on" : "");
-      b.textContent = label;
+      b.textContent = def.label;
+      b.title = def.label + " 켜기 / 끄기";
       b.onclick = () => { S.room.items[k] = S.room.items[k] === false; persist(); renderRoom(); renderProfile(p); };
       itemsWrap.appendChild(b);
     });
+    $("roomPosResetBtn").onclick = () => {
+      S.room.pos = {}; persist(); renderProfile(p);
+      showToast("미니룸 가구를 처음 자리로 되돌렸어요!");
+    };
     $("pfSaveBtn").onclick = () => {
       const name = $("pfName").value.trim(), intro = $("pfIntro").value.trim();
       if (!name) { alert("미니홈피 이름을 적어 주세요."); return; }

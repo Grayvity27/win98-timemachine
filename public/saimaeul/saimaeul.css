@@ -31,6 +31,7 @@ body {
 }
 .title-left { display: flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon { image-rendering: pixelated; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.icon.hi-res { image-rendering: auto; }
 .title-btns { display: flex; gap: 2px; }
 .win-btn {
   background: var(--win-face); border: 2px solid; border-color: #fff #000 #000 #fff;
@@ -262,7 +263,25 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
 .sticker-opt:active { border-color: #d14d7c; background: #fff0f5; }
 .sticker-opt svg { display: block; width: 24px; height: 24px; }
 .sticker-opt span { font-size: 7px; line-height: 1; white-space: nowrap; }
-.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: start; }
+/* photo album: 1-column full-width large feed (classic Cyworld style) */
+.photo-upload-toggle { display: block; width: 100%; min-height: 30px; margin: 0 0 7px; font-size: 11px; font-weight: 700; text-align: center; }
+.photo-upload-toggle .photo-toggle-arrow { display: inline-block; transition: transform .15s; }
+.photo-upload-toggle.open .photo-toggle-arrow { transform: rotate(180deg); }
+.photo-feed { display: flex; flex-direction: column; gap: 12px; }
+.photo-post { border: 2px solid #b89a6a; background: #fff; padding: 5px; box-shadow: 2px 2px 0 rgba(139, 107, 74, .18); }
+.photo-post .photo-thumb { border: 1px solid #b89a6a; background: #1c1c1c; overflow: hidden; }
+.photo-post .photo-thumb .photo-stage { width: 100%; }
+.photo-post-body { padding: 6px 3px 2px; }
+.photo-post-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.photo-post-head .photo-title-btn { flex: 1 1 auto; min-width: 0; font-size: 12px; color: #5b4630; }
+.photo-post-date { flex: 0 0 auto; font-size: 9px; color: #9a8b76; }
+.photo-post-desc { margin: 5px 0 4px; font-family: var(--font-px); font-size: 10.5px; line-height: 1.7; color: #4a3d2c; white-space: pre-wrap; word-break: break-word; }
+.photo-post-desc.empty { font-size: 9px; margin: 4px 0 2px; }
+.photo-post-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 3px 0 5px; }
+.photo-post-tags .photo-music-badge { display: inline-block; width: auto; max-width: 100%; margin: 0; padding: 3px 6px; font-size: 9px; }
+.photo-sticker-count { font-family: var(--font-px); font-size: 8px; color: #8a5a9a; background: #f4e9fb; border: 1px solid #c9a0dc; padding: 2px 5px; }
+.photo-post .photo-meta { margin-top: 4px; padding-top: 4px; border-top: 1px dotted #d8cbb0; }
+.photo-post-actions { display: inline-flex; gap: 4px; margin-left: auto; }
 .photo-card { display: flex; flex-direction: column; align-self: start; border: 2px solid #b89a6a; background: #fff; padding: 4px; }
 .photo-open { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .photo-card .photo-thumb { width: 100%; background: #f0eadc; border: 1px solid #d8cbb0; overflow: hidden; }
@@ -303,6 +322,10 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
 .minimi-preview #minimiSmall { width: 16px; height: 16px; }
 .miniroom-canvas.has-custom-bg { background-size: cover; background-position: center; }
 .profile-room-preview { margin: 5px 0 3px; }
+.profile-room-preview svg { touch-action: none; }
+.profile-room-preview .room-item { cursor: grab; -webkit-tap-highlight-color: transparent; }
+.profile-room-preview.dragging-item .room-item { cursor: grabbing; }
+.room-item path, .room-item polygon, .room-item rect, .room-item circle { pointer-events: all; }
 .room-bg-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 5px; }
 .room-bg-actions > label, .room-bg-actions > button { text-align: center; white-space: nowrap; cursor: pointer; }
 .room-bg-actions > button:disabled { opacity: .45; cursor: default; }
@@ -414,7 +437,12 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
   .btn-dot { font-size: 9px; padding: 2px 5px; min-height: 21px; }
   .btn-dot.small { font-size: 8px; min-height: 18px; padding: 1px 4px; }
   .diary-body, .gb-body { font-size: 9px; }
-  .photo-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 4px; }
+  .photo-feed { gap: 9px; }
+  .photo-post { padding: 4px; }
+  .photo-upload-toggle { min-height: 28px; font-size: 10px; }
+  .photo-post-head .photo-title-btn { font-size: 11px; }
+  .photo-post-desc { font-size: 9.5px; line-height: 1.65; }
+  .photo-post-tags .photo-music-badge { font-size: 8px; }
   .photo-up-title { font-size: 9px; }
   .photo-field-label { font-size: 9px; }
   .photo-music-badge { font-size: 7px; }

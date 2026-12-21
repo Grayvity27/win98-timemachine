@@ -83,15 +83,15 @@
   <div class="desktop-icons" id="desktopIcons">
     <button type="button" class="desk-icon" id="iconMyPc" data-open="myPc"><span class="icon-wrap"><img class="icon" src="/icons/my-computer.png" width="32" height="32" alt=""></span><span class="desk-label">내 컴퓨터</span></button>
     <button type="button" class="desk-icon" id="iconIe" data-open="ie"><span class="icon-wrap"><img class="icon" src="/icons/ie.png" width="32" height="32" alt=""></span><span class="desk-label">Internet Explorer</span></button>
-    <button type="button" class="desk-icon" id="iconSaimaeul" data-open="saimaeul"><span class="icon-wrap"><img class="icon" src="/icons/saimaeul.png" width="32" height="32" alt=""></span><span class="desk-label">싸이마을</span></button>
+    <button type="button" class="desk-icon" id="iconSaimaeul" data-open="saimaeul"><span class="icon-wrap"><img class="icon hi-res" src="/icons/saimaeul.png" width="32" height="32" alt=""></span><span class="desk-label">싸이마을</span></button>
     <button type="button" class="desk-icon" id="iconPodoshop" data-open="podoshop"><span class="icon-wrap"><img class="icon" src="/icons/podoshop.png" width="32" height="32" alt=""></span><span class="desk-label">🍇 포도샵</span></button>
     <button type="button" class="desk-icon" id="iconWinamp" data-open="winamp"><span class="icon-wrap"><img class="icon" src="/icons/winamp.png" width="32" height="32" alt=""></span><span class="desk-label">Winamp</span></button>
     <button type="button" class="desk-icon" id="iconMedia" data-open="media"><span class="icon-wrap"><img class="icon" src="/icons/mediaplayer.png" width="32" height="32" alt=""></span><span class="desk-label">미디어 플레이어</span></button>
-    <button type="button" class="desk-icon" id="iconRealPlayer" data-open="real"><span class="icon-wrap"><img class="icon" src="/icons/realplayer.png" width="32" height="32" alt=""></span><span class="desk-label">리얼플레이어</span></button>
+    <button type="button" class="desk-icon" id="iconRealPlayer" data-open="real"><span class="icon-wrap"><img class="icon hi-res" src="/icons/realplayer.png" width="32" height="32" alt=""></span><span class="desk-label">리얼플레이어</span></button>
     <button type="button" class="desk-icon" id="iconMinesweeper" data-open="minesweeper"><span class="icon-wrap"><img class="icon" src="/icons/minesweeper.png" width="32" height="32" alt=""></span><span class="desk-label">지뢰 찾기</span></button>
     <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><img class="icon" src="/icons/freecell.png" width="32" height="32" alt=""></span><span class="desk-label">프리셀</span></button>
-    <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
-    <button type="button" class="desk-icon" id="iconArchery" data-open="archery"><span class="icon-wrap"><img class="icon" src="/icons/archery.png" width="32" height="32" alt=""></span><span class="desk-label">활쏘기</span></button>
+    <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon hi-res" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
+    <button type="button" class="desk-icon" id="iconArchery" data-open="archery"><span class="icon-wrap"><img class="icon hi-res" src="/icons/archery.png" width="32" height="32" alt=""></span><span class="desk-label">활쏘기</span></button>
     <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><img class="icon" src="/icons/random.png" width="32" height="32" alt=""></span><span class="desk-label">타임워프</span></button>
     <button type="button" class="desk-icon" id="iconTrash" data-open="trash"><span class="icon-wrap"><img class="icon" src="/icons/recycle-bin.png" width="32" height="32" alt=""></span><span class="desk-label">휴지통</span></button>
   </div>
@@ -693,7 +693,10 @@
     <button type="button" class="mp-btn mp-transport" id="mpListBtn" title="에피소드 목록">☰</button>
     <span class="mp-ctrl-spacer"></span>
     <button type="button" class="mp-btn mp-mute" id="mpMuteBtn" title="음소거"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#ic-speaker"/></svg><span class="mp-mute-slash"></span></button>
-    <div class="mp-vol" id="mpVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0"><div class="mp-vol-track"><div class="mp-vol-fill" id="mpVolFill"></div></div><div class="mp-vol-thumb" id="mpVolThumb"></div></div>
+    <div class="mp-vol-box">
+      <div class="mp-vol" id="mpVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-valuetext="80%" tabindex="0"><div class="mp-vol-track"><div class="mp-vol-fill" id="mpVolFill"></div></div><div class="mp-vol-thumb" id="mpVolThumb"></div></div>
+      <span class="mp-vol-val" id="mpVolVal">80%</span>
+    </div>
   </div>
   <div class="mp-station-row">
     <select id="mpStationSelect" class="mp-select" aria-label="에피소드 선택"></select>
@@ -731,7 +734,10 @@
     <button type="button" class="mp-btn mp-transport" id="realListBtn" title="방송국 목록">☰</button>
     <span class="mp-ctrl-spacer"></span>
     <button type="button" class="mp-btn mp-mute" id="realMuteBtn" title="음소거"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#ic-speaker"/></svg><span class="mp-mute-slash"></span></button>
-    <div class="mp-vol" id="realVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0"><div class="mp-vol-track"><div class="mp-vol-fill" id="realVolFill"></div></div><div class="mp-vol-thumb" id="realVolThumb"></div></div>
+    <div class="mp-vol-box">
+      <div class="mp-vol" id="realVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-valuetext="80%" tabindex="0"><div class="mp-vol-track"><div class="mp-vol-fill" id="realVolFill"></div></div><div class="mp-vol-thumb" id="realVolThumb"></div></div>
+      <span class="mp-vol-val" id="realVolVal">80%</span>
+    </div>
   </div>
   <div class="real-viewport" id="realViewport">
     <canvas id="realCanvas" aria-hidden="true"></canvas>
