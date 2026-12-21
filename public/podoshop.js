@@ -143,8 +143,15 @@
         showToast("사진을 불러오지 못했어요" + (e && e.message === "decode_error" ? " (지원하지 않는 이미지 형식)" : ""));
       }
     }
-    if (added) showToast(`${added}장 추가했어요! 사진을 눌러 꾸며보세요`);
     renderGallery();
+    /* 사진이 딱 1장이면 바로 꾸미기 스튜디오로 들어가 하단 편집 메뉴(텍스트·도형·포스트잇·스티커·필터)를 기본으로 보여 준다.
+       2장 이상이면 [⚡ 여러사진 합치기]를 위해 보관함에 남는다. */
+    if (added === 1 && photos.length === 1) {
+      showToast("사진을 불러왔어요! 바로 꾸며보세요");
+      openStudio(photos[0]);
+    } else if (added) {
+      showToast(`${added}장 추가했어요! 사진을 눌러 꾸며보세요`);
+    }
   }
 
   async function mergePhotos() {
@@ -152,6 +159,7 @@
     const btn = $("podoMergeBtn");
     const oldLabel = btn.textContent;
     btn.disabled = true; btn.textContent = "합치는 중...";
+    let merged = false;
     try {
       const imgs = [];
       for (const p of photos) imgs.push(await loadImg(p.dataUrl));
@@ -175,7 +183,7 @@
       photos = [{ id: newId(), dataUrl, ts: Date.now() }];
       if (persistGallery()) {
         mergeBackup = prev;
-        showToast("1장으로 합쳤어요! 사진을 눌러 꾸며보세요");
+        merged = true;
       } else {
         photos = prev;
         showToast("저장 공간이 부족해 합친 사진을 저장하지 못했어요");
@@ -185,6 +193,10 @@
     } finally {
       btn.textContent = oldLabel;
       renderGallery();
+      if (merged && photos.length === 1) {
+        showToast("1장으로 합쳤어요! 바로 꾸며보세요");
+        openStudio(photos[0]);
+      }
     }
   }
 
