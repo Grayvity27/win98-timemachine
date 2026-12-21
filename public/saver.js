@@ -1,6 +1,7 @@
-/* ===== 🌙 절전 모드 — Windows 98 Plus! 미스터리(Mystery) 화면보호기 =====
+/* ===== 🌙 절전 모드 — Windows 98 Plus! 화면보호기 (미스터리 / 비행기 랜덤) =====
    시작 메뉴 > 절전 모드: 열려 있던 창과 작업은 그대로 두고, 전체 화면으로
-   정품 Windows 98 Plus! '미스터리(Mystery)' 화면보호기 영상(public/saver-mystery.mp4)을
+   Windows 98 Plus! 화면보호기 영상 두 편 중 하나를 무작위로 골라 골라
+   (public/saver-mystery.mp4 미스터리 · public/saver-plane.mp4 비행기)
    4:3 원본 비율 그대로(object-fit: contain, 검은 바탕) 반복 재생합니다.
    - 작업표시줄 '소리'가 켜져 있으면 시작 메뉴 탭 제스처 안에서 소리와 함께 재생을 시도하고,
      브라우저가 소리 있는 자동 재생을 막으면 음소거로 바꿔 장면은 항상 재생합니다.
@@ -15,15 +16,22 @@
   const labelEl = document.getElementById("saverLabel");
   if (!overlay || !video) return;
 
-  const HINT = "🌙 미스터리 화면보호기 · 화면을 터치하면 깨어납니다";
   const HINT_MUSIC = "🌙 화면보호기 · 🎵 음악 계속 재생 중 · 터치하면 깨어납니다";
-  const SOURCE = "/saver-mystery.mp4";
+  const SAVERS = [
+    { id: "mystery", name: "미스터리 화면보호기", src: "/saver-mystery.mp4" },
+    { id: "plane", name: "비행기 화면보호기", src: "/saver-plane.mp4" }
+  ];
 
   let active = false;
   let fallback = false;
   let wakeGuardUntil = 0;
   let labelTimer = 0;
   let musicKept = false; /* 절전 모드에 들어온 순간 Winamp/라디오가 재생 중이었는지 */
+  let chosen = SAVERS[0]; /* 이번 절전 모드에서 무작위로 고른 화면보호기 */
+
+  function hintFor() {
+    return `🌙 ${chosen.name} · 화면을 터치하면 깨어납니다`;
+  }
 
   /* ---------- Winamp · 미디어 플레이어 라디오 재생 중인지 ---------- */
   function isMusicPlaying() {
@@ -47,7 +55,7 @@
   /* ---------- subtle bottom hint ---------- */
   function showHint(text) {
     if (!labelEl) return;
-    labelEl.textContent = text || HINT;
+    labelEl.textContent = text || hintFor();
     labelEl.classList.add("show");
     clearTimeout(labelTimer);
     labelTimer = setTimeout(() => labelEl.classList.remove("show"), 4200);
@@ -207,12 +215,14 @@
     overlay.addEventListener("touchstart", onWake, { capture: true, passive: false });
     window.addEventListener("keydown", onKeyWake, true);
     window.addEventListener("resize", onResize);
+    /* 매번 절전 모드에 들어올 때마다 미스터리/비행기 중 하나를 무작위로 선택 */
+    chosen = SAVERS[Math.floor(Math.random() * SAVERS.length)] || SAVERS[0];
     try {
-      if (video.getAttribute("src") !== SOURCE) video.setAttribute("src", SOURCE);
+      if (video.getAttribute("src") !== chosen.src) video.setAttribute("src", chosen.src);
     } catch (_) {}
     resetVideo();
     if (musicKept) video.muted = true;
-    showHint(musicKept ? HINT_MUSIC : HINT);
+    showHint(musicKept ? HINT_MUSIC : hintFor());
     playWithSoundThenMute();
     /* 재생 중이던 음악·라디오는 절전 모드에서도 그대로 계속 재생됩니다. */
   }
@@ -245,7 +255,8 @@
     isActive: () => active,
     musicKept: () => musicKept,
     videoMuted: () => !!video.muted,
-    mode: () => (fallback ? "starfield" : "mystery"),
-    modeName: () => (fallback ? "별빛 화면보호기" : "미스터리 화면보호기")
+    mode: () => (fallback ? "starfield" : chosen.id),
+    modeName: () => (fallback ? "별빛 화면보호기" : chosen.name),
+    source: () => chosen.src
   };
 })();

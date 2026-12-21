@@ -712,6 +712,50 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 #mpMetaNotice { font-weight: 400; color: #e6e6e6; }
 .mp-window.mp-playing #mpMetaStatus { color: #6ee7ff; }
 .mp-window.mp-error #mpMetaStatus { color: #ff9f7a; }
+.mp-seek { display: flex; align-items: center; gap: 6px; }
+.mp-seek-track { flex: 1 1 auto; min-width: 0; }
+.mp-time { flex: 0 0 auto; font-family: "Galmuri9", "Gulim", "Courier New", monospace; font-size: 9px; color: #000; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* WMP 예전 라디오 — YouTube 영상이 검은 화면 안에 표시될 때 */
+.mp-yt-host { position: absolute; inset: 0; opacity: 0; transition: opacity .25s ease; pointer-events: none; background: #000; overflow: hidden; }
+.mp-yt-host iframe { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border: 0; pointer-events: none; }
+.mp-window.mp-showvideo .mp-yt-host { opacity: 1; }
+.mp-window.mp-showvideo #mpCanvas { visibility: hidden; }
+.mp-window.mp-showvideo .mp-overlay { justify-content: flex-end; padding: 0 0 7px; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.82) 100%); }
+.mp-window.mp-showvideo .mp-overlay-station { font-size: 12px; text-shadow: 1px 1px 0 #000, 0 0 4px #000; max-width: 96%; }
+.mp-window.mp-showvideo .mp-overlay-freq { display: none; }
+.mp-window.mp-showvideo .mp-overlay-state { margin-top: 0; font-size: 9px; }
+
+/* ===== RealPlayer (리얼플레이어) — 인터넷 생방송 라디오 ===== */
+.real-window { left: 76px; top: 30px; width: 392px; max-width: calc(100vw - 12px); }
+.real-viewport { position: relative; background: #000; height: 190px; overflow: hidden; border: 2px solid; border-color: #808080 #fff #fff #808080; flex-shrink: 0; }
+#realCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.real-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; text-align: center; padding: 6px 8px 8px; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.78) 100%); }
+.real-overlay-station { font-family: var(--font-ui); font-size: 16px; font-weight: 800; letter-spacing: -.3px; color: #fff; text-shadow: 0 0 6px rgba(40,110,255,.9), 1px 1px 0 #000; max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.real-overlay-freq { font-family: "Galmuri9", "Gulim", "Courier New", monospace; font-size: 10.5px; font-weight: 700; color: #7fb6ff; letter-spacing: .5px; text-shadow: 1px 1px 0 #001a44; }
+.real-overlay-state { font-family: "Galmuri9", "Gulim", "Courier New", monospace; font-size: 9.5px; color: #c3d2e8; margin-top: 1px; text-shadow: 1px 1px 0 #000; max-width: 96%; line-height: 1.35; }
+.real-window.real-playing .real-overlay-state { color: #8fd0ff; }
+.real-window.mp-error .real-overlay-state { color: #ff9f7a; }
+.real-window.real-playing #realMetaStatus { color: #6ee7ff; }
+.real-window.mp-error #realMetaStatus { color: #ff9f7a; }
+
+/* ===== 내 컴퓨터 ▸ 예전 라디오 목록 (.avi 목록 보기) ===== */
+.mpc-radio-view { background: #fff; padding: 0; flex-direction: column; height: 336px; max-height: calc(100dvh - 190px); }
+.mpc-radio-view[hidden] { display: none !important; }
+.mpc-radio-bar { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: var(--win-face); border-bottom: 1px solid #808080; flex-shrink: 0; }
+.mpc-up-btn { min-width: 54px; min-height: 22px; padding: 2px 6px; font-size: 11px; }
+.mpc-radio-path { font-size: 10px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
+.mpc-radio-path b { color: #000080; }
+.mpc-radio-count { color: #666; }
+.mpc-radio-list { flex: 1 1 auto; overflow-y: auto; background: #fff; padding: 2px 0; -webkit-overflow-scrolling: touch; }
+.mpc-radio-item { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid #ececec; padding: 4px 6px; min-height: 27px; font-family: var(--font-ui); font-size: 10.5px; color: #000; cursor: pointer; }
+.mpc-radio-item:hover { background: #e8f0ff; }
+.mpc-radio-item:active { background: #000080; color: #fff; }
+.mpc-radio-item img { width: 16px; height: 16px; flex: 0 0 auto; }
+.mpc-radio-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpc-radio-date { flex: 0 0 auto; font-family: "Galmuri9", "Gulim", "Courier New", monospace; font-size: 8.5px; color: #777; }
+.mpc-radio-item:active .mpc-radio-date { color: #cfe0ff; }
+.mpc-radio-empty { padding: 12px; font-size: 11px; color: #666; }
 
 /* ===== 내 컴퓨터 드라이브 이름 (흰 배경 위 검은 글씨로 또렷하게) ===== */
 #myPcWindow .desk-icon .desk-label { color: #000; text-shadow: none; }
@@ -767,7 +811,12 @@ body.saver-active #touchCursor { display: none !important; }
   .datetime-window { left: calc(4px + env(safe-area-inset-left, 0px)) !important; right: calc(4px + env(safe-area-inset-right, 0px)) !important; top: calc(50% - 186px) !important; width: auto; max-width: none; max-height: calc(100dvh - 54px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   .mp-window { left: calc(4px + env(safe-area-inset-left, 0px)) !important; right: calc(4px + env(safe-area-inset-right, 0px)) !important; top: calc(6px + env(safe-area-inset-top, 0px)) !important; width: auto !important; max-width: none; max-height: calc(100dvh - 44px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
   .mp-window .mp-viewport { height: 168px; }
+  .mp-window .real-viewport { height: 172px; }
   .mp-window .mp-overlay-station { font-size: 17px; }
+  .mp-window.mp-showvideo .mp-overlay-station { font-size: 12px; }
+  .real-overlay-station { font-size: 15px; }
+  .mpc-radio-view { height: 300px; max-height: calc(100dvh - 196px); }
+  .mpc-radio-item { font-size: 10px; padding: 4px 5px; }
   .mp-controls { gap: 1px; padding: 3px 3px; }
   .mp-transport { width: 26px; }
   .mp-vol { width: 74px; }

@@ -191,7 +191,7 @@ document.addEventListener("pointercancel", (e) => {
 let synthClick = false;
 function animateTouchActivate(el) {
   const x = lastDown.x, y = lastDown.y;
-  const isDeskIcon = el.classList.contains("desk-icon");
+  const isDeskIcon = el.classList.contains("desk-icon") && !!el.closest("#desktopIcons");
   clickVisual(x, y);
   if (isDeskIcon) {
     /* Win98-style double click on desktop icons */
@@ -217,7 +217,7 @@ document.addEventListener("click", (e) => {
   }
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #gostopWindow, #archeryWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -415,7 +415,7 @@ function openMyPcWindow() {
   bringToFront(w);
 }
 function minimizeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.remove("pressed"); }
-function closeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.add("hidden"); }
+function closeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMyPcBtn").classList.add("hidden"); try { showRadioFolder(false); } catch {} }
 
 function handleOpen(name) {
   closeStartAll();
@@ -424,6 +424,7 @@ function handleOpen(name) {
   else if (name === "saimaeul") openSaimaeul();
   else if (name === "winamp") openWinamp();
   else if (name === "media") { if (window.MediaPlayer) window.MediaPlayer.open(); }
+  else if (name === "real") { if (window.RealPlayer) window.RealPlayer.open(); }
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "gostop") { if (window.Gostop) window.Gostop.open(); }
@@ -1058,6 +1059,12 @@ window.isAnyMusicPlaying = () => {
       if (typeof window.MediaPlayer.isActive === "function" && window.MediaPlayer.isActive()) return true;
     }
   } catch {}
+  try {
+    if (window.RealPlayer) {
+      if (typeof window.RealPlayer.isPlaying === "function" && window.RealPlayer.isPlaying()) return true;
+      if (typeof window.RealPlayer.isActive === "function" && window.RealPlayer.isActive()) return true;
+    }
+  } catch {}
   return false;
 };
 
@@ -1105,6 +1112,7 @@ function resetDesktopForShutdown() {
   try { if (window.Gostop) { if (window.Gostop.reset) window.Gostop.reset(); else window.Gostop.close(); } } catch {}
   try { if (window.Archery) { if (window.Archery.reset) window.Archery.reset(); else window.Archery.close(); } } catch {}
   try { if (window.MediaPlayer) window.MediaPlayer.close(); } catch {}
+  try { if (window.RealPlayer) window.RealPlayer.close(); } catch {}
   try { if (window.PodoShop) window.PodoShop.close(); } catch {}
   /* 길잡이 말풍선 닫고 초기 상태로 */
   try {
@@ -2227,7 +2235,69 @@ if ($("myPcWindow")) {
   $("taskMyPcBtn").onclick = () => { if ($("myPcWindow").classList.contains("open")) minimizeMyPcWindow(); else openMyPcWindow(); };
   $("myPcWindow").querySelectorAll("[data-pc]").forEach(b => b.addEventListener("dblclick", () => {
     if (b.dataset.pc === "drive") { closeMyPcWindow(); openIeWindow(); showHome(); }
+    else if (b.dataset.pc === "radio") { showRadioFolder(true); }
     else alert("Windows 98 웹 타임머신\n\n이 컴퓨터는 옛날 인터넷을 여행하는 추억용 데스크입니다.");
   }));
   makeDraggable($("myPcWindow"), $("myPcWindow").querySelector(".title-bar"));
 }
+
+/* ---------- 내 컴퓨터 ▸ 예전 라디오 목록 (.avi 목록 보기) ---------- */
+function buildRadioList() {
+  const list = $("mpcRadioList");
+  if (!list) return;
+  const eps = (window.WMP_EPISODES || []);
+  list.innerHTML = "";
+  const count = $("mpcRadioCount");
+  if (count) count.textContent = `(${eps.length}개 파일)`;
+  if (!eps.length) {
+    list.innerHTML = '<div class="mpc-radio-empty">라디오 목록을 불러오지 못했습니다.</div>';
+    return;
+  }
+  eps.forEach((ep, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mpc-radio-item";
+    b.dataset.radioIdx = String(i);
+    b.title = ep.title;
+    const img = document.createElement("img");
+    img.src = "/icons/avi-16.png"; img.width = 16; img.height = 16; img.alt = "";
+    const nm = document.createElement("span");
+    nm.className = "mpc-radio-name";
+    nm.textContent = ep.title;
+    const dt = document.createElement("span");
+    dt.className = "mpc-radio-date";
+    const m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(ep.title || "");
+    if (m) dt.textContent = `${m[1]}.${m[2]}.${m[3]}`;
+    b.append(img, nm, dt);
+    b.addEventListener("click", () => {
+      try {
+        if (window.MediaPlayer && window.MediaPlayer.openEpisode) window.MediaPlayer.openEpisode(i);
+      } catch {}
+      if (window.playClickSfx) window.playClickSfx(true);
+    });
+    list.appendChild(b);
+  });
+}
+function showRadioFolder(show) {
+  const home = $("myPcHome"), view = $("myPcRadioView");
+  if (!home || !view) return;
+  if (show) {
+    buildRadioList();
+    home.hidden = true; home.style.display = "none";
+    view.hidden = false; view.style.display = "flex";
+    const list = $("mpcRadioList"); if (list) list.scrollTop = 0;
+  } else {
+    view.hidden = true; view.style.display = "none";
+    home.hidden = false; home.style.display = "flex";
+  }
+  const w = $("myPcWindow");
+  if (w) w.classList.toggle("myPc-radio-mode", !!show);
+}
+(function bindPcRadio() {
+  const folder = $("pcRadioFolder");
+  if (folder) {
+    folder.addEventListener("click", (e) => { e.preventDefault(); showRadioFolder(true); });
+  }
+  const up = $("mpcRadioUpBtn");
+  if (up) up.addEventListener("click", () => showRadioFolder(false));
+})();

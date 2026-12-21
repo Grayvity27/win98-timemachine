@@ -1,121 +1,109 @@
-/* ===== Windows Media Player 6.4 style radio (미디어 플레이어) ===== */
+/* ===== Windows Media Player 6.4 (미디어 플레이어) — 예전 라디오 @yesguide =====
+   1995~2002년 옛날 한국 라디오 방송 30편(YouTube @yesguide)을 재생합니다.
+   YouTube IFrame Player API를 WMP의 검은 화면 안에 그대로 띄우고,
+   재생/일시정지/정지, ⏮⏭ 이전·다음 편, 에피소드 목록, 되감기/빨리 감기(±10초),
+   음량/음소거, 진행 막대, 절전 모드에서도 계속 재생(isPlaying/isActive)을 지원합니다. */
 (function () {
   const win = document.getElementById("mpWindow");
   if (!win) return;
   const $ = (id) => document.getElementById(id);
-  const audio = $("mpAudio");
   const taskBtn = $("taskMediaBtn");
   const sel = $("mpStationSelect");
   const canvas = $("mpCanvas");
   const ctx = canvas ? canvas.getContext("2d") : null;
-  const HLS_CDN = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
+  const ytFrame = $("mpYtFrame");
+
+  /* @yesguide — 1995~2002 옛날 라디오 방송 목록 (정확한 제목 · YouTube ID) */
+  const EPISODES = [
+    { vid: "fUwIfoak6Wo", title: "[961125] 별이 빛나는 밤에 10000회 기념 특집방송 1회.avi" },
+    { vid: "tX43wAqicb0", title: "[960927] 박소현의 FM데이트 추석특집.avi" },
+    { vid: "q1UMPc018BI", title: "[020105] 김원희의 정오의 희망곡 - 지오디.avi" },
+    { vid: "ry_EF38GpEo", title: "[010507] 정성화,박희진의 별이 빛나는 밤에 - 양파, 유희열.avi" },
+    { vid: "SjV8TcIeLi4", title: "[950304] 이문세의 별이 빛나는 밤에 - 신승훈.avi" },
+    { vid: "uz3HzFnhn0U", title: "[950225] 이문세의 별이 빛나는 밤에 - 신승훈.avi" },
+    { vid: "JmrFWjkOf5U", title: "[010531] 홍경민의 자유선언 - 김건모, 유희열.avi" },
+    { vid: "K2j5haKs02I", title: "[010616] 이소라의 FM음악도시 - 유희열.avi" },
+    { vid: "2Er05qnBPYM", title: "[010623] 이소라의 FM음악도시 - 유희열.avi" },
+    { vid: "n9NcD7T3II4", title: "[000509] 유희열의 FM음악도시 - 윤종신.avi" },
+    { vid: "OdNWq_WsPL8", title: "[000508] 유희열의 FM음악도시 - 봄여름가을겨울.avi" },
+    { vid: "Lp-A2WhOCRk", title: "[960110] 박소현의 FM데이트 - GIRL.avi" },
+    { vid: "Yh9qV2cp_nQ", title: "[010630] 이소라의 FM음악도시 - 유희열.avi" },
+    { vid: "dxVvy2kz0ac", title: "[990806] 오미희의 가요응접실 - 유희열.avi" },
+    { vid: "r3bUy0fNBrI", title: "[990806] 꿈과 음악사이에 - 유희열.avi" },
+    { vid: "A7dpilfd2EI", title: "[990401] 유희열의 FM음악도시.avi" },
+    { vid: "yXRwNHNXLAA", title: "[000724] 유희열의 FM음악도시 - 이승환.avi" },
+    { vid: "phdjAAPwN7I", title: "[960426] 박소현의 FM데이트 - 터보, 손지창.avi" },
+    { vid: "e9DINX0PsGw", title: "[960427] 김현철의 디스크쇼 공개방송.avi" },
+    { vid: "LpFdAgjZXQI", title: "[960427] 신해철의 FM음악도시.avi" },
+    { vid: "U4hi5LV6LA4", title: "[991017] 윤종신의 자유지대 마지막 방송 - 장호일.avi" },
+    { vid: "HndplNv2H9w", title: "[960812] 이문세의 별이 빛나는 밤에 - 신승훈.avi" },
+    { vid: "5FiZa871SZs", title: "[990129] 유희열의 FM음악도시 공개방송.avi" },
+    { vid: "J_m-jIbQxP4", title: "[001001] 유희열의 FM음악도시 3주년 특집 - 김장훈.avi" },
+    { vid: "4u3WEPZXCKs", title: "[990927] 유희열의 FM음악도시 - 이재훈.avi" },
+    { vid: "xr27FVcVTkY", title: "[000725] 유희열의 FM음악도시 - 윤종신.avi" },
+    { vid: "BX4qqMZjExM", title: "[001031] 유희열의 FM음악도시 - 한동준, 장필순.avi" },
+    { vid: "hgZbLsy79QQ", title: "[001018] 유희열의 FM음악도시 - 이적, 구성애.avi" },
+    { vid: "5z81lhHeGB8", title: "[990823] 유희열의 FM음악도시 - 남희석.avi" },
+    { vid: "8FRxQVCk6UM", title: "[960330] 박소현의 FM데이트 - 김원준.avi" },
+  ];
+  window.WMP_EPISODES = EPISODES;
 
   const STORE_VOL = "win98_mp_vol";
   const STORE_MUTE = "win98_mp_mute";
-  const STORE_STATION = "win98_mp_station";
+  const STORE_EP = "win98_mp_episode";
   const STORE_SCALE = "win98_mp_scale";
 
   const mp = {
     open: false,
     scale: 1, tx: 0, ty: 0, base: null, suppressClickUntil: 0,
-    stations: [],
-    loadedAt: 0,
-    currentId: "",
+    idx: 0,
     state: "idle", /* idle | connecting | playing | paused | error */
-    hls: null,
-    hlsLoading: null,
-    retriedFor: "",
+    yt: null,
+    ytReady: false,
+    ytCreating: false,
+    pendingPlay: false,
+    started: false,
     vol: 0.8,
     muted: false,
     raf: 0,
     bars: [],
     phase: 0,
-    seekPct: 0,
     lastTick: 0,
+    curTime: 0,
+    dur: 0,
+    lastPoll: 0,
+    timeText: "00:00 / 00:00",
   };
 
   try {
     const sv = parseFloat(localStorage.getItem(STORE_VOL));
     if (Number.isFinite(sv)) mp.vol = Math.max(0, Math.min(1, sv));
     mp.muted = localStorage.getItem(STORE_MUTE) === "1";
-    mp.currentId = localStorage.getItem(STORE_STATION) || "";
+    const se = parseInt(localStorage.getItem(STORE_EP) || "0", 10);
+    if (Number.isFinite(se) && se >= 0 && se < EPISODES.length) mp.idx = se;
     const ss = parseFloat(localStorage.getItem(STORE_SCALE));
     if (Number.isFinite(ss)) mp.scale = Math.max(0.6, Math.min(1.4, ss));
   } catch {}
 
-  function canNativeHls() {
-    try { return !!audio.canPlayType("application/vnd.apple.mpegurl"); } catch { return false; }
-  }
-
-  function loadHlsScript() {
-    if (window.Hls && typeof window.Hls === "function") return Promise.resolve();
-    if (mp.hlsLoading) return mp.hlsLoading;
-    mp.hlsLoading = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = HLS_CDN;
-      s.async = true;
-      s.onload = () => {
-        mp.hlsLoading = null;
-        if (window.Hls) resolve(); else reject(new Error("hls-load"));
-      };
-      s.onerror = () => { mp.hlsLoading = null; reject(new Error("hls-load")); };
-      document.head.appendChild(s);
-    });
-    return mp.hlsLoading;
-  }
-
-  function destroyHls() {
-    if (mp.hls) {
-      try { mp.hls.destroy(); } catch {}
-      mp.hls = null;
+  /* ---------- title parsing ---------- */
+  function parseTitle(title) {
+    const t = String(title || "");
+    let date = "";
+    let rest = t.replace(/\.avi$/i, "");
+    const m = /^\[(\d{2})(\d{2})(\d{2})\]\s*(.*)$/.exec(rest);
+    if (m) {
+      const yy = parseInt(m[1], 10);
+      const year = yy >= 90 ? 1900 + yy : 2000 + yy;
+      date = `${year}.${m[2]}.${m[3]}`;
+      rest = m[4];
     }
-  }
-
-  function stationById(id) {
-    return mp.stations.find((s) => s.id === id) || null;
-  }
-  function currentStation() {
-    return stationById(mp.currentId) || mp.stations[0] || null;
-  }
-
-  function stationLabel(st) {
-    if (!st) return "방송국을 고르세요";
-    return `${st.name} (${st.freq})`;
-  }
-
-  function populateSelect() {
-    if (!sel) return;
-    sel.innerHTML = "";
-    const groups = new Map();
-    mp.stations.forEach((st) => {
-      const g = st.group || "라디오";
-      if (!groups.has(g)) groups.set(g, []);
-      groups.get(g).push(st);
-    });
-    if (groups.size > 1) {
-      groups.forEach((list, g) => {
-        const og = document.createElement("optgroup");
-        og.label = g;
-        list.forEach((st) => {
-          const o = document.createElement("option");
-          o.value = st.id;
-          o.textContent = `${st.name}  ${st.freq}`;
-          og.appendChild(o);
-        });
-        sel.appendChild(og);
-      });
-    } else {
-      mp.stations.forEach((st) => {
-        const o = document.createElement("option");
-        o.value = st.id;
-        o.textContent = `${st.name}  ${st.freq}`;
-        sel.appendChild(o);
-      });
-    }
-    if (!mp.currentId || !stationById(mp.currentId)) {
-      mp.currentId = mp.stations.length ? mp.stations[0].id : "";
-    }
-    if (mp.currentId) sel.value = mp.currentId;
+    const parts = rest.split(/\s+-\s+/);
+    return {
+      date,
+      show: parts[0] || rest || t,
+      guest: parts.length > 1 ? parts.slice(1).join(", ") : "",
+      clean: t.replace(/\.avi$/i, ""),
+    };
   }
 
   function setText(id, text) {
@@ -124,53 +112,52 @@
   }
 
   function refreshUI() {
-    const st = currentStation();
+    const ep = EPISODES[mp.idx];
+    const info = parseTitle(ep ? ep.title : "");
+    const showVideo = mp.started && (mp.state === "playing" || mp.state === "connecting" || mp.state === "paused");
     win.classList.toggle("mp-playing", mp.state === "playing");
     win.classList.toggle("mp-error", mp.state === "error");
-    const name = st ? st.name : "Windows Media Player";
-    const freq = st ? st.freq : "인터넷 라디오 6.4";
-    setText("mpOverlayStation", name);
-    setText("mpOverlayFreq", freq);
-    setText("mpMetaStation", st ? st.name : "—");
-    setText("mpMetaFreq", st ? st.freq : "—");
+    win.classList.toggle("mp-showvideo", !!showVideo);
+
+    setText("mpOverlayStation", info.show || "Windows Media Player");
+    setText("mpOverlayFreq", info.date + (info.guest ? ` · ${info.guest}` : " · 예전 라디오"));
+    setText("mpMetaStation", info.show || "—");
+    setText("mpMetaFreq", info.date + (info.guest ? ` · ${info.guest}` : ""));
 
     const stateText = {
       idle: "정지됨",
-      connecting: "연결 중...",
-      playing: "재생 중 (생방송)",
+      connecting: "불러오는 중...",
+      playing: "재생 중",
       paused: "일시정지됨",
       error: "재생 실패",
     }[mp.state] || "정지됨";
     setText("mpMetaStatus", stateText);
     setText("mpOverlayState", {
-      idle: st ? "▶ 재생을 누르면 생방송이 시작됩니다" : "방송국 목록을 불러오는 중...",
-      connecting: "생방송 스트림에 연결하는 중...",
-      playing: st ? `${st.group || "라디오"} · 생방송 스트림 연결됨` : "재생 중",
+      idle: "에피소드를 고르고 ▶ 재생을 누르세요",
+      connecting: "옛날 라디오 방송을 불러오는 중...",
+      playing: info.guest ? `▶ 재생 중 — ${info.guest}` : "▶ 재생 중",
       paused: "일시정지됨 — ▶ 를 누르면 이어서 재생됩니다",
-      error: "재생에 실패했습니다 — 다시 ▶ 를 눌러 주세요",
+      error: "재생에 실패했습니다 — 다른 에피소드를 골라 다시 ▶ 를 눌러 주세요",
     }[mp.state] || "");
 
     $("mpPlayBtn")?.classList.toggle("active", mp.state === "playing");
     $("mpPauseBtn")?.classList.toggle("active", mp.state === "paused");
     $("mpMuteBtn")?.classList.toggle("muted", mp.muted);
-
-    if (mp.state !== "playing") {
-      // keep last notice when paused/stopped
-    }
     updateVolumeUI();
     updateSeekUI();
   }
 
-  function setNotice(text) {
-    setText("mpMetaNotice", text);
-  }
+  function setNotice(text) { setText("mpMetaNotice", text); }
+  function setState(state) { mp.state = state; refreshUI(); }
 
-  function setState(state) {
-    mp.state = state;
-    refreshUI();
+  /* ---------- volume (YouTube player) ---------- */
+  function applyVol() {
+    if (!mp.yt || !mp.ytReady) return;
+    try {
+      mp.yt.setVolume(Math.round(mp.vol * 100));
+      if (mp.muted || mp.vol === 0) mp.yt.mute(); else mp.yt.unMute();
+    } catch {}
   }
-
-  /* ---------- volume ---------- */
   function updateVolumeUI() {
     const pct = Math.round(mp.vol * 100);
     $("mpMuteBtn")?.classList.toggle("muted", mp.muted);
@@ -178,11 +165,11 @@
     if (fill) fill.style.width = pct + "%";
     if (thumb) thumb.style.left = `calc(8px + (100% - 16px) * ${pct / 100})`;
     if (vol) vol.setAttribute("aria-valuenow", String(pct));
-    try { audio.volume = Math.max(0, Math.min(1, mp.vol)); } catch {}
-    audio.muted = mp.muted || mp.vol === 0;
+    applyVol();
   }
   function setVolumeFromEvent(e) {
     const vol = $("mpVol");
+    if (!vol) return;
     const r = vol.getBoundingClientRect();
     const x = (e.clientX != null ? e.clientX : 0) - r.left - 8;
     const usable = Math.max(1, r.width - 16);
@@ -217,217 +204,231 @@
     });
   })();
 
-  /* ---------- seek bar (decorative live indicator) ---------- */
+  /* ---------- seek bar (real progress + tap to seek) ---------- */
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return (h > 0 ? h + ":" : "") + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
   function updateSeekUI() {
-    const fill = $("mpSeekFill"), thumb = $("mpSeekThumb");
-    const pct = mp.state === "playing" ? mp.seekPct : 0;
+    const fill = $("mpSeekFill"), thumb = $("mpSeekThumb"), time = $("mpTime");
+    const pct = mp.dur > 0 ? Math.min(100, Math.max(0, (mp.curTime / mp.dur) * 100)) : 0;
     if (fill) fill.style.width = pct + "%";
     if (thumb) thumb.style.left = pct + "%";
+    if (time) time.textContent = mp.timeText;
   }
-
-  /* ---------- stations ---------- */
-  async function loadStations(force) {
-    const now = Date.now();
-    if (!force && mp.stations.length && now - mp.loadedAt < 120000) return true;
+  function pollProgress() {
+    if (!mp.yt || !mp.ytReady) return;
     try {
-      const res = await fetch(`/api/radio${force ? "?t=" + now : ""}`, { cache: "no-store" });
-      const data = await res.json();
-      if (data && Array.isArray(data.stations) && data.stations.length) {
-        mp.stations = data.stations.filter((s) => s && s.id && s.url);
-        mp.loadedAt = Date.now();
-        populateSelect();
-        if (!mp.currentId) mp.currentId = mp.stations[0].id;
-        if (mp.state === "idle" && !mp.everPlayed) {
-          setNotice(`${mp.stations.length}개 방송국 준비됨 — 방송국을 고르고 ▶ 재생을 누르세요.`);
-        }
-        refreshUI();
-        return true;
-      }
+      const cur = typeof mp.yt.getCurrentTime === "function" ? mp.yt.getCurrentTime() || 0 : 0;
+      const dur = typeof mp.yt.getDuration === "function" ? mp.yt.getDuration() || 0 : 0;
+      mp.curTime = cur; mp.dur = dur;
+      mp.timeText = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      updateSeekUI();
     } catch {}
-    if (!mp.stations.length) {
-      setNotice("방송국 목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.");
-      setState("error");
-    }
-    return false;
   }
-
-  async function refreshStation(id) {
+  function seekToFraction(fr) {
+    if (!mp.yt || !mp.ytReady || !mp.dur) return;
     try {
-      const res = await fetch(`/api/radio?id=${encodeURIComponent(id)}&t=${Date.now()}`, { cache: "no-store" });
-      const data = await res.json();
-      if (data && data.station && data.station.url) {
-        const idx = mp.stations.findIndex((s) => s.id === id);
-        if (idx >= 0) mp.stations[idx] = { ...mp.stations[idx], ...data.station };
-        else mp.stations.push(data.station);
-        return data.station;
-      }
+      const t = Math.max(0, Math.min(mp.dur - 1, fr * mp.dur));
+      mp.yt.seekTo(t, true);
+      mp.curTime = t;
+      updateSeekUI();
+      setNotice(`재생 위치 ${fmtTime(t)}`);
     } catch {}
-    return null;
   }
+  (function bindSeek() {
+    const bar = $("mpSeek");
+    if (!bar) return;
+    bar.style.cursor = "pointer";
+    const onTap = (e) => {
+      if ((mp.state !== "playing" && mp.state !== "paused") || !mp.dur) return;
+      const track = bar.querySelector(".mp-seek-track");
+      if (!track) return;
+      const r = track.getBoundingClientRect();
+      const fr = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+      seekToFraction(fr);
+    };
+    bar.addEventListener("click", onTap);
+  })();
 
-  /* ---------- playback ---------- */
-  function attachAndPlay(st, url) {
-    return new Promise((resolve, reject) => {
-      destroyHls();
-      let settled = false;
-      const ok = () => { if (!settled) { settled = true; resolve(); } };
-      const fail = (err) => { if (!settled) { settled = true; reject(err instanceof Error ? err : new Error(String(err))); } };
-      try { audio.pause(); } catch {}
-
-      if (canNativeHls()) {
-        audio.src = url;
-        try { audio.load(); } catch {}
-        const p = audio.play();
-        if (p && typeof p.then === "function") p.then(ok).catch(fail); else ok();
-        return;
+  /* ---------- YouTube IFrame Player API ---------- */
+  function ensureYtApi(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    const q = (window.__ytReadyQueue = window.__ytReadyQueue || []);
+    q.push(cb);
+    if (!window.__ytChained) {
+      window.__ytChained = true;
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        try { if (typeof prev === "function") prev(); } catch {}
+        const list = window.__ytReadyQueue || [];
+        window.__ytReadyQueue = [];
+        list.forEach((fn) => { try { fn(); } catch {} });
+      };
+      if (!document.getElementById("ytApiScript")) {
+        const s = document.createElement("script");
+        s.id = "ytApiScript";
+        s.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(s);
       }
-      loadHlsScript().then(() => {
-        if (!window.Hls || !window.Hls.isSupported()) { fail(new Error("hls-unsupported")); return; }
-        try {
-          const hls = new window.Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 30 });
-          mp.hls = hls;
-          hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-            const p = audio.play();
-            if (p && typeof p.then === "function") p.then(ok).catch(fail); else ok();
-          });
-          hls.on(window.Hls.Events.ERROR, (_evt, data) => {
-            if (data && data.fatal) {
-              try { hls.destroy(); } catch {}
-              if (mp.hls === hls) mp.hls = null;
-              fail(new Error("hls-" + (data.type || "error")));
-            }
-          });
-          hls.loadSource(url);
-          hls.attachMedia(audio);
-        } catch (e) { fail(e); }
-      }).catch(fail);
-    });
+    }
   }
 
-  function startPlayback(id) {
-    const st = stationById(id) || currentStation();
-    if (!st) {
-      setNotice("방송국 목록을 불러오는 중입니다...");
-      loadStations(true).then((ok) => { if (ok) startPlayback(); });
-      return;
-    }
-    mp.currentId = st.id;
-    if (sel && sel.value !== st.id) sel.value = st.id;
-    try { localStorage.setItem(STORE_STATION, st.id); } catch {}
-    mp.retriedFor = "";
-    setState("connecting");
-    setNotice(`${st.desc} — 연결 중...`);
-
-    if (!st.url) {
-      refreshStation(st.id).then((fresh) => {
-        if (fresh && fresh.url) { startPlayback(st.id); }
-        else { setState("error"); setNotice("방송국 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요."); }
-      });
-      return;
-    }
-
-    attachAndPlay(st, st.url).then(() => {
-      mp.everPlayed = true;
+  function onYtState(st) {
+    /* YT.PlayerState: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued */
+    if (st === 1) {
+      mp.started = true;
+      mp.pendingPlay = false;
       setState("playing");
-      setNotice(`${st.desc} — 생방송 스트림 연결됨`);
+      setNotice(`${parseTitle(EPISODES[mp.idx].title).clean} — 재생 중`);
       ensureVisualLoop();
-    }).catch(() => {
-      retryWithFreshUrl(st);
-    });
-  }
-
-  function retryWithFreshUrl(st) {
-    if (mp.retriedFor === st.id) {
-      setState("error");
-      setNotice(`${st.name} 연결에 실패했어요. 다른 방송국을 골라 보거나 잠시 후 다시 ▶ 를 눌러 주세요.`);
-      return;
-    }
-    mp.retriedFor = st.id;
-    setState("connecting");
-    setNotice("스트림 주소를 새로 받아 다시 연결하는 중...");
-    refreshStation(st.id).then((fresh) => {
-      if (fresh && fresh.url) {
-        attachAndPlay(st, fresh.url).then(() => {
-          mp.everPlayed = true;
-          setState("playing");
-          setNotice(`${st.desc} — 생방송 스트림 연결됨`);
-          ensureVisualLoop();
-        }).catch(() => {
-          setState("error");
-          setNotice(`${st.name} 연결에 실패했어요. 다른 방송국을 골라 보거나 잠시 후 다시 ▶ 를 눌러 주세요.`);
-        });
-      } else {
-        setState("error");
-        setNotice("새 스트림 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      pollProgress();
+    } else if (st === 3) {
+      if (mp.state === "playing" || mp.state === "connecting") setState("connecting");
+    } else if (st === 2) {
+      if (mp.state === "playing" || mp.state === "connecting") {
+        setState("paused");
+        setNotice("일시정지됨 — ▶ 를 누르면 이어서 재생됩니다.");
       }
+    } else if (st === 0) {
+      /* 끝나면 다음 편 자동 재생 (정지 버튼·종료로 멈춘 뒤의 이벤트는 무시) */
+      if (mp.started && (mp.state === "playing" || mp.state === "connecting")) stepEpisode(1, true);
+    }
+  }
+
+  function createYt() {
+    if (mp.yt || mp.ytCreating) return;
+    if (!ytFrame) return;
+    mp.ytCreating = true;
+    ensureYtApi(() => {
+      if (mp.yt || !ytFrame) { mp.ytCreating = false; return; }
+      const ep = EPISODES[mp.idx];
+      mp.yt = new window.YT.Player(ytFrame, {
+        width: 388,
+        height: 186,
+        videoId: ep ? ep.vid : "",
+        playerVars: {
+          autoplay: 0, controls: 0, disablekb: 1, playsinline: 1,
+          modestbranding: 1, rel: 0, iv_load_policy: 3, fs: 0, loop: 0
+        },
+        events: {
+          onReady: () => {
+            mp.ytReady = true;
+            mp.ytCreating = false;
+            applyVol();
+            if (mp.pendingPlay) {
+              mp.pendingPlay = false;
+              try { mp.yt.loadVideoById(EPISODES[mp.idx].vid); } catch {}
+            }
+          },
+          onStateChange: (ev) => onYtState(ev.data),
+          onError: (ev) => {
+            setState("error");
+            const code = ev && ev.data ? ev.data : "?";
+            setNotice(`이 방송을 재생하지 못했어요 (YouTube 오류 ${code}). 다른 에피소드를 골라 ▶ 를 눌러 주세요.`);
+          }
+        }
+      });
     });
   }
 
-  function togglePause() {
+  /* ---------- playback control ---------- */
+  function playEpisode(i) {
+    const idx = ((i % EPISODES.length) + EPISODES.length) % EPISODES.length;
+    mp.idx = idx;
+    try { localStorage.setItem(STORE_EP, String(idx)); } catch {}
+    if (sel) sel.value = String(idx);
+    mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
+    setState("connecting");
+    const info = parseTitle(EPISODES[idx].title);
+    setNotice(`${info.clean} — 불러오는 중...`);
+    createYt();
+    if (mp.yt && mp.ytReady && typeof mp.yt.loadVideoById === "function") {
+      try {
+        mp.yt.loadVideoById(EPISODES[idx].vid);
+      } catch {
+        setState("error");
+        setNotice("재생을 시작하지 못했어요. 다시 ▶ 를 눌러 주세요.");
+      }
+    } else {
+      mp.pendingPlay = true;
+    }
+  }
+
+  function togglePlayPause() {
     if (mp.state === "playing") {
-      try { audio.pause(); } catch {}
+      if (mp.yt && mp.ytReady) { try { mp.yt.pauseVideo(); } catch {} }
       setState("paused");
       setNotice("일시정지됨 — ▶ 를 누르면 이어서 재생됩니다.");
     } else if (mp.state === "paused") {
-      setState("connecting");
-      const p = audio.play();
-      if (p && p.then) {
-        p.then(() => { setState("playing"); setNotice(`${(currentStation() || {}).desc || "생방송"} — 다시 재생 중`); }).catch(() => retryWithFreshUrl(currentStation()));
-      } else { setState("playing"); }
+      if (mp.yt && mp.ytReady) {
+        setState("connecting");
+        try { mp.yt.playVideo(); } catch { setState("error"); }
+      } else {
+        playEpisode(mp.idx);
+      }
     }
   }
 
   function stopPlayback() {
-    try { audio.pause(); } catch {}
-    destroyHls();
-    try { audio.removeAttribute("src"); audio.load(); } catch {}
-    mp.seekPct = 0;
+    if (mp.yt && mp.ytReady) { try { mp.yt.stopVideo(); } catch {} }
+    mp.started = false;
+    mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
     setState("idle");
-    const st = currentStation();
-    setNotice(st ? `${st.desc} — ▶ 재생을 누르면 생방송이 시작됩니다.` : "방송국을 고르고 ▶ 재생을 누르세요.");
+    const info = parseTitle(EPISODES[mp.idx].title);
+    setNotice(`${info.clean} — ▶ 재생을 누르면 다시 재생됩니다.`);
   }
 
-  function stepStation(dir) {
-    if (!mp.stations.length) return;
-    const idx = Math.max(0, mp.stations.findIndex((s) => s.id === mp.currentId));
-    const next = mp.stations[(idx + dir + mp.stations.length) % mp.stations.length];
-    if (!next) return;
-    mp.currentId = next.id;
-    if (sel) sel.value = next.id;
-    try { localStorage.setItem(STORE_STATION, next.id); } catch {}
-    if (mp.state === "playing" || mp.state === "connecting" || mp.state === "paused") {
-      startPlayback(next.id);
-    } else {
+  function stepEpisode(dir, autoplay) {
+    const next = ((mp.idx + dir) % EPISODES.length + EPISODES.length) % EPISODES.length;
+    if (!autoplay && !(mp.state === "playing" || mp.state === "connecting" || mp.state === "paused")) {
+      mp.idx = next;
+      try { localStorage.setItem(STORE_EP, String(next)); } catch {}
+      if (sel) sel.value = String(next);
+      mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
       refreshUI();
-      setNotice(`${next.desc} — ▶ 재생을 누르면 생방송이 시작됩니다.`);
+      const info = parseTitle(EPISODES[next].title);
+      setNotice(`${info.clean} — ▶ 재생을 누르면 재생됩니다.`);
+      return;
     }
+    playEpisode(next);
   }
 
-  audio.addEventListener("playing", () => {
-    const wasState = mp.state;
-    if (wasState !== "playing") setState("playing");
-    const st = currentStation();
-    if (st) setNotice(`${st.desc} — 생방송 스트림 연결됨`);
-    ensureVisualLoop();
-  });
-  audio.addEventListener("waiting", () => {
-    if (mp.state === "connecting" || (mp.state === "playing" && audio.readyState < 3)) {
-      setNotice("방송 신호를 기다리는 중...");
+  function seekBy(sec) {
+    if (!mp.yt || !mp.ytReady) return;
+    if (mp.state !== "playing" && mp.state !== "paused") {
+      setNotice("재생 중일 때 되감기/빨리 감기를 할 수 있어요.");
+      return;
     }
-  });
-  audio.addEventListener("pause", () => {
-    if (mp.state === "playing") {
-      setState("paused");
-      setNotice("일시정지됨 — ▶ 를 누르면 이어서 재생됩니다.");
-    }
-  });
-  audio.addEventListener("error", () => {
-    const st = currentStation();
-    if (!st) return;
-    if (mp.state === "playing" || mp.state === "connecting") retryWithFreshUrl(st);
-  });
+    try {
+      const cur = typeof mp.yt.getCurrentTime === "function" ? mp.yt.getCurrentTime() || 0 : 0;
+      const dur = typeof mp.yt.getDuration === "function" ? mp.yt.getDuration() || 0 : 0;
+      if (!dur) return;
+      const to = Math.max(0, Math.min(dur - 1, cur + sec));
+      mp.yt.seekTo(to, true);
+      mp.curTime = to; mp.dur = dur;
+      mp.timeText = `${fmtTime(to)} / ${fmtTime(dur)}`;
+      updateSeekUI();
+      setNotice(`${sec > 0 ? "빨리 감기" : "되감기"} ${Math.abs(sec)}초 → ${fmtTime(to)}`);
+    } catch {}
+  }
 
-  /* ---------- canvas visualizer ---------- */
+  function populateSelect() {
+    if (!sel) return;
+    sel.innerHTML = "";
+    EPISODES.forEach((ep, i) => {
+      const o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = ep.title;
+      sel.appendChild(o);
+    });
+    sel.value = String(mp.idx);
+  }
+
+  /* ---------- canvas visualizer (idle / connecting background) ---------- */
   function sizeCanvas() {
     if (!canvas || !ctx) return;
     const r = canvas.getBoundingClientRect();
@@ -450,19 +451,18 @@
     mp.lastTick = ts;
     if (playing) mp.phase += dt;
 
+    if (ts - mp.lastPoll > 250) {
+      mp.lastPoll = ts;
+      if (mp.state === "playing" || mp.state === "paused") pollProgress();
+    }
+
     ctx.clearRect(0, 0, W, H);
-    // subtle backdrop glow
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, "#000000");
     bgGrad.addColorStop(1, "#020a16");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    if (playing) {
-      // decorative live progress
-      mp.seekPct = (mp.seekPct + dt * 3.2) % 100;
-      updateSeekUI();
-    }
     const baseY = H * 0.93;
     const maxBarH = H * (playing ? 0.72 : 0.2);
     const gap = Math.max(1, Math.round(W * 0.006));
@@ -496,12 +496,9 @@
       const x = gap + i * (barW + gap);
       ctx.fillStyle = grad;
       ctx.fillRect(x, baseY - bh, barW, bh);
-      // peak cap
       ctx.fillStyle = playing ? "rgba(255,255,255,.85)" : "rgba(120,160,200,.5)";
       ctx.fillRect(x, baseY - bh - 2 * dpr, barW, Math.max(1, Math.round(dpr)));
     }
-
-    // reflection line
     ctx.fillStyle = "rgba(40,120,220,.35)";
     ctx.fillRect(0, baseY + 1, W, Math.max(1, Math.round(dpr)));
   }
@@ -538,12 +535,7 @@
     ensureOnScreen();
     refreshUI();
     startVisualLoop();
-    loadStations(false).then((ok) => {
-      if (ok && mp.state === "idle" && !mp.everPlayed) {
-        const st = currentStation();
-        if (st) setNotice(`${st.desc} — 방송국을 고르고 ▶ 재생을 누르세요.`);
-      }
-    });
+    createYt();
     if (window.playClickSfx) window.playClickSfx(true);
   }
   function minimize() {
@@ -554,18 +546,19 @@
   }
   function close() {
     mp.open = false;
-    win.classList.remove("open", "maximized");
+    win.classList.remove("open", "maximized", "mp-showvideo", "mp-playing", "mp-error");
     taskBtn.classList.add("hidden");
     taskBtn.classList.remove("pressed");
     if (mp.raf) { cancelAnimationFrame(mp.raf); mp.raf = 0; }
-    try { audio.pause(); } catch {}
-    destroyHls();
-    try { audio.removeAttribute("src"); audio.load(); } catch {}
+    if (mp.yt && mp.ytReady) { try { mp.yt.stopVideo(); } catch {} }
+    mp.started = false;
+    mp.pendingPlay = false;
     mp.state = "idle";
+    mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
     refreshUI();
   }
-  /* ---------- two-finger pinch resize + one-finger title-bar drag ----------
-     #mpWindow를 transform: translate() scale() 로만 조절해 CSS !important 위치 규칙(모바일)과도 충돌하지 않습니다. */
+
+  /* ---------- two-finger pinch resize + one-finger title-bar drag ---------- */
   function readBaseRect() {
     const prev = win.style.transform;
     win.style.transform = "none";
@@ -702,18 +695,19 @@
     if (win.classList.contains("open")) minimize(); else open();
   };
   $("mpPlayBtn").onclick = () => {
-    if (mp.state === "paused") { togglePause(); return; }
-    startPlayback(mp.currentId);
+    if (mp.state === "paused") { togglePlayPause(); return; }
+    if (mp.state === "playing") return;
+    playEpisode(mp.idx);
   };
-  $("mpPauseBtn").onclick = () => { if (mp.state === "playing") togglePause(); };
+  $("mpPauseBtn").onclick = () => { if (mp.state === "playing") togglePlayPause(); };
   $("mpStopBtn").onclick = stopPlayback;
-  $("mpPrevBtn").onclick = () => stepStation(-1);
-  $("mpNextBtn").onclick = () => stepStation(1);
-  $("mpRewBtn").onclick = () => setNotice("실시간 라디오는 되감기를 할 수 없어요. ⏮ 를 누르면 이전 방송국으로 넘어갑니다.");
-  $("mpFfBtn").onclick = () => setNotice("실시간 라디오는 빨리 감기를 할 수 없어요. ⏭ 를 누르면 다음 방송국으로 넘어갑니다.");
+  $("mpPrevBtn").onclick = () => stepEpisode(-1, false);
+  $("mpNextBtn").onclick = () => stepEpisode(1, false);
+  $("mpRewBtn").onclick = () => seekBy(-10);
+  $("mpFfBtn").onclick = () => seekBy(10);
   $("mpListBtn").onclick = () => {
     if (sel) { try { sel.focus(); } catch {} sel.scrollIntoView({ block: "nearest" }); }
-    setNotice("아래 방송국 목록에서 듣고 싶은 방송국을 고르세요.");
+    setNotice("아래 에피소드 목록에서 듣고 싶은 옛날 라디오 방송을 고르세요.");
   };
   $("mpMuteBtn").onclick = () => {
     mp.muted = !mp.muted;
@@ -722,27 +716,22 @@
     setNotice(mp.muted ? "음소거됨 — 다시 누르면 소리가 켜집니다." : `음량 ${Math.round(mp.vol * 100)}%`);
   };
   $("mpWebEventBtn").onclick = () => {
-    const groups = [...new Set(mp.stations.map((s) => s.group).filter(Boolean))];
-    setNotice(`웹 이벤트: 인터넷 라디오 ${mp.stations.length || 13}개 방송국${groups.length ? " — " + groups.join(" · ") : ""}`);
+    setNotice(`예전 라디오 ${EPISODES.length}편 — YouTube @yesguide (1995~2002 한국 라디오 방송)`);
   };
   sel.addEventListener("change", () => {
-    mp.currentId = sel.value;
-    try { localStorage.setItem(STORE_STATION, mp.currentId); } catch {}
+    const idx = parseInt(sel.value, 10) || 0;
+    mp.idx = idx;
+    try { localStorage.setItem(STORE_EP, String(idx)); } catch {}
     if (mp.state === "playing" || mp.state === "connecting" || mp.state === "paused") {
-      startPlayback(mp.currentId);
+      playEpisode(idx);
     } else {
+      mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
       refreshUI();
-      const st = currentStation();
-      setNotice(st ? `${st.desc} — ▶ 재생을 누르면 생방송이 시작됩니다.` : "");
+      const info = parseTitle(EPISODES[idx].title);
+      setNotice(`${info.clean} — ▶ 재생을 누르면 재생됩니다.`);
     }
   });
 
-  // keep station list fresh when the user returns to the app after a long time
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && mp.open && mp.stations.length && Date.now() - mp.loadedAt > 10 * 60 * 1000) {
-      loadStations(true);
-    }
-  });
   window.addEventListener("resize", () => {
     if (!mp.open) return;
     mp.base = readBaseRect();
@@ -756,10 +745,24 @@
     close,
     isPlaying: () => mp.state === "playing",
     isActive: () => mp.state === "playing" || mp.state === "connecting",
-    refresh: () => loadStations(true),
+    refresh: () => {},
     scale: () => mp.scale,
-    setScale: (s) => { mp.scale = Number(s) || 1; clampMpTransform(); try { localStorage.setItem(STORE_SCALE, String(mp.scale)); } catch {} }
+    setScale: (s) => { mp.scale = Number(s) || 1; clampMpTransform(); try { localStorage.setItem(STORE_SCALE, String(mp.scale)); } catch {} },
+    episodes: EPISODES,
+    currentIndex: () => mp.idx,
+    state: () => mp.state,
+    /* Explorer의 예전 라디오 목록(.avi)에서 누르면 창을 열고 바로 재생 */
+    openEpisode: (i) => {
+      const idx = Number(i) || 0;
+      if (!mp.open) open();
+      playEpisode(idx);
+    },
+    playEpisode,
   };
+
+  populateSelect();
   refreshUI();
   updateVolumeUI();
+  /* YouTube IFrame API를 미리 불러 플레이어를 대기시켜 둡니다 (탭 즉시 재생). */
+  createYt();
 })();

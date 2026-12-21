@@ -87,6 +87,7 @@
     <button type="button" class="desk-icon" id="iconPodoshop" data-open="podoshop"><span class="icon-wrap"><img class="icon" src="/icons/podoshop.png" width="32" height="32" alt=""></span><span class="desk-label">🍇 포도샵</span></button>
     <button type="button" class="desk-icon" id="iconWinamp" data-open="winamp"><span class="icon-wrap"><img class="icon" src="/icons/winamp.png" width="32" height="32" alt=""></span><span class="desk-label">Winamp</span></button>
     <button type="button" class="desk-icon" id="iconMedia" data-open="media"><span class="icon-wrap"><img class="icon" src="/icons/mediaplayer.png" width="32" height="32" alt=""></span><span class="desk-label">미디어 플레이어</span></button>
+    <button type="button" class="desk-icon" id="iconRealPlayer" data-open="real"><span class="icon-wrap"><img class="icon" src="/icons/realplayer.png" width="32" height="32" alt=""></span><span class="desk-label">리얼플레이어</span></button>
     <button type="button" class="desk-icon" id="iconMinesweeper" data-open="minesweeper"><span class="icon-wrap"><img class="icon" src="/icons/minesweeper.png" width="32" height="32" alt=""></span><span class="desk-label">지뢰 찾기</span></button>
     <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><img class="icon" src="/icons/freecell.png" width="32" height="32" alt=""></span><span class="desk-label">프리셀</span></button>
     <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
@@ -194,6 +195,7 @@
   <div class="flyout-tree fav-tree-root" id="progFavTree"></div>
   <div class="flyout-section">미디어</div>
   <button type="button" class="start-item" data-open="media"><span class="start-label"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</span></button>
+  <button type="button" class="start-item" data-open="real"><span class="start-label"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</span></button>
   <div class="flyout-section">기타</div>
   <button type="button" class="start-item" data-open="winamp"><span class="start-label"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</span></button>
   <button type="button" class="start-item" data-open="random"><span class="start-label"><img class="icon" src="/icons/random-16.png" width="16" height="16" alt="">타임워프</span></button>
@@ -291,11 +293,19 @@
     <span class="menu-btn">파일(F)</span><span class="menu-btn">편집(E)</span><span class="menu-btn">보기(V)</span><span class="menu-btn">도움말(H)</span>
   </div>
   <div style="padding:2px;background:#c0c0c0;">
-    <div class="bevel-in" style="background:#fff;padding:12px;display:flex;flex-wrap:wrap;gap:16px;min-height:170px;align-content:flex-start;">
+    <div class="bevel-in" id="myPcHome" style="background:#fff;padding:12px;display:flex;flex-wrap:wrap;gap:16px;min-height:170px;align-content:flex-start;">
       <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="drive"><span class="icon-wrap"><img class="icon" src="/icons/drive-c.png" width="32" height="32" alt=""></span><span class="desk-label">로컬 디스크 (C:)</span></button>
       <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="floppy"><span class="icon-wrap"><img class="icon" src="/icons/drive-a.png" width="32" height="32" alt=""></span><span class="desk-label">3.5 플로피 (A:)</span></button>
       <button type="button" class="desk-icon" style="color:#000;text-shadow:none;width:86px;" data-pc="cd"><span class="icon-wrap"><img class="icon" src="/icons/drive-d.png" width="32" height="32" alt=""></span><span class="desk-label">CD-ROM (D:)</span></button>
-      <div style="width:100%;font-size:10px;color:#555;margin-top:4px;">추억의 인터넷이 저장된 디스크입니다. C:를 두 번 누르면 웹 타임머신이 열립니다.</div>
+      <button type="button" class="desk-icon" id="pcRadioFolder" style="color:#000;text-shadow:none;width:86px;" data-pc="radio"><span class="icon-wrap"><img class="icon" src="/icons/folder.png" width="32" height="32" alt=""></span><span class="desk-label">예전 라디오 목록</span></button>
+      <div style="width:100%;font-size:10px;color:#555;margin-top:4px;">추억의 인터넷이 저장된 디스크입니다. C:를 두 번 누르면 웹 타임머신이 열립니다. <b>[예전 라디오 목록]</b> 폴더에는 1995~2002년 옛 라디오 방송(.avi)이 들어 있어요.</div>
+    </div>
+    <div class="bevel-in mpc-radio-view" id="myPcRadioView" hidden>
+      <div class="mpc-radio-bar">
+        <button type="button" class="win-btn mpc-up-btn" id="mpcRadioUpBtn">← 위로</button>
+        <span class="mpc-radio-path">주소: 내 컴퓨터 ▸ <b>예전 라디오 목록</b> <span class="mpc-radio-count" id="mpcRadioCount"></span></span>
+      </div>
+      <div class="mpc-radio-list" id="mpcRadioList" role="listbox" aria-label="예전 라디오 목록"></div>
     </div>
   </div>
 </div>
@@ -660,39 +670,88 @@
   </div>
   <div class="mp-viewport" id="mpViewport">
     <canvas id="mpCanvas" aria-hidden="true"></canvas>
+    <div class="mp-yt-host" id="mpYtHost" aria-hidden="true"><div id="mpYtFrame"></div></div>
     <div class="mp-scanlines" aria-hidden="true"></div>
     <div class="mp-overlay">
       <div class="mp-overlay-station" id="mpOverlayStation">Windows Media Player</div>
-      <div class="mp-overlay-freq" id="mpOverlayFreq">인터넷 라디오 6.4</div>
-      <div class="mp-overlay-state" id="mpOverlayState">방송국을 고르고 ▶ 재생을 누르세요</div>
+      <div class="mp-overlay-freq" id="mpOverlayFreq">예전 라디오 · 1995–2002</div>
+      <div class="mp-overlay-state" id="mpOverlayState">에피소드를 고르고 ▶ 재생을 누르세요</div>
     </div>
   </div>
-  <div class="mp-seek" id="mpSeek"><div class="mp-seek-track"><div class="mp-seek-fill" id="mpSeekFill"></div><div class="mp-seek-thumb" id="mpSeekThumb"></div></div></div>
+  <div class="mp-seek" id="mpSeek"><div class="mp-seek-track"><div class="mp-seek-fill" id="mpSeekFill"></div><div class="mp-seek-thumb" id="mpSeekThumb"></div></div><span class="mp-time" id="mpTime">00:00 / 00:00</span></div>
   <div class="mp-controls">
     <button type="button" class="mp-btn mp-transport" id="mpPlayBtn" title="재생">▶&#xFE0E;</button>
     <button type="button" class="mp-btn mp-transport" id="mpPauseBtn" title="일시정지">❚❚</button>
     <button type="button" class="mp-btn mp-transport" id="mpStopBtn" title="정지">■</button>
     <span class="mp-ctrl-sep"></span>
-    <button type="button" class="mp-btn mp-transport" id="mpPrevBtn" title="이전 방송국">⏮&#xFE0E;</button>
+    <button type="button" class="mp-btn mp-transport" id="mpPrevBtn" title="이전 에피소드">⏮&#xFE0E;</button>
     <button type="button" class="mp-btn mp-transport" id="mpRewBtn" title="되감기">⏪&#xFE0E;</button>
     <button type="button" class="mp-btn mp-transport" id="mpFfBtn" title="빨리 감기">⏩&#xFE0E;</button>
-    <button type="button" class="mp-btn mp-transport" id="mpNextBtn" title="다음 방송국">⏭&#xFE0E;</button>
+    <button type="button" class="mp-btn mp-transport" id="mpNextBtn" title="다음 에피소드">⏭&#xFE0E;</button>
     <span class="mp-ctrl-sep"></span>
-    <button type="button" class="mp-btn mp-transport" id="mpListBtn" title="방송국 목록">☰</button>
+    <button type="button" class="mp-btn mp-transport" id="mpListBtn" title="에피소드 목록">☰</button>
     <span class="mp-ctrl-spacer"></span>
     <button type="button" class="mp-btn mp-mute" id="mpMuteBtn" title="음소거"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#ic-speaker"/></svg><span class="mp-mute-slash"></span></button>
     <div class="mp-vol" id="mpVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0"><div class="mp-vol-track"><div class="mp-vol-fill" id="mpVolFill"></div></div><div class="mp-vol-thumb" id="mpVolThumb"></div></div>
   </div>
   <div class="mp-station-row">
-    <select id="mpStationSelect" class="mp-select" aria-label="방송국 선택"></select>
+    <select id="mpStationSelect" class="mp-select" aria-label="에피소드 선택"></select>
   </div>
   <div class="mp-meta" id="mpMeta">
-    <div class="mp-meta-row"><span class="mp-meta-label">방송국:</span><span class="mp-meta-val" id="mpMetaStation">—</span></div>
-    <div class="mp-meta-row"><span class="mp-meta-label">주파수:</span><span class="mp-meta-val" id="mpMetaFreq">—</span></div>
+    <div class="mp-meta-row"><span class="mp-meta-label">프로그램:</span><span class="mp-meta-val" id="mpMetaStation">—</span></div>
+    <div class="mp-meta-row"><span class="mp-meta-label">방송일:</span><span class="mp-meta-val" id="mpMetaFreq">—</span></div>
     <div class="mp-meta-row"><span class="mp-meta-label">상태:</span><span class="mp-meta-val" id="mpMetaStatus">정지됨</span></div>
-    <div class="mp-meta-row"><span class="mp-meta-label">안내:</span><span class="mp-meta-val" id="mpMetaNotice">방송국을 고르고 ▶ 재생을 누르세요.</span></div>
+    <div class="mp-meta-row"><span class="mp-meta-label">안내:</span><span class="mp-meta-val" id="mpMetaNotice">에피소드를 고르고 ▶ 재생을 누르세요.</span></div>
   </div>
   <audio id="mpAudio" preload="none"></audio>
+</div>
+
+<!-- RealPlayer (리얼플레이어) — 인터넷 생방송 라디오 (KBS·MBC·SBS·EBS·YTN·국악·TBS) -->
+<div class="win-window mp-window real-window" id="realWindow" role="dialog" aria-label="RealPlayer">
+  <div class="title-bar" id="realTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">RealPlayer</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="realMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="realMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="realCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="menu-bar mp-menubar real-menubar">
+    <span class="menu-btn">파일(F)</span><span class="menu-btn">보기(V)</span><span class="menu-btn">재생(P)</span><span class="menu-btn">채널(C)</span><span class="menu-btn">라디오(R)</span><span class="menu-btn">도움말(H)</span>
+  </div>
+  <div class="mp-toolbar real-toolbar">
+    <button type="button" class="mp-btn mp-transport" id="realPlayBtn" title="재생">▶&#xFE0E;</button>
+    <button type="button" class="mp-btn mp-transport" id="realPauseBtn" title="일시정지">❚❚</button>
+    <button type="button" class="mp-btn mp-transport" id="realStopBtn" title="정지">■</button>
+    <span class="mp-ctrl-sep"></span>
+    <button type="button" class="mp-btn mp-transport" id="realPrevBtn" title="이전 방송국">⏮&#xFE0E;</button>
+    <button type="button" class="mp-btn mp-transport" id="realNextBtn" title="다음 방송국">⏭&#xFE0E;</button>
+    <span class="mp-ctrl-sep"></span>
+    <button type="button" class="mp-btn mp-transport" id="realListBtn" title="방송국 목록">☰</button>
+    <span class="mp-ctrl-spacer"></span>
+    <button type="button" class="mp-btn mp-mute" id="realMuteBtn" title="음소거"><svg class="icon" width="15" height="15" aria-hidden="true"><use href="#ic-speaker"/></svg><span class="mp-mute-slash"></span></button>
+    <div class="mp-vol" id="realVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0"><div class="mp-vol-track"><div class="mp-vol-fill" id="realVolFill"></div></div><div class="mp-vol-thumb" id="realVolThumb"></div></div>
+  </div>
+  <div class="real-viewport" id="realViewport">
+    <canvas id="realCanvas" aria-hidden="true"></canvas>
+    <div class="mp-scanlines" aria-hidden="true"></div>
+    <div class="real-overlay">
+      <div class="real-overlay-station" id="realOverlayStation">RealPlayer</div>
+      <div class="real-overlay-freq" id="realOverlayFreq">인터넷 생방송 라디오 · 13개 방송국</div>
+      <div class="real-overlay-state" id="realOverlayState">방송국을 고르고 ▶ 재생을 누르세요</div>
+    </div>
+  </div>
+  <div class="mp-seek" id="realSeek"><div class="mp-seek-track"><div class="mp-seek-fill" id="realSeekFill"></div><div class="mp-seek-thumb" id="realSeekThumb"></div></div></div>
+  <div class="mp-station-row">
+    <select id="realStationSelect" class="mp-select" aria-label="방송국 선택"></select>
+  </div>
+  <div class="mp-meta" id="realMeta">
+    <div class="mp-meta-row"><span class="mp-meta-label">방송국:</span><span class="mp-meta-val" id="realMetaStation">—</span></div>
+    <div class="mp-meta-row"><span class="mp-meta-label">주파수:</span><span class="mp-meta-val" id="realMetaFreq">—</span></div>
+    <div class="mp-meta-row"><span class="mp-meta-label">상태:</span><span class="mp-meta-val" id="realMetaStatus">정지됨</span></div>
+    <div class="mp-meta-row"><span class="mp-meta-label">안내:</span><span class="mp-meta-val" id="realMetaNotice">방송국을 고르고 ▶ 재생을 누르세요.</span></div>
+  </div>
+  <audio id="realAudio" preload="none"></audio>
 </div>
 
 <!-- 🍇 포도샵 (Podoshop — Win98 retro photo editor) -->
@@ -784,6 +843,7 @@
   <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><img class="icon" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</button>
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMediaBtn"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskRealBtn"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskFcBtn"><img class="icon" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</button>
   <button type="button" class="win-btn task-btn hidden" id="taskGostopBtn"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고</button>
@@ -825,11 +885,11 @@
   </div>
 </div>
 
-<!-- 절전 모드 — Windows 98 Plus! 미스터리(Mystery) 화면보호기 -->
+<!-- 절전 모드 — Windows 98 Plus! 화면보호기 (미스터리 / 비행기 무작위) -->
 <div class="saver-overlay" id="saverOverlay" aria-hidden="true">
   <video id="saverVideo" src="/saver-mystery.mp4" preload="auto" loop muted playsinline webkit-playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>
   <canvas id="saverCanvas" aria-hidden="true"></canvas>
-  <div class="saver-label" id="saverLabel">🌙 미스터리 화면보호기 · 화면을 터치하면 깨어납니다</div>
+  <div class="saver-label" id="saverLabel">🌙 화면보호기 · 화면을 터치하면 깨어납니다</div>
 </div>
 
 <!-- Touch mouse cursor (authentic Windows 98 pointer bitmap, 34px box → arrow ≈20px) -->
@@ -846,6 +906,7 @@
 <script src="/gostop.js"></script>
 <script src="/archery.js"></script>
 <script src="/mediaplayer.js"></script>
+<script src="/realplayer.js"></script>
 <script src="/podoshop.js"></script>
 <script src="/helper.js"></script>
 </body>
