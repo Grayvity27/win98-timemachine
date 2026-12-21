@@ -744,10 +744,11 @@
   </div>
 </div>
 
-<!-- 절전 모드 — Windows 98 스크린세이버 (별빛 · 3D 파이프 · 윈98 로고) -->
+<!-- 절전 모드 — Windows 98 Plus! 미스터리(Mystery) 화면보호기 -->
 <div class="saver-overlay" id="saverOverlay" aria-hidden="true">
-  <canvas id="saverCanvas"></canvas>
-  <div class="saver-label" id="saverLabel">날아다니는 별빛 · 화면을 터치하면 깨어납니다</div>
+  <video id="saverVideo" src="/saver-mystery.mp4" preload="auto" loop muted playsinline webkit-playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>
+  <canvas id="saverCanvas" aria-hidden="true"></canvas>
+  <div class="saver-label" id="saverLabel">🌙 미스터리 화면보호기 · 화면을 터치하면 깨어납니다</div>
 </div>
 
 <!-- Touch mouse cursor (authentic Windows 98 pointer bitmap, 34px box → arrow ≈20px) -->

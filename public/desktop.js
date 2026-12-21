@@ -16,6 +16,8 @@ const dateBar = $("dateBar");
 
 /* ---------- audio / sfx ---------- */
 let audioCtx = null, sfxOn = true, startupPlayed = false;
+/* 절전 모드 화면보호기 영상이 작업표시줄 '소리/꺼짐' 상태를 따를 수 있게 공개 */
+window.isSfxOn = () => sfxOn;
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -953,7 +955,7 @@ $("stShutdown").onclick = () => {
   $("bootOverlay").classList.remove("hidden");
 };
 
-/* 절전 모드: 열린 창·작업은 그대로 두고 전체 화면 Win98 스크린세이버 */
+/* 절전 모드: 열린 창·작업은 그대로 두고 전체 화면 Win98 Plus! 미스터리 화면보호기 영상 */
 $("stSleep").onclick = () => {
   closeStartAll();
   playClickSfx(true);
