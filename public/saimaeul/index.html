@@ -12,7 +12,7 @@
   <div class="title-bar">
     <span class="title-left">
       <img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">
-      싸이마을 - 내 미니홈피
+      <span id="winTitleText">싸이마을 - 내 미니홈피</span>
     </span>
     <div class="title-btns">
       <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">_</button>
@@ -158,6 +158,14 @@
 </div>
 
 <div class="saim-toast" id="saimToast" role="status" aria-live="polite"></div>
+
+<!-- photo detail / editor modal -->
+<div class="meet-modal" id="photoModal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
+  <div class="modal-win photo-modal-win">
+    <div class="modal-head"><span id="photoModalTitle">사진 보기</span><button type="button" class="btn-dot small" id="photoModalClose">닫기 ✕</button></div>
+    <div class="modal-body" id="photoModalBody"></div>
+  </div>
+</div>
 
 <!-- hidden YouTube player host for BGM -->
 <div id="ytBgmHost" aria-hidden="true"></div>

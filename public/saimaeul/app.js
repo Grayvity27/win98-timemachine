@@ -183,6 +183,225 @@
     });
   }
 
+  /* ---------- photo stickers (직접 그린 레트로 도트 스티커) ---------- */
+  function gGrid(w, h) { return Array.from({ length: h }, () => new Array(w).fill(".")); }
+  function gSet(g, x, y, ch) { x = Math.round(x); y = Math.round(y); if (g[y] && x >= 0 && x < g[0].length) g[y][x] = ch; }
+  function gRect(g, x0, y0, w, h, ch) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) gSet(g, x, y, ch); }
+  function gEllipse(g, cx, cy, rx, ry, ch) {
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+      const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+      if (dx * dx + dy * dy <= 1) g[y][x] = ch;
+    }
+  }
+  function gPoly(g, pts, ch) {
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+      const px = x + 0.5, py = y + 0.5; let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+        if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      if (inside) g[y][x] = ch;
+    }
+  }
+  function gLine(g, x0, y0, x1, y1, ch, th) {
+    const r = (th || 1) / 2, dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy || 1;
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      let t = ((px - x0) * dx + (py - y0) * dy) / L; t = Math.max(0, Math.min(1, t));
+      const ex = px - (x0 + dx * t), ey = py - (y0 + dy * t);
+      if (ex * ex + ey * ey <= r * r) g[y][x] = ch;
+    }
+  }
+  function gStar(cx, cy, R, r, n, off) {
+    const pts = [];
+    for (let i = 0; i < n * 2; i++) {
+      const a = (Math.PI * 2 * i) / (n * 2) + (off == null ? -Math.PI / 2 : off);
+      const rr = i % 2 ? r : R;
+      pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+    }
+    return pts;
+  }
+  function gFont3(ch) {
+    const F = {
+      G: ["###", "#..", "#.#", "#.#", "###"], O: ["###", "#.#", "#.#", "#.#", "###"],
+      D: ["##.", "#.#", "#.#", "#.#", "##."], L: ["#..", "#..", "#..", "#..", "###"],
+      V: ["#.#", "#.#", "#.#", "#.#", ".#."], E: ["###", "#..", "##.", "#..", "###"]
+    };
+    return F[ch] || ["...", "...", "...", "...", "..."];
+  }
+  function gBadge(word, bgChar, fgChar) {
+    const g = gGrid(18, 11);
+    gRect(g, 1, 2, 16, 7, bgChar);
+    for (let i = 0; i < word.length; i++) {
+      const glyph = gFont3(word[i]), gx = 2 + i * 4;
+      for (let r = 0; r < glyph.length; r++) for (let c = 0; c < 3; c++) if (glyph[r][c] === "#") gSet(g, gx + c, 3 + r, fgChar);
+    }
+    return g;
+  }
+  function gHeart16() {
+    const g = gGrid(16, 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const X = (x + 0.5 - 8) / 5.1, Y = -(y + 0.5 - 8.5) / 5.1;
+      const v = Math.pow(X * X + Y * Y - 1, 3) - X * X * Math.pow(Y, 3);
+      if (v <= 0) g[y][x] = "R";
+    }
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (g[y][x] === "R" && ((x - 5.0) * (x - 5.0) + (y - 5.2) * (y - 5.2) <= 2.4)) g[y][x] = "r";
+    }
+    return g;
+  }
+  function gGridSvg(g, pal, outline) {
+    const h = g.length, w = g[0].length;
+    const filled = (x, y) => y >= 0 && y < h && x >= 0 && x < w && g[y][x] !== "." && g[y][x] !== " ";
+    let out = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ch = g[y][x];
+      if (ch !== "." && ch !== " " && pal[ch]) { out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[ch]}"/>`; continue; }
+      if (outline && (filled(x + 1, y) || filled(x - 1, y) || filled(x, y + 1) || filled(x, y - 1))) {
+        out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${outline}"/>`;
+      }
+    }
+    return out + "</svg>";
+  }
+  const STICKER_DEFS = (function () {
+    const OUT = "#3b2633";
+    const defs = {};
+    const add = (key, name, grid, pal) => { defs[key] = { key, name, w: grid[0].length, h: grid.length, svg: gGridSvg(grid, pal, OUT) }; };
+    add("heart", "하트", gHeart16(), { R: "#ff5c8a", r: "#ffc2d6" });
+    (function () {
+      const g = gGrid(16, 16);
+      gPoly(g, gStar(8, 8.4, 7.2, 3.1, 5), "Y");
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (g[y][x] === "Y" && (x - 6.2) * (x - 6.2) + (y - 6.4) * (y - 6.4) <= 1.9) g[y][x] = "y";
+      add("star", "별", g, { Y: "#ffe066", y: "#fff6b8" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gPoly(g, gStar(8, 8, 7.4, 1.9, 4, 0), "C");
+      gEllipse(g, 8, 8, 1.8, 1.8, "W");
+      add("sparkle", "반짝", g, { C: "#8fd6e8", W: "#ffffff" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gPoly(g, [[7, 8.5], [3.2, 15], [6.4, 15], [8.6, 9.6]], "D");
+      gPoly(g, [[9, 8.5], [12.8, 15], [9.6, 15], [7.4, 9.6]], "D");
+      gPoly(g, [[7.5, 7], [0.8, 2.4], [1.4, 10.8]], "R");
+      gPoly(g, [[8.5, 7], [15.2, 2.4], [14.6, 10.8]], "R");
+      gEllipse(g, 8, 7, 1.9, 1.9, "r");
+      gEllipse(g, 4.3, 6.4, 1.1, 1.1, "r");
+      gEllipse(g, 11.7, 6.4, 1.1, 1.1, "r");
+      add("ribbon", "리본", g, { R: "#ff6f9c", r: "#ffd0e2", D: "#e05080" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gLine(g, 8, 9, 8.8, 15, "s", 1.4);
+      gEllipse(g, 5.2, 5.2, 2.8, 2.8, "G");
+      gEllipse(g, 10.8, 5.2, 2.8, 2.8, "G");
+      gEllipse(g, 5.2, 10.2, 2.8, 2.8, "G");
+      gEllipse(g, 10.8, 10.2, 2.8, 2.8, "G");
+      gEllipse(g, 5.0, 5.0, 1.1, 1.1, "l");
+      gEllipse(g, 8, 7.7, 0.9, 0.9, "s");
+      add("clover", "클로버", g, { G: "#5cc46a", l: "#b9ecb9", s: "#2f8a4a" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gLine(g, 8.6, 3.0, 8.6, 12.8, "N", 1.7);
+      gPoly(g, [[8.6, 1.6], [13.8, 3.8], [13.8, 6.2], [8.6, 4.1]], "d");
+      gEllipse(g, 5.3, 12.3, 3.2, 2.3, "N");
+      gEllipse(g, 4.4, 11.6, 1.0, 0.7, "n");
+      add("note", "음표", g, { N: "#7a6bd8", n: "#b6aaf0", d: "#5a4ec0" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (Math.PI * 2 * i) / 5;
+        gEllipse(g, 8 + Math.cos(a) * 3.4, 8 + Math.sin(a) * 3.4, 2.5, 2.5, "P");
+      }
+      gEllipse(g, 8, 8, 2.2, 2.2, "Y");
+      gEllipse(g, 8, 8, 0.9, 0.9, "y");
+      gEllipse(g, 7.1, 4.4, 0.9, 0.9, "p");
+      add("flower", "꽃", g, { P: "#ff9ec4", p: "#ffd0e2", Y: "#ffd84d", y: "#fff2a8" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gEllipse(g, 8, 8, 6.5, 6.5, "Y");
+      gEllipse(g, 3.6, 9.4, 1.1, 0.7, "p");
+      gEllipse(g, 12.4, 9.4, 1.1, 0.7, "p");
+      gEllipse(g, 5.3, 6.5, 1.0, 1.5, "K");
+      gEllipse(g, 10.7, 6.5, 1.0, 1.5, "K");
+      gLine(g, 5.1, 10.3, 6.6, 11.5, "K", 1.5);
+      gLine(g, 6.6, 11.5, 9.4, 11.5, "K", 1.5);
+      gLine(g, 9.4, 11.5, 10.9, 10.3, "K", 1.5);
+      add("smiley", "웃음", g, { Y: "#ffe066", K: "#3b2633", p: "#ff9ec4" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gEllipse(g, 3.9, 4.1, 2.3, 2.3, "B");
+      gEllipse(g, 12.1, 4.1, 2.3, 2.3, "B");
+      gEllipse(g, 3.9, 4.1, 1.0, 1.0, "b");
+      gEllipse(g, 12.1, 4.1, 1.0, 1.0, "b");
+      gEllipse(g, 8, 8.8, 5.6, 5.2, "B");
+      gEllipse(g, 8, 10.7, 3.0, 2.3, "b");
+      gEllipse(g, 5.4, 8.0, 0.9, 1.2, "K");
+      gEllipse(g, 10.6, 8.0, 0.9, 1.2, "K");
+      gEllipse(g, 8, 9.5, 1.2, 0.8, "K");
+      gLine(g, 8, 10.2, 8, 11.0, "K", 1.0);
+      add("bear", "곰돌이", g, { B: "#b08055", b: "#f2dcc0", K: "#3b2633" });
+    })();
+    (function () {
+      const g = gGrid(16, 16);
+      gLine(g, 5.4, 10, 8.2, 3.2, "s", 1.2);
+      gLine(g, 10.6, 10, 8.2, 3.2, "s", 1.2);
+      gEllipse(g, 11.1, 3.4, 2.3, 1.3, "G");
+      gEllipse(g, 5.2, 11.6, 2.9, 2.7, "R");
+      gEllipse(g, 10.8, 11.6, 2.9, 2.7, "R");
+      gEllipse(g, 4.4, 10.8, 0.8, 0.6, "W");
+      gEllipse(g, 10.0, 10.8, 0.8, 0.6, "W");
+      add("cherry", "체리", g, { s: "#2f8a4a", G: "#5cc46a", R: "#e84a5f", W: "#ffffff" });
+    })();
+    add("good", "GOOD", gBadge("GOOD", "B", "W"), { B: "#5b8fd9", W: "#ffffff" });
+    add("love", "LOVE", gBadge("LOVE", "B", "W"), { B: "#ff6f9c", W: "#ffffff" });
+    return defs;
+  })();
+  const STICKER_KEYS = Object.keys(STICKER_DEFS);
+  window.STICKER_KEYS = STICKER_KEYS;
+
+  /* ---------- photo album helpers: 제목·설명, 스티커 배치, 음악 ---------- */
+  function photoTitle(ph) { return String((ph && (ph.title || ph.caption)) || "내가 올린 사진").trim() || "내가 올린 사진"; }
+  function photoDesc(ph) { return String((ph && ph.desc) || "").trim(); }
+  function photoMusic(ph) { return (ph && ph.music && ph.music.youtubeId) ? ph.music : null; }
+  function photoStickers(ph) { return (ph && Array.isArray(ph.stickers)) ? ph.stickers : []; }
+  const STICKER_BASE_PCT = 13;
+  function clampPct(v) { v = Number(v); if (!isFinite(v)) return 50; return Math.max(0, Math.min(100, v)); }
+  function photoAspectStyle(ph) {
+    if (ph && ph.w && ph.h) return `aspect-ratio:${ph.w} / ${ph.h};--ar-num:${(ph.w / ph.h).toFixed(4)};`;
+    return "--ar-num:1.3333;";
+  }
+  function photoStickerEl(st, selected) {
+    const def = STICKER_DEFS[st.type] || STICKER_DEFS.heart;
+    const sc = Math.max(0.4, Math.min(3, Number(st.scale) || 1));
+    return `<div class="photo-sticker${selected ? " selected" : ""}" data-sid="${esc(st.id)}" style="left:${clampPct(st.xPct).toFixed(2)}%;top:${clampPct(st.yPct).toFixed(2)}%;width:${(STICKER_BASE_PCT * sc).toFixed(2)}%;" title="${esc(def.name)}">${def.svg}</div>`;
+  }
+  function photoStageHTML(ph, opts) {
+    opts = opts || {};
+    const auto = !(ph && ph.w && ph.h);
+    return `<div class="photo-stage${opts.editable ? " editable" : ""}" style="${photoAspectStyle(ph)}"${auto ? ' data-autoar="1"' : ""}>
+      <img src="${ph.data}" alt="${esc(photoTitle(ph))}" draggable="false">
+      <div class="sticker-layer">${photoStickers(ph).map(st => photoStickerEl(st, opts.selectedId === st.id)).join("")}</div>
+    </div>`;
+  }
+  function fixStageAspects(root) {
+    (root || document).querySelectorAll('.photo-stage[data-autoar="1"]').forEach(st => {
+      const img = st.querySelector("img"); if (!img) return;
+      const apply = () => {
+        if (img.naturalWidth && img.naturalHeight) {
+          st.style.aspectRatio = img.naturalWidth + " / " + img.naturalHeight;
+          st.style.setProperty("--ar-num", (img.naturalWidth / img.naturalHeight).toFixed(4));
+        }
+      };
+      if (img.complete) apply(); else img.addEventListener("load", apply, { once: true });
+    });
+  }
+
   /* ---------- storage / default state ---------- */
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function todayStr() { return new Date().toISOString().slice(0, 10); }
@@ -284,9 +503,13 @@
     mint: { name: "민트 방", wall: "#e2f7ea", pattern: "#c9eed8", floor: "#e0d0b0", floor2: "#cfbd98", accent: "#66b083" },
     yellow: { name: "노랑 방", wall: "#fff5cf", pattern: "#f7e7a8", floor: "#e6cba0", floor2: "#d4b887", accent: "#d4a53a" }
   };
+  const ROOM_BG_IMG_LS = "saimaeul_room_bg_img";
+  let roomBgImg = "";
+  try { roomBgImg = localStorage.getItem(ROOM_BG_IMG_LS) || ""; } catch { roomBgImg = ""; }
 
   function roomSvg() {
     const bg = ROOM_BGS[S.room.bg] || ROOM_BGS.pink;
+    const customBg = !!roomBgImg;
     const it = S.room.items || {};
     const P = (u, v, h) => [ +(160 * u + 160 * v).toFixed(1), +(148 - 32 * u + 40 * v - (h || 0)).toFixed(1) ];
     const pts = (arr) => arr.map(p => p.join(",")).join(" ");
@@ -301,29 +524,36 @@
       out += poly([P(u0, v0, h), P(u1, v0, h), P(u1, v1, h), P(u0, v1, h)], topC);
       return out;
     };
-    let s = `<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid meet" style="shape-rendering:crispEdges;image-rendering:pixelated;">`;
-    /* floor diamond + two walls meeting at a diagonal corner */
-    s += poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], bg.floor);
-    for (let k = 1; k < 6; k++) {
-      const t = k / 6;
-      s += line(P(0, t), P(1, t), bg.floor2, 1, .75);
-      s += line(P(t, 0), P(t, 1), bg.floor2, 1, .45);
+    let s = `<svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMid meet" style="shape-rendering:crispEdges;image-rendering:${customBg ? "auto" : "pixelated"};">`;
+    if (customBg) {
+      /* 내 배경 사진: 방 프레임 전체에 꽉 채워(cover) 깔고, 가구·미니미가 그 위에 선다 */
+      s += `<image href="${roomBgImg}" x="0" y="0" width="320" height="190" preserveAspectRatio="xMidYMid slice" style="image-rendering:auto;"/>`;
+      s += `<rect x="0" y="118" width="320" height="72" fill="#000" opacity=".12"/>`;
+      s += `<rect x="0" y="0" width="320" height="190" fill="#ffffff" opacity=".05"/>`;
+    } else {
+      /* floor diamond + two walls meeting at a diagonal corner */
+      s += poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], bg.floor);
+      for (let k = 1; k < 6; k++) {
+        const t = k / 6;
+        s += line(P(0, t), P(1, t), bg.floor2, 1, .75);
+        s += line(P(t, 0), P(t, 1), bg.floor2, 1, .45);
+      }
+      s += poly([[0, 34], [160, 6], [160, 116], [0, 148]], bg.wall);
+      s += poly([[160, 6], [320, 34], [320, 148], [160, 116]], bg.wall);
+      /* wallpaper stripes following each wall */
+      for (let k = 0; k < 8; k++) {
+        const t0 = k / 8, t1 = t0 + 0.055;
+        const lx0 = 160 * t0, lx1 = 160 * t1;
+        s += poly([[lx0, 34 - 28 * t0], [lx1, 34 - 28 * t1], [lx1, 148 - 32 * t1], [lx0, 148 - 32 * t0]], bg.pattern, 'opacity=".65"');
+        const rx0 = 160 + 160 * t0, rx1 = 160 + 160 * t1;
+        s += poly([[rx0, 6 + 28 * t0], [rx1, 6 + 28 * t1], [rx1, 116 + 32 * t1], [rx0, 116 + 32 * t0]], bg.pattern, 'opacity=".65"');
+      }
+      s += line([0, 34], [160, 6], "#ffffff", 2, .55);
+      s += line([160, 6], [320, 34], "#ffffff", 2, .55);
+      s += poly([[0, 139], [160, 107], [160, 116], [0, 148]], bg.accent);
+      s += poly([[160, 107], [320, 139], [320, 148], [160, 116]], bg.accent);
+      s += line([160, 6], [160, 116], bg.accent, 1, .55);
     }
-    s += poly([[0, 34], [160, 6], [160, 116], [0, 148]], bg.wall);
-    s += poly([[160, 6], [320, 34], [320, 148], [160, 116]], bg.wall);
-    /* wallpaper stripes following each wall */
-    for (let k = 0; k < 8; k++) {
-      const t0 = k / 8, t1 = t0 + 0.055;
-      const lx0 = 160 * t0, lx1 = 160 * t1;
-      s += poly([[lx0, 34 - 28 * t0], [lx1, 34 - 28 * t1], [lx1, 148 - 32 * t1], [lx0, 148 - 32 * t0]], bg.pattern, 'opacity=".65"');
-      const rx0 = 160 + 160 * t0, rx1 = 160 + 160 * t1;
-      s += poly([[rx0, 6 + 28 * t0], [rx1, 6 + 28 * t1], [rx1, 116 + 32 * t1], [rx0, 116 + 32 * t0]], bg.pattern, 'opacity=".65"');
-    }
-    s += line([0, 34], [160, 6], "#ffffff", 2, .55);
-    s += line([160, 6], [320, 34], "#ffffff", 2, .55);
-    s += poly([[0, 139], [160, 107], [160, 116], [0, 148]], bg.accent);
-    s += poly([[160, 107], [320, 139], [320, 148], [160, 116]], bg.accent);
-    s += line([160, 6], [160, 116], bg.accent, 1, .55);
     /* rug */
     if (it.rug !== false) {
       s += poly([P(0.14, 0.56), P(0.54, 0.56), P(0.62, 0.92), P(0.22, 0.92)], "#b98fd4");
@@ -406,9 +636,37 @@
     return s;
   }
   function renderRoom() {
-    const c = $("miniroomCanvas"); if (!c) return;
-    c.innerHTML = roomSvg();
-    const cap = $("roomCaption"); if (cap) cap.textContent = "미니룸 · " + (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name;
+    const markup = roomSvg();
+    const bgName = (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name;
+    document.querySelectorAll(".miniroom-canvas").forEach(el => {
+      el.innerHTML = markup;
+      el.classList.toggle("has-custom-bg", !!roomBgImg);
+      if (roomBgImg) el.style.backgroundImage = 'url("' + roomBgImg + '")';
+      else el.style.backgroundImage = "";
+    });
+    const cap = $("roomCaption"); if (cap) cap.textContent = "미니룸 · " + (roomBgImg ? "내 배경 사진" : bgName);
+    const note = $("roomBgModeNote");
+    if (note) note.textContent = roomBgImg ? "내 배경 사진을 쓰는 중이에요 · 아래 4가지 색은 기본 배경으로 되돌리면 적용돼요." : "지금 배경: " + bgName;
+    const rb = $("roomBgResetBtn");
+    if (rb) { rb.disabled = !roomBgImg; rb.title = roomBgImg ? "기본 색 배경으로 되돌리기" : "이미 기본 배경이에요"; }
+  }
+  function applyRoomBgImage(file) {
+    if (!file) return;
+    if (file.type && !/^image\//.test(file.type)) { alert("사진 파일만 고를 수 있어요."); return; }
+    resizeImageFile(file, 900, (dataUrl) => {
+      try { localStorage.setItem(ROOM_BG_IMG_LS, dataUrl); }
+      catch (e) { alert("저장 공간이 가득 찼어요. 사진을 조금 줄여 주세요."); return; }
+      roomBgImg = dataUrl;
+      renderRoom();
+      showToast("내 배경 사진을 미니룸에 넣었어요!");
+    }, { quality: 0.82 });
+  }
+  function restoreRoomBg() {
+    if (!roomBgImg) return;
+    roomBgImg = "";
+    try { localStorage.removeItem(ROOM_BG_IMG_LS); } catch {}
+    renderRoom();
+    showToast("기본 배경으로 되돌렸어요!");
   }
 
   /* ---------- side / top render ---------- */
@@ -606,9 +864,12 @@
 
   function renderHeader() {
     if ($("profileAvatar")) $("profileAvatar").innerHTML = avatarHTML(96);
-    if ($("profileName")) $("profileName").textContent = S.profile.name;
+    const hmName = (S.profile.name || "한니발의 미니홈피").trim() || "한니발의 미니홈피";
+    if ($("profileName")) $("profileName").textContent = hmName;
     if ($("profileIntro")) $("profileIntro").textContent = S.profile.intro;
-    if ($("homeTitle")) $("homeTitle").textContent = S.profile.name;
+    if ($("homeTitle")) $("homeTitle").textContent = hmName;
+    if ($("winTitleText")) $("winTitleText").textContent = "싸이마을 - " + hmName;
+    document.title = "싸이마을 - " + hmName;
     if ($("todayCount")) $("todayCount").textContent = S.visits.today;
     if ($("totalCount")) $("totalCount").textContent = S.visits.total.toLocaleString();
     if ($("roomToday")) $("roomToday").textContent = S.visits.today;
@@ -694,7 +955,7 @@
       <div class="home-room">
         <div class="sec-cap room-cap"><span>Mini Room</span><small>Storyroom</small><em>날 키운 싸이마을, 추억은 돌아왔어!</em></div>
         <div class="miniroom-canvas" id="miniroomCanvas"></div>
-        <div class="miniroom-links"><button type="button" class="link-btn" data-go="profile">▸ 미니룸 꾸미기</button><span class="tiny">|</span><span class="tiny">배경·가구는 프로필 탭에서 바꿔요 · ${esc((ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name)}</span></div>
+        <div class="miniroom-links"><button type="button" class="link-btn" data-go="profile">▸ 미니룸 꾸미기</button><span class="tiny">|</span><span class="tiny">배경·가구는 프로필 탭에서 바꿔요 · ${esc(roomBgImg ? "내 배경 사진" : (ROOM_BGS[S.room.bg] || ROOM_BGS.pink).name)}</span></div>
       </div>
       <div class="home-friends">
         <div class="sec-cap">What friends say <small>단짝 한마디</small></div>
@@ -755,34 +1016,383 @@
   }
 
   /* ----- photos ----- */
+  let uploadPhotoDraft = null, uploadStickers = [], uploadMusicDraft = null;
+  let photoModal = { id: null, mode: "view", edit: null };
+  const ytTitleCache = {};
+  async function fetchYoutubeTitle(vid) {
+    if (!vid) return "";
+    if (ytTitleCache[vid]) return ytTitleCache[vid];
+    try {
+      const res = await fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json");
+      if (res.ok) { const d = await res.json(); if (d && d.title) { ytTitleCache[vid] = d.title; return d.title; } }
+    } catch {}
+    return "";
+  }
+
+  /* ----- sticker editor: 사진 위에 스티커 붙이기·끌어 옮기기·크기·삭제 ----- */
+  function mountStickerEditor(opt) {
+    const stageHost = opt.stageHost, selBar = opt.selBar, palette = opt.palette;
+    const stickers = opt.stickers;
+    let selectedId = "";
+    const notify = () => { if (opt.onChange) opt.onChange(stickers); };
+    function photoLike() { return { data: opt.dataUrl, w: opt.w, h: opt.h, stickers, title: opt.title || "사진" }; }
+    function renderSelBar() {
+      if (!selBar) return;
+      const st = stickers.find(x => x.id === selectedId);
+      if (!st) { selBar.innerHTML = `<span>스티커를 눌러 선택하거나 아래 팔레트에서 붙여 보세요.</span>`; return; }
+      const def = STICKER_DEFS[st.type] || { name: "스티커" };
+      selBar.innerHTML = `<span class="sel-name">${esc(def.name)}</span>
+        <button type="button" class="btn-dot small" data-sact="minus" title="스티커 작게">－ 작게</button>
+        <button type="button" class="btn-dot small" data-sact="plus" title="스티커 크게">＋ 크게</button>
+        <button type="button" class="btn-dot small pink" data-sact="del" title="스티커 삭제">✕ 삭제</button>`;
+      selBar.querySelectorAll("[data-sact]").forEach(b => b.onclick = () => {
+        const cur = stickers.find(x => x.id === selectedId); if (!cur) return;
+        const act = b.dataset.sact;
+        if (act === "del") {
+          const i = stickers.findIndex(x => x.id === selectedId);
+          if (i >= 0) stickers.splice(i, 1);
+          selectedId = ""; notify(); renderStage(); return;
+        }
+        const delta = act === "plus" ? 0.2 : -0.2;
+        cur.scale = Math.max(0.5, Math.min(2.6, Math.round(((Number(cur.scale) || 1) + delta) * 10) / 10));
+        notify(); renderStage();
+      });
+    }
+    function bind() {
+      const stage = stageHost.querySelector(".photo-stage"); if (!stage) return;
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".photo-sticker")) return;
+        if (selectedId) { selectedId = ""; renderStage(); }
+      });
+      stage.querySelectorAll(".photo-sticker").forEach(el => {
+        const sid = el.dataset.sid;
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const st = stickers.find(x => x.id === sid); if (!st) return;
+          if (selectedId !== sid) {
+            selectedId = sid;
+            stageHost.querySelectorAll(".photo-sticker.selected").forEach(x => x.classList.remove("selected"));
+            el.classList.add("selected");
+            renderSelBar();
+          }
+          const rect = stage.getBoundingClientRect(); if (!rect.width || !rect.height) return;
+          const startX = e.clientX, startY = e.clientY, ox = Number(st.xPct) || 0, oy = Number(st.yPct) || 0;
+          let moved = false;
+          el.classList.add("dragging");
+          try { el.setPointerCapture(e.pointerId); } catch {}
+          const onMove = (ev) => {
+            ev.preventDefault();
+            const nx = ox + ((ev.clientX - startX) / rect.width) * 100;
+            const ny = oy + ((ev.clientY - startY) / rect.height) * 100;
+            st.xPct = Math.round(clampPct(nx) * 100) / 100;
+            st.yPct = Math.round(clampPct(ny) * 100) / 100;
+            el.style.left = st.xPct + "%"; el.style.top = st.yPct + "%";
+            moved = true;
+          };
+          const onUp = () => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            el.classList.remove("dragging");
+            if (moved) notify();
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      });
+    }
+    function renderStage() {
+      stageHost.innerHTML = photoStageHTML(photoLike(), { editable: true, selectedId });
+      fixStageAspects(stageHost);
+      bind();
+      renderSelBar();
+    }
+    function renderPalette() {
+      if (!palette) return;
+      palette.innerHTML = STICKER_KEYS.map(k => {
+        const d = STICKER_DEFS[k];
+        return `<button type="button" class="sticker-opt" data-sticker="${k}" title="${esc(d.name)} 스티커 붙이기" aria-label="${esc(d.name)} 스티커 붙이기">${d.svg}<span>${esc(d.name)}</span></button>`;
+      }).join("");
+      const SPOTS = [[50, 52], [34, 40], [66, 42], [40, 70], [64, 70], [50, 28], [24, 58], [76, 58], [30, 28], [72, 28], [50, 82], [22, 42]];
+      palette.querySelectorAll("[data-sticker]").forEach(b => b.onclick = () => {
+        const sp = SPOTS[stickers.length % SPOTS.length];
+        const st = { id: uid(), type: b.dataset.sticker, xPct: sp[0] + Math.round(Math.random() * 6 - 3), yPct: sp[1] + Math.round(Math.random() * 6 - 3), scale: 1.2 };
+        stickers.push(st);
+        selectedId = st.id;
+        notify(); renderStage();
+      });
+    }
+    renderPalette();
+    renderStage();
+    return { renderStage, destroy() { stageHost.innerHTML = ""; } };
+  }
+
+  /* ----- photo upload tab ----- */
   function renderPhoto(p) {
+    uploadPhotoDraft = null; uploadStickers = []; uploadMusicDraft = null;
     p.innerHTML = `
       <div class="tab-head"><span class="tab-title">사진첩</span><span class="tiny">총 ${S.photos.length}장</span></div>
-      <div style="border:1px dashed #d8cbb0;background:#fffaf3;padding:6px;margin-bottom:8px;">
-        <div class="form-row"><label>사진 올리기</label><input type="file" id="photoFile" accept="image/*" class="input98" style="flex:1;min-width:140px;"></div>
-        <div class="form-row"><label>설명</label><input id="photoCap" class="input98" style="flex:1;min-width:120px;" maxlength="60" placeholder="사진 설명"></div>
-        <div class="pixel-btn-row"><button type="button" class="btn-dot blue" id="photoUpBtn">올리기 (+3 알밤)</button><span class="tiny">사진은 자동으로 줄여서 이 브라우저에 저장됩니다.</span></div>
+      <div class="photo-upload-box">
+        <div class="photo-up-title">🖼️ 새 사진 올리기 <span class="tiny">· 설명·스티커·음악 꾸미기</span></div>
+        <div class="form-row photo-file-row">
+          <label class="btn-dot small pink photo-file-label" for="photoFile">📁 사진 고르기</label>
+          <input type="file" id="photoFile" accept="image/*" class="vh-file" aria-label="사진 고르기">
+          <span class="tiny" id="photoFileName">선택된 사진 없음</span>
+        </div>
+        <div class="photo-editor hidden" id="photoEditor">
+          <div class="pe-stage-host" id="peStageHost"></div>
+          <div class="pe-selbar" id="peSelBar"></div>
+          <div class="sticker-palette" id="pePalette"></div>
+          <div class="tiny">스티커를 탭해 사진에 붙이고, 사진 위에서 끌어서 옮겨요. 붙인 스티커를 누르면 크기·삭제 버튼이 나와요.</div>
+        </div>
+        <div class="form-row"><label for="photoTitle">제목</label><input id="photoTitle" class="input98" style="flex:1;min-width:110px;" maxlength="40" placeholder="사진 제목 (짧게)"></div>
+        <label class="photo-field-label" for="photoDesc">설명</label>
+        <textarea id="photoDesc" class="input98 photo-desc-input" maxlength="800" placeholder="사진에 대한 설명을 여러 줄로 적어 보세요."></textarea>
+        <div class="form-row photo-music-row"><label for="photoMusicUrl">🎵 음악</label><input id="photoMusicUrl" class="input98" type="text" inputmode="url" maxlength="200" placeholder="유튜브 링크를 붙여넣어요" autocomplete="off"></div>
+        <div class="photo-music-status" id="photoMusicStatus"></div>
+        <div class="pixel-btn-row"><button type="button" class="btn-dot blue" id="photoUpBtn">올리기 (+3 알밤)</button><span class="tiny">사진은 자동으로 줄여 이 브라우저에 저장돼요.</span></div>
       </div>
       <div class="photo-grid" id="photoGrid"></div>`;
-    $("photoUpBtn").onclick = () => {
-      const f = $("photoFile").files && $("photoFile").files[0];
-      if (!f) { alert("사진 파일을 골라 주세요."); return; }
-      const cap = $("photoCap").value.trim() || "내가 올린 사진";
-      resizeImageFile(f, 600, (dataUrl) => {
-        S.photos.unshift({ id: uid(), data: dataUrl, caption: cap, date: todayStr() });
-        persist(); addAcorn(3); renderPhoto(p);
+
+    $("photoFile").onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      if (f.type && !/^image\//.test(f.type)) { alert("사진 파일만 고를 수 있어요."); return; }
+      $("photoFileName").textContent = f.name || "사진 선택됨";
+      resizeImageFile(f, 600, (dataUrl, w, h) => {
+        uploadPhotoDraft = { dataUrl, w, h };
+        uploadStickers = [];
+        $("photoEditor").classList.remove("hidden");
+        mountStickerEditor({
+          stageHost: $("peStageHost"), selBar: $("peSelBar"), palette: $("pePalette"),
+          dataUrl, w, h, stickers: uploadStickers,
+          onChange: (arr) => { uploadStickers = arr; }
+        });
       });
     };
-    const grid = $("photoGrid");
+
+    let muTimer = null;
+    $("photoMusicUrl").addEventListener("input", () => {
+      clearTimeout(muTimer);
+      const raw = $("photoMusicUrl").value.trim(), st = $("photoMusicStatus");
+      if (!raw) { uploadMusicDraft = null; st.textContent = ""; st.classList.remove("loading"); return; }
+      const vid = parseYoutubeId(raw);
+      if (!vid) { uploadMusicDraft = null; st.textContent = "유튜브 주소를 확인해 주세요. (youtu.be/... 또는 watch?v=...)"; st.classList.remove("loading"); return; }
+      if (uploadMusicDraft && uploadMusicDraft.youtubeId === vid) return;
+      st.textContent = "♪ 곡 제목을 확인하는 중..."; st.classList.add("loading");
+      muTimer = setTimeout(async () => {
+        const title = await fetchYoutubeTitle(vid);
+        if ($("photoMusicUrl").value.trim() !== raw) return;
+        uploadMusicDraft = { youtubeId: vid, url: raw, title: title || ("YouTube 음악 (" + vid + ")") };
+        st.classList.remove("loading");
+        st.textContent = "♪ " + uploadMusicDraft.title;
+      }, 450);
+    });
+
+    $("photoUpBtn").onclick = async () => {
+      if (!uploadPhotoDraft) { alert("사진 파일을 먼저 골라 주세요."); return; }
+      const btn = $("photoUpBtn"); if (btn.disabled) return;
+      const title = $("photoTitle").value.trim() || "내가 올린 사진";
+      const desc = $("photoDesc").value.trim();
+      const rawUrl = $("photoMusicUrl").value.trim();
+      if (rawUrl && !parseYoutubeId(rawUrl)) { alert("유튜브 링크를 확인해 주세요."); return; }
+      btn.disabled = true; const oldTxt = btn.textContent; btn.textContent = "올리는 중...";
+      try {
+        let music = null;
+        if (rawUrl) {
+          const vid = parseYoutubeId(rawUrl);
+          let mt = (uploadMusicDraft && uploadMusicDraft.youtubeId === vid) ? uploadMusicDraft.title : "";
+          if (!mt) mt = (await fetchYoutubeTitle(vid)) || ("YouTube 음악 (" + vid + ")");
+          music = { youtubeId: vid, url: rawUrl, title: mt };
+        }
+        S.photos.unshift({
+          id: uid(), data: uploadPhotoDraft.dataUrl, w: uploadPhotoDraft.w, h: uploadPhotoDraft.h,
+          title, caption: title, desc, stickers: uploadStickers.map(st => ({ ...st })), music, date: todayStr()
+        });
+        persist(); addAcorn(3);
+      } finally {
+        btn.disabled = false; btn.textContent = oldTxt;
+      }
+      showToast("사진을 올렸어요! (+3 알밤)");
+      renderPhoto(p);
+    };
+    renderPhotoGrid(p);
+  }
+
+  function renderPhotoGrid(p) {
+    const grid = p && $("photoGrid"); if (!grid) return;
+    const tot = p.querySelector(".tab-head .tiny"); if (tot) tot.textContent = "총 " + S.photos.length + "장";
+    grid.innerHTML = "";
+    if (!S.photos.length) { grid.innerHTML = `<div class="tiny" style="padding:4px 0;">아직 사진이 없어요. 첫 사진을 올려 보세요!</div>`; return; }
     S.photos.forEach(ph => {
-      const el = document.createElement("div"); el.className = "photo-card";
-      el.innerHTML = `<div class="photo-thumb"><img src="${ph.data}" alt="${esc(ph.caption)}"></div>
-        <div class="photo-cap">${esc(ph.caption)}<br><span class="tiny">${esc(ph.date)}</span> <button type="button" class="btn-dot small" data-del="${ph.id}">삭제</button></div>`;
-      el.querySelector("[data-del]").onclick = () => { const i = S.photos.findIndex(x => x.id === ph.id); if (i >= 0) { S.photos.splice(i, 1); persist(); renderPhoto(p); } };
+      const el = document.createElement("div"); el.className = "photo-card"; el.dataset.pid = ph.id;
+      const mu = photoMusic(ph), t = photoTitle(ph), d = photoDesc(ph);
+      const snip = d ? (d.length > 70 ? d.slice(0, 70) + "…" : d) : "";
+      el.innerHTML = `
+        <button type="button" class="photo-open" data-open="${ph.id}" aria-label="${esc(t)} 크게 보기">
+          <div class="photo-thumb">${photoStageHTML(ph)}</div>
+        </button>
+        ${mu ? `<button type="button" class="photo-music-badge" data-play="${ph.id}" title="이 사진의 배경음악 듣기">♪ ${esc(mu.title)}</button>` : ""}
+        <div class="photo-cap">
+          <button type="button" class="photo-title-btn" data-open="${ph.id}">${esc(t)}</button>
+          ${snip ? `<div class="photo-desc-snip">${esc(snip)}</div>` : ""}
+          <div class="photo-meta"><span class="tiny">${esc(ph.date)}</span><button type="button" class="btn-dot small" data-del="${ph.id}">삭제</button></div>
+        </div>`;
+      el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openPhotoModal(ph.id));
+      const pb = el.querySelector("[data-play]");
+      if (pb) pb.onclick = (e) => { e.stopPropagation(); openPhotoModal(ph.id, { autoplay: true }); };
+      el.querySelector("[data-del]").onclick = () => {
+        const i = S.photos.findIndex(x => x.id === ph.id);
+        if (i >= 0) S.photos.splice(i, 1);
+        if (photoBgm && photoBgm.photoId === ph.id) exitPhotoBgm(false);
+        if (photoModal.id === ph.id) closePhotoModal();
+        persist(); renderPhotoGrid(p); showToast("사진을 삭제했어요.");
+      };
       grid.appendChild(el);
     });
+    fixStageAspects(grid);
   }
-  function resizeImageFile(file, maxSize, cb) {
+  function refreshPhotoGrid() {
+    const panel = $("mhPanel");
+    if (panel && currentTab === "photo" && $("photoGrid")) renderPhotoGrid(panel);
+  }
+
+  /* ----- photo detail / edit modal ----- */
+  function openPhotoModal(id, opts) {
+    const ph = S.photos.find(x => x.id === id); if (!ph) return;
+    const modal = $("photoModal"); if (!modal) return;
+    photoModal = { id, mode: "view", edit: null };
+    modal.classList.add("open");
+    renderPhotoModal();
+    if (opts && opts.autoplay) { if (photoMusic(ph)) playPhotoBgm(ph); }
+  }
+  function closePhotoModal() {
+    const modal = $("photoModal"); if (modal) modal.classList.remove("open");
+    photoModal = { id: null, mode: "view", edit: null };
+  }
+  function renderPhotoModal() {
+    const body = $("photoModalBody"); if (!body) return;
+    const ph = S.photos.find(x => x.id === photoModal.id);
+    if (!ph) { closePhotoModal(); return; }
+    $("photoModalTitle").textContent = photoModal.mode === "edit" ? "사진 수정" : "사진 보기";
+    if (photoModal.mode === "edit") { renderPhotoModalEdit(body, ph); return; }
+    const mu = photoMusic(ph), t = photoTitle(ph), desc = photoDesc(ph);
+    body.innerHTML = `
+      <div class="photo-detail-stage">${photoStageHTML(ph)}</div>
+      ${mu ? `<div class="photo-music-bar" data-pmid="${ph.id}">
+          <span class="pmb-title">♪ ${esc(mu.title)}</span>
+          <span class="pmb-state tiny" data-pm-state></span>
+          <div class="pmb-btns">
+            <button type="button" class="btn-dot small" data-pm="play" title="재생" aria-label="사진 배경음악 재생">▶</button>
+            <button type="button" class="btn-dot small" data-pm="pause" title="일시정지" aria-label="사진 배경음악 일시정지">⏸</button>
+            <button type="button" class="btn-dot small" data-pm="stop" title="정지" aria-label="사진 배경음악 정지">■</button>
+            <button type="button" class="btn-dot small blue" data-pm="list" title="BGM 플레이리스트로 돌아가기">← BGM 목록</button>
+          </div>
+        </div>` : `<div class="photo-music-bar none"><span class="tiny">배경음악 없음 · ✎ 수정에서 유튜브 링크를 붙일 수 있어요</span></div>`}
+      <div class="photo-detail-title">${esc(t)}</div>
+      <div class="photo-detail-meta tiny">${esc(ph.date)}${photoStickers(ph).length ? " · 스티커 " + photoStickers(ph).length + "개" : ""}</div>
+      <div class="photo-detail-desc">${desc ? esc(desc) : `<span class="tiny">설명이 없어요. ✎ 수정에서 여러 줄 설명을 적어 보세요.</span>`}</div>
+      <div class="pixel-btn-row photo-detail-actions">
+        <button type="button" class="btn-dot pink" id="photoEditStart">✎ 설명·스티커·음악 수정</button>
+        <button type="button" class="btn-dot small" id="photoModalClose2">닫기</button>
+      </div>`;
+    fixStageAspects(body);
+    body.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => {
+      const act = b.dataset.pm;
+      if (act === "play") playPhotoBgm(ph);
+      else if (act === "pause") pausePhotoBgm();
+      else if (act === "stop") stopPhotoBgm();
+      else if (act === "list") {
+        if (photoBgm) exitPhotoBgm(true);
+        else { setBgmStatus("BGM 목록에서 곡을 눌러 재생할 수 있어요."); showToast("위쪽 BGM 플레이어 목록을 확인해 주세요!"); }
+      }
+    });
+    $("photoEditStart").onclick = startPhotoEdit;
+    $("photoModalClose2").onclick = closePhotoModal;
+    updatePhotoMusicBars();
+  }
+  function startPhotoEdit() {
+    const ph = S.photos.find(x => x.id === photoModal.id); if (!ph) return;
+    const mu = photoMusic(ph);
+    photoModal.mode = "edit";
+    photoModal.edit = {
+      stickers: photoStickers(ph).map(st => ({ ...st })),
+      music: mu ? { ...mu } : null,
+      musicUrl: mu ? (mu.url || ("https://youtu.be/" + mu.youtubeId)) : ""
+    };
+    renderPhotoModal();
+  }
+  function renderPhotoModalEdit(body, ph) {
+    const ed = photoModal.edit;
+    body.innerHTML = `
+      <div class="pe-stage-host" id="photoEditStageHost"></div>
+      <div class="pe-selbar" id="photoEditSelBar"></div>
+      <div class="sticker-palette" id="photoEditPalette"></div>
+      <div class="tiny photo-edit-note">스티커를 탭해 사진에 붙이고 끌어서 옮겨요. 스티커를 누르면 크기·삭제 버튼이 나와요.</div>
+      <div class="form-row"><label for="photoEditTitle">제목</label><input id="photoEditTitle" class="input98" style="flex:1;min-width:110px;" maxlength="40" value="${esc(photoTitle(ph))}" placeholder="사진 제목"></div>
+      <label class="photo-field-label" for="photoEditDesc">설명</label>
+      <textarea id="photoEditDesc" class="input98 photo-desc-input" maxlength="800" placeholder="사진에 대한 설명을 여러 줄로 적어 보세요.">${esc(photoDesc(ph))}</textarea>
+      <div class="form-row photo-music-row"><label for="photoEditMusicUrl">🎵 음악</label><input id="photoEditMusicUrl" class="input98" type="text" inputmode="url" maxlength="200" placeholder="유튜브 링크 붙여넣기 (비우면 삭제)" value="${esc(ed.musicUrl)}" autocomplete="off"></div>
+      <div class="photo-music-status" id="photoEditMusicStatus">${ed.music ? "♪ " + esc(ed.music.title) : ""}</div>
+      <div class="pixel-btn-row">
+        <button type="button" class="btn-dot blue" id="photoEditSave">저장</button>
+        <button type="button" class="btn-dot small" id="photoEditCancel">취소</button>
+      </div>`;
+    mountStickerEditor({
+      stageHost: $("photoEditStageHost"), selBar: $("photoEditSelBar"), palette: $("photoEditPalette"),
+      dataUrl: ph.data, w: ph.w || 0, h: ph.h || 0, title: photoTitle(ph), stickers: ed.stickers,
+      onChange: (arr) => { photoModal.edit.stickers = arr; }
+    });
+    let muTimer = null;
+    $("photoEditMusicUrl").addEventListener("input", () => {
+      clearTimeout(muTimer);
+      const raw = $("photoEditMusicUrl").value.trim(), st = $("photoEditMusicStatus");
+      if (!raw) { photoModal.edit.music = null; photoModal.edit.musicUrl = ""; st.textContent = ""; st.classList.remove("loading"); return; }
+      const vid = parseYoutubeId(raw);
+      if (!vid) { photoModal.edit.music = null; st.textContent = "유튜브 주소를 확인해 주세요."; st.classList.remove("loading"); return; }
+      if (photoModal.edit.music && photoModal.edit.music.youtubeId === vid) { photoModal.edit.musicUrl = raw; return; }
+      st.textContent = "♪ 곡 제목을 확인하는 중..."; st.classList.add("loading");
+      muTimer = setTimeout(async () => {
+        const title = await fetchYoutubeTitle(vid);
+        if ($("photoEditMusicUrl").value.trim() !== raw) return;
+        photoModal.edit.music = { youtubeId: vid, url: raw, title: title || ("YouTube 음악 (" + vid + ")") };
+        photoModal.edit.musicUrl = raw;
+        st.classList.remove("loading");
+        st.textContent = "♪ " + photoModal.edit.music.title;
+      }, 450);
+    });
+    $("photoEditCancel").onclick = () => { photoModal.mode = "view"; photoModal.edit = null; renderPhotoModal(); };
+    $("photoEditSave").onclick = async () => {
+      const btn = $("photoEditSave"); if (btn.disabled) return;
+      const titleV = $("photoEditTitle").value.trim() || "내가 올린 사진";
+      const descV = $("photoEditDesc").value.trim();
+      const rawUrl = $("photoEditMusicUrl").value.trim();
+      if (rawUrl && !parseYoutubeId(rawUrl)) { alert("유튜브 링크를 확인해 주세요."); return; }
+      btn.disabled = true; const oldTxt = btn.textContent; btn.textContent = "저장 중...";
+      try {
+        let music = null;
+        if (rawUrl) {
+          const vid = parseYoutubeId(rawUrl);
+          let mt = (photoModal.edit.music && photoModal.edit.music.youtubeId === vid) ? photoModal.edit.music.title : "";
+          if (!mt) mt = (await fetchYoutubeTitle(vid)) || ("YouTube 음악 (" + vid + ")");
+          music = { youtubeId: vid, url: rawUrl, title: mt };
+        }
+        const oldVid = ph.music && ph.music.youtubeId;
+        ph.title = titleV; ph.caption = titleV; ph.desc = descV;
+        ph.stickers = photoModal.edit.stickers.map(st => ({ ...st }));
+        ph.music = music;
+        persist();
+        if (photoBgm && photoBgm.photoId === ph.id && (!music || music.youtubeId !== oldVid || music.youtubeId !== photoBgm.vid)) exitPhotoBgm(false);
+        photoModal.mode = "view"; photoModal.edit = null;
+        renderPhotoModal(); refreshPhotoGrid();
+        showToast("사진을 수정했어요!");
+      } finally { btn.disabled = false; btn.textContent = oldTxt; }
+    };
+  }
+
+  function resizeImageFile(file, maxSize, cb, opts) {
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -791,13 +1401,14 @@
         const r = Math.min(1, maxSize / Math.max(w, h));
         w = Math.max(1, Math.round(w * r)); h = Math.max(1, Math.round(h * r));
         const c = document.createElement("canvas"); c.width = w; c.height = h;
-        const ctx = c.getContext("2d"); ctx.imageSmoothingEnabled = false;
+        const ctx = c.getContext("2d"); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, w, h);
-        cb(c.toDataURL("image/jpeg", 0.78));
+        cb(c.toDataURL("image/jpeg", (opts && opts.quality) || 0.82), w, h);
       };
       img.onerror = () => alert("이미지를 읽을 수 없어요.");
       img.src = reader.result;
     };
+    reader.onerror = () => alert("사진 파일을 읽을 수 없어요.");
     reader.readAsDataURL(file);
   }
 
@@ -844,7 +1455,8 @@
     pickMinimi = { type: S.profile.avatarType || "carnival", mood: S.profile.avatarMood || "smile" };
     p.innerHTML = `
       <div class="tab-head"><span class="tab-title">프로필 · 미니홈피 꾸미기</span></div>
-      <div class="form-row"><label>이름</label><input id="pfName" class="input98" style="flex:1;min-width:140px;" maxlength="30" value="${esc(S.profile.name)}"></div>
+      <div class="form-row"><label for="pfName">미니홈피 이름</label><input id="pfName" class="input98" style="flex:1;min-width:140px;" maxlength="30" value="${esc(S.profile.name)}" placeholder="한니발의 미니홈피"></div>
+      <div class="tiny" style="margin:-2px 0 6px 0;">왼쪽 대문·상단 제목·창 제목에 바로 반영돼요 (입력하면 자동 저장).</div>
       <div class="form-row"><label>한 줄 소개</label><input id="pfIntro" class="input98" style="flex:1;min-width:140px;" maxlength="100" value="${esc(S.profile.intro)}"></div>
       <div class="side-title" style="margin-top:8px;">대문 미니미 고르기 (왼쪽 대문 도트 캐릭터)</div>
       <div class="tiny">왼쪽 대문 전용이에요. 미니룸 안에 서 있는 캐릭터는 아래 ‘미니룸 미니미’에서 따로 골라요.</div>
@@ -876,8 +1488,16 @@
           <input type="file" id="roomMinimiFile" accept="image/*" class="vh-file">
         </div>
       </div>
-      <div class="side-title" style="margin-top:10px;">미니룸 배경 (4종)</div>
+      <div class="side-title" style="margin-top:10px;">미니룸 배경 (4색 + 내 사진)</div>
+      <div class="tiny">방 색을 누르면 아래 미리보기와 홈 화면 미니룸에 바로 바뀌어요. 내 사진을 넣으면 그 위에 가구와 미니미가 서요.</div>
+      <div class="miniroom-canvas profile-room-preview" id="profileRoomPreview"></div>
+      <div class="tiny" id="roomBgModeNote" style="margin:3px 0 2px;"></div>
       <div class="room-bg-opts" id="roomBgOpts"></div>
+      <div class="room-bg-actions">
+        <label class="btn-dot small pink" for="roomBgFile">📷 사진앨범·카메라에서 내 배경 넣기</label>
+        <button type="button" class="btn-dot small" id="roomBgResetBtn">기본 배경으로 되돌리기</button>
+        <input type="file" id="roomBgFile" accept="image/*" class="vh-file" aria-label="미니룸 배경으로 쓸 사진 고르기">
+      </div>
       <div class="side-title" style="margin-top:8px;">미니룸 아이템</div>
       <div class="item-list" id="roomItems"></div>
       <div class="pixel-btn-row" style="margin-top:10px;"><button type="button" class="btn-dot blue" id="pfSaveBtn">프로필 저장</button><span class="tiny">모든 변경은 이 브라우저에 자동 저장됩니다.</span></div>`;
@@ -918,13 +1538,31 @@
       applyRoomMinimiImage(f);
     };
     $("roomMinimiResetBtn").onclick = restoreRoomMinimiDot;
+    $("roomBgFile").onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      applyRoomBgImage(f);
+    };
+    $("roomBgResetBtn").onclick = restoreRoomBg;
     const bgOpts = $("roomBgOpts"); bgOpts.innerHTML = "";
     Object.keys(ROOM_BGS).forEach(k => {
       const b = document.createElement("button"); b.type = "button";
       b.className = "room-bg-opt" + (S.room.bg === k ? " selected" : "");
       b.innerHTML = `<div class="room-bg-swatch" style="background:${ROOM_BGS[k].wall};border-bottom:8px solid ${ROOM_BGS[k].floor};"></div>${ROOM_BGS[k].name}`;
-      b.onclick = () => { S.room.bg = k; persist(); renderRoom(); renderProfile(p); };
+      b.onclick = () => {
+        S.room.bg = k; persist(); renderProfile(p);
+        showToast(roomBgImg ? (ROOM_BGS[k].name + " 색을 골랐어요 · ‘기본 배경으로 되돌리기’를 누르면 적용돼요") : (ROOM_BGS[k].name + " 배경으로 바꿨어요!"));
+      };
       bgOpts.appendChild(b);
+    });
+    let nameTimer = null;
+    $("pfName").addEventListener("input", () => {
+      clearTimeout(nameTimer);
+      nameTimer = setTimeout(() => {
+        const el = $("pfName"); if (!el) return;
+        const v = el.value.trim(); if (!v) return;
+        S.profile.name = v; persist(); renderHeader();
+      }, 350);
     });
     const itemsWrap = $("roomItems"); itemsWrap.innerHTML = "";
     [["bed", "침대"], ["desk", "책상"], ["window", "창문"], ["rug", "러그"], ["poster", "포스터"], ["shelf", "선반"]].forEach(([k, label]) => {
@@ -936,10 +1574,11 @@
     });
     $("pfSaveBtn").onclick = () => {
       const name = $("pfName").value.trim(), intro = $("pfIntro").value.trim();
-      if (!name) { alert("이름을 적어 주세요."); return; }
+      if (!name) { alert("미니홈피 이름을 적어 주세요."); return; }
       S.profile.name = name; S.profile.intro = intro;
       persist(); renderHeader(); alert("프로필이 저장되었어요!");
     };
+    renderRoom();
   }
 
   /* ---------- BGM (오르골 + 유튜브 링크 플레이리스트) ---------- */
@@ -1013,10 +1652,18 @@
           onStateChange: (ev) => {
             try {
               if (ev.data === window.YT.PlayerState.PLAYING) { ytFails = 0; setBgmStatus(""); }
-              if (ev.data === window.YT.PlayerState.ENDED && bgmState === "playing") playNextTrack();
+              if (ev.data === window.YT.PlayerState.ENDED) {
+                if (bgmState === "playing") playNextTrack();
+                else if (bgmState === "photo") { bgmState = "photo_paused"; updateBgmNow(); renderBgmList(); setBgmStatus("사진첩 배경음악이 끝났어요."); }
+              }
             } catch {}
           },
           onError: () => {
+            if (bgmState === "photo" || bgmState === "photo_paused") {
+              stopPhotoBgm();
+              setBgmStatus("이 유튜브 영상을 바로 재생할 수 없어요. 링크를 확인해 주세요.");
+              return;
+            }
             if (bgmState !== "playing") return;
             ytFails++;
             if (ytFails >= Math.max(2, bgmList.length)) {
@@ -1034,29 +1681,40 @@
   function currentTrack() { return bgmList[bgmIndex] || bgmList[0]; }
   function setBgmStatus(msg) { const el = $("bgmStatus"); if (el) el.textContent = msg || ""; }
   function updateBgmNow() {
-    const t = currentTrack();
+    const inPhoto = !!(photoBgm && (bgmState === "photo" || bgmState === "photo_paused"));
+    const t = inPhoto ? { title: "♪ 사진첩 · " + photoBgm.title } : currentTrack();
     const titleEl = $("bgmTitle");
     if (titleEl) { const txt = t ? t.title : ""; if (titleEl.textContent !== txt) titleEl.textContent = txt; }
-    const dock = $("bgmDock"); if (dock) dock.classList.toggle("playing", bgmState === "playing");
-    const disc = $("bgmDisc"); if (disc) disc.classList.toggle("playing", bgmState === "playing");
-    const pb = $("bgmPlayBtn"); if (pb) pb.textContent = bgmState === "playing" ? "▶ 재생중" : "▶ 재생";
+    const playing = bgmState === "playing" || bgmState === "photo";
+    const dock = $("bgmDock"); if (dock) dock.classList.toggle("playing", playing);
+    const disc = $("bgmDisc"); if (disc) disc.classList.toggle("playing", playing);
+    const pb = $("bgmPlayBtn"); if (pb) pb.textContent = bgmState === "playing" ? "▶ 재생중" : (bgmState === "photo" ? "▶ 사진BGM" : "▶ 재생");
+    updatePhotoMusicBars();
   }
   function renderBgmList() {
     const list = $("bgmList"); if (!list) return;
-    list.innerHTML = bgmList.map((t, i) => `
-      <div class="bgm-item${i === bgmIndex ? " active" : ""}">
+    const inPhoto = !!(photoBgm && (bgmState === "photo" || bgmState === "photo_paused"));
+    list.innerHTML = (inPhoto ? `
+      <div class="bgm-item active photo-mode-item">
+        <button type="button" class="bgm-item-play" id="bgmPhotoReturn" title="BGM 목록으로 돌아가기">
+          <span class="bgm-item-ico">♪</span><span class="bgm-item-title">[사진첩] ${esc(photoBgm.title)} · 목록으로</span>
+        </button>
+      </div>` : "") + bgmList.map((t, i) => `
+      <div class="bgm-item${!inPhoto && i === bgmIndex ? " active" : ""}">
         <button type="button" class="bgm-item-play" data-idx="${i}">
           <span class="bgm-item-ico">${t.type === "organ" ? "♪" : "▶"}</span><span class="bgm-item-title">${esc(t.title)}</span>
         </button>
         ${t.type === "organ" ? "" : `<button type="button" class="bgm-del" data-del="${i}" title="삭제" aria-label="곡 삭제">✕</button>`}
       </div>`).join("");
+    const ret = $("bgmPhotoReturn"); if (ret) ret.onclick = () => exitPhotoBgm(true);
     list.querySelectorAll("[data-idx]").forEach(b => b.onclick = () => {
+      if (photoBgm) { photoBgm = null; stopOrgan(); stopYtInternal(); bgmState = "stopped"; bgmLoadedKey = ""; }
       bgmIndex = +b.dataset.idx; persistBgm(); bgmState = "playing"; playBgm();
     });
     list.querySelectorAll("[data-del]").forEach(b => b.onclick = (e) => {
       e.stopPropagation();
       const idx = +b.dataset.del;
-      if (idx === bgmIndex && bgmState !== "stopped") stopBgmInternal();
+      if (!inPhoto && idx === bgmIndex && bgmState !== "stopped") stopBgmInternal();
       bgmList.splice(idx, 1);
       if (!bgmList.length) { bgmList = DEFAULT_BGM.map(t => ({ ...t })); bgmIndex = 0; }
       else if (bgmIndex >= bgmList.length) bgmIndex = bgmList.length - 1;
@@ -1075,9 +1733,9 @@
 
   const audioBus = ("BroadcastChannel" in window) ? new BroadcastChannel("win98-audio") : null;
   if (audioBus) audioBus.onmessage = (e) => {
-    if (e.data && e.data.from === "winamp" && e.data.type === "play" && bgmState === "playing") {
-      pauseBgm(true);
-      setBgmStatus("Winamp이 재생 중이라 BGM을 잠시 멈췄어요.");
+    if (e.data && e.data.from === "winamp" && e.data.type === "play") {
+      if (bgmState === "playing") { pauseBgm(true); setBgmStatus("Winamp이 재생 중이라 BGM을 잠시 멈췄어요."); }
+      else if (bgmState === "photo") { pausePhotoBgm(true); setBgmStatus("Winamp이 재생 중이라 사진 BGM을 잠시 멈췄어요."); }
     }
   };
   function announcePlay() { if (audioBus) { try { audioBus.postMessage({ from: "saimaeul", type: "play" }); } catch {} } }
@@ -1098,6 +1756,7 @@
   }
   function playBgm() {
     const t = currentTrack(); if (!t) return;
+    if (photoBgm) photoBgm = null;
     announcePlay();
     setBgmStatus("");
     if (bgmState === "paused" && bgmLoadedKey === t.id) {
@@ -1134,10 +1793,92 @@
     playBgm();
   }
 
-  if ($("bgmPlayBtn")) $("bgmPlayBtn").onclick = () => { if (bgmState === "playing") return; if (bgmState === "stopped") setBgmStatus(""); playBgm(); };
-  if ($("bgmPauseBtn")) $("bgmPauseBtn").onclick = () => pauseBgm(false);
-  if ($("bgmStopBtn")) $("bgmStopBtn").onclick = () => stopBgm();
-  if ($("bgmNextBtn")) $("bgmNextBtn").onclick = () => { bgmState = "playing"; playNextTrack(); };
+  /* ---------- photo BGM: 사진에 붙인 유튜브 곡을 BGM 플레이어로 재생 / 목록 복귀 ---------- */
+  let photoBgm = null; // { vid, title, photoId, prevIndex, prevWasPlaying }
+  function playPhotoBgm(ph) {
+    const mu = photoMusic(ph); if (!mu) return;
+    const same = !!(photoBgm && photoBgm.vid === mu.youtubeId);
+    if (!same) {
+      const prevIdx = photoBgm ? photoBgm.prevIndex : bgmIndex;
+      const prevWas = photoBgm ? photoBgm.prevWasPlaying : (bgmState === "playing");
+      photoBgm = { vid: mu.youtubeId, title: mu.title || "사진첩 배경음악", photoId: ph.id, prevIndex: prevIdx, prevWasPlaying: prevWas };
+    } else {
+      photoBgm.photoId = ph.id; photoBgm.title = mu.title || photoBgm.title;
+    }
+    announcePlay(); setBgmStatus("");
+    if (bgmState === "photo_paused" && bgmLoadedKey === "photo-" + mu.youtubeId) {
+      bgmState = "photo"; updateBgmNow(); renderBgmList();
+      if (ytReady && ytPlayer) { try { ytPlayer.playVideo(); } catch {} }
+      return;
+    }
+    stopOrgan(); stopYtInternal(); ytPendingPlay = false; ytFails = 0;
+    bgmLoadedKey = "photo-" + mu.youtubeId;
+    bgmState = "photo";
+    updateBgmNow(); renderBgmList();
+    if (!(ytReady && ytPlayer)) {
+      ytPendingPlay = true;
+      ensureYtPlayer(mu.youtubeId).then(() => {
+        if (!ytPendingPlay || bgmState !== "photo") return;
+        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} }
+        else { ytPendingPlay = false; stopPhotoBgm(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
+      });
+    } else {
+      try { ytPlayer.loadVideoById(mu.youtubeId); ytPlayer.playVideo(); } catch {}
+    }
+  }
+  function pausePhotoBgm(silent) {
+    if (bgmState !== "photo") return;
+    bgmState = "photo_paused"; pauseYtInternal(); ytPendingPlay = false;
+    updateBgmNow(); renderBgmList();
+    if (!silent) setBgmStatus("일시정지됨");
+  }
+  function stopPhotoBgm() {
+    if (bgmState !== "photo" && bgmState !== "photo_paused") { if (photoBgm) photoBgm = null; return; }
+    stopYtInternal(); stopOrgan(); ytPendingPlay = false; ytFails = 0;
+    bgmState = "stopped"; bgmLoadedKey = "";
+    if (photoBgm) bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(photoBgm.prevIndex) || 0));
+    photoBgm = null;
+    updateBgmNow(); renderBgmList();
+    setBgmStatus("정지됨");
+  }
+  function exitPhotoBgm(resumePrev) {
+    if (!photoBgm) return;
+    const prevIndex = photoBgm.prevIndex, prevWas = photoBgm.prevWasPlaying;
+    const wasPhoto = bgmState === "photo" || bgmState === "photo_paused";
+    photoBgm = null;
+    if (wasPhoto) { stopYtInternal(); stopOrgan(); bgmState = "stopped"; bgmLoadedKey = ""; ytPendingPlay = false; }
+    bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(prevIndex) || 0));
+    updateBgmNow(); renderBgmList();
+    if (wasPhoto && prevWas && resumePrev !== false) {
+      bgmState = "playing"; playBgm();
+      setBgmStatus("BGM 목록의 이전 곡으로 돌아왔어요.");
+    } else if (wasPhoto) {
+      setBgmStatus("BGM 목록으로 돌아왔어요. 목록에서 곡을 눌러 재생해 보세요.");
+    }
+  }
+  function updatePhotoMusicBars() {
+    document.querySelectorAll(".photo-music-bar[data-pmid]").forEach(bar => {
+      const ph = S.photos.find(x => x.id === bar.dataset.pmid);
+      const mu = photoMusic(ph); if (!mu) return;
+      const active = !!(photoBgm && photoBgm.vid === mu.youtubeId && (bgmState === "photo" || bgmState === "photo_paused"));
+      bar.classList.toggle("now", active);
+      const st = bar.querySelector("[data-pm-state]");
+      if (st) st.textContent = active ? (bgmState === "photo" ? "재생 중 ♪" : "일시정지") : "";
+    });
+  }
+
+  if ($("bgmPlayBtn")) $("bgmPlayBtn").onclick = () => {
+    if (bgmState === "photo" || bgmState === "photo_paused") {
+      const wasPrev = photoBgm ? photoBgm.prevWasPlaying : false;
+      exitPhotoBgm(true);
+      if (!wasPrev && bgmState !== "playing") playBgm();
+      return;
+    }
+    if (bgmState === "playing") return; if (bgmState === "stopped") setBgmStatus(""); playBgm();
+  };
+  if ($("bgmPauseBtn")) $("bgmPauseBtn").onclick = () => { if (bgmState === "photo") { pausePhotoBgm(false); return; } pauseBgm(false); };
+  if ($("bgmStopBtn")) $("bgmStopBtn").onclick = () => { if (bgmState === "photo" || bgmState === "photo_paused") { stopPhotoBgm(); return; } stopBgm(); };
+  if ($("bgmNextBtn")) $("bgmNextBtn").onclick = () => { if (photoBgm) exitPhotoBgm(false); bgmState = "playing"; playNextTrack(); };
   if ($("bgmAddBtn")) $("bgmAddBtn").onclick = () => {
     const row = $("bgmAddRow");
     row.classList.toggle("hidden");
@@ -1496,6 +2237,8 @@
 
   /* ---------- boot ---------- */
   document.addEventListener("contextmenu", (e) => { if (e.target.closest(".miniroom, .minimi-grid, .photo-card")) e.preventDefault(); });
+  if ($("photoModal")) $("photoModal").addEventListener("click", (e) => { if (e.target === $("photoModal")) closePhotoModal(); });
+  if ($("photoModalClose")) $("photoModalClose").onclick = closePhotoModal;
   if ($("editProfileBtn")) $("editProfileBtn").onclick = () => showTab("profile");
   if ($("historyBtn")) $("historyBtn").onclick = () => {
     const modal = $("meetModal"); modal.classList.add("open");
