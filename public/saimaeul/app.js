@@ -2060,6 +2060,18 @@
   if (bgmMigrated) persistBgm();
 
   let ytApiPromise = null, ytPlayer = null, ytReady = false, ytPendingPlay = false, ytFails = 0;
+  /* iPhone·iPad(iOS Safari·크롬·인앱 웹뷰 모두 WebKit)는 새 문서에서 소리 있는 자동재생을 막습니다.
+     그래서 iOS에서는 유튜브 플레이어를 미리 준비(prepare)만 해 두고, 첫 터치 순간 playVideo()를
+     바로 호출해 재생합니다. 미리 재생을 시도해 차단당하면 그 상태가 남아 첫 터치에도 잘 안 걸립니다. */
+  const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let bgmAutoPending = false, bgmAutoplayCheckTimer = null;
+  let bgmAutoIndex = -1;
+  let bgmUserTouched = false, bgmMutedFallback = false, bgmTapHintOn = false, bgmMutedFallbackTried = false;
+  /* 어떤 터치든 '사용자가 페이지와 상호작용했다'는 사실은 항상 기록
+     (플레이어가 준비되기 전에 터치한 경우에도 onReady에서 재생을 시도할 수 있게) */
+  ["pointerdown", "touchstart", "keydown"].forEach(ev =>
+    document.addEventListener(ev, () => { bgmUserTouched = true; }, { capture: true, passive: true })
+  );
   function loadYtApi() {
     if (window.YT && window.YT.Player) return Promise.resolve();
     if (ytApiPromise) return ytApiPromise;
@@ -2073,6 +2085,12 @@
       setTimeout(resolve, 9000);
     });
     return ytApiPromise;
+  }
+  function ytIsMutedSafe() {
+    try { return !!(ytPlayer && ytPlayer.isMuted && ytPlayer.isMuted()); } catch { return false; }
+  }
+  function ytPlayerStateSafe() {
+    try { return (ytReady && ytPlayer && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1; } catch { return -1; }
   }
   function ensureYtPlayer(initialVid) {
     if (ytPlayer && ytReady) return Promise.resolve();
@@ -2088,31 +2106,49 @@
       if (!(window.YT && window.YT.Player)) { resolve(); return; }
       ytPlayer = new window.YT.Player("ytBgmHost", {
         height: "1", width: "1", videoId: initialVid || "",
-        playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0 },
+        /* autoplay: 0 — 플레이어만 조용히 준비해 두고, 언제 재생할지는 아래 로직이 정합니다 */
+        playerVars: {
+          autoplay: 0, playsinline: 1, controls: 0, disablekb: 1, rel: 0,
+          enablejsapi: 1, iv_load_policy: 3, fs: 0, origin: window.location.origin
+        },
         events: {
           onReady: () => {
             ytReady = true; resolve();
-            /* onReady가 되면 곧바로 playVideo() 시도 (데스크톱·안드로이드는 무음제한 없이 재생됨) */
-            try {
-              if (ytPendingPlay || bgmState === "playing" || bgmState === "photo") {
-                ytPlayer.playVideo();
-                scheduleBgmAutoplayCheck(1200);
-              }
-            } catch {}
+            try { handleYtReady(); } catch {}
           },
           onStateChange: (ev) => {
             try {
               if (ev.data === window.YT.PlayerState.PLAYING) {
-                ytFails = 0; bgmPlayingConfirmed = true; setBgmStatus(""); confirmBgmAutoPlaying(); updateBgmNow();
+                ytFails = 0;
+                if (ytIsMutedSafe()) {
+                  /* 무음 상태로 재생 중(iOS 자동재생 차단 우회): 아직 소리는 안 나므로 첫 터치에서 unMute */
+                  bgmPlayingConfirmed = false; bgmMutedFallback = true; bgmTapHintOn = true;
+                  updateBgmNow(); setBgmStatus(BGM_UNLOCK_HINT); armBgmAutoplayUnlock();
+                  return;
+                }
+                bgmMutedFallback = false; bgmPlayingConfirmed = true;
+                setBgmStatus(""); confirmBgmAutoPlaying(); updateBgmNow();
               } else if (ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED || ev.data === window.YT.PlayerState.BUFFERING) {
                 bgmPlayingConfirmed = false; updateBgmNow();
-                if ((ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED) && bgmAutoPending && (bgmState === "playing" || bgmState === "photo")) setBgmStatus(BGM_UNLOCK_HINT);
+                if (IS_IOS && (ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED) && bgmAutoPending && (bgmState === "playing" || bgmState === "photo")) {
+                  /* iOS: 준비만 된 상태(CUED) → 첫 터치 안내를 계속 보여 줌 */
+                  bgmTapHintOn = true; updateBgmNow();
+                }
               }
               if (ev.data === window.YT.PlayerState.ENDED) {
                 bgmPlayingConfirmed = false;
                 if (bgmState === "playing") playNextTrack();
                 else if (bgmState === "photo") { bgmState = "photo_paused"; updateBgmNow(); renderBgmList(); setBgmStatus("사진첩 배경음악이 끝났어요."); }
               }
+            } catch {}
+          },
+          onAutoplayBlocked: () => {
+            /* 브라우저가 자동재생을 막았다고 알려 오면 곧바로 첫 터치 안내로 전환 */
+            try {
+              if (bgmState !== "playing" && bgmState !== "photo") return;
+              bgmPlayingConfirmed = false; bgmTapHintOn = true;
+              updateBgmNow(); setBgmStatus(BGM_UNLOCK_HINT);
+              armBgmAutoplayUnlock();
             } catch {}
           },
           onError: () => {
@@ -2135,6 +2171,18 @@
     }));
   }
 
+  /* onReady: 플레이어가 준비된 순간. iOS에서는 첫 터치 전까지 재생을 시도하지 않고 기다립니다. */
+  function handleYtReady() {
+    if (bgmState !== "playing" && bgmState !== "photo") { ytPendingPlay = false; return; }
+    ytPendingPlay = false;
+    if (IS_IOS && !bgmUserTouched) {
+      bgmTapHintOn = true;
+      updateBgmNow(); setBgmStatus(BGM_UNLOCK_HINT); armBgmAutoplayUnlock();
+      return;
+    }
+    startYtAudibleAttempt();
+  }
+
   function currentTrack() { return bgmList[bgmIndex] || bgmList[0]; }
   function setBgmStatus(msg) { const el = $("bgmStatus"); if (el) el.textContent = msg || ""; }
   function isYtPlayingNow() {
@@ -2145,10 +2193,13 @@
     const t = inPhoto ? { title: "♪ 사진첩 · " + photoBgm.title } : currentTrack();
     const titleEl = $("bgmTitle");
     if (titleEl) { const txt = t ? t.title : ""; if (titleEl.textContent !== txt) titleEl.textContent = txt; }
-    /* 실제로 유튜브가 PLAYING(1)을 알려온 뒤에만 재생중 표시 (iOS 자동재생 차단 때 거짓 '재생중' 방지) */
+    /* 실제로 유튜브가 소리 있는 PLAYING(1)을 알려온 뒤에만 재생중 표시 (iOS 자동재생 차단 때 거짓 '재생중' 방지) */
     const playing = bgmPlayingConfirmed && (bgmState === "playing" || bgmState === "photo");
-    const dock = $("bgmDock"); if (dock) dock.classList.toggle("playing", playing);
+    /* 첫 터치를 기다리는 '재생 준비' 상태 → BGM 바에 '♪ 터치하면 재생' 깜빡임 */
+    const armed = !!(bgmAutoPending && bgmTapHintOn && !playing && (bgmState === "playing" || bgmState === "photo"));
+    const dock = $("bgmDock"); if (dock) { dock.classList.toggle("playing", playing); dock.classList.toggle("armed", armed); }
     const disc = $("bgmDisc"); if (disc) disc.classList.toggle("playing", playing);
+    const headHint = $("bgmHeadHint"); if (headHint) headHint.hidden = armed;
     const pb = $("bgmPlayBtn");
     if (pb) pb.textContent = bgmState === "playing" ? (playing ? "▶ 재생중" : "▶ 재생") : (bgmState === "photo" ? "▶ 사진BGM" : "▶ 재생");
     updatePhotoMusicBars();
@@ -2210,14 +2261,20 @@
     if (!(ytReady && ytPlayer)) {
       ytPendingPlay = true;
       ensureYtPlayer(t.vid).then(() => {
-        if (!ytPendingPlay) return;
-        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); }
-        else { ytPendingPlay = false; stopBgmInternal(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
+        if (ytReady && ytPlayer) return; /* onReady(handleYtReady)가 이미 재생/대기 처리를 마췄습니다 */
+        ytPendingPlay = false;
+        if (bgmState === "playing") { stopBgmInternal(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
       });
       return;
     }
-    try { ytPlayer.loadVideoById(t.vid); ytPlayer.playVideo(); } catch {}
-    scheduleBgmAutoplayCheck(1200);
+    if (IS_IOS && !bgmUserTouched) {
+      /* iOS: 첫 터치 전에는 무리하게 틀지 않고 준비만 해 둡니다 (다음 곡으로 넘어간 경우 곡만 미리 바꿔 끼워 둠) */
+      try { if (ytPlayer.loadVideoById) ytPlayer.loadVideoById(t.vid); } catch {}
+      bgmTapHintOn = true; updateBgmNow(); setBgmStatus(BGM_UNLOCK_HINT); armBgmAutoplayUnlock();
+      return;
+    }
+    try { ytPlayer.loadVideoById(t.vid); } catch {}
+    startYtAudibleAttempt();
   }
   function playBgm() {
     const t = currentTrack(); if (!t) return;
@@ -2227,7 +2284,7 @@
     if (bgmState === "paused" && bgmLoadedKey === t.id) {
       bgmState = "playing"; bgmPlayingConfirmed = false; updateBgmNow(); renderBgmList();
       if (t.type === "organ") startOrgan();
-      else if (ytReady && ytPlayer) { try { ytPlayer.unMute && ytPlayer.unMute(); ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); } else startYtCurrent();
+      else if (ytReady && ytPlayer) startYtAudibleAttempt(); else startYtCurrent();
       return;
     }
     stopOrgan(); stopYtInternal();
@@ -2263,26 +2320,49 @@
   }
 
   /* ---------- BGM 자동재생: 미니홈피에 들어오면 노래가 바로 나와요 ----------
-     - 노래가 터지면(사용자가 직접 추가한 유튜브 곡 우선 → 현재/첫 곡 → 오르골) 자동으로 재생을 시도합니다.
-     - 브라우저가 소리 있는 자동재생을 막으면(특히 iOS Safari) 첫 터치/클릭/키 입력 순간에
-       AudioContext.resume() 와 ytPlayer.playVideo() 를 바로 호출해 재생을 이어 붙입니다. */
+     - 데스크톱·안드로이드: 들어오자마자 소리 있는 자동재생을 시도하고, 막히면 첫 터치 순간에
+       다시 playVideo()를 호출합니다.
+     - iOS: 플레이어를 미리 준비만 해 두고, 첫 터치 순간(같은 제스처 안)에 playVideo()를 호출합니다.
+       그래도 막히면 무음 자동재생으로 시작해 두고, 다음 터치에 unMute()로 소리만 켭니다.
+     - 소리가 아직 안 날 때는 BGM 바에 '♪ 터치하면 재생'이 살랑살랑 깜빡여 준비됐음을 알려 줍니다. */
   const BGM_UNLOCK_HINT = "화면을 한 번 톡 누르면 BGM이 바로 재생돼요 ♪";
   const BGM_UNLOCK_EVENTS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
-  let bgmAutoPending = false, bgmAutoHintTimer = null, bgmAutoplayCheckTimer = null;
-  let bgmAutoIndex = -1;
 
-  /* onReady/playVideo 뒤 ~1.2초 안에 유튜브가 PLAYING(1)을 보내지 않으면(iOS 무음 차단)
-     거짓 '재생중'을 내리고 안내 문구를 띄운 뒤, 첫 터치 제스처에서 unMute()+playVideo()를 다시 호출합니다. */
+  /* 사용자 제스처 안(또는 데스크톱 자동 시도)에서 곧바로 소리 있는 재생을 시도합니다. */
+  function startYtAudibleAttempt() {
+    if (!(ytReady && ytPlayer)) return;
+    bgmMutedFallbackTried = false;
+    try { if (ytPlayer.unMute) ytPlayer.unMute(); } catch {}
+    try { if (ytPlayer.setVolume) ytPlayer.setVolume(100); } catch {}
+    try { ytPlayer.playVideo(); } catch {}
+    scheduleBgmAutoplayCheck(1200);
+  }
+
+  /* 재생 시도 뒤 ~1.2초 안에 소리 있는 PLAYING(1)이 확인되지 않으면(자동재생 차단 등)
+     첫 터치 안내를 띄우고, iOS에서는 무음 자동재생으로라도 시작해 둡니다. */
   function scheduleBgmAutoplayCheck(delay) {
     clearTimeout(bgmAutoplayCheckTimer);
     bgmAutoplayCheckTimer = setTimeout(() => {
       if (bgmState !== "playing" && bgmState !== "photo") return;
-      if (isYtPlayingNow()) {
-        bgmPlayingConfirmed = true; updateBgmNow(); confirmBgmAutoPlaying(); return;
+      if (isCurrentBgmAudiblyPlaying()) {
+        bgmPlayingConfirmed = true; bgmMutedFallback = false; updateBgmNow(); confirmBgmAutoPlaying(); return;
       }
+      if (ytPlayerStateSafe() === 3) { scheduleBgmAutoplayCheck(1500); return; } /* 버퍼링 중이면 조금 더 기다림 */
       bgmPlayingConfirmed = false; updateBgmNow();
-      if (bgmState === "playing" || bgmState === "photo") setBgmStatus(BGM_UNLOCK_HINT);
-      if (!bgmAutoPending) armBgmAutoplayUnlock();
+      if (!(bgmState === "playing" || bgmState === "photo")) return;
+      bgmTapHintOn = true; updateBgmNow();
+      if (!bgmAutoPending) return;
+      setBgmStatus(BGM_UNLOCK_HINT);
+      if (isYtPlayingNow() && ytIsMutedSafe()) { bgmMutedFallback = true; armBgmAutoplayUnlock(); return; }
+      if (IS_IOS && bgmUserTouched && !bgmMutedFallbackTried && ytReady && ytPlayer) {
+        /* iOS에서 첫 터치 뒤에도 소리 있는 재생이 안 걸리면 무음 자동재생으로 시작해 두고
+           (iOS는 무음 자동재생 허용), 다음 터치에서 unMute()만 하면 소리가 나게 합니다. */
+        bgmMutedFallbackTried = true; bgmMutedFallback = true;
+        try { if (ytPlayer.mute) ytPlayer.mute(); ytPlayer.playVideo(); } catch {}
+        scheduleBgmAutoplayCheck(1200);
+        return;
+      }
+      armBgmAutoplayUnlock();
     }, delay == null ? 1200 : delay);
   }
 
@@ -2302,16 +2382,16 @@
   }
   function isCurrentBgmAudiblyPlaying() {
     try {
-      if (photoBgm) return isYtPlayingNow();
+      if (photoBgm) return isYtPlayingNow() && !ytIsMutedSafe();
       const t = currentTrack(); if (!t) return false;
       if (t.type === "organ") return false;
-      return isYtPlayingNow(); /* PLAYING(1)만 '재생중'으로 인정 (/ 버퍼링 3은 아직 아님) */
+      return isYtPlayingNow() && !ytIsMutedSafe(); /* PLAYING(1)이면서 음소거가 아닐 때만 '소리 나는 재생' */
     } catch { return false; }
   }
   function disarmBgmAutoplayUnlock() {
     BGM_UNLOCK_EVENTS.forEach(ev => document.removeEventListener(ev, onBgmUnlockGesture, true));
-    clearTimeout(bgmAutoHintTimer);
-    bgmAutoPending = false;
+    bgmAutoPending = false; bgmTapHintOn = false; bgmMutedFallback = false; bgmMutedFallbackTried = false;
+    updateBgmNow();
   }
   function confirmBgmAutoPlaying() {
     if (!bgmAutoPending) return;
@@ -2327,29 +2407,18 @@
       if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (bgmCtx && bgmCtx.state === "suspended") { const pr = bgmCtx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
     } catch {}
-    /* 사용자 제스처 바로 안에서 unMute + playVideo (iOS Safari 자동재생 잠금 해제) */
-    try {
-      if (ytReady && ytPlayer) {
-        try { if (ytPlayer.unMute) ytPlayer.unMute(); } catch {}
-        try { if (ytPlayer.setVolume) ytPlayer.setVolume(100); } catch {}
-        try { ytPlayer.playVideo(); } catch {}
-        scheduleBgmAutoplayCheck(900);
-      }
-    } catch {}
+    /* 사용자 제스처 바로 안에서(동기 호출!) unMute + setVolume + playVideo */
+    if (ytReady && ytPlayer) startYtAudibleAttempt();
   }
-  function onBgmUnlockGesture() { nudgeBgmOnUserGesture(); }
+  function onBgmUnlockGesture() {
+    bgmUserTouched = true;
+    nudgeBgmOnUserGesture();
+  }
   function armBgmAutoplayUnlock() {
-    if (bgmAutoPending) return;
+    if (bgmAutoPending) { updateBgmNow(); return; }
     bgmAutoPending = true;
     BGM_UNLOCK_EVENTS.forEach(ev => document.addEventListener(ev, onBgmUnlockGesture, { capture: true, passive: true }));
-    clearTimeout(bgmAutoHintTimer);
-    bgmAutoHintTimer = setTimeout(() => {
-      if (!bgmAutoPending) return;
-      if (isCurrentBgmAudiblyPlaying()) { confirmBgmAutoPlaying(); return; }
-      if (bgmState === "playing" || bgmState === "photo") {
-        bgmPlayingConfirmed = false; updateBgmNow(); setBgmStatus(BGM_UNLOCK_HINT);
-      }
-    }, 1200);
+    updateBgmNow();
   }
   function autoplayBgmOnEnter() {
     if (photoBgm) return; /* 사진첩 배경음악이 이미 흐르고 있으면 그대로 둠 */
@@ -2361,10 +2430,15 @@
     bgmState = "playing";
     bgmPlayingConfirmed = false;
     bgmLoadedKey = "";
+    bgmMutedFallback = false; bgmMutedFallbackTried = false; bgmTapHintOn = false;
     playBgm();
     armBgmAutoplayUnlock();
-    /* onReady/playVideo 후 1.2초 안에 PLAYING(1)이 아니면 안내 문구 + 첫 터치 잠금해제 */
-    scheduleBgmAutoplayCheck(1200);
+    if (!IS_IOS) {
+      /* 데스크톱·안드로이드: onReady에서 곧바로 소리 있는 재생을 시도하고,
+         시간 안에 PLAYING이 아니면 첫 터치 안내로 바꿉니다. */
+      scheduleBgmAutoplayCheck(1800);
+    }
+    /* iOS: onReady에서 플레이어만 준비해 두고 첫 터치를 기다립니다(handleYtReady). */
   }
   function cancelBgmAutoplay() {
     if (!bgmAutoPending) return;
@@ -2387,7 +2461,7 @@
     announcePlay(); setBgmStatus("");
     if (bgmState === "photo_paused" && bgmLoadedKey === "photo-" + mu.youtubeId) {
       bgmState = "photo"; bgmPlayingConfirmed = false; updateBgmNow(); renderBgmList();
-      if (ytReady && ytPlayer) { try { ytPlayer.unMute && ytPlayer.unMute(); ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); }
+      if (ytReady && ytPlayer) startYtAudibleAttempt();
       return;
     }
     stopOrgan(); stopYtInternal(); ytPendingPlay = false; ytFails = 0;
@@ -2397,13 +2471,13 @@
     if (!(ytReady && ytPlayer)) {
       ytPendingPlay = true;
       ensureYtPlayer(mu.youtubeId).then(() => {
-        if (!ytPendingPlay || bgmState !== "photo") return;
-        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); }
-        else { ytPendingPlay = false; stopPhotoBgm(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
+        if (ytReady && ytPlayer) return; /* onReady(handleYtReady)가 이미 처리 */
+        ytPendingPlay = false;
+        if (bgmState === "photo") { stopPhotoBgm(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
       });
     } else {
-      try { ytPlayer.loadVideoById(mu.youtubeId); ytPlayer.playVideo(); } catch {}
-      scheduleBgmAutoplayCheck(1200);
+      try { ytPlayer.loadVideoById(mu.youtubeId); } catch {}
+      startYtAudibleAttempt();
     }
   }
   function pausePhotoBgm(silent) {
@@ -2452,13 +2526,23 @@
   }
 
   if ($("bgmPlayBtn")) $("bgmPlayBtn").onclick = () => {
+    bgmUserTouched = true;
     if (bgmState === "photo" || bgmState === "photo_paused") {
       const wasPrev = photoBgm ? photoBgm.prevWasPlaying : false;
       exitPhotoBgm(true);
       if (!wasPrev && bgmState !== "playing") playBgm();
       return;
     }
-    if (bgmState === "playing") return; if (bgmState === "stopped") setBgmStatus(""); playBgm();
+    if (bgmState === "playing") {
+      /* 아직 소리가 안 나는 대기/무음 상태라면, 이 클릭(사용자 제스처) 안에서 바로 재생합니다 */
+      if (!bgmPlayingConfirmed) {
+        if (bgmAutoPending) nudgeBgmOnUserGesture();
+        else if (ytReady && ytPlayer) startYtAudibleAttempt();
+        else startYtCurrent();
+      }
+      return;
+    }
+    if (bgmState === "stopped") setBgmStatus(""); playBgm();
   };
   if ($("bgmPauseBtn")) $("bgmPauseBtn").onclick = () => { if (bgmState === "photo") { pausePhotoBgm(false); return; } pauseBgm(false); };
   if ($("bgmStopBtn")) $("bgmStopBtn").onclick = () => { if (bgmState === "photo" || bgmState === "photo_paused") { stopPhotoBgm(); return; } stopBgm(); };
@@ -2511,6 +2595,8 @@
         trackId: currentTrack() ? currentTrack().id : "", trackType: currentTrack() ? currentTrack().type : "",
         ytReady, playerState: ps, organCtx: bgmCtx ? bgmCtx.state : "", autoPending: bgmAutoPending,
         audiblyPlaying: isCurrentBgmAudiblyPlaying(), playingConfirmed: bgmPlayingConfirmed, photoBgm: !!photoBgm,
+        muted: ytIsMutedSafe(), isIos: IS_IOS, userTouched: bgmUserTouched, mutedFallback: bgmMutedFallback,
+        tapHint: !!(($("bgmDock") || {}).classList && $("bgmDock").classList.contains("armed")),
         uiPlayBtn: ($("bgmPlayBtn") || {}).textContent || "",
         list: bgmList.map(t => ({ id: t.id, type: t.type, title: t.title })),
         status: ($("bgmStatus") || {}).textContent || ""
