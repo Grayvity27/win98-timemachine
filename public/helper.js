@@ -105,8 +105,9 @@
   function hiddenFeaturesHtml() {
     return `
       <div class="helper-title">숨은 기능들</div>
-      <p class="helper-text">게임·포도샵·싸이마을·업데이트 보관함·배경 바꾸기가 숨어 있답니다!</p>
+      <p class="helper-text">라디오·게임·포도샵·싸이마을·업데이트 보관함·배경 바꾸기가 숨어 있답니다!</p>
       <div class="helper-actions">
+        <button type="button" class="helper-action" data-ha="open" data-open="media">${ORB}<span>미디어 플레이어 (라디오) 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="minesweeper">${ORB}<span>지뢰 찾기 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="freecell">${ORB}<span>프리셀 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="podoshop">${ORB}<span>🍇 포도샵 (사진 편집기) 열어줘</span></button>
@@ -261,6 +262,7 @@
     else if (kind === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
     else if (kind === "saimaeul") { if (typeof handleOpen === "function") handleOpen("saimaeul"); }
     else if (kind === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
+    else if (kind === "media") { if (window.MediaPlayer) window.MediaPlayer.open(); }
     else if (kind === "trash") { if (typeof openRecycleWindow === "function") openRecycleWindow(); }
     else if (kind === "bg") { if (typeof openDisplayWindow === "function") openDisplayWindow(); }
   }

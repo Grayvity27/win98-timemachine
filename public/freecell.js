@@ -205,28 +205,99 @@
     </div>`;
   }
 
+  function selectedCard() {
+    if (!selected || !state) return null;
+    if (selected.zone === "col") {
+      const col = state.cols[selected.index];
+      return col && col[selected.ci] ? col[selected.ci] : null;
+    }
+    if (selected.zone === "free") return state.free[selected.index] || null;
+    return null;
+  }
+  function selectedCount() {
+    if (!selected) return 0;
+    if (selected.zone === "col") return Math.max(0, state.cols[selected.index].length - selected.ci);
+    return 1;
+  }
+  function canDropSelectedOnCol(index) {
+    const card = selectedCard(); if (!card) return false;
+    if (selected.zone === "col" && selected.index === index) return false;
+    const dest = state.cols[index];
+    if (!canPlaceOnColumn(card, dest)) return false;
+    return selectedCount() <= maxMovableTo(dest.length === 0);
+  }
+  function canDropSelectedOnFree(index) {
+    if (!selected) return false;
+    if (selected.zone === "free") return false;
+    return !state.free[index];
+  }
+  /** Double-tap / tap-on-selected: home foundation → empty free cell → valid tableau column. */
+  function tryAutoMove(zone, index, ci) {
+    if (!state) return false;
+    let card = null, cardIndex = ci;
+    if (zone === "col") {
+      const col = state.cols[index]; if (!col.length) return false;
+      if (cardIndex === undefined || cardIndex === null) cardIndex = col.length - 1;
+      if (cardIndex !== col.length - 1) return false;
+      card = col[col.length - 1];
+    } else if (zone === "free") {
+      card = state.free[index]; if (!card) return false; cardIndex = 0;
+    }
+    if (!card) return false;
+    /* 1) foundation (home A..K) */
+    if (canPlaceHome(card)) {
+      if (moveCards(zone, index, cardIndex, "home", card.suit)) { msgEl.textContent = `홈셀로 이동: ${RANKS[card.rank]}${SUIT_CHARS[SUITS[card.suit]]}`; return true; }
+    }
+    /* 2) empty free cell (only from tableau columns) */
+    if (zone === "col") {
+      const freeIdx = state.free.findIndex((c) => !c);
+      if (freeIdx >= 0) {
+        if (moveCards(zone, index, cardIndex, "free", freeIdx)) { msgEl.textContent = `프리셀 ${freeIdx + 1}로 이동`; return true; }
+      }
+    }
+    /* 3) a valid tableau column (prefer a non-empty column, then an empty one) */
+    if (zone === "free" || (zone === "col" && cardIndex === state.cols[index].length - 1)) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let j = 0; j < 8; j++) {
+          if (zone === "col" && j === index) continue;
+          const dest = state.cols[j];
+          if (pass === 0 && dest.length === 0) continue;
+          if (pass === 1 && dest.length > 0) continue;
+          if (canPlaceOnColumn(card, dest)) {
+            if (moveCards(zone, index, cardIndex, "col", j)) { msgEl.textContent = `${j + 1}번째 열로 이동`; return true; }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   function render() {
     if (!state) return;
     gameNoEl.textContent = "게임 #" + dealNo;
     scoreEl.textContent = "점수: " + score;
     timeEl.textContent = "시간: " + seconds;
+    const selCard = selectedCard();
     let html = "";
     for (let i = 0; i < 4; i++) {
       const c = state.free[i];
-      html += `<div class="fc-slot freecell${selected && selected.zone === "free" && selected.index === i ? " drop-target" : ""}" data-zone="free" data-index="${i}">` +
+      const cls = !c && canDropSelectedOnFree(i) ? " drop-target valid-drop" : "";
+      html += `<div class="fc-slot freecell${cls}" data-zone="free" data-index="${i}">` +
         (c ? cardHTML(c, "free", i, 0) : `<span class="slot-label">${i + 1}</span>`) + `</div>`;
     }
     for (let s = 0; s < 4; s++) {
       const count = state.homes[s];
       const topCard = count > 0 ? { id: s * 13 + (count - 1), suit: s, rank: count - 1 } : null;
-      html += `<div class="fc-slot fc-home" data-zone="home" data-index="${s}">` + (topCard ? cardHTML(topCard, "home", s, 0) : `<span class="slot-label">${SUIT_CHARS[SUITS[s]]}</span>`) + `</div>`;
+      const canHome = !!selCard && canPlaceHome(selCard) && selCard.suit === s;
+      html += `<div class="fc-slot fc-home${canHome ? " drop-target valid-drop" : ""}" data-zone="home" data-index="${s}">` + (topCard ? cardHTML(topCard, "home", s, 0) : `<span class="slot-label">${SUIT_CHARS[SUITS[s]]}</span>`) + `</div>`;
     }
     topEl.innerHTML = html;
 
     let t = "";
     for (let i = 0; i < 8; i++) {
       const col = state.cols[i];
-      t += `<div class="fc-col${selected ? " drop-target" : ""}" data-zone="col" data-index="${i}"><div class="fc-stack">`;
+      const drop = selected && canDropSelectedOnCol(i) ? " drop-target valid-drop" : "";
+      t += `<div class="fc-col${drop}" data-zone="col" data-index="${i}"><div class="fc-stack">`;
       if (!col.length) t += `<div class="fc-slot" data-zone="col" data-index="${i}"></div>`;
       else col.forEach((card, ci) => { t += cardHTML(card, "col", i, ci); });
       t += `</div></div>`;
@@ -234,56 +305,84 @@
     tabEl.innerHTML = t;
   }
 
-  function handleCardClick(zone, index, ci) {
-    if (finished) return;
-    if (zone === "home") return;
-    const key = zone + ":" + index + ":" + ci, now = Date.now();
-    const isDouble = key === lastTap.key && now - lastTap.time < 380;
+  function handleCardTap(zone, index, ci) {
+    if (finished || !state) return;
+    if (zone === "home") { handleSlotTap("home", index); return; }
+    const now = Date.now();
+    const key = zone + ":" + index + ":" + (zone === "col" ? ci : 0);
+    const isDouble = key === lastTap.key && now - lastTap.time < 420;
     lastTap = { key, time: now };
-    const col = zone === "col" ? state.cols[index] : null;
-    /* if something selected, try moving there first */
+
+    /* tapping the already-selected card again: double-tap / tap-on-selected auto move */
+    if (selected && selected.zone === zone && selected.index === index &&
+        (zone !== "col" || selected.ci === ci)) {
+      if (tryAutoMove(selected.zone, selected.index, zone === "col" ? selected.ci : 0)) return;
+      selected = null; render(); return;
+    }
+
+    /* something is selected: try moving the selected stack here */
     if (selected) {
-      if (selected.zone === zone && selected.index === index) { selected = null; render(); return; }
       if (zone === "col") {
-        const destLen = state.cols[index].length;
-        if (destLen === 0) {
-          if (moveCards(selected.zone, selected.index, selected.ci, "col", index)) return;
-        } else {
-          /* clicked on a card: move onto this column */
+        if (selected.zone === "col" && selected.index === index) {
+          /* tapped another card in the same column: re-select if it starts a movable sequence */
+          const c = state.cols[index];
+          if (ci >= 0 && ci < c.length - 1 && isSequence(c.slice(ci))) { selected = { zone: "col", index, ci }; render(); return; }
+          return;
+        }
+        if (canDropSelectedOnCol(index)) {
           if (moveCards(selected.zone, selected.index, selected.ci, "col", index)) return;
         }
       } else if (zone === "free") {
-        if (moveCards(selected.zone, selected.index, selected.ci, "free", index)) return;
+        if (!state.free[index]) {
+          if (moveCards(selected.zone, selected.index, selected.ci, "free", index)) return;
+        } else {
+          if (isDouble) { if (tryAutoMove("free", index, 0)) return; }
+          selected = { zone: "free", index, ci: 0 }; render(); return;
+        }
       }
     }
-    /* selecting a card */
+
+    /* select a new card / sequence */
     if (zone === "free") {
-      if (isDouble) { autoToHome("free", index); return; }
+      const card = state.free[index]; if (!card) return;
+      if (isDouble) { if (tryAutoMove("free", index, 0)) return; }
       selected = { zone: "free", index, ci: 0 }; render(); return;
     }
     if (zone === "col") {
       const c = state.cols[index];
       if (!c.length) return;
       if (ci === c.length - 1) {
-        if (isDouble) { if (autoToHome("col", index)) return; }
+        if (isDouble) { if (tryAutoMove("col", index, ci)) return; }
         selected = { zone: "col", index, ci: c.length - 1 }; render(); return;
       }
-      /* multi-card sequence selection */
-      const seq = c.slice(ci);
-      if (isSequence(seq)) { selected = { zone: "col", index, ci }; render(); }
+      if (ci >= 0) {
+        const seq = c.slice(ci);
+        if (isSequence(seq)) { selected = { zone: "col", index, ci }; render(); return; }
+        if (isDouble) { msgEl.textContent = "이 카드는 지금 옮길 수 없습니다"; }
+      }
     }
   }
 
-  function handleSlotClick(zone, index) {
-    if (finished) return;
+  function handleSlotTap(zone, index) {
+    if (finished || !state) return;
     if (zone === "free") {
-      if (selected) moveCards(selected.zone, selected.index, selected.ci, "free", index);
+      if (!selected) return;
+      if (!state.free[index]) { moveCards(selected.zone, selected.index, selected.ci, "free", index); return; }
+      if (selected.zone === "free" && selected.index === index) { if (tryAutoMove("free", index, 0)) return; selected = null; render(); }
       return;
     }
-    if (zone === "home") { if (selected) moveCards(selected.zone, selected.index, selected.ci, "home", index); return; }
+    if (zone === "home") {
+      if (!selected) return;
+      const card = selectedCard();
+      if (card && canPlaceHome(card)) moveCards(selected.zone, selected.index, selected.ci, "home", card.suit);
+      else msgEl.textContent = "홈셀에는 같은 무늬의 다음 숫자 카드만 놓을 수 있습니다";
+      return;
+    }
     if (zone === "col") {
-      if (selected) moveCards(selected.zone, selected.index, selected.ci, "col", index);
-      else if (!state.cols[index].length) { /* nothing */ }
+      if (!selected) return;
+      if (selected.zone === "col" && selected.index === index) return;
+      if (canDropSelectedOnCol(index)) moveCards(selected.zone, selected.index, selected.ci, "col", index);
+      else msgEl.textContent = "여기에는 놓을 수 없습니다";
     }
   }
 
@@ -325,37 +424,48 @@
     });
   }
 
-  /* events (delegated) */
+  /* events (pointer based so iOS Safari taps on cards/columns always register) */
   function bindBoard(el) {
-    el.addEventListener("click", (e) => {
-      const card = e.target.closest(".fc-card");
-      const slot = e.target.closest(".fc-slot");
-      if (card) {
-        const zone = card.dataset.zone, index = +card.dataset.index, ci = +card.dataset.ci;
-        if (zone === "home") return;
-        handleCardClick(zone, index, ci);
-      } else if (slot) {
-        handleSlotClick(slot.dataset.zone, +slot.dataset.index);
-      } else {
-        const col = e.target.closest(".fc-col");
-        if (col) handleSlotClick("col", +col.dataset.index);
-      }
-    });
-    el.addEventListener("contextmenu", (e) => e.preventDefault());
-    /* swipe up → home */
     let sw = null;
     el.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       const card = e.target.closest(".fc-card");
-      sw = card ? { x: e.clientX, y: e.clientY, zone: card.dataset.zone, index: +card.dataset.index, ci: +card.dataset.ci } : null;
+      const slot = e.target.closest(".fc-slot");
+      const col = e.target.closest(".fc-col");
+      let info = null;
+      if (card) {
+        const zone = card.dataset.zone;
+        info = { zone, index: +card.dataset.index, ci: +card.dataset.ci, isCard: true };
+      } else if (slot) {
+        info = { zone: slot.dataset.zone, index: +slot.dataset.index, ci: -1, isCard: false };
+      } else if (col) {
+        info = { zone: "col", index: +col.dataset.index, ci: -1, isCard: false };
+      }
+      if (!info) { sw = null; return; }
+      sw = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false, info, pointerId: e.pointerId };
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!sw || e.pointerId !== sw.pointerId) return;
+      if (Math.hypot(e.clientX - sw.x, e.clientY - sw.y) > 10) sw.moved = true;
     });
     el.addEventListener("pointerup", (e) => {
-      if (!sw) return;
-      const dy = e.clientY - sw.y, dx = e.clientX - sw.x;
-      if (dy < -24 && Math.abs(dy) > Math.abs(dx) && sw.zone !== "home") {
-        if (sw.zone === "free") autoToHome("free", sw.index); else autoToHome("col", sw.index, sw.ci);
+      if (!sw || (e.pointerId != null && e.pointerId !== sw.pointerId)) { sw = null; return; }
+      const s = sw; sw = null;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      const info = s.info;
+      /* swipe up → home / auto move */
+      if (dy < -24 && Math.abs(dy) > Math.abs(dx) && info.isCard && info.zone !== "home") {
+        tryAutoMove(info.zone, info.index, info.ci);
+        return;
       }
-      sw = null;
+      if (s.moved || Math.hypot(dx, dy) > 12) return;
+      if (Date.now() - s.t > 800) return;
+      if (info.zone === "home") { handleSlotTap("home", info.index); return; }
+      if (info.isCard) handleCardTap(info.zone, info.index, info.ci);
+      else handleSlotTap(info.zone, info.index);
     });
+    el.addEventListener("pointercancel", () => { sw = null; });
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
   bindBoard(topEl); bindBoard(tabEl);
 
@@ -390,7 +500,7 @@
   helpMenu.addEventListener("click", (e) => {
     const btn = e.target.closest("button"); if (!btn) return;
     const act = btn.dataset.fc; closeMenus();
-    if (act === "help") alert("프리셀 (Windows 98)\n\n· 카드를 탭해 선택하고, 옮길 곳(열/프리셀/홈셀)을 탭하세요.\n· 카드를 더블탭하거나 위로 밀면 홈셀로 보냅니다.\n· 프리셀 4칸, 홈셀 4칸, 8개 열로 52장을 옮기세요.\n· 빨강/검정 교대, 내림차순으로 쌓습니다.\n· F2: 새 게임");
+    if (act === "help") alert("프리셀 (Windows 98)\n\n· 카드를 한 번 탭해 선택하고, 옮길 곳(열/프리셀/홈셀)을 탭하세요.\n· 카드를 두 번 탭하거나 선택된 카드를 다시 탭하면 홈셀 → 빈 프리셀 → 옮길 수 있는 열 순서로 자동 이동합니다.\n· 카드를 위로 밀어도 자동 이동합니다.\n· 프리셀 4칸, 홈셀 4칸, 8개 열로 52장을 옮기세요.\n· 빨강/검정 교대, 내림차순으로 쌓습니다.\n· F2: 새 게임");
     else if (act === "about") alert("프리셀\nWindows 98 스타일 재현\n\n게임 번호로 같은 판을 다시 열 수 있습니다.");
   });
   window.addEventListener("keydown", (e) => {

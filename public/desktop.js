@@ -268,6 +268,7 @@ function handleOpen(name) {
   else if (name === "ie") { openIeWindow(); }
   else if (name === "saimaeul") openSaimaeul();
   else if (name === "winamp") openWinamp();
+  else if (name === "media") { if (window.MediaPlayer) window.MediaPlayer.open(); }
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
@@ -893,8 +894,8 @@ window.stopWinampPlayback = stopWinampPlayback;
 $("stShutdown").onclick = () => {
   closeStartAll();
   stopWinampPlayback();
-  const ww = $("winampWin"); ww.classList.remove("open", "minimized");
-  $("taskWaBtn").classList.add("hidden");
+  const ww = $("winampWin"); ww.classList.remove("open", "minimized"); ww.style.display = "";
+  $("taskWaBtn").classList.add("hidden"); $("taskWaBtn").classList.remove("pressed");
   closeIeWindow();
   if ($("myPcWindow")) closeMyPcWindow();
   closeRecycleWindow();
@@ -902,6 +903,7 @@ $("stShutdown").onclick = () => {
   closeDisplayWindow();
   if (window.Minesweeper) window.Minesweeper.close();
   if (window.FreeCell) window.FreeCell.close();
+  if (window.MediaPlayer) window.MediaPlayer.close();
   if (window.PodoShop) window.PodoShop.close();
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
   startupPlayed = false;
@@ -976,7 +978,8 @@ function dtRenderCalendar() {
     const y = dObj.getFullYear(), m = dObj.getMonth() + 1, d = dObj.getDate();
     const dateStr = `${y}-${pad2(m)}-${pad2(d)}`;
     const b = document.createElement("button");
-    b.type = "button"; b.className = "dt-day"; b.dataset.date = dateStr; b.textContent = String(d);
+    b.type = "button"; b.className = "dt-day"; b.dataset.date = dateStr;
+    b.innerHTML = `<span class="dt-num">${d}</span>`;
     if (m !== dtViewM) b.classList.add("other-month");
     if (dateStr === today) b.classList.add("today");
     if (dateStr === dtSelected) b.classList.add("selected");
@@ -1772,26 +1775,73 @@ function playWaTrack(idx) {
   const go = () => { if (ytReady && ytPlayer) { ytPlayer.loadVideoById(WA_TRACKS[waIdx].vid); ytPlayer.playVideo(); setTimeout(enrichFromPlayer, 900); } };
   if (ytReady && ytPlayer) go(); else setTimeout(go, 1200);
 }
+/* Winamp window show/hide. Inline display is set explicitly (not only via CSS class)
+   and the window is re-clamped on screen, brought to front, and forced to repaint so
+   restoring from the taskbar works reliably on iOS Safari too. */
+function ensureWinampVisible() {
+  const w = $("winampWin"); if (!w) return;
+  const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 844;
+  let r = w.getBoundingClientRect();
+  const off = !r.width || !r.height || r.right < 30 || r.left > vw - 30 || r.bottom < 30 || r.top > vh - 30;
+  if (off) {
+    waX = 0; waY = 0; waScale = 1;
+    w.style.transform = "";
+    w.style.position = ""; w.style.left = ""; w.style.top = ""; w.style.right = ""; w.style.bottom = "";
+    w.style.width = ""; w.style.height = ""; w.style.margin = "";
+    delete w.dataset.dragged;
+    r = w.getBoundingClientRect();
+  }
+  if (r.width && r.height) {
+    let dx = 0, dy = 0;
+    const m = 4;
+    if (r.right > vw - m) dx = vw - m - r.right;
+    if (r.left < m) dx = m - r.left;
+    if (r.bottom > vh - 38) dy = vh - 38 - r.bottom;
+    if (r.top < m) dy = m - r.top;
+    if (dx || dy) { waX += dx; waY += dy; updateWaTransform(); }
+  }
+}
 function openWinamp() {
-  const w = $("winampWin");
-  w.classList.add("open"); w.classList.remove("minimized");
+  const w = $("winampWin"); if (!w) return;
+  w.classList.remove("minimized", "hidden-win");
+  w.classList.add("open");
+  w.style.display = "flex";
+  w.style.visibility = "visible";
+  w.style.opacity = "1";
   $("taskWaBtn").classList.remove("hidden"); $("taskWaBtn").classList.add("pressed");
+  if (typeof bringToFront === "function") bringToFront(w);
+  if ((parseInt(w.style.zIndex || "0", 10) || 0) < 80) w.style.zIndex = "80";
+  try { ensureWinampVisible(); } catch {}
+  void w.offsetWidth; /* iOS Safari repaint nudge after display:none -> flex */
   loadYtApi();
 }
 function minimizeWinamp() {
-  const w = $("winampWin");
+  const w = $("winampWin"); if (!w) return;
   w.classList.remove("open");
+  w.style.display = "none";
   $("taskWaBtn").classList.remove("pressed");
 }
 function closeWinamp() {
-  const w = $("winampWin"); w.classList.remove("open", "minimized");
-  $("taskWaBtn").classList.add("hidden");
+  const w = $("winampWin"); if (!w) return;
+  w.classList.remove("open", "minimized");
+  w.style.display = "";
+  $("taskWaBtn").classList.add("hidden"); $("taskWaBtn").classList.remove("pressed");
   stopWinampPlayback();
 }
-$("winampTopBtn").onclick = () => { const w = $("winampWin"); if (w.classList.contains("open")) minimizeWinamp(); else openWinamp(); };
+let waToggleAt = 0;
+function toggleWinamp() {
+  const now = Date.now();
+  if (now - waToggleAt < 320) return; /* ignore duplicate/ghost activation from a single tap */
+  waToggleAt = now;
+  const w = $("winampWin");
+  const shown = w.classList.contains("open") && w.style.display !== "none";
+  if (shown) minimizeWinamp(); else openWinamp();
+}
+$("winampTopBtn").onclick = toggleWinamp;
 $("waMinBtn").onclick = minimizeWinamp;
 $("waCloseBtn").onclick = closeWinamp;
-$("taskWaBtn").onclick = () => { const w = $("winampWin"); if (w.classList.contains("open")) minimizeWinamp(); else openWinamp(); };
+$("taskWaBtn").onclick = toggleWinamp;
 $("waPlay").onclick = () => playWaTrack(waIdx);
 $("waPause").onclick = () => { waPlaying = false; startSpecAnim(false); $("waStatus").textContent = "일시정지"; if (ytReady && ytPlayer) ytPlayer.pauseVideo(); };
 $("waStop").onclick = () => { waPlaying = false; startSpecAnim(false); $("waTime").textContent = "00:00"; $("waStatus").textContent = "정지됨"; const f=$("waSeekFill"), k=$("waSeekKnob"); if(f)f.style.width="0%"; if(k)k.style.left="0%"; if (ytReady && ytPlayer) ytPlayer.stopVideo(); };
