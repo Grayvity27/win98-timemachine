@@ -88,6 +88,16 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .desk-icon.selected .icon-wrap { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.35)); }
 .desk-icon:active .desk-label { background: #000080; outline: 1px dotted #fff; }
 .desk-icon:focus { outline: none; }
+/* Free icon placement (drag & drop) — children ignore pointers so the button is always the target */
+#desktopIcons .desk-icon { touch-action: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+#desktopIcons .desk-icon img, #desktopIcons .desk-icon .icon-wrap, #desktopIcons .desk-icon .desk-label { pointer-events: none; }
+#desktopIcons .desk-icon img { -webkit-user-drag: none; user-drag: none; }
+#desktopIcons .desk-icon .icon-wrap { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.45)); }
+#desktopIcons .desk-icon .desk-label { text-shadow: 1px 1px 0 #000, -1px 0 0 rgba(0,0,0,.8), 1px 0 0 rgba(0,0,0,.8), 0 1px 0 rgba(0,0,0,.8), 0 -1px 0 rgba(0,0,0,.8); }
+#desktopIcons .desk-icon.free-pos { z-index: 6; }
+#desktopIcons .desk-icon.dragging { z-index: 30; opacity: .9; cursor: url('/cursors/hand.png') 5 0, grabbing; }
+#desktopIcons .desk-icon.dragging .icon-wrap { filter: drop-shadow(2px 3px 2px rgba(0,0,0,.45)); }
+#desktopIcons .desk-icon.dragging .desk-label { background: #000080; outline: 1px dotted #fff; outline-offset: -1px; color: #fff; }
 
 /* ===== Generic Win98 window ===== */
 .win-window {
@@ -648,6 +658,8 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .display-msg { font-size: 10px; color: #800000; min-height: 13px; line-height: 1.35; }
 .display-buttons { display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
 .display-buttons .win-btn { min-width: 54px; }
+.display-tip { font-size: 10px; color: #000080; line-height: 1.4; padding: 4px 6px; background: #ffffe1; border: 1px solid #b0b0a0; }
+.display-tip b { font-weight: 700; }
 
 /* ===== Windows Media Player 6.4 style radio (미디어 플레이어) ===== */
 .mp-window { left: 84px; top: 34px; width: 392px; max-width: calc(100vw - 12px); transform-origin: top left; will-change: transform; touch-action: none; }

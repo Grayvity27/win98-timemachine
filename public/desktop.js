@@ -168,6 +168,7 @@ document.addEventListener("pointerdown", (e) => {
 }, { capture: true, passive: true });
 
 document.addEventListener("pointermove", (e) => {
+  if (iconDrag && iconDrag.moved) return; /* 아이콘 끌기 중에는 커서를 따라다니지 않음 */
   if (lastPointerType === "touch" && e.pointerType === "touch") moveCursor(e.clientX, e.clientY);
 }, { passive: true });
 
@@ -210,6 +211,10 @@ function animateTouchActivate(el) {
 }
 
 document.addEventListener("click", (e) => {
+  if (clickSuppressed()) {
+    suppressClickUntil = 0;
+    if (e.target.closest("button, a, .tree-row, .desk-icon")) { e.preventDefault(); e.stopPropagation(); return; }
+  }
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
   if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #wallpaperAlbumBtn")) return;
@@ -232,8 +237,156 @@ document.querySelectorAll(".desk-icon").forEach(ic => {
       playClickSfx(true);
     }
   });
-  ic.addEventListener("dblclick", (e) => { e.preventDefault(); handleOpen(ic.dataset.open); });
+  ic.addEventListener("dblclick", (e) => { if (clickSuppressed()) return; e.preventDefault(); handleOpen(ic.dataset.open); });
 });
+
+/* ---------- free desktop icon drag & drop + persistence ---------- */
+const ICON_POS_KEY = "win98_desktop_icon_positions_v1";
+const ICON_DRAG_START = 8;
+let iconPositions = {};
+let iconDrag = null;
+let suppressClickUntil = 0;
+
+function clickSuppressed() { return Date.now() < suppressClickUntil; }
+function suppressClicksBriefly(ms) { suppressClickUntil = Date.now() + (ms || 350); }
+function desktopIconEls() { return Array.from(document.querySelectorAll("#desktopIcons > .desk-icon")); }
+
+function loadIconPositions() {
+  const out = {};
+  try {
+    const j = JSON.parse(localStorage.getItem(ICON_POS_KEY) || "null");
+    if (j && typeof j === "object") {
+      Object.keys(j).forEach(id => {
+        const p = j[id];
+        if (p && typeof p === "object" && Number.isFinite(Number(p.left)) && Number.isFinite(Number(p.top))) {
+          out[id] = { left: Math.round(Number(p.left)), top: Math.round(Number(p.top)) };
+        }
+      });
+    }
+  } catch {}
+  return out;
+}
+function saveIconPositions() {
+  try { localStorage.setItem(ICON_POS_KEY, JSON.stringify(iconPositions)); } catch {}
+}
+/* 기본(자동 흐름) 레이아웃에서 아이콘이 놓인 자리 — transform을 잠시 비우고 잰다 */
+function iconHomeRect(icon) {
+  const prev = icon.style.transform;
+  icon.style.transform = "none";
+  const r = icon.getBoundingClientRect();
+  icon.style.transform = prev;
+  return { left: r.left, top: r.top };
+}
+function iconDragBounds(icon) {
+  const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
+  const tb = document.querySelector(".taskbar");
+  const tbTop = tb ? tb.getBoundingClientRect().top : window.innerHeight - 34;
+  return { minLeft: 4, minTop: 4, maxLeft: Math.max(4, window.innerWidth - w - 4), maxTop: Math.max(4, tbTop - h - 4) };
+}
+function clampIconPos(icon, left, top) {
+  const b = iconDragBounds(icon);
+  let l = Math.max(b.minLeft, Math.min(b.maxLeft, Math.round(left)));
+  let t = Math.max(b.minTop, Math.min(b.maxTop, Math.round(top)));
+  /* 오른쪽 아래 길잡이 강아지에 완전히 가리지 않도록 살짝 비켜 놓는다 */
+  const dog = $("helperDog");
+  const helper = $("officeHelper");
+  if (dog && helper && !helper.classList.contains("helper-hidden")) {
+    const hr = dog.getBoundingClientRect();
+    const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
+    if (hr.width > 0 && hr.height > 0 && l + w > hr.left - 2 && l < hr.right + 2 && t + h > hr.top - 2 && t < hr.bottom + 2) {
+      const leftOfDog = Math.round(hr.left - w - 4), aboveDog = Math.round(hr.top - h - 4);
+      const moveLeft = Math.abs(l - leftOfDog), moveUp = Math.abs(t - aboveDog);
+      if (moveLeft <= moveUp && leftOfDog >= b.minLeft) l = leftOfDog;
+      else if (aboveDog >= b.minTop) t = aboveDog;
+      else if (leftOfDog >= b.minLeft) l = leftOfDog;
+    }
+  }
+  return { left: l, top: t };
+}
+function placeIconAt(icon, left, top) {
+  const p = clampIconPos(icon, left, top);
+  const home = iconHomeRect(icon);
+  icon.style.transform = `translate(${p.left - home.left}px, ${p.top - home.top}px)`;
+  icon.classList.add("free-pos");
+}
+function refreshStoredIconPositions() {
+  desktopIconEls().forEach(ic => {
+    const p = iconPositions[ic.id];
+    if (p) placeIconAt(ic, p.left, p.top);
+    else { ic.style.transform = ""; ic.classList.remove("free-pos"); }
+  });
+}
+function resetDesktopIconPositions(announce) {
+  iconPositions = {};
+  try { localStorage.removeItem(ICON_POS_KEY); } catch {}
+  desktopIconEls().forEach(ic => { ic.style.transform = ""; ic.classList.remove("free-pos", "dragging", "selected"); });
+  if (announce && statusText) statusText.textContent = "바탕 화면 아이콘을 기본 위치로 정렬했습니다.";
+}
+
+(function initDesktopIconPlacement() {
+  const root = $("desktopIcons");
+  if (!root) return;
+  iconPositions = loadIconPositions();
+  refreshStoredIconPositions();
+
+  root.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const ic = e.target.closest(".desk-icon");
+    if (!ic || ic.parentElement !== root || iconDrag) return;
+    const rect = ic.getBoundingClientRect();
+    const home = iconHomeRect(ic);
+    iconDrag = {
+      el: ic, pointerId: e.pointerId, pointerType: e.pointerType,
+      startX: e.clientX, startY: e.clientY,
+      baseLeft: rect.left, baseTop: rect.top, home, moved: false,
+      lastLeft: rect.left, lastTop: rect.top
+    };
+    try { ic.setPointerCapture(e.pointerId); } catch {}
+  });
+
+  root.addEventListener("pointermove", (e) => {
+    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    const dx = e.clientX - iconDrag.startX, dy = e.clientY - iconDrag.startY;
+    if (!iconDrag.moved) {
+      if (Math.hypot(dx, dy) < ICON_DRAG_START) return; /* 8px 미만 = 평소 탭/클릭 */
+      iconDrag.moved = true;
+      iconDrag.el.classList.add("dragging", "selected");
+      document.querySelectorAll(".desk-icon.selected").forEach(x => { if (x !== iconDrag.el) x.classList.remove("selected"); });
+      closeStartAll();
+      if (touchCursor) { touchCursor.classList.remove("show"); cursorShown = false; }
+    }
+    if (e.cancelable) e.preventDefault();
+    const p = clampIconPos(iconDrag.el, iconDrag.baseLeft + dx, iconDrag.baseTop + dy);
+    iconDrag.lastLeft = p.left; iconDrag.lastTop = p.top;
+    iconDrag.el.style.transform = `translate(${p.left - iconDrag.home.left}px, ${p.top - iconDrag.home.top}px)`;
+  });
+
+  const endDrag = (e, cancelled) => {
+    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    const d = iconDrag; iconDrag = null;
+    d.el.classList.remove("dragging");
+    try { d.el.releasePointerCapture(e.pointerId); } catch {}
+    if (!d.moved) return; /* 이동 없음 → 기존 탭/클릭 흐름 그대로 */
+    suppressClicksBriefly(400);
+    if (cancelled) {
+      const prev = iconPositions[d.el.id];
+      if (prev) placeIconAt(d.el, prev.left, prev.top);
+      else { d.el.style.transform = ""; d.el.classList.remove("free-pos"); }
+      d.el.classList.remove("selected");
+      return;
+    }
+    const pos = clampIconPos(d.el, d.lastLeft, d.lastTop);
+    iconPositions[d.el.id] = pos;
+    saveIconPositions();
+    placeIconAt(d.el, pos.left, pos.top);
+  };
+  root.addEventListener("pointerup", (e) => endDrag(e, false));
+  root.addEventListener("pointercancel", (e) => endDrag(e, true));
+
+  window.addEventListener("resize", refreshStoredIconPositions);
+  window.addEventListener("orientationchange", () => setTimeout(refreshStoredIconPositions, 160));
+  window.addEventListener("load", refreshStoredIconPositions);
+})();
 
 /* ---------- window open/close helpers ---------- */
 function openIeWindow() {
@@ -1613,6 +1766,14 @@ $("stBgToggle").onclick = (e) => {
   openDisplayWindow();
   playClickSfx(true);
 };
+if ($("stIconArrange")) {
+  $("stIconArrange").onclick = (e) => {
+    e.stopPropagation();
+    closeStartAll();
+    resetDesktopIconPositions(true);
+    playClickSfx(true);
+  };
+}
 if ($("displayWindow")) {
   $("displayCloseBtn").onclick = closeDisplayWindow;
   makeDraggable($("displayWindow"), $("displayTitleBar"));
@@ -1660,30 +1821,71 @@ if ($("displayWindow")) {
   };
 }
 
-/* empty desktop right-click / long-press → display properties */
+/* empty desktop: right-click / long-press / double-tap → display properties */
 function isEmptyDesktopTarget(t) {
   if (!t || !(t instanceof Element)) return false;
-  if (t.closest(".win-window, .start-menu, .sub-flyout, .taskbar, .desk-icon, .winamp-win, .boot-overlay, #touchCursor")) return false;
+  if (t.closest(".win-window, .start-menu, .sub-flyout, .taskbar, .desk-icon, .winamp-win, .boot-overlay, #touchCursor, .office-helper, #officeHelper, .saver-overlay, #saverOverlay")) return false;
   return !!t.closest(".desktop, .desktop-icons");
+}
+function clearIconSelection() {
+  document.querySelectorAll(".desk-icon.selected").forEach(x => x.classList.remove("selected"));
+}
+function handleEmptyDesktopDoubleActivate() {
+  closeStartAll();
+  clearIconSelection();
+  openDisplayWindow();
+  playClickSfx(true);
 }
 document.addEventListener("contextmenu", (e) => {
   if (!isEmptyDesktopTarget(e.target)) return;
   e.preventDefault();
-  closeStartAll();
-  openDisplayWindow();
+  handleEmptyDesktopDoubleActivate();
 });
-let lpTimer = null, lpStart = null;
+/* 마우스 더블클릭 */
+document.addEventListener("dblclick", (e) => {
+  if (!isEmptyDesktopTarget(e.target)) return;
+  e.preventDefault();
+  handleEmptyDesktopDoubleActivate();
+}, true);
+/* 빈 바탕화면 한 번 탭: 시작 메뉴 닫기(기존 closeStartAll) + 아이콘 선택 해제 */
+document.addEventListener("click", (e) => {
+  if (isEmptyDesktopTarget(e.target)) clearIconSelection();
+}, true);
+
+let lpTimer = null, lpStart = null, lastEmptyTapUp = null;
 document.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
   if (!isEmptyDesktopTarget(e.target)) return;
   lpStart = { x: e.clientX, y: e.clientY };
   clearTimeout(lpTimer);
-  lpTimer = setTimeout(() => { lpTimer = null; openDisplayWindow(); }, 600);
+  lpTimer = setTimeout(() => { lpTimer = null; lastEmptyTapUp = null; suppressClicksBriefly(450); handleEmptyDesktopDoubleActivate(); }, 600);
 }, { passive: true, capture: true });
 document.addEventListener("pointermove", (e) => {
   if (lpTimer && lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) { clearTimeout(lpTimer); lpTimer = null; }
 }, { passive: true, capture: true });
 ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; }, { passive: true, capture: true }));
+
+/* 터치 더블탭(350ms·30px 이내) → 디스플레이 등록 정보 */
+const EMPTY_DBL_TAP_MS = 350, EMPTY_DBL_TAP_DIST = 30;
+document.addEventListener("pointerup", (e) => {
+  if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  if (iconDrag) { lastEmptyTapUp = null; return; }
+  if (!isEmptyDesktopTarget(e.target)) { lastEmptyTapUp = null; return; }
+  const now = performance.now();
+  if (lastEmptyTapUp && now - lastEmptyTapUp.t <= EMPTY_DBL_TAP_MS &&
+      Math.hypot(e.clientX - lastEmptyTapUp.x, e.clientY - lastEmptyTapUp.y) <= EMPTY_DBL_TAP_DIST) {
+    lastEmptyTapUp = null;
+    closeStartAll();
+    clearIconSelection();
+    suppressClicksBriefly(450);
+    setTimeout(handleEmptyDesktopDoubleActivate, 30);
+    return;
+  }
+  lastEmptyTapUp = { t: now, x: e.clientX, y: e.clientY };
+}, { passive: true, capture: true });
+document.addEventListener("pointercancel", (e) => {
+  if (e.pointerType === "touch" || e.pointerType === "pen") lastEmptyTapUp = null;
+}, { passive: true, capture: true });
 
 $("bootEnterBtn").onclick = () => {
   ensureAudio(); playStartupChime();
