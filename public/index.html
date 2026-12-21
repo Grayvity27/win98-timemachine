@@ -165,6 +165,7 @@
     <div class="recent-box" id="recentBox"></div>
     <button type="button" class="start-item" id="stShare"><span class="start-label">공유하기(F)</span></button>
     <button type="button" class="start-item" id="stBgToggle"><span class="start-label" id="stBgLabel">디스플레이 설정(배경화면)...</span></button>
+    <button type="button" class="start-item" id="stHelper" title="오피스 길잡이 부르기 (Win+H)"><span class="start-label"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt="">도움말(H) — 길잡이</span></button>
     <div class="start-sep"></div>
     <button type="button" class="start-item" id="stHome"><span class="start-label">홈으로(H)</span></button>
     <button type="button" class="start-item" id="stShutdown"><span class="start-label">시스템 종료(U)...</span></button>
@@ -562,11 +563,37 @@
   <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
   <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
   <div class="tray-box">
+    <button type="button" class="tray-helper-btn" id="trayHelperBtn" title="오피스 길잡이 부르기 (Win+H)" aria-label="오피스 길잡이 부르기"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt=""></button>
     <span class="tray-ico"><svg class="icon" width="16" height="16"><use href="#ic-speaker"/></svg></span>
     <button type="button" class="win-btn" id="sfxBtn" style="min-height:18px;padding:0 4px;font-size:9px;">소리</button>
     <button type="button" id="trayClock" class="tray-clock" title="날짜 및 시간 등록 정보">오전 12:00</button>
   </div>
   <span id="statusText" style="display:none;">준비됨</span>
+</div>
+
+<!-- Office Assistant style helper (도우미) above the tray clock -->
+<div class="office-helper" id="officeHelper" aria-live="off">
+  <div class="helper-bubble" id="helperBubble" role="dialog" aria-label="웹 타임머신 길잡이">
+    <button type="button" class="helper-close" id="helperCloseBtn" title="도우미 숨기기" aria-label="도우미 숨기기">✕</button>
+    <div class="helper-content" id="helperContent"></div>
+    <span class="helper-tail" aria-hidden="true"></span>
+  </div>
+  <div class="helper-dog-wrap">
+    <div class="helper-zzz" id="helperZzz" aria-hidden="true"><span class="z z1">Z</span><span class="z z2">z</span><span class="z z3">z</span></div>
+    <button type="button" class="helper-dog" id="helperDog" aria-label="웹 타임머신 길잡이와 대화하기">
+      <span class="dog-sit" id="dogSit" aria-hidden="true">
+        <img class="dog-layer dog-tail" src="/helper/dog-tail.png" alt="" draggable="false">
+        <img class="dog-layer dog-body" src="/helper/dog-body.png" alt="" draggable="false">
+        <span class="dog-head-group">
+          <img class="dog-layer dog-head" src="/helper/dog-head.png" alt="" draggable="false">
+          <img class="dog-layer dog-ear" src="/helper/dog-ear.png" alt="" draggable="false">
+          <img class="dog-layer dog-eye" src="/helper/dog-eye.png" alt="" draggable="false">
+        </span>
+      </span>
+      <img class="dog-sleep" src="/helper/dog-sleep.png" alt="" aria-hidden="true" draggable="false">
+    </button>
+    <span class="helper-puff" id="helperPuff" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
 </div>
 
 <!-- Touch mouse cursor (authentic Windows 98 pointer bitmap, 34px box → arrow ≈20px) -->
@@ -579,5 +606,6 @@
 <script src="/desktop.js"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
+<script src="/helper.js"></script>
 </body>
 </html>
