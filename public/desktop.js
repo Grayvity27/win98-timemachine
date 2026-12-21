@@ -2354,7 +2354,9 @@ function showRadioFolder(show) {
     return s;
   }
   function applyTransform(win, s) {
-    if (Math.abs(s.scale - 1) < 0.001 && Math.abs(s.tx) < 0.05 && Math.abs(s.ty) < 0.05) {
+    if (Math.abs(s.scale - 1) < 0.002) {
+      /* 1배로 돌아오면 원래 자리·크기로 딱 되돌린다 */
+      s.scale = 1; s.tx = 0; s.ty = 0;
       win.style.transform = ""; win.style.transformOrigin = ""; delete win.dataset.scale;
       return;
     }
@@ -2452,8 +2454,16 @@ function showRadioFolder(show) {
       }
     }, { capture: true, passive: false });
     /* iOS Safari 에서도 두 손가락 스크롤·확대가 끼어들지 않도록 터치 이동을 막는다 */
+    const inPodoStage = (e) => !!(win.id === "podoWindow" && e.target && e.target.closest && e.target.closest("#podoStage, #podoCanvas"));
+    win.addEventListener("touchstart", (e) => {
+      if (inPodoStage(e)) return;
+      if (e.touches && e.touches.length >= 2 && e.cancelable) {
+        try { e.preventDefault(); } catch {}
+      }
+    }, { passive: false });
     win.addEventListener("touchmove", (e) => {
-      if (e.touches && e.touches.length >= 2 && (s.pinching || s.pointers.size >= 2)) {
+      if (inPodoStage(e)) return;
+      if (e.touches && e.touches.length >= 2 && (s.pinching || s.pointers.size >= 2) && e.cancelable) {
         try { e.preventDefault(); } catch {}
       }
     }, { passive: false });

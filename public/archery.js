@@ -525,7 +525,7 @@
     /* bow hand hint when idle/aim & not drawing */
     if ((A.phase === "aim" || A.phase === "idle") && !A.drawing) {
       const pulse = 0.6 + 0.3 * Math.sin(now * 3.2);
-      const ty = Math.min(A.h - 34, g.topY + 14);
+      const ty = Math.min(A.h - 46, A.cy + A.R + 54);
       ctx.save();
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = "700 11px Tahoma, 'Malgun Gothic', sans-serif";
