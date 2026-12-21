@@ -9,7 +9,8 @@
   const PAL = {
     K: "#2a1a1a", W: "#ffffff", P: "#ff9ec4", p: "#ffd0e2", B: "#a9744f", b: "#d9a97c",
     Y: "#ffe066", y: "#fff2a8", G: "#74c97a", g: "#b9ecb9", C: "#8fd6e8", V: "#e6ddff",
-    S: "#ffd9b8", H: "#5b3a29", N: "#3d5a9a", R: "#e05050", O: "#f0a040"
+    S: "#ffd9b8", H: "#5b3a29", N: "#3d5a9a", R: "#e05050", O: "#f0a040",
+    A: "#ff8eb3", a: "#ffc4d8", X: "#ff9f43", e: "#ffd9a8", f: "#ffe9cc", r: "#ff6f9c"
   };
   const MOODS = {
     smile: { E: "#1a1a1a", M: "#c03050", blush: true },
@@ -23,6 +24,12 @@
       "KPPPPPPMMPPPPK..", "KPPPPPPPPPPPPK..", "KpPPPPPPPPPPpK..", ".KPPPPPPPPPPK...",
       ".KPPPPPPPPPPK...", "..KKPPPPPPKK....", "...KKKKKKKK.....", "................"
     ], small: ["..K..K..", ".KPPKPK.", "KPPPPPPK", "KPPEEPPK", "KPPMMPPK", ".KPPPPK.", "..KKKK..", "........"] },
+    pickle: { name: "카니발 (피클)", map: [
+      "...f.f....f.f...", "..feefXXXXfeef..", "...eeeKAAKeee...", "...XKAAAAAAKX...",
+      "..XKAAAAAAAAKX..", "KAKAWWAAAAWWAKAK", "KAKWWEWAAWEWWKAK", ".XKWEEWAAWEEWKX.",
+      "KAKAWWAAAAWWAKAK", "KAKRAAAAAAAARKAK", ".XKAAAAMMAAAAKX.", "KAAKAAAAAAAAKAAK",
+      "KA..KAAAAAAK..AK", ".....XKAAKKAAK..", "............AK..", "................"
+    ], small: ["..e..e..", ".eAAAAe.", "AWWAAWWA", "AWEAAWEA", "AAAMMAAA", "AAAAAAAA", ".AAAAAA.", "..A..A.."] },
     cat: { name: "고양이", map: [
       "................", "..KK........KK..", ".KBBK......KBBK.", ".KBBK......KBBK.",
       "..KBBKKKKKKBBK..", "..KBBBBBBBBBBK..", ".KBBWBBBBBBWBBK.", ".KBBBEEBBEEBBBK.",
@@ -68,10 +75,12 @@
   };
   window.MINIMI_KEYS = Object.keys(MINIMI);
 
+  function pickleMouthColor(mood) { return mood === "cry" ? "#4d8fe0" : "#f08a3c"; }
   function minimiRects(type, mood, small) {
     const def = MINIMI[type] || MINIMI.carnival;
     const map = small ? def.small : def.map;
     const md = MOODS[mood] || MOODS.smile;
+    const isPickle = type === "pickle";
     let out = "";
     for (let y = 0; y < map.length; y++) {
       const row = map[y];
@@ -80,15 +89,51 @@
         if (ch === "." || ch === " ") continue;
         let color = PAL[ch];
         if (ch === "E") color = md.E;
-        if (ch === "M") color = md.M;
+        if (ch === "M") color = isPickle ? pickleMouthColor(mood) : md.M;
         if (!color) continue;
         out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`;
       }
     }
-    if (md.blush && !small) { out += `<rect x="4" y="9" width="1" height="1" fill="#ff8fb3"/><rect x="11" y="9" width="1" height="1" fill="#ff8fb3"/>`; }
-    if (md.tear) { const ty = small ? 4 : 8; const tx1 = small ? 2 : 5, tx2 = small ? 5 : 10; out += `<rect x="${tx1}" y="${ty}" width="1" height="1" fill="#7fc8ff"/><rect x="${tx2}" y="${ty}" width="1" height="1" fill="#7fc8ff"/>`; }
-    if (md.o && !small) { out += `<rect x="7" y="8" width="2" height="1" fill="#7a2030"/>`; }
+    if (!isPickle) {
+      if (md.blush && !small) { out += `<rect x="4" y="9" width="1" height="1" fill="#ff8fb3"/><rect x="11" y="9" width="1" height="1" fill="#ff8fb3"/>`; }
+      if (md.tear) { const ty = small ? 4 : 8; const tx1 = small ? 2 : 5, tx2 = small ? 5 : 10; out += `<rect x="${tx1}" y="${ty}" width="1" height="1" fill="#7fc8ff"/><rect x="${tx2}" y="${ty}" width="1" height="1" fill="#7fc8ff"/>`; }
+      if (md.o && !small) { out += `<rect x="7" y="8" width="2" height="1" fill="#7a2030"/>`; }
+    }
     return out;
+  }
+
+  /* ---------- 미니룸 피클 도트 미니미: 2~3프레임 스텝 애니메이션 파츠 ---------- */
+  function pickleAnimatedRects(mood) {
+    const map = (MINIMI.pickle && MINIMI.pickle.map) || [];
+    const md = MOODS[mood] || MOODS.smile;
+    const rect = (x, y, c) => `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
+    let glow = "", earL = "", earR = "", handL = "", handR = "", eyesOpen = "", body = "";
+    for (let y = 0; y < map.length; y++) {
+      const row = map[y];
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch === "." || ch === " ") continue;
+        let col = PAL[ch];
+        if (ch === "E") col = md.E;
+        if (ch === "M") col = pickleMouthColor(mood);
+        if (!col) continue;
+        if (ch === "X") { glow += rect(x, y, col); continue; }
+        if (y <= 2 && (ch === "e" || ch === "f")) { if (x <= 7) earL += rect(x, y, col); else earR += rect(x, y, col); continue; }
+        if ((ch === "W" || ch === "E") && y >= 5 && y <= 8 && ((x >= 3 && x <= 6) || (x >= 9 && x <= 12))) { eyesOpen += rect(x, y, col); continue; }
+        if (x <= 1 && y >= 5 && y <= 6) { handL += rect(x, y, col); continue; }
+        if (x >= 14 && y >= 5 && y <= 6) { handR += rect(x, y, col); continue; }
+        body += rect(x, y, col);
+      }
+    }
+    const eyesClosed = rect(3, 7, "#2a1a1a") + rect(4, 7, "#2a1a1a") + rect(5, 7, "#2a1a1a") + rect(6, 7, "#2a1a1a")
+      + rect(9, 7, "#2a1a1a") + rect(10, 7, "#2a1a1a") + rect(11, 7, "#2a1a1a") + rect(12, 7, "#2a1a1a");
+    return `<g class="pickle-glow">${glow}</g>`
+      + `<g class="minimi-sprite pickle-hop">`
+      + `<g class="pickle-ear-l">${earL}</g><g class="pickle-ear-r">${earR}</g>`
+      + `<g class="pickle-hand-l">${handL}</g><g class="pickle-hand-r">${handR}</g>`
+      + `<g>${body}</g>`
+      + `<g class="pickle-eyes-open">${eyesOpen}</g><g class="pickle-eyes-closed">${eyesClosed}</g>`
+      + `</g>`;
   }
   function minimiSvg(type, mood, size, small) {
     const px = size || 48;
@@ -132,7 +177,7 @@
     def.map.forEach((row, y) => {
       for (let i = 0; i < row.length; i++) {
         const ch = row[i]; if (ch === "." || ch === " ") continue;
-        let col = PAL[ch]; if (ch === "E") col = md.E; if (ch === "M") col = md.M; if (!col) continue;
+        let col = PAL[ch]; if (ch === "E") col = md.E; if (ch === "M") col = type === "pickle" ? pickleMouthColor(mood) : md.M; if (!col) continue;
         ctx.fillStyle = col; ctx.fillRect(ox + i * scale, oy + y * scale, scale, scale);
       }
     });
@@ -144,7 +189,7 @@
   function defaultState() {
     return {
       profile: { name: "한니발의 미니홈피", intro: "오늘도 98년 감성으로 놀러오세요 :)", avatarMode: "minimi", avatarType: "carnival", avatarMood: "smile", photoData: "" },
-      room: { bg: "pink", items: { bed: true, desk: true, window: true, rug: true, poster: true, shelf: true } },
+      room: { bg: "pink", items: { bed: true, desk: true, window: true, rug: true, poster: true, shelf: true }, minimi: { mode: "dot", type: "pickle", mood: "smile" } },
       acorns: 36,
       todayMood: { emoji: "😊", label: "설레임" },
       friendSay: [
@@ -197,6 +242,21 @@
   /* migrate missing keys */
   const def = defaultState();
   for (const k in def) if (S[k] === undefined) S[k] = def[k];
+  if (!S.room) S.room = def.room;
+  if (!S.room.items) S.room.items = def.room.items;
+  if (!S.room.minimi) S.room.minimi = { mode: "dot", type: "pickle", mood: "smile" };
+
+  /* ---------- 미니룸 미니미 (대문 사진/대문 미니미와 분리, 내 피클 캐릭터는 전용 키에 저장) ---------- */
+  const MINIMI_IMG_LS = "saimaeul_minimi_img";
+  let minimiCustomImg = "";
+  try { minimiCustomImg = localStorage.getItem(MINIMI_IMG_LS) || ""; } catch { minimiCustomImg = ""; }
+  function getRoomMinimi() {
+    const rm = (S.room && S.room.minimi) || {};
+    const type = MINIMI[rm.type] ? rm.type : "pickle";
+    const mood = MOODS[rm.mood] ? rm.mood : "smile";
+    if (rm.mode === "custom" && minimiCustomImg) return { mode: "custom", type, mood, img: minimiCustomImg };
+    return { mode: "dot", type, mood };
+  }
 
   function persist() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(S)); }
@@ -328,16 +388,18 @@
     s += poly([[113, 150], [120, 152], [120, 158], [113, 155]], "#4fae62");
     s += poly([[109, 146], [115, 144], [113, 151], [108, 151]], "#b9ecb9");
     s += poly([[109, 157], [117, 157], [116, 166], [110, 166]], "#b07a4a");
-    /* standing minimi (our own dot character) */
-    const px = S.profile;
+    /* standing minimi (room-only character, separate from the cover avatar) */
+    const rm = getRoomMinimi();
     const mPos = P(0.30, 0.70, 0);
-    const mx = Math.round(mPos[0] - 22), my = Math.round(mPos[1] - 43);
-    s += `<rect x="${mPos[0] - 20}" y="${mPos[1] - 5}" width="40" height="6" fill="#000" opacity=".18"/>`;
-    if (px.avatarMode === "photo" && px.photoData) {
-      s += `<image href="${px.photoData}" x="${mx}" y="${my}" width="44" height="44" preserveAspectRatio="xMidYMid slice" image-rendering="pixelated"/>`;
+    const mx = Math.round(mPos[0] - 24), my = Math.round(mPos[1] - 48);
+    s += `<rect x="${mPos[0] - 22}" y="${mPos[1] - 5}" width="44" height="6" fill="#000" opacity=".18"/>`;
+    if (rm.mode === "custom") {
+      s += `<g transform="translate(${mx},${my})"><g class="minimi-sprite minimi-custom-hop"><image href="${rm.img}" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMax meet" image-rendering="pixelated"/></g></g>`;
+    } else if (rm.type === "pickle") {
+      s += `<g transform="translate(${mx},${my}) scale(3.0)">${pickleAnimatedRects(rm.mood)}</g>`;
     } else {
-      const mr = minimiRects(px.avatarType || "carnival", px.avatarMood || "smile", false);
-      s += `<g transform="translate(${mx},${my}) scale(2.7)">${mr}</g>`;
+      const mr = minimiRects(rm.type, rm.mood, false);
+      s += `<g transform="translate(${mx},${my}) scale(3.0)"><g class="minimi-sprite minimi-hop">${mr}</g></g>`;
     }
     s += `<rect x="1" y="1" width="318" height="188" fill="none" stroke="#b89a6a" stroke-width="2"/>`;
     s += `</svg>`;
@@ -403,8 +465,92 @@
     renderHeader();
     renderAvatarModal();
     closeAvatarModal();
-    showToast("도트 미니미로 되돌렸어요!");
+    showToast("대문을 도트 미니미로 되돌렸어요!");
   }
+
+  /* ---------- 미니룸 미니미: 도트 선택 / 내 피클 캐릭터 사진 ---------- */
+  function resizeImageMinimi(file, maxSize, cb) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+        const r = Math.min(1, maxSize / Math.max(w0, h0));
+        const w = Math.max(1, Math.round(w0 * r)), h = Math.max(1, Math.round(h0 * r));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let dataUrl;
+        try { dataUrl = c.toDataURL("image/png"); } catch { dataUrl = c.toDataURL("image/jpeg", 0.85); }
+        cb(dataUrl);
+      };
+      img.onerror = () => alert("이미지를 읽을 수 없어요.");
+      img.src = reader.result;
+    };
+    reader.onerror = () => alert("사진 파일을 읽을 수 없어요.");
+    reader.readAsDataURL(file);
+  }
+  function applyRoomMinimiImage(file) {
+    if (!file) return;
+    if (file.type && !/^image\//.test(file.type)) { alert("사진 파일만 고를 수 있어요."); return; }
+    resizeImageMinimi(file, 144, (dataUrl) => {
+      try { localStorage.setItem(MINIMI_IMG_LS, dataUrl); }
+      catch (e) { alert("저장 공간이 가득 찼어요. 사진을 조금 줄여 주세요."); return; }
+      minimiCustomImg = dataUrl;
+      const cur = getRoomMinimi();
+      S.room.minimi = { mode: "custom", type: cur.type, mood: cur.mood };
+      persist();
+      renderHeader();
+      renderRoomMinimiGridUI();
+      showToast("미니룸 미니미를 내 피클 캐릭터로 바꿨어요!");
+    });
+  }
+  function restoreRoomMinimiDot() {
+    const cur = getRoomMinimi();
+    const type = MINIMI[cur.type] ? cur.type : "pickle";
+    S.room.minimi = { mode: "dot", type, mood: cur.mood || "smile" };
+    persist();
+    renderHeader();
+    renderRoomMinimiGridUI();
+    showToast("미니룸을 도트 미니미로 되돌렸어요!");
+  }
+  function updateRoomMinimiPreview() {
+    const big = $("roomMinimiBig"); if (!big) return;
+    const rm = getRoomMinimi();
+    if (rm.mode === "custom") big.innerHTML = `<img src="${rm.img}" alt="내 피클 캐릭터 미니미">`;
+    else big.innerHTML = minimiSvg(rm.type, rm.mood, 72);
+    const lbl = $("roomMinimiModeLabel");
+    if (lbl) lbl.textContent = rm.mode === "custom" ? "· 내 피클 캐릭터" : "· " + ((MINIMI[rm.type] || MINIMI.pickle).name);
+    const rb = $("roomMinimiResetBtn");
+    if (rb) {
+      rb.disabled = rm.mode !== "custom";
+      rb.title = rm.mode === "custom" ? "도트 미니미로 되돌리기" : "이미 도트 미니미로 되어 있어요";
+    }
+  }
+  function renderRoomMinimiGridUI() {
+    const grid = $("roomMinimiGrid"); if (!grid) return;
+    const rm = getRoomMinimi();
+    grid.innerHTML = "";
+    Object.keys(MINIMI).forEach(key => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "minimi-opt" + (rm.mode === "dot" && rm.type === key ? " selected" : "");
+      b.innerHTML = minimiSvg(key, "smile", 40) + `<span>${MINIMI[key].name}</span>`;
+      b.onclick = () => {
+        S.room.minimi = { mode: "dot", type: key, mood: (S.room.minimi && S.room.minimi.mood) || "smile" };
+        persist(); renderHeader(); renderRoomMinimiGridUI();
+      };
+      grid.appendChild(b);
+    });
+    updateRoomMinimiPreview();
+  }
+  if ($("roomMinimiFile")) { /* input lives inside the profile tab; bound after each renderProfile */ }
+  if ($("avatarRoomMinimiBtn")) $("avatarRoomMinimiBtn").onclick = () => {
+    closeAvatarModal();
+    showTab("profile");
+    setTimeout(() => { const g = $("roomMinimiGrid"); if (g && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "center" }); }, 140);
+  };
   function renderAvatarModal() {
     const pv = $("avatarModalPreview"); if (pv) pv.innerHTML = avatarHTML(96);
     const rb = $("avatarRestoreBtn");
@@ -700,7 +846,8 @@
       <div class="tab-head"><span class="tab-title">프로필 · 미니홈피 꾸미기</span></div>
       <div class="form-row"><label>이름</label><input id="pfName" class="input98" style="flex:1;min-width:140px;" maxlength="30" value="${esc(S.profile.name)}"></div>
       <div class="form-row"><label>한 줄 소개</label><input id="pfIntro" class="input98" style="flex:1;min-width:140px;" maxlength="100" value="${esc(S.profile.intro)}"></div>
-      <div class="side-title" style="margin-top:8px;">미니미 고르기 (직접 그린 도트 캐릭터)</div>
+      <div class="side-title" style="margin-top:8px;">대문 미니미 고르기 (왼쪽 대문 도트 캐릭터)</div>
+      <div class="tiny">왼쪽 대문 전용이에요. 미니룸 안에 서 있는 캐릭터는 아래 ‘미니룸 미니미’에서 따로 골라요.</div>
       <div class="form-row"><label>표정</label>
         <button type="button" class="btn-dot small mood-btn" data-mood="smile">웃음</button>
         <button type="button" class="btn-dot small mood-btn" data-mood="cry">울음</button>
@@ -711,10 +858,22 @@
         <div class="big" id="minimiBig"></div>
         <div><div class="tiny">16x16 축소용 도트</div><div class="small" id="minimiSmall"></div></div>
         <div class="minimi-actions">
-          <button type="button" class="btn-dot pink" id="minimiApplyBtn">이 미니미로 저장</button>
+          <button type="button" class="btn-dot pink" id="minimiApplyBtn">대문 미니미로 저장</button>
           <label class="btn-dot small" for="pfPhotoFile">📷 사진앨범·카메라에서 선택</label>
-          <button type="button" class="btn-dot small" id="minimiRestoreBtn">미니미로 되돌리기</button>
+          <button type="button" class="btn-dot small" id="minimiRestoreBtn">대문 미니미로 되돌리기</button>
           <input type="file" id="pfPhotoFile" accept="image/*" class="vh-file">
+        </div>
+      </div>
+      <div class="side-title" style="margin-top:12px;">미니룸 미니미 (방 안에 서 있는 캐릭터)</div>
+      <div class="tiny">대문 사진·대문 미니미와 따로 바뀌어요. 기본은 카니발 (피클) 도트이고, 내 피클 캐릭터 사진도 넣을 수 있어요.</div>
+      <div class="minimi-grid" id="roomMinimiGrid"></div>
+      <div class="minimi-preview room-minimi-preview">
+        <div class="big" id="roomMinimiBig"></div>
+        <div><div class="tiny">미니룸 미니미 <span id="roomMinimiModeLabel"></span></div><div class="tiny">폴짝 뛰고 눈 깜빡이는 도트 미니미</div></div>
+        <div class="minimi-actions">
+          <label class="btn-dot small pink" for="roomMinimiFile">📷 내 피클 캐릭터 사진 넣기</label>
+          <button type="button" class="btn-dot small" id="roomMinimiResetBtn">도트 미니미로 되돌리기</button>
+          <input type="file" id="roomMinimiFile" accept="image/*" class="vh-file">
         </div>
       </div>
       <div class="side-title" style="margin-top:10px;">미니룸 배경 (4종)</div>
@@ -737,6 +896,7 @@
       document.querySelectorAll(".mood-btn").forEach(b => b.classList.toggle("pink", b.dataset.mood === pickMinimi.mood));
     }
     renderMinimiPicker();
+    renderRoomMinimiGridUI();
     document.querySelectorAll(".mood-btn").forEach(b => b.onclick = () => { pickMinimi.mood = b.dataset.mood; renderMinimiPicker(); });
     $("minimiApplyBtn").onclick = () => {
       S.profile.avatarType = pickMinimi.type; S.profile.avatarMood = pickMinimi.mood; S.profile.avatarMode = "minimi";
@@ -752,6 +912,12 @@
       });
     };
     $("minimiRestoreBtn").onclick = () => { restoreMinimiAvatar(); renderProfile(p); };
+    $("roomMinimiFile").onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      applyRoomMinimiImage(f);
+    };
+    $("roomMinimiResetBtn").onclick = restoreRoomMinimiDot;
     const bgOpts = $("roomBgOpts"); bgOpts.innerHTML = "";
     Object.keys(ROOM_BGS).forEach(k => {
       const b = document.createElement("button"); b.type = "button";

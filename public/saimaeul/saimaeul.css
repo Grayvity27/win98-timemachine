@@ -367,3 +367,34 @@ textarea.input98 { width: 100%; min-height: 58px; resize: vertical; }
   .meet-table td { border: none; border-bottom: 1px dashed #e0d4bc; }
   .meet-table td:last-child { border-bottom: none; }
 }
+
+/* ===== Mini Room minimi pixel sprite animation (crisp stepped frames) ===== */
+@keyframes minimiHop { 0%,49% { transform: translateY(0); } 50%,100% { transform: translateY(-1px); } }
+@keyframes minimiCustomHop { 0%,49% { transform: translateY(0); } 50%,100% { transform: translateY(-2px); } }
+@keyframes pickleEarL { 0%,49% { transform: translate(0,0); } 50%,100% { transform: translate(-1px,-1px); } }
+@keyframes pickleEarR { 0%,49% { transform: translate(0,0); } 50%,100% { transform: translate(1px,-1px); } }
+@keyframes pickleHandL { 0%,49% { transform: translateY(0); } 50%,100% { transform: translateY(-1px); } }
+@keyframes pickleHandR { 0%,49% { transform: translateY(0); } 50%,100% { transform: translateY(-1px); } }
+@keyframes pickleGlowPulse { 0%,49% { opacity: .45; } 50%,100% { opacity: 1; } }
+@keyframes pickleEyesOpen { 0%,92% { opacity: 1; } 93%,96% { opacity: 0; } 97%,100% { opacity: 1; } }
+@keyframes pickleEyesClosed { 0%,92% { opacity: 0; } 93%,96% { opacity: 1; } 97%,100% { opacity: 0; } }
+#miniroomCanvas .minimi-hop { animation: minimiHop 1.15s steps(1, end) infinite; }
+#miniroomCanvas .minimi-custom-hop { animation: minimiCustomHop 1.2s steps(1, end) infinite; }
+#miniroomCanvas .pickle-hop { animation: minimiHop 1.3s steps(1, end) infinite; }
+#miniroomCanvas .pickle-glow { animation: pickleGlowPulse 1.8s steps(1, end) infinite; }
+#miniroomCanvas .pickle-ear-l { animation: pickleEarL .95s steps(1, end) infinite; }
+#miniroomCanvas .pickle-ear-r { animation: pickleEarR .95s steps(1, end) infinite; animation-delay: -.475s; }
+#miniroomCanvas .pickle-hand-l { animation: pickleHandL .8s steps(1, end) infinite; }
+#miniroomCanvas .pickle-hand-r { animation: pickleHandR .8s steps(1, end) infinite; animation-delay: -.4s; }
+#miniroomCanvas .pickle-eyes-open { animation: pickleEyesOpen 4.1s steps(1, end) infinite; }
+#miniroomCanvas .pickle-eyes-closed { opacity: 0; animation: pickleEyesClosed 4.1s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #miniroomCanvas .minimi-hop, #miniroomCanvas .minimi-custom-hop, #miniroomCanvas .pickle-hop,
+  #miniroomCanvas .pickle-glow, #miniroomCanvas .pickle-ear-l, #miniroomCanvas .pickle-ear-r,
+  #miniroomCanvas .pickle-hand-l, #miniroomCanvas .pickle-hand-r,
+  #miniroomCanvas .pickle-eyes-open { animation: none !important; }
+  #miniroomCanvas .pickle-eyes-closed { display: none; animation: none !important; }
+}
+.minimi-preview .big img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.minimi-preview .big svg { width: 100%; height: 100%; display: block; }
+.room-minimi-preview { border-color: #e8a06a; background: #fff8ef; }
