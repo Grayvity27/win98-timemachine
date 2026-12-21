@@ -577,8 +577,8 @@ function openPreset(p, fromHistory) {
 
 /* ---------- favorites tree (2-level) ---------- */
 const TREE_CATS = [
-  { key: "portal", name: "포털·검색", ids: ["naver", "daum", "yahoo", "empas", "lycos", "dreamwiz", "chollian", "hitel", "nownuri"] },
-  { key: "community", name: "커뮤니티", ids: ["freechal", "damoim", "skylove", "sayclub", "buddybuddy", "iloveschool", "dcinside", "humoruniv"] },
+  { key: "portal", name: "포털·검색", ids: ["naver", "daum", "yahoo", "empas", "lycos", "dreamwiz", "chollian", "hitel", "nownuri", "netian", "hanmir", "simmani", "altavista"] },
+  { key: "community", name: "커뮤니티", ids: ["freechal", "damoim", "skylove", "sayclub", "buddybuddy", "iloveschool", "dcinside", "humoruniv", "haduri"] },
   { key: "game", name: "게임·음악", ids: ["hangame", "netmarble", "nexon", "bugs", "soribada"] }
 ];
 const TREE_KEY = "win98_tree_state_v1";
