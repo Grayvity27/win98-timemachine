@@ -367,6 +367,7 @@
       buildFilteredBase();
       $("podoGallery").classList.add("podo-hidden");
       $("podoStudio").classList.remove("podo-hidden");
+      win.classList.add("podo-studio-open");
       closeSheet();
       drawStudio();
       updateStudioUI();
@@ -390,6 +391,7 @@
     closeSheet();
     $("podoStudio").classList.add("podo-hidden");
     $("podoGallery").classList.remove("podo-hidden");
+    win.classList.remove("podo-studio-open");
     renderGallery();
   }
 
@@ -1448,6 +1450,7 @@
     const fp = $("podoFilterPanel"); if (fp) fp.hidden = true;
     $("podoStudio").classList.add("podo-hidden");
     $("podoGallery").classList.remove("podo-hidden");
+    win.classList.remove("podo-studio-open");
     /* 보관함(localStorage 포함) 깨끗하게 비움 */
     photos = []; mergeBackup = null;
     try { localStorage.removeItem(LS_KEY); } catch {}

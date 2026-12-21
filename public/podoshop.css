@@ -217,6 +217,8 @@
   opacity: 0; pointer-events: none; transition: opacity 150ms ease-out, transform 150ms ease-out; z-index: 45;
 }
 .podo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* 스튜디오에서는 하단 편집 메뉴(텍스트·도형·포스트잇·스티커·필터)를 가리지 않도록 토스트를 위로 띄운다 */
+.podo-window.podo-studio-open .podo-toast { bottom: 106px; }
 
 /* quick double-press confirm state for destructive buttons */
 .podo-window .win-btn.podo-confirm { background: #a40000 !important; color: #fff !important; font-weight: 700; }
