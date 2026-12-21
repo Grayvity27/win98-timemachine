@@ -1,0 +1,13 @@
+화투 패 그림 — public/gostop/cards/*.svg (48장)
+  출처: Wikimedia Commons, Category:SVG Hwatu (with Japanese-style artwork)
+        https://commons.wikimedia.org/wiki/Category:SVG_Hwatu_(with_Japanese-style_artwork)
+  제작: Mliu92 (원본 Hanafuda SVG: Louie Mantia, Jr. 외, Wikimedia Commons)
+  라이선스: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+            https://creativecommons.org/licenses/by-sa/4.0/
+  원본 SVG 파일을 수정하지 않고 그대로 사용했습니다.
+
+효과음 — public/gostop/hwatu-hit.mp3, hwatu-flip.mp3
+  hwatu-hit.mp3  : Freesound "Card Slap1" by mmarin2358 (https://freesound.org/s/774754) — CC0 1.0
+                   (15.910~16.075초의 '탁' 내려치는 순간을 잘라 MP3로 변환)
+  hwatu-flip.mp3 : Freesound "flipCard.wav" by Splashdust (https://freesound.org/s/84322) — CC0 1.0
+                   (0.432~0.610초의 '착' 뒤집는 순간을 잘라 MP3로 변환)

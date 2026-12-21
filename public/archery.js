@@ -1,6 +1,7 @@
-/* ===== 🏹 활쏘기 (양궁) — Win98 retro hold-and-release archery =====
-   화면을 꾹 누르면 활시위를 당기고(힘 게이지가 차오르며 활이 휘어짐),
-   조준선이 과녁 한가운데를 지나는 순간 손을 떼면 화살이 날아가 꽂힙니다.
+/* ===== 🏹 활쏘기 (양궁) — Win98 retro finger-drag archery =====
+   화면을 꾹 누르면 활시위를 당기며 힘이 차오르고, 손가락으로 끌어 조준선(+)을 과녁 위로 가져갑니다.
+   시위가 팽팽해질수록 손이 떨리고 바람이 밀어 조준선을 흔들어요 — 손가락으로 맞서 잡고,
+   과녁 한가운데일 때 손을 떼면 화살이 날아가 꽂힙니다.
    - 10발 · 10링 과녁(X10/10~1점) · 바람(방향·세기) · 최고 기록(localStorage) */
 (function () {
   "use strict";
@@ -21,6 +22,7 @@
     t0: performance.now() / 1000,
     phase: "idle", /* idle | aim | flight | wait | done */
     drawing: false, drawStart: 0, power: 0,
+    aim: { x: 0, y: 0 }, drag: null, pointerId: null, needAimReset: true,
     wind: 0,
     arrowsLeft: TOTAL_ARROWS, score: 0, best: 0, bestBefore: 0,
     holes: [], popups: [], flight: null,
@@ -35,11 +37,13 @@
   function clearLater() { A.timers.forEach((t) => clearTimeout(t)); A.timers = []; }
 
   /* ---------- layout ---------- */
+  function horizonY() { return A.h * 0.665; }
   function layout() {
     A.R = Math.min(A.w * 0.245, A.h * 0.155, 86);
     A.R = Math.max(48, A.R);
     A.cx = A.w * 0.5;
-    A.cy = Math.max(A.R + 44, A.h * 0.335);
+    /* 과녁을 하늘 높이 띄우지 않고 잔디·지평선 위에 자연스럽게 세운다 */
+    A.cy = Math.max(A.R + 36, horizonY() - A.R * 0.78);
   }
   function resize() {
     if (!A.open) return;
@@ -52,6 +56,8 @@
     canvas.height = Math.round(A.h * A.dpr);
     ctx.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
     layout();
+    if (A.needAimReset) { A.needAimReset = false; resetAim(); }
+    else clampAim();
   }
 
   /* ---------- helpers ---------- */
@@ -60,11 +66,41 @@
   }
   function saveBest() { try { localStorage.setItem(BEST_KEY, String(A.best)); } catch {} }
 
-  function reticleAt(t, tension) {
-    const R = A.R, amp = 1 + tension * 0.13;
-    const x = A.cx + R * amp * (0.44 * Math.sin(t * 1.70) + 0.14 * Math.sin(t * 2.90 + 1.3)) + A.wind * R * 0.22;
-    const y = A.cy + R * amp * (0.40 * Math.sin(t * 1.30 + 0.8) + 0.12 * Math.sin(t * 2.40 + 0.4));
-    return { x, y };
+  /* ---------- aiming: finger-drag reticle + tension sway / wind push ---------- */
+  function resetAim() {
+    /* 매 화살마다 과녁 한가운데에서 비켜난 자리(아래쪽 좌/우)에서 조준선이 시작된다 */
+    const R = A.R;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    A.aim.x = side * R * (0.78 + Math.random() * 0.30);
+    A.aim.y = R * (0.72 + Math.random() * 0.34);
+    A.drag = null;
+    A.pointerId = null;
+    clampAim();
+  }
+  function clampAim() {
+    const lim = A.R * 1.62;
+    A.aim.x = Math.max(-lim, Math.min(lim, A.aim.x));
+    A.aim.y = Math.max(-lim, Math.min(lim, A.aim.y));
+    /* 화면 밖으로는 나가지 않게 */
+    A.aim.x = Math.max(-(A.cx - 26), Math.min(A.w - 26 - A.cx, A.aim.x));
+    A.aim.y = Math.max(-(A.cy - 26), Math.min(A.h - 40 - A.cy, A.aim.y));
+  }
+  /* 시위 장력(power)에 따른 손 떨림 + 바람 밀림 */
+  function swayAt(now, power) {
+    if (!(power > 0)) return { x: 0, y: 0 };
+    const t = now - A.t0;
+    const over = A.drawing ? Math.max(0, now - A.drawStart - 1.05) : 0; /* 최대 장력 이후 버틴 시간 */
+    const strain = 1 + Math.min(1.25, over * 0.85);
+    const amp = A.R * (0.012 + power * 0.074) * strain;
+    const x = amp * (1.10 * Math.sin(t * 3.1 + 0.5) + 0.55 * Math.sin(t * 5.7 + 1.9) + 0.28 * Math.sin(t * 9.1 + 0.2));
+    const y = amp * (1.00 * Math.sin(t * 2.6 + 1.2) + 0.50 * Math.sin(t * 6.6 + 0.4) + 0.26 * Math.sin(t * 10.3 + 1.4));
+    const wx = A.wind * A.R * 0.17 * (0.32 + 0.68 * power);
+    return { x: x + wx, y };
+  }
+  function reticlePos(now, powerOverride) {
+    const power = powerOverride !== undefined ? powerOverride : (A.drawing ? A.power : 0);
+    const sw = swayAt(now, power);
+    return { x: A.cx + A.aim.x + sw.x, y: A.cy + A.aim.y + sw.y };
   }
 
   function bowGeo(draw) {
@@ -99,12 +135,14 @@
     A.power = 0;
     A.shotLog = [];
     A.bestBefore = A.best;
+    A.needAimReset = true;
+    resetAim();
     newWind();
     A.phase = "aim";
     hideSheet();
     updateHud();
     updatePowerUI();
-    setStatus("화면을 꾹 누르면 활을 당겨요 — 조준선이 과녁 한가운데일 때 손을 떼세요!");
+    setStatus("꾹 누른 채 손가락으로 끌어 조준선을 과녁에 — 힘이 찬 순간 놓으세요!");
   }
   function hideSheet() { const s = $("archSheet"); if (s) s.classList.remove("open"); }
   function showSheet(html) {
@@ -139,25 +177,49 @@
 
   /* ---------- input ---------- */
   function onDown(e) {
-    if (A.phase !== "aim" || A.drawing) return;
+    if (A.phase !== "aim" || A.drawing || window.__win98Pinching) return;
     e.preventDefault();
     A.drawing = true;
     A.drawStart = performance.now() / 1000;
     A.power = 0;
+    A.pointerId = e.pointerId;
+    A.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ax0: A.aim.x, ay0: A.aim.y };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
-    setStatus("활을 당기는 중... 조준선이 한가운데일 때 손을 떼세요!");
+    setStatus("활을 당기는 중 — 손가락으로 조준선을 과녁 한가운데에 붙여 잡으세요!");
+  }
+  function onMove(e) {
+    if (!A.drawing || !A.drag || e.pointerId !== A.drag.id) return;
+    if (window.__win98Pinching) return;
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    const k = A.w / Math.max(1, r.width);
+    A.aim.x = A.drag.ax0 + (e.clientX - A.drag.sx) * k;
+    A.aim.y = A.drag.ay0 + (e.clientY - A.drag.sy) * k;
+    clampAim();
+  }
+  function cancelDraw() {
+    if (!A.drawing) return;
+    A.drawing = false;
+    A.power = 0;
+    A.drag = null;
+    A.pointerId = null;
+    updatePowerUI();
+    setStatus("꾹 누른 채 손가락으로 끌어 조준선을 과녁에 — 힘이 찬 순간 놓으세요!");
   }
   function onUp(e) {
     if (!A.drawing) return;
+    if (A.pointerId !== null && e.pointerId !== undefined && e.pointerId !== A.pointerId) return;
     e.preventDefault();
     release();
   }
   function release() {
     if (!A.drawing) return;
     A.drawing = false;
+    A.drag = null;
+    A.pointerId = null;
     const now = performance.now() / 1000;
     const power = Math.max(0, Math.min(1, (now - A.drawStart) / 1.05));
-    const ret = reticleAt(now - A.t0, power);
+    const ret = reticlePos(now, power);
     const geo = bowGeo(power);
     let ix = ret.x, iy = ret.y, score = 0, label = "", frac = 99, short = false;
     if (power < 0.5) {
@@ -166,7 +228,6 @@
       iy = A.cy + A.R + Math.min(70, A.h * 0.1);
       score = 0; label = "힘이 부족!";
     } else {
-      iy = ret.y + (1 - power) * A.R * 0.5;
       frac = Math.hypot(ix - A.cx, iy - A.cy) / A.R;
       if (frac <= 0.05) { score = 10; label = "X10!"; }
       else if (frac <= 0.10) { score = 10; label = "10점!"; }
@@ -213,9 +274,11 @@
     A.phase = "aim";
     A.drawing = false;
     A.power = 0;
+    A.needAimReset = true;
+    resetAim();
     updateHud();
     updatePowerUI();
-    setStatus("화면을 꾹 누르면 활을 당겨요 — 조준선이 한가운데일 때 손을 떼세요!");
+    setStatus("꾹 누른 채 손가락으로 끌어 조준선을 과녁에 — 힘이 찬 순간 놓으세요!");
   }
   function showResult() {
     const total = A.score;
@@ -239,7 +302,7 @@
 
   /* ---------- drawing ---------- */
   function drawBackground() {
-    const w = A.w, h = A.h, horizon = h * 0.665;
+    const w = A.w, h = A.h, horizon = horizonY();
     const g = ctx.createLinearGradient(0, 0, 0, horizon);
     g.addColorStop(0, "#141e4a");
     g.addColorStop(0.45, "#4a3a7a");
@@ -307,9 +370,9 @@
       ctx.strokeStyle = "rgba(255,255,255,.10)";
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
-    /* target lane markers */
+    /* target lane markers on the grass right under the target */
     ctx.fillStyle = "rgba(255,255,255,.5)";
-    ctx.fillRect(A.cx - A.R * 1.15, horizon + (h - horizon) * 0.08, A.R * 2.3, 2);
+    ctx.fillRect(A.cx - A.R * 1.15, Math.min(h - 6, horizon + 4), A.R * 2.3, 2);
   }
 
   function ringColor(score) {
@@ -331,6 +394,9 @@
     ctx.moveTo(cx - R * 0.5, cy + R * 0.75); ctx.lineTo(cx - R * 0.78, cy + R + 24);
     ctx.moveTo(cx + R * 0.5, cy + R * 0.75); ctx.lineTo(cx + R * 0.78, cy + R + 24);
     ctx.stroke();
+    /* cross bar on the stand */
+    ctx.strokeStyle = "#5a3618"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(cx - R * 0.66, cy + R + 10); ctx.lineTo(cx + R * 0.66, cy + R + 10); ctx.stroke();
     /* side depth rim (3D look) */
     ctx.fillStyle = "#3a2a1a";
     ctx.beginPath(); ctx.arc(cx + 5, cy + 2, R + 4, 0, Math.PI * 2); ctx.fill();
@@ -428,9 +494,10 @@
     ctx.strokeStyle = "#f4f4f4"; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(top.x + 1, top.y + 2); ctx.lineTo(g.nockX, g.nockY); ctx.lineTo(bot.x + 1, bot.y - 2); ctx.stroke();
 
-    /* arrow while aiming (nocked) */
+    /* arrow while aiming (nocked) — points toward the reticle */
     if (A.phase === "aim" || A.phase === "idle") {
-      const dx = A.cx - g.nockX, dy = A.cy - g.nockY;
+      const rp = reticlePos(now);
+      const dx = rp.x - g.nockX, dy = rp.y - g.nockY;
       const len = Math.hypot(dx, dy) || 1;
       const ux = dx / len, uy = dy / len;
       const ax = g.nockX + ux * 8, ay = g.nockY + uy * 8;
@@ -457,11 +524,16 @@
     }
     /* bow hand hint when idle/aim & not drawing */
     if ((A.phase === "aim" || A.phase === "idle") && !A.drawing) {
-      const pulse = 0.55 + 0.35 * Math.sin(now * 3.2);
-      ctx.fillStyle = `rgba(255,255,255,${pulse.toFixed(2)})`;
-      ctx.font = "700 11px Tahoma, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("꾹 누르고 있다가 놓기", A.w / 2, g.topY + 12);
+      const pulse = 0.6 + 0.3 * Math.sin(now * 3.2);
+      const ty = Math.min(A.h - 34, g.topY + 14);
+      ctx.save();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "700 11px Tahoma, 'Malgun Gothic', sans-serif";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,12,4,.75)";
+      ctx.strokeText("꾹 눌러 끌어 조준 · 놓으면 발사", A.w / 2, ty);
+      ctx.fillStyle = `rgba(255,240,200,${pulse.toFixed(2)})`;
+      ctx.fillText("꾹 눌러 끌어 조준 · 놓으면 발사", A.w / 2, ty);
+      ctx.restore();
     }
   }
   function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
@@ -469,14 +541,14 @@
   function drawReticle(now) {
     if (A.phase !== "aim" && A.phase !== "idle") return;
     const tension = A.drawing ? A.power : 0;
-    const ret = reticleAt(now - A.t0, tension);
+    const ret = reticlePos(now);
     const dist = Math.hypot(ret.x - A.cx, ret.y - A.cy) / A.R;
     const hot = dist <= 0.10;
     ctx.save();
     ctx.lineCap = "round";
     /* glow when on bullseye */
     if (hot) {
-      ctx.strokeStyle = "rgba(255,230,80,.55)"; ctx.lineWidth = 6;
+      ctx.strokeStyle = A.drawing ? "rgba(255,230,80,.55)" : "rgba(255,255,255,.28)"; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.arc(ret.x, ret.y, 17, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.strokeStyle = "#1a1414"; ctx.lineWidth = 4;
@@ -491,11 +563,19 @@
     }
     ctx.fillStyle = hot ? "#ff3b30" : "#ffffff";
     ctx.beginPath(); ctx.arc(ret.x, ret.y, 2.6, 0, Math.PI * 2); ctx.fill();
-    /* while drawing: tension ring */
+    /* while drawing: tension ring (turns orange→green as power fills, flushes red when straining) */
     if (A.drawing) {
-      ctx.strokeStyle = A.power >= 0.999 ? "rgba(120,255,140,.85)" : "rgba(255,255,255,.55)";
+      const over = Math.max(0, now - A.drawStart - 1.05);
+      ctx.strokeStyle = over > 0.9 ? "rgba(255,110,90,.9)" : A.power >= 0.999 ? "rgba(120,255,140,.85)" : "rgba(255,255,255,.60)";
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(ret.x, ret.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * A.power); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ret.x, ret.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, A.power)); ctx.stroke();
+    }
+    /* gentle pulsing ring before drawing: tells the player the reticle is draggable */
+    if (!A.drawing && A.phase === "aim") {
+      const p = (now * 1.25) % 1;
+      ctx.strokeStyle = `rgba(255,255,255,${(0.5 * (1 - p)).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ret.x, ret.y, 22 + p * 16, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
   }
@@ -582,9 +662,18 @@
 
   /* ---------- events ---------- */
   canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove, { passive: false });
   canvas.addEventListener("pointerup", onUp);
-  canvas.addEventListener("pointercancel", (e) => { if (A.drawing) { A.drawing = false; A.power = 0; updatePowerUI(); } });
+  canvas.addEventListener("pointercancel", (e) => {
+    if (A.drawing && (A.pointerId === null || e.pointerId === A.pointerId)) cancelDraw();
+  });
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  /* 두 손가락 핀치(창 크기 조절)가 시작되면 활 당기기를 취소하고 조준선을 멈춘다 */
+  window.addEventListener("win98pinchstart", (e) => {
+    const w = e && e.detail && e.detail.win;
+    if (w && w !== win) return;
+    cancelDraw();
+  });
   $("archNewBtn").onclick = () => { if (A.phase === "flight") return; newGame(); };
   $("archMinBtn").onclick = () => Api.minimize();
   $("archCloseBtn").onclick = () => Api.close();
@@ -641,10 +730,11 @@
       A.drawing = false;
       A.power = 0;
       A.wind = 0;
+      A.needAimReset = true;
       loadBest();
       updateHud();
       updatePowerUI();
-      setStatus("🏹 활쏘기 — 꾹 누르고, 조준선이 과녁 한가운데일 때 놓으세요");
+      setStatus("🏹 활쏘기 — 꾹 눌러 끌어 조준하고, 과녁 한가운데일 때 놓으세요");
     }
   };
   window.Archery = Api;

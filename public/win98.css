@@ -1060,35 +1060,43 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
   .helper-tail { right: 34px; }
 }
 
-/* ===== 🎴 화투 카드 공통 ===== */
+/* ===== 🎴 화투 카드 공통 (Wikimedia Commons "SVG Hwatu" 48장 세트, CC BY-SA 4.0) ===== */
 .hw-card {
   position: relative; display: block; padding: 0; margin: 0;
-  border: 1px solid #1a1414; background: #fff8e8; overflow: hidden;
+  border: 1px solid #1a1414; border-radius: 3px; background: #fff; overflow: hidden;
   flex-shrink: 0; font-family: var(--font-ui); -webkit-tap-highlight-color: transparent;
   touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
-.hw-card .hw-art { position: absolute; inset: 0; display: block; }
-.hw-card .hw-art svg { display: block; width: 100%; height: 100%; }
+.hw-card .hw-art { position: absolute; inset: 0; display: block; background: #fff; }
+.hw-card .hw-art svg, .hw-card .hw-art .hw-art-img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 .hw-card .hw-mnum {
-  position: absolute; top: 1px; left: 1px; font-size: 8px; font-weight: 900; line-height: 1.15;
-  color: #1a1414; background: rgba(255,255,255,.86); padding: 0 2px; border: 1px solid rgba(0,0,0,.4);
-  pointer-events: none;
+  position: absolute; top: 1px; left: 1px; font-size: 8px; font-weight: 900; line-height: 1.2;
+  color: #fff; background: rgba(20, 14, 12, .8); padding: 0 2.5px; border-radius: 2px;
+  pointer-events: none; text-shadow: 0 1px 0 #000; z-index: 2;
 }
 .hw-card .hw-kind {
-  position: absolute; right: 0; bottom: 0; font-size: 7px; font-weight: 700; line-height: 1.25;
-  padding: 0 2px; background: #fff; color: #1a1414; border-top: 1px solid #1a1414; border-left: 1px solid #1a1414;
-  pointer-events: none; white-space: nowrap;
+  position: absolute; right: 0; bottom: 0; font-size: 7px; font-weight: 700; line-height: 1.3;
+  padding: 0 2.5px; background: #fff; color: #1a1414; border-top: 1px solid #1a1414; border-left: 1px solid #1a1414;
+  pointer-events: none; white-space: nowrap; z-index: 2;
 }
-.hw-card.k-g .hw-kind { background: #ffca28; }
+.hw-card.k-g .hw-kind { background: #ffca28; color: #3a2600; border-color: #a35b00; }
 .hw-card.k-y .hw-kind { background: #e53935; color: #fff; border-color: #7f1d1d; }
 .hw-card.k-d .hw-kind { background: #1e5bd8; color: #fff; border-color: #0d2f73; }
+.hw-card.k-d.rib-hong .hw-kind { background: #d32f2f; border-color: #7f1d1d; }
+.hw-card.k-d.rib-cho .hw-kind { background: #c05600; border-color: #6d3000; }
+.hw-card.k-d.rib-cheong .hw-kind { background: #1e5bd8; border-color: #0d2f73; }
+.hw-card.k-d.rib-bi .hw-kind { background: #6a1b9a; border-color: #3b0d56; }
 .hw-card.k-pp .hw-kind { background: #111; color: #ffd600; border-color: #ffd600; }
-.hw-card.back { background: #7a1717; border: 1px solid #2a0808; }
+.hw-card.back { background: #7a1717; border: 1px solid #2a0808; border-radius: 3px; }
 .hw-card.back::after {
-  content: ""; position: absolute; inset: 2px; border: 1px solid #e0a060;
-  background: repeating-linear-gradient(45deg, #8e1c1c 0 3px, #6b1111 3px 6px);
+  content: ""; position: absolute; inset: 2px; border: 1px solid #e0a060; border-radius: 1px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 215, 130, .28), rgba(255, 215, 130, 0) 68%),
+    repeating-linear-gradient(45deg, #8e1c1c 0 3px, #6b1111 3px 6px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35);
 }
-.hw-card.mini { width: 17px; height: 24px; }
+.hw-card.mini { width: 16px; height: 26px; border-radius: 2px; }
 .hw-card.mini .hw-mnum, .hw-card.mini .hw-kind { display: none; }
 
 /* ===== 🎴 맞고 (고스톱) ===== */
@@ -1102,6 +1110,7 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
 .gs-newbtn { min-height: 20px; font-size: 10px; padding: 1px 7px; }
 .gs-hud-round { font-size: 10px; color: #333; border: 1px solid; border-color: #808080 #fff #fff #808080; padding: 0 5px; background: #fff; white-space: nowrap; }
 .gs-hud-score { margin-left: auto; font-size: 10px; font-weight: 700; color: #000080; white-space: nowrap; }
+.gs-credit { font-size: 8px; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 118px; flex: 0 1 auto; min-width: 0; }
 .gs-board-wrap {
   position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px 5px 6px;
   overflow-y: auto; flex: 1 1 auto; min-height: 0;
@@ -1115,7 +1124,7 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
 .gs-go-chip { color: #ffd600; font-weight: 700; font-size: 10px; }
 .gs-go-chip:empty { display: none; }
 .gs-ai-hand { display: flex; justify-content: center; gap: 2px; min-height: 32px; align-items: flex-end; }
-.gs-ai-hand .hw-card.back { width: 22px; height: 30px; }
+.gs-ai-hand .hw-card.back { width: 20px; height: 32px; }
 .gs-piles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
 .gs-pile { background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .18); padding: 2px 2px 3px; min-height: 34px; max-height: 92px; overflow-y: auto; scrollbar-width: thin; }
 .gs-pile-head { display: flex; justify-content: space-between; align-items: center; font-size: 9px; line-height: 1.1; color: #ffe9a8; margin-bottom: 2px; background: rgba(0, 40, 20, .85); padding: 1px 2px; }
@@ -1123,7 +1132,7 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
 .gs-pile-cards { display: flex; flex-wrap: wrap; gap: 1px; align-content: flex-start; }
 .gs-pile-empty { color: rgba(255, 255, 255, .3); font-size: 9px; padding: 1px 2px; }
 .gs-board { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4px; padding: 5px 4px; min-height: 66px; background: rgba(0, 0, 0, .16); border: 1px solid rgba(255, 255, 255, .16); flex-shrink: 0; }
-.gs-board .hw-card { width: 40px; height: 56px; box-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
+.gs-board .hw-card { width: 36px; height: 59px; box-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
 .gs-board-empty { color: rgba(255, 255, 255, .45); font-size: 10px; align-self: center; }
 .gs-middlebar { display: flex; align-items: center; gap: 5px; flex-shrink: 0; color: #fff; font-size: 10px; }
 .gs-deck { width: 13px; height: 18px; background: #7a1717; border: 1px solid #2a0808; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); flex-shrink: 0; }
@@ -1132,8 +1141,8 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
 .gs-turnlabel { flex-shrink: 0; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .25); padding: 0 5px; font-weight: 700; color: #ffe066; white-space: nowrap; }
 .gs-turnlabel.my-turn { background: #ffe066; color: #201800; border-color: #a8871a; }
 .gs-msg { flex: 1 1 auto; min-width: 0; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gs-my-hand { display: flex; justify-content: center; align-items: flex-end; gap: 3px; min-height: 50px; padding-top: 2px; flex-shrink: 0; }
-.gs-my-hand .hw-card { flex: 1 1 0; max-width: 46px; aspect-ratio: 5 / 7; cursor: pointer; box-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.gs-my-hand { display: flex; justify-content: center; align-items: flex-end; gap: 3px; min-height: 58px; padding-top: 2px; flex-shrink: 0; }
+.gs-my-hand .hw-card { flex: 1 1 0; min-width: 0; max-width: 46px; aspect-ratio: 976 / 1600; cursor: pointer; box-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
 .gs-my-hand.active .hw-card:active { transform: translateY(-3px); }
 .gs-my-hand .hw-card.match { box-shadow: 0 0 0 2px #ffe066, 0 0 7px rgba(255, 224, 102, .85); }
 .gs-my-hand .hw-card.bomb { box-shadow: 0 0 0 2px #ff8f00, 0 0 9px #ff9800; }
@@ -1173,7 +1182,7 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
 .gs-pick-row { display: flex; gap: 12px; justify-content: center; margin: 6px 0 2px; }
 .gs-pick-btn { background: #c0c0c0; border: 2px solid; border-color: #fff #000 #000 #fff; box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080; padding: 5px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
 .gs-pick-btn:active { border-color: #000 #fff #fff #000; }
-.gs-pick-btn .hw-card.pick { width: 62px; height: 87px; }
+.gs-pick-btn .hw-card.pick { width: 58px; height: 95px; }
 .gs-pick-btn span { font-size: 10px; font-weight: 700; }
 
 /* ===== 🏹 활쏘기 (양궁) ===== */
@@ -1223,7 +1232,7 @@ body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0
     top: calc(6px + env(safe-area-inset-top, 0px)) !important; width: auto !important; max-width: none;
     height: calc(100dvh - 44px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: none;
   }
-  .gs-board .hw-card { width: 35px; height: 49px; }
+  .gs-board .hw-card { width: 34px; height: 56px; }
   .gs-my-hand .hw-card { max-width: 42px; }
   .gs-pile { max-height: 78px; }
   .arch-power { right: 82px; }

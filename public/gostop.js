@@ -29,23 +29,72 @@
   }
   function clearTimers() { timers.forEach((t) => clearTimeout(t)); timers = []; }
 
+  /* ---------- real recorded hwatu "탁! 착!" sounds (Freesound, CC0) ----------
+     hwatu-hit.mp3  ← "Card Slap1" by mmarin2358 (freesound.org/s/774754, CC0) — 책상에 화투패를 탁! 내려치는 소리
+     hwatu-flip.mp3 ← "flipCard.wav" by Splashdust (freesound.org/s/84322, CC0) — 패를 착! 뒤집는 소리 */
+  const SFX_SRC = { hit: "/gostop/hwatu-hit.mp3", flip: "/gostop/hwatu-flip.mp3" };
+  const sfxPools = { hit: [], flip: [] };
+  const sfxIdx = { hit: 0, flip: 0 };
+  let sfxInit = false, sfxUnlocked = false;
+  function initSfx() {
+    if (sfxInit) return;
+    sfxInit = true;
+    for (const kind of ["hit", "flip"]) {
+      for (let i = 0; i < 3; i++) {
+        try { const a = new Audio(SFX_SRC[kind]); a.preload = "auto"; sfxPools[kind].push(a); } catch {}
+      }
+    }
+  }
+  function sfxAllowed() { return !(window.isSfxOn && !window.isSfxOn()); }
+  function unlockHwatuSfx() {
+    if (sfxUnlocked) return;
+    sfxUnlocked = true;
+    try {
+      initSfx();
+      for (const kind of ["hit", "flip"]) {
+        for (const a of sfxPools[kind]) {
+          try { a.muted = true; } catch {}
+          const p = a.play();
+          const done = () => { try { a.pause(); a.currentTime = 0; } catch {} a.muted = false; };
+          if (p && p.then) p.then(done).catch(() => { a.muted = false; });
+          else done();
+        }
+      }
+    } catch {}
+  }
+  function playHwatuSfx(kind, opts) {
+    if (!sfxAllowed()) return;
+    try {
+      initSfx();
+      const pool = sfxPools[kind];
+      if (!pool || !pool.length) return;
+      const a = pool[sfxIdx[kind]++ % pool.length];
+      try { a.muted = false; a.currentTime = 0; } catch {}
+      a.volume = (opts && opts.volume !== undefined) ? opts.volume : 1;
+      a.playbackRate = kind === "hit" ? (0.95 + Math.random() * 0.09) : (0.97 + Math.random() * 0.06);
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch {}
+  }
+  function playHitDouble() { playHwatuSfx("hit"); setTimeout(() => playHwatuSfx("hit"), 58); }
+
   /* ---------- deck ---------- */
   function buildDeck() {
     const out = [];
-    const add = (m, k) => out.push({ uid: "c" + (uidSeq++), m, k });
-    // 1~10월: 광/열끗/띠 중 해당 패 1장 + 피 2장
-    add(1, "g"); add(1, "d"); add(1, "p"); add(1, "p");
-    add(2, "y"); add(2, "d"); add(2, "p"); add(2, "p");
-    add(3, "g"); add(3, "d"); add(3, "p"); add(3, "p");
-    add(4, "y"); add(4, "d"); add(4, "p"); add(4, "p");
-    add(5, "y"); add(5, "d"); add(5, "p"); add(5, "p");
-    add(6, "y"); add(6, "d"); add(6, "p"); add(6, "p");
-    add(7, "y"); add(7, "d"); add(7, "p"); add(7, "p");
-    add(8, "g"); add(8, "y"); add(8, "p"); add(8, "p");
-    add(9, "y"); add(9, "d"); add(9, "p"); add(9, "p");
-    add(10, "y"); add(10, "d"); add(10, "p"); add(10, "p");
-    add(11, "g"); add(11, "pp"); add(11, "p"); add(11, "p");
-    add(12, "g"); add(12, "y"); add(12, "d"); add(12, "pp");
+    const add = (m, k, a) => { CARD_ART_KEYS.add(a); out.push({ uid: "c" + (uidSeq++), m, k, a }); };
+    // 1~10월: 광/열끗/띠 중 해당 패 1장 + 피 2장(피 두 장은 그림이 다르다: p1 / p2)
+    add(1, "g", "01-g"); add(1, "d", "01-d"); add(1, "p", "01-p1"); add(1, "p", "01-p2");
+    add(2, "y", "02-y"); add(2, "d", "02-d"); add(2, "p", "02-p1"); add(2, "p", "02-p2");
+    add(3, "g", "03-g"); add(3, "d", "03-d"); add(3, "p", "03-p1"); add(3, "p", "03-p2");
+    add(4, "y", "04-y"); add(4, "d", "04-d"); add(4, "p", "04-p1"); add(4, "p", "04-p2");
+    add(5, "y", "05-y"); add(5, "d", "05-d"); add(5, "p", "05-p1"); add(5, "p", "05-p2");
+    add(6, "y", "06-y"); add(6, "d", "06-d"); add(6, "p", "06-p1"); add(6, "p", "06-p2");
+    add(7, "y", "07-y"); add(7, "d", "07-d"); add(7, "p", "07-p1"); add(7, "p", "07-p2");
+    add(8, "g", "08-g"); add(8, "y", "08-y"); add(8, "p", "08-p1"); add(8, "p", "08-p2");
+    add(9, "y", "09-y"); add(9, "d", "09-d"); add(9, "p", "09-p1"); add(9, "p", "09-p2");
+    add(10, "y", "10-y"); add(10, "d", "10-d"); add(10, "p", "10-p1"); add(10, "p", "10-p2");
+    add(11, "g", "11-g"); add(11, "pp", "11-pp"); add(11, "p", "11-p1"); add(11, "p", "11-p2");
+    add(12, "g", "12-g"); add(12, "y", "12-y"); add(12, "d", "12-d"); add(12, "pp", "12-pp");
     return out;
   }
   function shuffle(a) {
@@ -56,101 +105,21 @@
     return a;
   }
 
-  /* ---------- hwatu pixel art (SVG 30 x 42) ---------- */
-  function artSVG(card) {
-    const m = card.m, k = card.k;
-    const R = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-    const B = (x, y, w, h, fill, edge) => R(x - 1, y - 1, w + 2, h + 2, edge || "#2b221a") + R(x, y, w, h, fill);
-    const L = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-    let s = L(0, 0, 30, 42, BG[m]);
-
-    /* 광: 뒤에 도는 금빛 테두리 / 열끗: 붉은 낙관 */
-    if (k === "g" && m !== 8 && m !== 12) s += `<circle cx="19" cy="15" r="7" fill="#ffd23f" stroke="#c47a17" stroke-width="1"/>`;
-
-    switch (m) {
-      case 1: /* 송학 — 소나무와 학 */
-        s += L(10, 24, 2, 12, "#7a4a1f") + L(8, 32, 6, 2, "#5d3616");
-        s += L(5, 11, 12, 3, "#1f7d3c") + L(6, 14, 10, 3, "#2f9b52") + L(7, 17, 8, 3, "#1f7d3c") + L(9, 20, 4, 4, "#2f9b52") + L(11, 8, 1, 3, "#1f7d3c");
-        s += B(16, 17, 8, 5, "#ffffff") + B(22, 10, 2, 7, "#ffffff") + B(23, 8, 4, 3, "#ffffff");
-        s += L(26, 7, 2, 2, "#e53935") + L(26, 11, 3, 1, "#e8a52c");
-        s += L(17, 23, 1, 6, "#333") + L(21, 23, 1, 6, "#333") + L(16, 20, 3, 1, "#333");
-        break;
-      case 2: /* 매조 — 매화 가지와 꾀꼬리 */
-        s += L(3, 28, 24, 2, "#5b3a1c") + L(5, 23, 15, 2, "#5b3a1c") + L(12, 14, 2, 10, "#5b3a1c") + L(18, 20, 2, 8, "#5b3a1c");
-        s += L(7, 20, 3, 3, "#ff7fa8") + L(18, 24, 3, 3, "#ff7fa8") + L(11, 12, 3, 3, "#ff7fa8") + L(21, 17, 3, 3, "#ffb3cb") + L(14, 21, 3, 3, "#ffb3cb");
-        s += L(8, 21, 1, 1, "#fff") + L(19, 25, 1, 1, "#fff") + L(12, 13, 1, 1, "#fff") + L(22, 18, 1, 1, "#fff");
-        s += B(17, 9, 6, 4, "#ffd54a") + L(22, 7, 2, 2, "#ffd54a") + L(24, 8, 2, 1, "#e8801a") + L(18, 13, 1, 2, "#333") + L(21, 13, 1, 2, "#333") + L(25, 10, 2, 1, "#333");
-        break;
-      case 3: /* 벚꽃 */
-        s += L(4, 29, 22, 2, "#6b3f22") + L(9, 22, 4, 5, "#6b3f22") + L(18, 20, 4, 6, "#6b3f22");
-        s += L(6, 13, 5, 5, "#ff86ad") + L(13, 10, 5, 5, "#ffb0c8") + L(19, 15, 5, 5, "#ff86ad") + L(9, 21, 5, 5, "#ffb0c8") + L(17, 23, 5, 5, "#ff86ad");
-        s += L(8, 15, 1, 1, "#fff") + L(15, 12, 1, 1, "#fff") + L(21, 17, 1, 1, "#fff") + L(11, 23, 1, 1, "#fff") + L(19, 25, 1, 1, "#fff");
-        if (k === "g") { /* 3월 광: 장막 */
-          s += L(3, 4, 24, 6, "#c62828") + L(4, 10, 3, 2, "#e53935") + L(11, 10, 3, 2, "#e53935") + L(19, 10, 3, 2, "#e53935") + L(26, 10, 1, 2, "#e53935");
-          s += L(5, 5, 20, 1, "#f6b23a") + L(14, 6, 2, 2, "#f6b23a");
-        }
-        break;
-      case 4: /* 흑싸리 — 등나무 꽃과 두견새 */
-        s += L(3, 8, 2, 24, "#5b3a1c") + L(3, 12, 9, 2, "#5b3a1c");
-        s += L(6, 14, 3, 6, "#7e57c2") + L(10, 16, 3, 7, "#9575cd") + L(7, 21, 3, 6, "#9575cd") + L(13, 20, 3, 5, "#7e57c2");
-        s += L(4, 27, 3, 4, "#b39ddb") + L(10, 28, 3, 4, "#b39ddb");
-        s += B(19, 22, 6, 4, "#8d6e63") + L(25, 22, 2, 2, "#8d6e63") + L(27, 23, 2, 1, "#333") + L(20, 26, 1, 3, "#333") + L(23, 26, 1, 3, "#333");
-        break;
-      case 5: /* 난초 — 파리와 다리 */
-        s += L(6, 14, 2, 18, "#2e7d32") + L(9, 11, 2, 21, "#43a047") + L(12, 15, 2, 17, "#2e7d32") + L(15, 18, 2, 14, "#43a047");
-        s += L(7, 9, 3, 3, "#8e24aa") + L(11, 7, 3, 3, "#ab47bc") + L(10, 12, 3, 3, "#8e24aa") + L(8, 10, 1, 1, "#ffe066") + L(12, 8, 1, 1, "#ffe066");
-        s += L(18, 26, 10, 2, "#c62828") + L(19, 23, 2, 7, "#8d6e63") + L(25, 23, 2, 7, "#8d6e63") + L(18, 33, 10, 2, "#64b5f6");
-        break;
-      case 6: /* 모란 — 꽃과 나비 */
-        s += L(4, 22, 7, 3, "#2e7d32") + L(19, 22, 7, 3, "#2e7d32") + L(12, 14, 7, 8, "#e53935") + L(9, 16, 4, 5, "#f06292") + L(18, 16, 4, 5, "#f06292") + L(12, 12, 6, 3, "#f06292") + L(13, 17, 4, 3, "#ffe082");
-        s += L(21, 9, 3, 2, "#ffb300") + L(25, 8, 2, 2, "#ffb300") + L(23, 11, 2, 2, "#6d4c41") + L(21, 8, 1, 1, "#6d4c41") + L(27, 10, 2, 2, "#ffb300");
-        break;
-      case 7: /* 홍싸리 — 멧돼지 */
-        s += L(4, 14, 2, 12, "#e53935") + L(7, 16, 2, 12, "#ef5350") + L(10, 13, 2, 11, "#e53935") + L(4, 26, 9, 2, "#2e7d32");
-        s += B(15, 19, 10, 7, "#5d4037") + B(24, 17, 4, 5, "#5d4037") + L(27, 21, 2, 1, "#fff") + L(15, 26, 2, 5, "#4e342e") + L(21, 26, 2, 5, "#4e342e") + L(17, 20, 3, 1, "#8d6e63");
-        break;
-      case 8: /* 공산명월 — 보름달과 기러기 */
-        s += `<circle cx="15" cy="17" r="8.4" fill="#e0a316"/><circle cx="15" cy="17" r="7.6" fill="#ffd93b"/>`;
-        s += L(3, 29, 24, 4, "#1b5e20") + L(5, 26, 8, 3, "#2e7d32") + L(18, 27, 9, 2, "#2e7d32");
-        s += L(21, 9, 3, 1, "#333") + L(19, 10, 2, 1, "#333") + L(24, 10, 2, 1, "#333");
-        s += L(25, 13, 2, 1, "#333") + L(24, 14, 1, 1, "#333") + L(27, 14, 1, 1, "#333");
-        s += L(21, 20, 2, 1, "#333") + L(20, 21, 1, 1, "#333") + L(23, 21, 1, 1, "#333");
-        break;
-      case 9: /* 국화 — 국진 술잔 */
-        s += L(5, 13, 6, 2, "#fbc02d") + L(4, 16, 7, 2, "#fdd835") + L(4, 19, 7, 2, "#fbc02d") + L(6, 21, 4, 2, "#fbc02d") + L(7, 16, 2, 4, "#e65100") + L(5, 24, 1, 4, "#2e7d32") + L(10, 24, 1, 4, "#2e7d32");
-        s += B(17, 22, 8, 5, "#ffffff") + L(19, 23, 4, 2, "#c62828") + L(20, 20, 1, 2, "#bbb") + L(22, 19, 1, 3, "#bbb") + L(16, 28, 10, 2, "#8d6e63");
-        break;
-      case 10: /* 단풍 — 사슴 */
-        s += L(4, 12, 4, 4, "#e65100") + L(8, 16, 4, 4, "#ef6c00") + L(4, 19, 4, 4, "#d84315") + L(5, 24, 1, 4, "#6d4c41") + L(10, 21, 1, 5, "#6d4c41");
-        s += B(15, 17, 10, 7, "#8d6e63") + B(23, 12, 4, 5, "#8d6e63") + L(25, 8, 1, 4, "#5d4037") + L(23, 9, 1, 3, "#5d4037") + L(27, 9, 1, 3, "#5d4037") + L(16, 24, 2, 6, "#6d4c41") + L(22, 24, 2, 6, "#6d4c41") + L(18, 19, 2, 2, "#ffcc80") + L(21, 19, 1, 1, "#ffcc80");
-        break;
-      case 11: /* 오동 — 봉황 */
-        s += L(4, 14, 6, 5, "#8d6e63") + L(8, 20, 5, 4, "#6d4c41") + L(5, 24, 1, 4, "#5d4037") + L(9, 11, 1, 4, "#5d4037");
-        s += B(15, 18, 10, 5, "#ffb300") + L(17, 14, 6, 4, "#ffd54a") + B(25, 13, 4, 4, "#ffb300") + L(27, 10, 2, 3, "#e53935") + L(28, 16, 2, 1, "#e8801a") + L(11, 21, 5, 2, "#e53935") + L(10, 24, 5, 2, "#ff7043") + L(12, 27, 4, 2, "#ffd54a");
-        break;
-      case 12: /* 비 — 빗줄기와 제비, 번개 */
-        s += L(3, 9, 11, 3, "#546e7a") + L(12, 7, 10, 3, "#607d8b") + L(20, 10, 7, 3, "#546e7a");
-        s += L(5, 15, 1, 4, "#4fc3f7") + L(9, 19, 1, 4, "#90caf9") + L(13, 16, 1, 3, "#4fc3f7") + L(8, 26, 1, 4, "#90caf9") + L(17, 30, 1, 4, "#4fc3f7") + L(23, 18, 1, 4, "#4fc3f7") + L(26, 24, 1, 4, "#90caf9") + L(20, 24, 1, 4, "#90caf9");
-        s += L(14, 21, 3, 2, "#ffd600") + L(13, 23, 2, 3, "#ffd600") + L(15, 25, 2, 3, "#ffd600");
-        s += B(18, 12, 5, 2, "#283593") + L(17, 10, 2, 3, "#3949ab") + L(22, 10, 2, 3, "#3949ab") + L(23, 13, 3, 2, "#283593") + L(19, 14, 3, 1, "#fff");
-        break;
-    }
-
-    /* 종류 표식 */
-    if (k === "y") s += `<circle cx="25.5" cy="7.5" r="3.2" fill="#e53935" stroke="#7f1d1d" stroke-width="0.8"/>`;
-    if (k === "g") s += `<circle cx="25.5" cy="7.5" r="3.2" fill="#ffca28" stroke="#a35b00" stroke-width="0.8"/><rect x="24" y="6" width="3" height="3" fill="#fff3c4"/>`;
-    if (k === "d") {
-      const rc = { "홍단": "#d32f2f", "초단": "#e65100", "청단": "#1e5bd8", "비띠": "#6a1b9a" }[RIBBON[m]] || "#d32f2f";
-      s += L(2, 26, 26, 7, rc) + L(2, 26, 26, 1, "#ffffff88") + L(2, 32, 26, 1, "#00000044");
-      if (RIBBON[m] === "홍단") { s += L(6, 28, 2, 2, "#ffe066") + L(14, 28, 2, 2, "#ffe066") + L(22, 28, 2, 2, "#ffe066"); }
-      if (RIBBON[m] === "청단") { s += L(6, 29, 4, 1, "#cfe0ff") + L(12, 29, 6, 1, "#cfe0ff") + L(21, 29, 4, 1, "#cfe0ff"); }
-      if (RIBBON[m] === "초단") { s += L(5, 29, 20, 1, "#ffcc80"); }
-      if (RIBBON[m] === "비띠") { s += L(6, 29, 3, 1, "#e1bee7") + L(13, 29, 5, 1, "#e1bee7") + L(21, 29, 3, 1, "#e1bee7"); }
-    }
-    if (k === "p") s += L(20, 34, 6, 3, "#2e7d32") + L(22, 32, 1, 2, "#2e7d32") + L(27, 35, 1, 1, "#1b5e20");
-    if (k === "pp") s += L(19, 33, 7, 4, "#1e5bd8") + L(21, 32, 4, 5, "#fff") + L(23, 33, 1, 3, "#1e5bd8") + `<circle cx="25.5" cy="7.5" r="3.2" fill="#111" stroke="#ffd600" stroke-width="0.8"/><text x="25.5" y="9.2" text-anchor="middle" font-size="4.4" font-weight="900" fill="#ffd600" font-family="Tahoma, sans-serif">2</text>`;
-
-    return `<svg viewBox="0 0 30 42" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
+  /* ---------- authentic hwatu 48-card art ----------
+     Wikimedia Commons "SVG Hwatu (with Japanese-style artwork)" 48장 세트 (만든이 Mliu92, CC BY-SA 4.0)
+     /gostop/cards/01-g.svg ~ 12-pp.svg : 월(01~12)-종류(g 광 / y 열끗 / d 띠 / pp 쌍피 / p1·p2 피) */
+  const CARD_ART_KEYS = new Set();
+  function artURL(card) {
+    return "/gostop/cards/" + card.a + ".svg";
+  }
+  function artHTML(card) {
+    return `<img class="hw-art-img" src="${artURL(card)}" alt="" draggable="false" decoding="async" onerror="this.style.display='none'">`;
+  }
+  let artPreloaded = false;
+  function preloadArt() {
+    if (artPreloaded) return;
+    artPreloaded = true;
+    CARD_ART_KEYS.forEach((key) => { try { const im = new Image(); im.src = "/gostop/cards/" + key + ".svg"; } catch {} });
   }
 
   function kindLabel(card) {
@@ -162,8 +131,9 @@
   }
   function cardHTML(card, extra, tag) {
     const t = tag || "div";
-    const cls = `hw-card m${card.m} k-${card.k}${extra ? " " + extra : ""}`;
-    const inner = `<span class="hw-art">${artSVG(card)}</span><span class="hw-mnum">${card.m}</span><span class="hw-kind">${kindLabel(card)}</span>`;
+    const rib = card.k === "d" ? ({ "홍단": " rib-hong", "초단": " rib-cho", "청단": " rib-cheong", "비띠": " rib-bi" }[RIBBON[card.m]] || "") : "";
+    const cls = `hw-card m${card.m} k-${card.k}${rib}${extra ? " " + extra : ""}`;
+    const inner = `<span class="hw-art">${artHTML(card)}</span><span class="hw-mnum">${card.m}</span><span class="hw-kind">${kindLabel(card)}</span>`;
     if (t === "button") {
       return `<button type="button" class="${cls}" data-uid="${card.uid}" aria-label="${monthLabel(card)}">${inner}</button>`;
     }
@@ -271,6 +241,8 @@
     clearTimers();
     hideSheet();
     const all = shuffle(buildDeck());
+    /* 패 돌리는 소리 (착-착-착) */
+    playHwatuSfx("flip", { volume: 0.85 }); later(() => playHwatuSfx("flip", { volume: 0.8 }), 70); later(() => playHwatuSfx("flip", { volume: 0.75 }), 140);
     const handMe = all.splice(0, 10);
     const handAi = all.splice(0, 10);
     const board = all.splice(0, 20);
@@ -328,6 +300,8 @@
     const handSame = G.hand.me.filter((c) => c.m === card.m);
     const boardSame = G.board.filter((c) => c.m === card.m);
     if (handSame.length >= 3 && boardSame.length === 1) { doBomb("me", card.m); return; }
+    playHwatuSfx("hit");
+    if (boardSame.length === 1 || boardSame.length >= 3) setTimeout(() => playHwatuSfx("hit"), 58);
     removeFromHand("me", card);
     if (!boardSame.length) {
       G.board.push(card);
@@ -373,6 +347,7 @@
     const { by, card, source } = G.pick;
     G.pick = null;
     hideSheet();
+    playHwatuSfx("hit");
     removeFromBoard(opt);
     takeCards(by, [card, opt]);
     G.phase = "anim";
@@ -394,6 +369,7 @@
     const handCards = G.hand[player].filter((c) => c.m === month).slice(0, 3);
     const boardCard = G.board.find((c) => c.m === month);
     if (handCards.length < 3 || !boardCard) return;
+    playHitDouble();
     for (const c of handCards) removeFromHand(player, c);
     removeFromBoard(boardCard);
     takeCards(player, [...handCards, boardCard]);
@@ -411,6 +387,7 @@
   function flipDeck(player) {
     if (!G || G.phase === "over") return;
     if (!G.deck.length) { finishFlip(player); return; }
+    playHwatuSfx("flip");
     const card = G.deck.pop();
     const ctx = G.turnCtx || {};
     const isLast = G.deck.length === 0 && !G.hand.me.length && !G.hand.ai.length;
@@ -551,6 +528,8 @@
   function aiPlayCard(card) {
     removeFromHand("ai", card);
     const matches = G.board.filter((c) => c.m === card.m);
+    playHwatuSfx("hit");
+    if (matches.length === 1 || matches.length >= 3) setTimeout(() => playHwatuSfx("hit"), 58);
     G.phase = "anim";
     setMsg(`컴퓨터가 ${monthLabel(card)}를 냅니다`);
     if (!matches.length) {
@@ -792,6 +771,7 @@
     if (!btn) return;
     mePlayCard(btn.dataset.uid);
   });
+  win.addEventListener("pointerdown", unlockHwatuSfx, { capture: true, passive: true });
   $("gsNewBtn").onclick = () => { hideSheet(); newRound(); };
   $("gsMinBtn").onclick = () => Api.minimize();
   $("gsCloseBtn").onclick = () => Api.close();
@@ -807,6 +787,7 @@
       win.classList.add("open");
       taskBtn.classList.remove("hidden");
       taskBtn.classList.add("pressed");
+      preloadArt();
       if (!G) { newRound(); }
       else { render(); }
       if (window.bringToFront) window.bringToFront(win);

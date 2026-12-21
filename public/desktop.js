@@ -1121,7 +1121,10 @@ function resetDesktopForShutdown() {
   } catch {}
   /* 작업표시줄 버튼·남은 창 흔적 싹 정리 */
   document.querySelectorAll(".task-btn").forEach(b => { b.classList.add("hidden"); b.classList.remove("pressed"); });
-  document.querySelectorAll(".win-window").forEach(w => { w.classList.remove("open", "maximized", "minimized", "hidden-win"); w.style.zIndex = ""; });
+  document.querySelectorAll(".win-window").forEach(w => {
+    w.classList.remove("open", "maximized", "minimized", "hidden-win"); w.style.zIndex = "";
+    if (window.__win98ResetPinch) { try { window.__win98ResetPinch(w); } catch {} }
+  });
   document.querySelectorAll(".start-item.active").forEach(b => b.classList.remove("active"));
   startupPlayed = false;
 }
@@ -2199,9 +2202,17 @@ function bringToFront(win) {
 }
 window.bringToFront = bringToFront;
 function makeDraggable(win, handle) {
-  let sx = 0, sy = 0, bx = 0, by = 0, drag = false;
+  let sx = 0, sy = 0, bx = 0, by = 0, drag = false, dragMode = "layout";
+  let ptx0 = 0, pty0 = 0;
   const start = (x, y) => {
     if (win.classList.contains("maximized")) return;
+    /* 두 손가락 핀치로 확대/축소된 창은 transform 값을 직접 움직여 드래그한다 */
+    const ps = window.__win98PinchState ? window.__win98PinchState(win) : null;
+    if (ps && ps.base && win.style.transform && win.style.transform !== "none") {
+      drag = true; dragMode = "pinch"; sx = x; sy = y; ptx0 = ps.tx; pty0 = ps.ty;
+      return;
+    }
+    dragMode = "layout";
     const r = win.getBoundingClientRect();
     if (!win.dataset.dragged) {
       win.style.position = "fixed"; win.style.left = r.left + "px"; win.style.top = r.top + "px";
@@ -2213,6 +2224,13 @@ function makeDraggable(win, handle) {
   };
   const move = (x, y) => {
     if (!drag) return;
+    if (dragMode === "pinch") {
+      const ps = window.__win98PinchState && window.__win98PinchState(win);
+      if (!ps || !ps.base) { drag = false; return; }
+      ps.tx = ptx0 + (x - sx); ps.ty = pty0 + (y - sy);
+      if (window.__win98PinchApply) window.__win98PinchApply(win);
+      return;
+    }
     const nx = Math.max(-40, Math.min(innerWidth - 60, bx + (x - sx)));
     const ny = Math.max(0, Math.min(innerHeight - 70, by + (y - sy)));
     win.style.left = nx + "px"; win.style.top = ny + "px";
@@ -2300,4 +2318,158 @@ function showRadioFolder(show) {
   }
   const up = $("mpcRadioUpBtn");
   if (up) up.addEventListener("click", () => showRadioFolder(false));
+})();
+
+/* ===== 모든 .win-window 창 두 손가락 핀치 리사이즈 (0.6x ~ 1.4x, 화면 안으로 제한) =====
+   - mpWindow(미디어 플레이어)·realWindow(리얼플레이어)는 각자 자체 핀치 구현이 있어 제외
+   - podoWindow 는 사진 편집 캔버스(#podoStage) 안의 두 손가락 제스처(사진 크기/회전)를 건드리지 않도록
+     캔버스 밖(제목줄·갤러리 등)에서 시작한 핀치만 창 크기 조절로 처리 */
+(function initWin98WindowPinch() {
+  const SKIP = { mpWindow: 1, realWindow: 1 };
+  const states = new WeakMap();
+  const CLS = "win-pinching";
+  const screenSize = () => ({
+    vw: window.innerWidth || document.documentElement.clientWidth || 390,
+    vh: window.innerHeight || document.documentElement.clientHeight || 844
+  });
+  function readBaseRect(win) {
+    const prev = win.style.transform;
+    win.style.transform = "none";
+    const r = win.getBoundingClientRect();
+    win.style.transform = prev;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+  function maxScaleFor(base) {
+    const { vw, vh } = screenSize();
+    const fitW = (vw - 8) / Math.max(1, base.width);
+    const fitH = (vh - 38 - 8) / Math.max(1, base.height);
+    return Math.max(0.6, Math.min(1.4, Math.min(fitW, fitH)));
+  }
+  function getState(win) {
+    let s = states.get(win);
+    if (!s) {
+      s = { scale: 1, tx: 0, ty: 0, base: null, pointers: new Map(), gesture: null, suppressUntil: 0, pinching: false };
+      states.set(win, s);
+    }
+    return s;
+  }
+  function applyTransform(win, s) {
+    if (Math.abs(s.scale - 1) < 0.001 && Math.abs(s.tx) < 0.05 && Math.abs(s.ty) < 0.05) {
+      win.style.transform = ""; win.style.transformOrigin = ""; delete win.dataset.scale;
+      return;
+    }
+    win.style.transformOrigin = "top left";
+    win.style.transform = `translate(${s.tx.toFixed(2)}px, ${s.ty.toFixed(2)}px) scale(${s.scale.toFixed(4)})`;
+    win.dataset.scale = s.scale.toFixed(3);
+  }
+  function clampState(s) {
+    const b = s.base; if (!b) return;
+    const { vw, vh } = screenSize();
+    const w = b.width * s.scale, h = b.height * s.scale;
+    const minTx = 4 - b.left, maxTx = vw - 4 - w - b.left;
+    if (maxTx >= minTx) s.tx = Math.min(maxTx, Math.max(minTx, s.tx));
+    else s.tx = Math.round((vw - w) / 2) - b.left;
+    const minTy = 4 - b.top, maxTy = vh - 38 - 4 - h - b.top;
+    if (maxTy >= minTy) s.ty = Math.min(maxTy, Math.max(minTy, s.ty));
+    else s.ty = Math.round((vh - 38 - h) / 2) - b.top;
+  }
+  function clearPinch(win, s) {
+    s.scale = 1; s.tx = 0; s.ty = 0; s.base = null; s.gesture = null; s.pinching = false; s.pointers.clear();
+    win.style.transform = ""; win.style.transformOrigin = ""; delete win.dataset.scale;
+    win.classList.remove(CLS);
+    window.__win98Pinching = false;
+  }
+  function resetWin(win) {
+    const s = states.get(win);
+    if (s) clearPinch(win, s);
+    else { win.style.transform = ""; win.style.transformOrigin = ""; delete win.dataset.scale; win.classList.remove(CLS); }
+  }
+  function beginPinch(win, s, e) {
+    const pts = Array.from(s.pointers.values());
+    const base = readBaseRect(win);
+    const vr = win.getBoundingClientRect();
+    const transformed = !!(win.style.transform && win.style.transform !== "none");
+    const curScale = transformed ? (parseFloat(win.dataset.scale || "1") || 1) : 1;
+    s.base = base;
+    s.scale = curScale;
+    s.tx = transformed ? vr.left - base.left : 0;
+    s.ty = transformed ? vr.top - base.top : 0;
+    const rect = { left: base.left + s.tx, top: base.top + s.ty, width: base.width * s.scale, height: base.height * s.scale };
+    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    s.gesture = {
+      d0: Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+      s0: s.scale,
+      u: (mid.x - rect.left) / Math.max(1, rect.width),
+      v: (mid.y - rect.top) / Math.max(1, rect.height),
+      maxS: maxScaleFor(base)
+    };
+    s.pinching = true;
+    s.suppressUntil = Date.now() + 520;
+    window.__win98Pinching = true;
+    win.classList.add(CLS);
+    try { window.dispatchEvent(new CustomEvent("win98pinchstart", { detail: { win } })); } catch {}
+    try { win.setPointerCapture(e.pointerId); } catch {}
+  }
+  function endPointer(win, s, e) {
+    if (!s.pointers.has(e.pointerId)) return;
+    s.pointers.delete(e.pointerId);
+    if (s.pinching && s.pointers.size < 2) {
+      s.pinching = false; s.gesture = null;
+      win.classList.remove(CLS);
+      window.__win98Pinching = false;
+      s.suppressUntil = Date.now() + 360;
+    }
+  }
+  function bind(win) {
+    if (!win || !win.id || SKIP[win.id]) return;
+    const s = getState(win);
+    win.addEventListener("pointerdown", (e) => {
+      if (!win.classList.contains("open") || win.classList.contains("hidden-win")) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (win.id === "podoWindow" && e.target.closest && e.target.closest("#podoStage, #podoCanvas")) return;
+      s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (s.pointers.size === 2) {
+        try { e.preventDefault(); } catch {}
+        beginPinch(win, s, e);
+      }
+    }, true);
+    win.addEventListener("pointermove", (e) => {
+      if (!s.pointers.has(e.pointerId)) return;
+      s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (s.gesture && s.pointers.size >= 2) {
+        try { e.preventDefault(); e.stopPropagation(); } catch {}
+        const pts = Array.from(s.pointers.values());
+        const g = s.gesture;
+        const d = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        s.scale = Math.max(0.6, Math.min(g.maxS, g.s0 * (d / g.d0)));
+        const midNow = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        const b = s.base;
+        s.tx = (midNow.x - g.u * b.width * s.scale) - b.left;
+        s.ty = (midNow.y - g.v * b.height * s.scale) - b.top;
+        s.suppressUntil = Date.now() + 420;
+        clampState(s);
+        applyTransform(win, s);
+      }
+    }, { capture: true, passive: false });
+    /* iOS Safari 에서도 두 손가락 스크롤·확대가 끼어들지 않도록 터치 이동을 막는다 */
+    win.addEventListener("touchmove", (e) => {
+      if (e.touches && e.touches.length >= 2 && (s.pinching || s.pointers.size >= 2)) {
+        try { e.preventDefault(); } catch {}
+      }
+    }, { passive: false });
+    window.addEventListener("pointerup", (e) => endPointer(win, s, e), true);
+    window.addEventListener("pointercancel", (e) => endPointer(win, s, e), true);
+    win.addEventListener("click", (e) => {
+      if (Date.now() < s.suppressUntil) { try { e.stopPropagation(); e.preventDefault(); } catch {} return; }
+      if (e.target.closest && e.target.closest(".max-btn")) clearPinch(win, s);
+    }, true);
+  }
+  document.querySelectorAll(".win-window").forEach(bind);
+
+  window.__win98PinchState = (win) => states.get(win) || null;
+  window.__win98PinchApply = (win) => {
+    const s = states.get(win); if (!s || !s.base) return;
+    clampState(s); applyTransform(win, s);
+  };
+  window.__win98ResetPinch = resetWin;
 })();
