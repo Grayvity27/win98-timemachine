@@ -501,6 +501,56 @@
   </div>
 </div>
 
+<!-- Date/Time Properties (opened from the tray clock) -->
+<div class="win-window datetime-window" id="dateTimeWindow" role="dialog" aria-modal="false" aria-labelledby="dtTitle">
+  <div class="title-bar" id="dtTitleBar">
+    <span class="title-text" id="dtTitle"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/></svg>날짜 및 시간 등록 정보</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="dtCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="datetime-body">
+    <div class="dt-top">
+      <div class="dt-analog-wrap">
+        <svg class="dt-clockface" viewBox="0 0 64 64" width="62" height="62" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#fff" stroke="#000" stroke-width="2"/>
+          <g id="dtTicks"></g>
+          <line id="dtHandHour" x1="32" y1="32" x2="32" y2="18" stroke="#000" stroke-width="3" stroke-linecap="round" transform="rotate(0 32 32)"/>
+          <line id="dtHandMin" x1="32" y1="32" x2="32" y2="10" stroke="#000" stroke-width="2" stroke-linecap="round" transform="rotate(0 32 32)"/>
+          <line id="dtHandSec" x1="32" y1="37" x2="32" y2="8" stroke="#c00000" stroke-width="1" transform="rotate(0 32 32)"/>
+          <circle cx="32" cy="32" r="2" fill="#000"/>
+        </svg>
+        <div class="dt-digital" id="dtDigital">오전 12:00:00</div>
+      </div>
+      <div class="dt-pick">
+        <div class="dt-travel-label">타임머신 날짜 <b id="dtCurrentDate">2000-04-08</b></div>
+        <div class="dt-selects">
+          <span class="w98-select-wrap"><select id="dtMonth" class="w98-select" aria-label="월"></select></span>
+          <span class="w98-select-wrap"><select id="dtYear" class="w98-select" aria-label="연도"></select></span>
+        </div>
+        <button type="button" class="win-btn dt-today-btn" id="dtTodayBtn">오늘</button>
+      </div>
+    </div>
+    <div class="dt-cal">
+      <div class="dt-cal-head">
+        <button type="button" class="dt-nav" id="dtPrevYear" title="이전 해">«</button>
+        <button type="button" class="dt-nav" id="dtPrevMonth" title="이전 달">‹</button>
+        <div class="dt-cal-title" id="dtCalTitle">2000년 4월</div>
+        <button type="button" class="dt-nav" id="dtNextMonth" title="다음 달">›</button>
+        <button type="button" class="dt-nav" id="dtNextYear" title="다음 해">»</button>
+      </div>
+      <div class="dt-weekdays"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="dt-days" id="dtDays"></div>
+    </div>
+    <div class="dt-legend"><i class="dt-snap-dot"></i>파란 날 = 이 사이트에 저장된 옛날 기록</div>
+    <div class="dt-foot">
+      <button type="button" class="win-btn dt-foot-btn" id="dtOkBtn">확인</button>
+      <button type="button" class="win-btn dt-foot-btn" id="dtApplyBtn">적용</button>
+      <button type="button" class="win-btn dt-foot-btn" id="dtCancelBtn">취소</button>
+    </div>
+  </div>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
@@ -514,7 +564,7 @@
   <div class="tray-box">
     <span class="tray-ico"><svg class="icon" width="16" height="16"><use href="#ic-speaker"/></svg></span>
     <button type="button" class="win-btn" id="sfxBtn" style="min-height:18px;padding:0 4px;font-size:9px;">소리</button>
-    <span id="trayClock" style="font-size:11px;white-space:nowrap;">오전 12:00</span>
+    <button type="button" id="trayClock" class="tray-clock" title="날짜 및 시간 등록 정보">오전 12:00</button>
   </div>
   <span id="statusText" style="display:none;">준비됨</span>
 </div>

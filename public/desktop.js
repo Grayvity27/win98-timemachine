@@ -457,6 +457,9 @@ function showHome() {
   windowTitle.textContent = "Internet Explorer - 윈도우 98 웹 타임머신";
   statusText.textContent = "준비됨";
   currentSite = null;
+  snapLoadToken++;
+  const tc = $("trayClock");
+  if (tc) tc.title = "날짜 및 시간 등록 정보";
 }
 $("navHomeBtn").onclick = () => { showHome(); pushHistory({ restore: showHome }); };
 
@@ -464,14 +467,38 @@ $("navHomeBtn").onclick = () => { showHome(); pushHistory({ restore: showHome })
 let datesByUrl = {}, dateLoadToken = 0;
 let suppressDateEvents = false;
 
+function pad2(v) { return String(parseInt(v, 10) || 0).padStart(2, "0"); }
+function normDateStr(d) {
+  const m = String(d || "").trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  return m ? `${m[1]}-${pad2(m[2])}-${pad2(m[3])}` : String(d || "").slice(0, 10);
+}
+function dateStrFromSnap(snap) {
+  const ts = String((snap && snap.ts) || "");
+  if (/^\d{8}/.test(ts)) return `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}`;
+  return normDateStr(snap && snap.date);
+}
 function findDateEntry(p) {
-  if (DATES[p.id]) return DATES[p.id];
+  if (!p) return null;
+  if (p.id && DATES[p.id]) return DATES[p.id];
   const key = (p.url || "").replace(/^www\./, "").toLowerCase();
   for (const k in DATES) {
     const e = DATES[k];
     if ((e.url || "").replace(/^www\./, "").toLowerCase() === key) return e;
   }
   return null;
+}
+function urlHostKey(u) {
+  return String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "").toLowerCase();
+}
+function findPresetBySite(p) {
+  if (!p) return null;
+  if (p.id) { const hit = PRESETS.find(x => x.id === p.id); if (hit) return hit; }
+  const key = urlHostKey(p.url);
+  return PRESETS.find(x => urlHostKey(x.url) === key) || null;
+}
+function presetGoldenDate(preset) {
+  const ts = String((preset && preset.ts) || "");
+  return /^\d{8}/.test(ts) ? `${ts.slice(0, 4)}-${ts.slice(4, 6)}-${ts.slice(6, 8)}` : normDateStr(preset && preset.date);
 }
 
 function fillSelect(sel, pairs, selectedVal) {
@@ -483,12 +510,17 @@ function fillSelect(sel, pairs, selectedVal) {
   });
   if (selectedVal && !pairs.some(([v]) => v === selectedVal) && pairs.length) sel.value = pairs[0][0];
 }
-function formatDayLabel(d) { return String(parseInt(d, 10)) + "일"; }
-function populateYears(entry, y, m, d) {
-  const yrs = Object.keys(entry.years || {}).sort();
-  fillSelect(selYear, yrs.map(v => [v, v + "년"]), y);
-  populateMonths(entry, selYear.value, m, d);
+function fillSelectWithMissing(sel, pairs, selectedVal, missingLabel) {
+  fillSelect(sel, pairs, selectedVal);
+  if (selectedVal && sel.value !== selectedVal) {
+    const o = document.createElement("option");
+    o.value = selectedVal; o.textContent = missingLabel;
+    o.selected = true;
+    sel.insertBefore(o, sel.firstChild);
+    sel.value = selectedVal;
+  }
 }
+function formatDayLabel(d) { return String(parseInt(d, 10)) + "일"; }
 function populateMonths(entry, yy, m, d) {
   const months = Object.keys((entry.years || {})[yy] || {}).sort();
   fillSelect(selMonth, months.map(v => [v, parseInt(v, 10) + "월"]), m);
@@ -499,22 +531,73 @@ function populateDays(entry, yy, mm, d) {
   fillSelect(selDay, days.map(v => [v, formatDayLabel(v)]), d);
 }
 
-function setupDatePicker(p) {
+/* Sync the year/month/day selects with the given date. Missing year/month/day
+   for a valid snapshot date are injected as options so all displays agree. */
+function setupDatePicker(p, dateStr) {
   const entry = findDateEntry(p);
+  const date = normDateStr(dateStr || (p && p.date));
+  const [y, m, d] = date.split("-");
   if (!entry || !entry.years || !Object.keys(entry.years).length) {
     dateBar.style.display = "none";
     return;
   }
   dateBar.style.display = "flex";
-  const golden = String(p.ts || "");
-  const y = golden.slice(0, 4) || p.date.slice(0, 4), m = golden.slice(4, 6) || p.date.slice(5, 7), d = golden.slice(6, 8) || p.date.slice(8, 10);
-  /* make sure golden day exists in our map */
-  if (entry.years[y] && entry.years[y][m] && entry.years[y][m][d]) entry.years[y][m][d] = golden;
+  const yrs = Object.keys(entry.years || {}).sort();
   suppressDateEvents = true;
-  populateYears(entry, y, m, d);
+  fillSelectWithMissing(selYear, yrs.map(v => [v, v + "년"]), y, y + "년");
+  const yy = selYear.value;
+  const months = Object.keys((entry.years || {})[yy] || {}).sort();
+  fillSelectWithMissing(selMonth, months.map(v => [v, parseInt(v, 10) + "월"]), m, parseInt(m, 10) + "월");
+  const mm = selMonth.value;
+  const days = Object.keys(((entry.years || {})[yy] || {})[mm] || {}).sort();
+  fillSelectWithMissing(selDay, days.map(v => [v, formatDayLabel(v)]), d, formatDayLabel(d));
   suppressDateEvents = false;
   dateLoading.textContent = "";
-  dateBar.dataset.siteId = p.id;
+  dateBar.dataset.siteId = (p && p.id) || "";
+}
+
+/* Single source of truth for every date display:
+   <input type="date">, 년/월/일 selects, and the blue badge in the snapshot bar. */
+function syncDateUI(dateStr, ts, site, opts) {
+  opts = opts || {};
+  const date = normDateStr(dateStr);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const [y, m, d] = date.split("-");
+
+  dateInput.value = date;
+  if (date < dateInput.min) dateInput.min = date;
+  if (date > dateInput.max) dateInput.max = date;
+
+  const targetSite = site || currentSite || {};
+  setupDatePicker(targetSite, date);
+  const trayClock = $("trayClock");
+  if (trayClock) trayClock.title = `날짜 및 시간 등록 정보 — 타임머신 날짜: ${date}`;
+
+  const preset = findPresetBySite(targetSite);
+  const golden = preset ? presetGoldenDate(preset) : "";
+  const isFav = !!preset && (date === golden || date === normDateStr(preset.date) || opts.favorite === true);
+  const chipText = isFav ? `${date} ★ 즐겨찾기` : (opts.golden ? `${date} ★` : `${date}`);
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "snap-chip selected";
+  chip.dataset.date = date;
+  chip.textContent = chipText;
+  chip.onclick = () => { if (targetSite && targetSite.url) travelToDate(targetSite.url, date); };
+
+  if (isFav || opts.singleChip) {
+    snapshotBar.innerHTML = "";
+    snapshotBar.appendChild(chip);
+  } else {
+    const chips = Array.from(snapshotBar.querySelectorAll(".snap-chip"));
+    if (chips.length) {
+      let hit = chips.find(c => c.dataset.date === date);
+      if (hit) chips.forEach(c => c.classList.toggle("selected", c === hit));
+      else { chips.forEach(c => c.classList.remove("selected")); snapshotBar.insertBefore(chip, snapshotBar.firstChild); }
+    } else {
+      snapshotBar.appendChild(chip);
+    }
+  }
+  metaBar.classList.add("show");
 }
 
 function onDateSelectChange() {
@@ -526,32 +609,59 @@ function onDateSelectChange() {
   populateDays(entry, selYear.value, selMonth.value, selDay.value);
   suppressDateEvents = false;
   const yy = selYear.value, mm = selMonth.value, dd = selDay.value;
-  const ts = ((entry.years[yy] || {})[mm] || {})[dd];
-  if (!ts) return;
+  if (!yy || !mm || !dd) return;
   const dateStr = `${yy}-${mm}-${dd}`;
+  const ts = ((entry.years[yy] || {})[mm] || {})[dd];
+  syncDateUI(dateStr, ts, currentSite, { golden: !!ts });
+  if (!ts) return;
   const orig = currentSite.orig || (currentSite.url.startsWith("http") ? currentSite.url : "http://" + currentSite.url);
   dateLoading.textContent = "불러오는 중...";
   statusText.textContent = `${dateStr} 로딩 중...`;
-  loadSnapshot({ ts, date: dateStr, original: orig, archive_url: `https://web.archive.org/web/${ts}/${orig}` }, false, true);
+  loadSnapshot({ ts, date: dateStr, original: orig, archive_url: `https://web.archive.org/web/${ts}/${orig}`, site: currentSite }, false, true);
 }
 [selYear, selMonth, selDay].forEach(sel => sel.addEventListener("change", onDateSelectChange));
 
+/* When the <input type="date"> changes, mirror it into the selects/badge right away.
+   Navigation still happens when [이동] is pressed. */
+function onDateInputChange() {
+  const date = normDateStr(dateInput.value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  syncDateUI(date, "", currentSite, {});
+  const entry = findDateEntry(currentSite);
+  if (entry) {
+    const y = date.slice(0, 4), m = date.slice(5, 7), d = date.slice(8, 10);
+    const ts = ((entry.years || {})[y] || {})[m] ? (((entry.years[y] || {})[m] || {})[d] || "") : "";
+    statusText.textContent = `날짜 선택됨 · ${date}`;
+  }
+}
+dateInput.addEventListener("change", onDateInputChange);
+
 /* ---------- snapshot loader ---------- */
+let snapLoadToken = 0;
 async function loadSnapshot(snap, fromHistory, keepDateBar) {
+  const myLoadToken = ++snapLoadToken;
+  const site = snap.site || currentSite || { id: (findPresetBySite({ url: snap.original }) || {}).id || null, url: snap.original || "", orig: snap.original };
+  if (site && !site.orig && snap.original) site.orig = snap.original;
+  currentSite = site;
+  const dateStr = dateStrFromSnap(snap);
   if (!keepDateBar) dateBar.style.display = "none";
-  statusText.textContent = `${snap.date} 로딩 중...`;
+  syncDateUI(dateStr, snap.ts, site, { golden: !!snap.ts, singleChip: !!site.id });
+  snapshotBar.querySelectorAll(".snap-chip[data-date]").forEach(c => c.classList.toggle("selected", c.dataset.date === dateStr));
+  statusText.textContent = `${dateStr} 로딩 중...`;
   originLink.href = snap.archive_url;
-  windowTitle.textContent = `${snap.original} (${String(snap.date).slice(0, 10)}) - Internet Explorer`;
+  windowTitle.textContent = `${snap.original} (${dateStr}) - Internet Explorer`;
   setCursorBusy(true);
   try {
     const res = await fetch(`/api/preview?ts=${encodeURIComponent(snap.ts)}&url=${encodeURIComponent(snap.original)}`);
     const data = await res.json();
+    if (myLoadToken !== snapLoadToken) return;
     if (!data.ok) { statusText.textContent = data.error || "불러오기 실패"; dateLoading.textContent = ""; return; }
     showFrameHtml(data.html);
-    statusText.textContent = `완료 · ${String(snap.date).slice(0, 10)}`;
+    statusText.textContent = `완료 · ${dateStr}`;
     dateLoading.textContent = "";
     if (!fromHistory) pushHistory({ restore: () => loadSnapshot(snap, true, keepDateBar) });
   } catch (e) {
+    if (myLoadToken !== snapLoadToken) return;
     statusText.textContent = "불러오기 실패";
     dateLoading.textContent = "";
   } finally {
@@ -560,14 +670,13 @@ async function loadSnapshot(snap, fromHistory, keepDateBar) {
 }
 
 function openPreset(p, fromHistory) {
+  snapLoadToken++;
   currentSite = p;
   urlInput.value = p.url;
-  dateInput.value = p.date;
   originLink.href = p.archive_url;
   windowTitle.textContent = `${p.url} (${p.date}) - Internet Explorer`;
-  snapshotBar.innerHTML = `<button type="button" class="snap-chip selected">${p.date} ★ 즐겨찾기</button>`;
-  metaBar.classList.add("show");
-  setupDatePicker(p);
+  snapshotBar.innerHTML = "";
+  syncDateUI(p.date, p.ts, p, { favorite: true, singleChip: true });
   showFrameHtml(p.html);
   statusText.textContent = `완료 · ${p.date} (즉시 로딩)`;
   recordRecent(p.label, () => { openIeWindow(); openPreset(p); });
@@ -692,25 +801,30 @@ $("favOpenTab").onclick = () => { favSidebar.classList.add("open"); favToggleBtn
 
 /* ---------- search form ---------- */
 async function runSearch(url, dateVal) {
-  const clean = url.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  const hit = PRESETS.find(p => p.url.replace(/^www\./, "") === clean.replace(/^www\./, "") && p.date === dateVal);
-  if (hit) { openIeWindow(); openPreset(hit); return; }
+  const mySeq = ++snapLoadToken;
+  const clean = String(url || "").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const hit = PRESETS.find(p => urlHostKey(p.url) === urlHostKey(clean) && normDateStr(p.date) === normDateStr(dateVal));
+  if (hit) { openIeWindow(); urlInput.value = hit.url; openPreset(hit); return; }
+  urlInput.value = clean;
   statusText.textContent = `${dateVal} "${url}" 검색 중...`;
   setCursorBusy(true);
   try {
     const res = await fetch(`/api/search?url=${encodeURIComponent(url)}&date=${encodeURIComponent(dateVal)}`);
     const data = await res.json();
+    if (mySeq !== snapLoadToken) return;
     if (!data.ok || !data.snapshots.length) { statusText.textContent = data.error || "기록을 찾지 못했습니다."; return; }
     snapshotBar.innerHTML = "";
+    const site = { id: (findPresetBySite({ url: clean }) || {}).id || null, url: clean, orig: data.snapshots[0].original };
     data.snapshots.forEach((s, i) => {
       const c = document.createElement("button"); c.type = "button"; c.className = "snap-chip" + (i === 0 ? " selected" : "");
-      c.textContent = s.date.slice(0, 10);
-      c.onclick = () => { snapshotBar.querySelectorAll(".snap-chip").forEach(x => x.classList.remove("selected")); c.classList.add("selected"); loadSnapshot(s); };
+      c.dataset.date = dateStrFromSnap(s);
+      c.textContent = dateStrFromSnap(s);
+      c.onclick = () => { snapshotBar.querySelectorAll(".snap-chip").forEach(x => x.classList.remove("selected")); c.classList.add("selected"); loadSnapshot({ ...s, site }); };
       snapshotBar.appendChild(c);
     });
     metaBar.classList.add("show");
-    await loadSnapshot(data.snapshots[0]);
-  } catch { statusText.textContent = "검색 실패"; }
+    await loadSnapshot({ ...data.snapshots[0], site });
+  } catch { if (mySeq === snapLoadToken) statusText.textContent = "검색 실패"; }
   finally { setCursorBusy(false); }
 }
 $("searchForm").onsubmit = (e) => { e.preventDefault(); runSearch(urlInput.value.trim(), dateInput.value || "2000-04-08"); };
@@ -795,6 +909,189 @@ function updateClock() {
   const el = $("trayClock"); if (el) el.textContent = `${ap} ${h12}:${m}`;
 }
 updateClock(); setInterval(updateClock, 30000);
+
+/* ---------- Date/Time Properties (tray clock) ---------- */
+const DT_MIN_YEAR = 1996, DT_MAX_YEAR = Math.max(2024, new Date().getFullYear());
+let dtSelected = "", dtViewY = 0, dtViewM = 0, dtClockTimer = null;
+function dtTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function dtParse(dateStr) {
+  const [y, m, d] = normDateStr(dateStr).split("-").map(Number);
+  return { y, m, d };
+}
+function dtBuildYearMonthSelects() {
+  const ySel = $("dtYear"), mSel = $("dtMonth");
+  if (!ySel || !mSel) return;
+  ySel.innerHTML = ""; mSel.innerHTML = "";
+  for (let y = DT_MIN_YEAR; y <= DT_MAX_YEAR; y++) {
+    const o = document.createElement("option"); o.value = String(y); o.textContent = y + "년"; ySel.appendChild(o);
+  }
+  for (let m = 1; m <= 12; m++) {
+    const o = document.createElement("option"); o.value = pad2(m); o.textContent = m + "월"; mSel.appendChild(o);
+  }
+}
+function dtInitTicks() {
+  const g = $("dtTicks");
+  if (!g || g.childNodes.length) return;
+  const ns = "http://www.w3.org/2000/svg";
+  for (let i = 0; i < 12; i++) {
+    const a = i * 30 * Math.PI / 180, r1 = i % 3 === 0 ? 24 : 26, r2 = 29;
+    const l = document.createElementNS(ns, "line");
+    l.setAttribute("x1", (32 + Math.sin(a) * r1).toFixed(2));
+    l.setAttribute("y1", (32 - Math.cos(a) * r1).toFixed(2));
+    l.setAttribute("x2", (32 + Math.sin(a) * r2).toFixed(2));
+    l.setAttribute("y2", (32 - Math.cos(a) * r2).toFixed(2));
+    l.setAttribute("stroke", "#000"); l.setAttribute("stroke-width", i % 3 === 0 ? "1.5" : "1");
+    g.appendChild(l);
+  }
+}
+const DT_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+function dtUpdateSelectionLabel() {
+  const lab = $("dtCurrentDate");
+  if (!lab) return;
+  const { y, m, d } = dtParse(dtSelected);
+  const wd = DT_WEEKDAYS[new Date(y, m - 1, d).getDay()] || "";
+  lab.textContent = `${dtSelected} (${wd})`;
+}
+function dtRenderCalendar() {
+  const title = $("dtCalTitle"), daysEl = $("dtDays"), ySel = $("dtYear"), mSel = $("dtMonth");
+  if (!daysEl) return;
+  title.textContent = `${dtViewY}년 ${dtViewM}월`;
+  if (ySel) ySel.value = String(dtViewY);
+  if (mSel) mSel.value = pad2(dtViewM);
+  const entry = findDateEntry(currentSite);
+  const today = dtTodayStr();
+  const first = new Date(dtViewY, dtViewM - 1, 1);
+  const gridStart = new Date(dtViewY, dtViewM - 1, 1 - first.getDay());
+  daysEl.innerHTML = "";
+  for (let i = 0; i < 42; i++) {
+    const dObj = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    const y = dObj.getFullYear(), m = dObj.getMonth() + 1, d = dObj.getDate();
+    const dateStr = `${y}-${pad2(m)}-${pad2(d)}`;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dt-day"; b.dataset.date = dateStr; b.textContent = String(d);
+    if (m !== dtViewM) b.classList.add("other-month");
+    if (dateStr === today) b.classList.add("today");
+    if (dateStr === dtSelected) b.classList.add("selected");
+    if (entry && entry.years && entry.years[y] && entry.years[y][pad2(m)] && entry.years[y][pad2(m)][pad2(d)]) b.classList.add("has-snap");
+    b.onclick = () => {
+      dtSelected = dateStr;
+      if (y !== dtViewY || m !== dtViewM) { dtViewY = y; dtViewM = m; }
+      dtRenderCalendar();
+      playClickSfx(true);
+    };
+    daysEl.appendChild(b);
+  }
+  dtUpdateSelectionLabel();
+}
+function dtRenderAnalog() {
+  const now = new Date();
+  const s = now.getSeconds(), min = now.getMinutes(), h = now.getHours() % 12;
+  const setHand = (id, deg) => { const el = $(id); if (el) el.setAttribute("transform", `rotate(${deg} 32 32)`); };
+  setHand("dtHandHour", h * 30 + min * 0.5);
+  setHand("dtHandMin", min * 6 + s * 0.1);
+  setHand("dtHandSec", s * 6);
+  const dig = $("dtDigital");
+  if (dig) { const ap = now.getHours() < 12 ? "오전" : "오후"; dig.textContent = `${ap} ${now.getHours() % 12 || 12}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`; }
+}
+function dtShiftMonth(delta) {
+  const total = dtViewY * 12 + (dtViewM - 1) + delta;
+  const ny = Math.floor(total / 12), nm = total % 12 + 1;
+  if (ny < DT_MIN_YEAR || ny > DT_MAX_YEAR) return;
+  dtViewY = ny; dtViewM = nm;
+  dtRenderCalendar();
+}
+function openDateTimeWindow() {
+  const w = $("dateTimeWindow"); if (!w) return;
+  dtInitTicks();
+  dtBuildYearMonthSelects();
+  if (w.dataset.dragged) {
+    w.style.position = ""; w.style.left = ""; w.style.top = ""; w.style.right = ""; w.style.bottom = "";
+    w.style.width = ""; w.style.height = ""; delete w.dataset.dragged;
+  }
+  const initDate = /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) ? dateInput.value : dtTodayStr();
+  dtSelected = initDate;
+  const { y, m } = dtParse(initDate);
+  dtViewY = Math.min(DT_MAX_YEAR, Math.max(DT_MIN_YEAR, y)); dtViewM = m;
+  w.classList.add("open"); w.classList.remove("hidden-win");
+  bringToFront(w);
+  dtRenderCalendar();
+  dtRenderAnalog();
+  clearInterval(dtClockTimer); dtClockTimer = setInterval(dtRenderAnalog, 1000);
+  playClickSfx(true);
+}
+function closeDateTimeWindow() {
+  const w = $("dateTimeWindow"); if (!w) return;
+  w.classList.remove("open");
+  clearInterval(dtClockTimer); dtClockTimer = null;
+}
+/* Travel to a chosen date: open IE if needed and load the current site (or default portal). */
+async function travelToDate(rawUrl, dateStr) {
+  const date = normDateStr(dateStr);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const clean = String(rawUrl || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const preset = PRESETS.find(p => urlHostKey(p.url) === urlHostKey(clean));
+  const hitPreset = PRESETS.find(p => urlHostKey(p.url) === urlHostKey(clean) && normDateStr(p.date) === date);
+  openIeWindow();
+  if (hitPreset) { urlInput.value = hitPreset.url; openPreset(hitPreset); return; }
+  const orig = preset && preset.orig ? preset.orig : (clean.startsWith("http") ? clean : "http://" + clean);
+  const site = { id: preset ? preset.id : null, url: preset ? preset.url : clean, orig };
+  const entry = findDateEntry(site);
+  const y = date.slice(0, 4), m = date.slice(5, 7), d = date.slice(8, 10);
+  const ts = entry && entry.years && entry.years[y] && entry.years[y][m] && entry.years[y][m][d];
+  urlInput.value = site.url;
+  if (ts) {
+    currentSite = site;
+    snapshotBar.innerHTML = "";
+    syncDateUI(date, ts, site, { golden: true, singleChip: true });
+    statusText.textContent = `${date} 로딩 중...`;
+    await loadSnapshot({ ts, date, original: orig, archive_url: `https://web.archive.org/web/${ts}/${orig}`, site }, false, true);
+  } else {
+    syncDateUI(date, "", site, {});
+    await runSearch(clean, date);
+  }
+}
+async function dtApply(closeAfter) {
+  const date = normDateStr(dtSelected);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  if (closeAfter) closeDateTimeWindow();
+  let url = "";
+  if (ieWindow.classList.contains("open") && currentSite && currentSite.url) url = currentSite.url;
+  else url = String(urlInput.value || "").trim() || ((PRESETS.find(p => p.id === "naver") || PRESETS[0] || {}).url) || "www.naver.com";
+  playClickSfx(true);
+  await travelToDate(url, date);
+}
+(function initDateTimeDialog() {
+  const w = $("dateTimeWindow"), clock = $("trayClock");
+  if (!w) return;
+  if (clock) {
+    clock.setAttribute("role", "button"); clock.setAttribute("tabindex", "0");
+    const open = (e) => { if (e) e.stopPropagation(); openDateTimeWindow(); };
+    clock.addEventListener("click", open);
+    clock.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } });
+  }
+  $("dtCloseBtn").onclick = closeDateTimeWindow;
+  $("dtCancelBtn").onclick = closeDateTimeWindow;
+  $("dtOkBtn").onclick = () => dtApply(true);
+  $("dtApplyBtn").onclick = () => dtApply(false);
+  $("dtTodayBtn").onclick = () => {
+    const t = dtTodayStr(); dtSelected = t;
+    const { y, m } = dtParse(t);
+    dtViewY = Math.min(DT_MAX_YEAR, Math.max(DT_MIN_YEAR, y)); dtViewM = m;
+    dtRenderCalendar(); dtRenderAnalog(); playClickSfx(true);
+  };
+  $("dtPrevMonth").onclick = () => dtShiftMonth(-1);
+  $("dtNextMonth").onclick = () => dtShiftMonth(1);
+  $("dtPrevYear").onclick = () => dtShiftMonth(-12);
+  $("dtNextYear").onclick = () => dtShiftMonth(12);
+  $("dtMonth").addEventListener("change", () => { dtViewM = parseInt($("dtMonth").value, 10); dtRenderCalendar(); });
+  $("dtYear").addEventListener("change", () => { dtViewY = parseInt($("dtYear").value, 10); dtRenderCalendar(); });
+  dtBuildYearMonthSelects();
+  dtInitTicks();
+  makeDraggable(w, $("dtTitleBar"));
+})();
 
 /* ---------- Recycle Bin (Time Machine update archive) ---------- */
 let UPDATES = null, updatesLoading = null, selectedUpdateIdx = -1, currentNotepadIdx = -1;
