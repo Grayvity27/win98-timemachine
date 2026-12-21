@@ -1609,23 +1609,41 @@
   }
 
   const BGM_LS = "saimaeul_bgm_v1";
+  /* 자체 작곡 오르골(organ)은 뺐습니다 — 이제 플레이리스트는 유튜브 곡만 사용합니다. */
   const DEFAULT_BGM = [
-    { id: "organ", type: "organ", title: "추억의 오르골 (자체 작곡)" },
     { id: "yt-7mJLmpuxzaQ", type: "yt", vid: "7mJLmpuxzaQ", title: "브라운아이즈 - 벌써 일년 (2001)" },
     { id: "yt-d5OyqB4bOHE", type: "yt", vid: "d5OyqB4bOHE", title: "god - 촛불 하나 (2000)" },
     { id: "yt-dYIT_jeUBKg", type: "yt", vid: "dYIT_jeUBKg", title: "프리스타일 - Y (Please Tell Me Why)" },
     { id: "yt-Ddw83SZD6Go", type: "yt", vid: "Ddw83SZD6Go", title: "쿨 - 아로하 (2001)" }
   ];
+  function isOrganBgmTrack(t) {
+    return !!(t && (t.type === "organ" || t.id === "organ" || t.id === "yt-organ" || /오르골\s*\(자체\s*작곡\)/.test(t.title || "")));
+  }
   let bgmList = [], bgmIndex = 0, bgmState = "stopped", bgmLoadedKey = "";
+  let bgmPlayingConfirmed = false; /* 유튜브가 실제로 PLAYING(1)을 보내기 전에는 UI에 '재생중'을 표시하지 않음 */
+  let bgmMigrated = false;
   try {
     const saved = JSON.parse(localStorage.getItem(BGM_LS) || "null");
     if (saved && Array.isArray(saved.list) && saved.list.length) {
-      bgmList = saved.list.map(t => ({ ...t }));
-      bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(saved.index) || 0));
+      const oldIdx = Math.max(0, Math.min(saved.list.length - 1, Number(saved.index) || 0));
+      let mappedIdx = 0, kept = 0;
+      const filtered = [];
+      saved.list.forEach((t, i) => {
+        if (isOrganBgmTrack(t)) { bgmMigrated = true; return; }
+        if (i === oldIdx) mappedIdx = kept;
+        filtered.push({ ...t }); kept++;
+      });
+      if (filtered.length) {
+        bgmList = filtered;
+        bgmIndex = Math.max(0, Math.min(filtered.length - 1, mappedIdx));
+      } else {
+        bgmMigrated = true;
+      }
     }
   } catch { bgmList = []; }
   if (!bgmList.length) { bgmList = DEFAULT_BGM.map(t => ({ ...t })); bgmIndex = 0; }
   function persistBgm() { try { localStorage.setItem(BGM_LS, JSON.stringify({ list: bgmList, index: bgmIndex })); } catch {} }
+  if (bgmMigrated) persistBgm();
 
   let ytApiPromise = null, ytPlayer = null, ytReady = false, ytPendingPlay = false, ytFails = 0;
   function loadYtApi() {
@@ -1658,14 +1676,26 @@
         height: "1", width: "1", videoId: initialVid || "",
         playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0 },
         events: {
-          onReady: () => { ytReady = true; resolve(); },
+          onReady: () => {
+            ytReady = true; resolve();
+            /* onReady가 되면 곧바로 playVideo() 시도 (데스크톱·안드로이드는 무음제한 없이 재생됨) */
+            try {
+              if (ytPendingPlay || bgmState === "playing" || bgmState === "photo") {
+                ytPlayer.playVideo();
+                scheduleBgmAutoplayCheck(1200);
+              }
+            } catch {}
+          },
           onStateChange: (ev) => {
             try {
-              if (ev.data === window.YT.PlayerState.PLAYING) { ytFails = 0; setBgmStatus(""); confirmBgmAutoPlaying(); }
-              if (ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED) {
-                if (bgmAutoPending && (bgmState === "playing" || bgmState === "photo")) setBgmStatus(BGM_UNLOCK_HINT);
+              if (ev.data === window.YT.PlayerState.PLAYING) {
+                ytFails = 0; bgmPlayingConfirmed = true; setBgmStatus(""); confirmBgmAutoPlaying(); updateBgmNow();
+              } else if (ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED || ev.data === window.YT.PlayerState.BUFFERING) {
+                bgmPlayingConfirmed = false; updateBgmNow();
+                if ((ev.data === window.YT.PlayerState.CUED || ev.data === window.YT.PlayerState.PAUSED) && bgmAutoPending && (bgmState === "playing" || bgmState === "photo")) setBgmStatus(BGM_UNLOCK_HINT);
               }
               if (ev.data === window.YT.PlayerState.ENDED) {
+                bgmPlayingConfirmed = false;
                 if (bgmState === "playing") playNextTrack();
                 else if (bgmState === "photo") { bgmState = "photo_paused"; updateBgmNow(); renderBgmList(); setBgmStatus("사진첩 배경음악이 끝났어요."); }
               }
@@ -1693,15 +1723,20 @@
 
   function currentTrack() { return bgmList[bgmIndex] || bgmList[0]; }
   function setBgmStatus(msg) { const el = $("bgmStatus"); if (el) el.textContent = msg || ""; }
+  function isYtPlayingNow() {
+    try { return !!(ytReady && ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1); } catch { return false; }
+  }
   function updateBgmNow() {
     const inPhoto = !!(photoBgm && (bgmState === "photo" || bgmState === "photo_paused"));
     const t = inPhoto ? { title: "♪ 사진첩 · " + photoBgm.title } : currentTrack();
     const titleEl = $("bgmTitle");
     if (titleEl) { const txt = t ? t.title : ""; if (titleEl.textContent !== txt) titleEl.textContent = txt; }
-    const playing = bgmState === "playing" || bgmState === "photo";
+    /* 실제로 유튜브가 PLAYING(1)을 알려온 뒤에만 재생중 표시 (iOS 자동재생 차단 때 거짓 '재생중' 방지) */
+    const playing = bgmPlayingConfirmed && (bgmState === "playing" || bgmState === "photo");
     const dock = $("bgmDock"); if (dock) dock.classList.toggle("playing", playing);
     const disc = $("bgmDisc"); if (disc) disc.classList.toggle("playing", playing);
-    const pb = $("bgmPlayBtn"); if (pb) pb.textContent = bgmState === "playing" ? "▶ 재생중" : (bgmState === "photo" ? "▶ 사진BGM" : "▶ 재생");
+    const pb = $("bgmPlayBtn");
+    if (pb) pb.textContent = bgmState === "playing" ? (playing ? "▶ 재생중" : "▶ 재생") : (bgmState === "photo" ? "▶ 사진BGM" : "▶ 재생");
     updatePhotoMusicBars();
   }
   function renderBgmList() {
@@ -1756,16 +1791,19 @@
   function startYtCurrent() {
     const t = currentTrack();
     if (!t || t.type !== "yt") return;
+    bgmPlayingConfirmed = false;
+    updateBgmNow();
     if (!(ytReady && ytPlayer)) {
       ytPendingPlay = true;
       ensureYtPlayer(t.vid).then(() => {
         if (!ytPendingPlay) return;
-        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} }
+        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); }
         else { ytPendingPlay = false; stopBgmInternal(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
       });
       return;
     }
     try { ytPlayer.loadVideoById(t.vid); ytPlayer.playVideo(); } catch {}
+    scheduleBgmAutoplayCheck(1200);
   }
   function playBgm() {
     const t = currentTrack(); if (!t) return;
@@ -1773,14 +1811,14 @@
     announcePlay();
     setBgmStatus("");
     if (bgmState === "paused" && bgmLoadedKey === t.id) {
-      bgmState = "playing"; updateBgmNow(); renderBgmList();
+      bgmState = "playing"; bgmPlayingConfirmed = false; updateBgmNow(); renderBgmList();
       if (t.type === "organ") startOrgan();
-      else if (ytReady && ytPlayer) { try { ytPlayer.playVideo(); } catch {} } else startYtCurrent();
+      else if (ytReady && ytPlayer) { try { ytPlayer.unMute && ytPlayer.unMute(); ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); } else startYtCurrent();
       return;
     }
     stopOrgan(); stopYtInternal();
     bgmLoadedKey = t.id;
-    bgmState = "playing";
+    bgmState = "playing"; bgmPlayingConfirmed = false;
     updateBgmNow(); renderBgmList();
     if (t.type === "organ") startOrgan();
     else startYtCurrent();
@@ -1788,14 +1826,16 @@
   function pauseBgm(silent) {
     if (bgmState !== "playing") return;
     cancelBgmAutoplay();
-    bgmState = "paused";
+    clearTimeout(bgmAutoplayCheckTimer);
+    bgmState = "paused"; bgmPlayingConfirmed = false;
     stopOrgan(); pauseYtInternal(); ytPendingPlay = false;
     updateBgmNow(); renderBgmList();
     if (!silent) setBgmStatus("일시정지됨");
   }
   function stopBgmInternal() {
     cancelBgmAutoplay();
-    bgmState = "stopped"; bgmLoadedKey = ""; ytPendingPlay = false; ytFails = 0;
+    clearTimeout(bgmAutoplayCheckTimer);
+    bgmState = "stopped"; bgmPlayingConfirmed = false; bgmLoadedKey = ""; ytPendingPlay = false; ytFails = 0;
     stopOrgan(); stopYtInternal();
     updateBgmNow(); renderBgmList();
   }
@@ -1814,8 +1854,23 @@
        AudioContext.resume() 와 ytPlayer.playVideo() 를 바로 호출해 재생을 이어 붙입니다. */
   const BGM_UNLOCK_HINT = "화면을 한 번 톡 누르면 BGM이 바로 재생돼요 ♪";
   const BGM_UNLOCK_EVENTS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
-  let bgmAutoPending = false, bgmAutoHintTimer = null;
+  let bgmAutoPending = false, bgmAutoHintTimer = null, bgmAutoplayCheckTimer = null;
   let bgmAutoIndex = -1;
+
+  /* onReady/playVideo 뒤 ~1.2초 안에 유튜브가 PLAYING(1)을 보내지 않으면(iOS 무음 차단)
+     거짓 '재생중'을 내리고 안내 문구를 띄운 뒤, 첫 터치 제스처에서 unMute()+playVideo()를 다시 호출합니다. */
+  function scheduleBgmAutoplayCheck(delay) {
+    clearTimeout(bgmAutoplayCheckTimer);
+    bgmAutoplayCheckTimer = setTimeout(() => {
+      if (bgmState !== "playing" && bgmState !== "photo") return;
+      if (isYtPlayingNow()) {
+        bgmPlayingConfirmed = true; updateBgmNow(); confirmBgmAutoPlaying(); return;
+      }
+      bgmPlayingConfirmed = false; updateBgmNow();
+      if (bgmState === "playing" || bgmState === "photo") setBgmStatus(BGM_UNLOCK_HINT);
+      if (!bgmAutoPending) armBgmAutoplayUnlock();
+    }, delay == null ? 1200 : delay);
+  }
 
   function isUserAddedBgmTrack(t) {
     return !!(t && t.type === "yt" && t.vid && t.id !== ("yt-" + t.vid));
@@ -1833,14 +1888,10 @@
   }
   function isCurrentBgmAudiblyPlaying() {
     try {
-      if (photoBgm) {
-        const st = (ytReady && ytPlayer && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1;
-        return st === 1 || st === 3;
-      }
+      if (photoBgm) return isYtPlayingNow();
       const t = currentTrack(); if (!t) return false;
-      if (t.type === "organ") return !!(bgmOn && bgmCtx && bgmCtx.state === "running");
-      const st = (ytReady && ytPlayer && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1;
-      return st === 1 || st === 3;
+      if (t.type === "organ") return false;
+      return isYtPlayingNow(); /* PLAYING(1)만 '재생중'으로 인정 (/ 버퍼링 3은 아직 아님) */
     } catch { return false; }
   }
   function disarmBgmAutoplayUnlock() {
@@ -1862,19 +1913,15 @@
       if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (bgmCtx && bgmCtx.state === "suspended") { const pr = bgmCtx.resume(); if (pr && pr.catch) pr.catch(() => {}); }
     } catch {}
+    /* 사용자 제스처 바로 안에서 unMute + playVideo (iOS Safari 자동재생 잠금 해제) */
     try {
-      if (ytReady && ytPlayer && ytPlayer.playVideo) {
-        const st = (ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1);
-        if (st !== 1 && st !== 3) ytPlayer.playVideo();
+      if (ytReady && ytPlayer) {
+        try { if (ytPlayer.unMute) ytPlayer.unMute(); } catch {}
+        try { if (ytPlayer.setVolume) ytPlayer.setVolume(100); } catch {}
+        try { ytPlayer.playVideo(); } catch {}
+        scheduleBgmAutoplayCheck(900);
       }
     } catch {}
-    setTimeout(() => {
-      if (!bgmAutoPending) return;
-      if (isCurrentBgmAudiblyPlaying()) { confirmBgmAutoPlaying(); return; }
-      if (bgmState === "playing" || bgmState === "photo") {
-        if ($("bgmStatus") && $("bgmStatus").textContent !== BGM_UNLOCK_HINT) setBgmStatus(BGM_UNLOCK_HINT);
-      }
-    }, 450);
   }
   function onBgmUnlockGesture() { nudgeBgmOnUserGesture(); }
   function armBgmAutoplayUnlock() {
@@ -1885,7 +1932,9 @@
     bgmAutoHintTimer = setTimeout(() => {
       if (!bgmAutoPending) return;
       if (isCurrentBgmAudiblyPlaying()) { confirmBgmAutoPlaying(); return; }
-      if (bgmState === "playing" || bgmState === "photo") setBgmStatus(BGM_UNLOCK_HINT);
+      if (bgmState === "playing" || bgmState === "photo") {
+        bgmPlayingConfirmed = false; updateBgmNow(); setBgmStatus(BGM_UNLOCK_HINT);
+      }
     }, 1200);
   }
   function autoplayBgmOnEnter() {
@@ -1896,12 +1945,12 @@
     bgmAutoIndex = bgmIndex;
     if (bgmIndex !== saveIdx) persistBgm();
     bgmState = "playing";
+    bgmPlayingConfirmed = false;
     bgmLoadedKey = "";
     playBgm();
     armBgmAutoplayUnlock();
-    /* 오르골처럼 즉시 소리가 나는 경우를 빠르게 확인 */
-    setTimeout(() => { if (bgmAutoPending && isCurrentBgmAudiblyPlaying()) confirmBgmAutoPlaying(); }, 420);
-    setTimeout(() => { if (bgmAutoPending && !isCurrentBgmAudiblyPlaying() && (bgmState === "playing" || bgmState === "photo")) setBgmStatus(BGM_UNLOCK_HINT); }, 1500);
+    /* onReady/playVideo 후 1.2초 안에 PLAYING(1)이 아니면 안내 문구 + 첫 터치 잠금해제 */
+    scheduleBgmAutoplayCheck(1200);
   }
   function cancelBgmAutoplay() {
     if (!bgmAutoPending) return;
@@ -1923,37 +1972,40 @@
     }
     announcePlay(); setBgmStatus("");
     if (bgmState === "photo_paused" && bgmLoadedKey === "photo-" + mu.youtubeId) {
-      bgmState = "photo"; updateBgmNow(); renderBgmList();
-      if (ytReady && ytPlayer) { try { ytPlayer.playVideo(); } catch {} }
+      bgmState = "photo"; bgmPlayingConfirmed = false; updateBgmNow(); renderBgmList();
+      if (ytReady && ytPlayer) { try { ytPlayer.unMute && ytPlayer.unMute(); ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); }
       return;
     }
     stopOrgan(); stopYtInternal(); ytPendingPlay = false; ytFails = 0;
     bgmLoadedKey = "photo-" + mu.youtubeId;
-    bgmState = "photo";
+    bgmState = "photo"; bgmPlayingConfirmed = false;
     updateBgmNow(); renderBgmList();
     if (!(ytReady && ytPlayer)) {
       ytPendingPlay = true;
       ensureYtPlayer(mu.youtubeId).then(() => {
         if (!ytPendingPlay || bgmState !== "photo") return;
-        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} }
+        if (ytReady && ytPlayer) { ytPendingPlay = false; try { ytPlayer.playVideo(); } catch {} scheduleBgmAutoplayCheck(1200); }
         else { ytPendingPlay = false; stopPhotoBgm(); setBgmStatus("YouTube 플레이어를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); }
       });
     } else {
       try { ytPlayer.loadVideoById(mu.youtubeId); ytPlayer.playVideo(); } catch {}
+      scheduleBgmAutoplayCheck(1200);
     }
   }
   function pausePhotoBgm(silent) {
     if (bgmState !== "photo") return;
     cancelBgmAutoplay();
-    bgmState = "photo_paused"; pauseYtInternal(); ytPendingPlay = false;
+    clearTimeout(bgmAutoplayCheckTimer);
+    bgmState = "photo_paused"; bgmPlayingConfirmed = false; pauseYtInternal(); ytPendingPlay = false;
     updateBgmNow(); renderBgmList();
     if (!silent) setBgmStatus("일시정지됨");
   }
   function stopPhotoBgm() {
     if (bgmState !== "photo" && bgmState !== "photo_paused") { if (photoBgm) photoBgm = null; return; }
     cancelBgmAutoplay();
+    clearTimeout(bgmAutoplayCheckTimer);
     stopYtInternal(); stopOrgan(); ytPendingPlay = false; ytFails = 0;
-    bgmState = "stopped"; bgmLoadedKey = "";
+    bgmState = "stopped"; bgmPlayingConfirmed = false; bgmLoadedKey = "";
     if (photoBgm) bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(photoBgm.prevIndex) || 0));
     photoBgm = null;
     updateBgmNow(); renderBgmList();
@@ -1964,7 +2016,7 @@
     const prevIndex = photoBgm.prevIndex, prevWas = photoBgm.prevWasPlaying;
     const wasPhoto = bgmState === "photo" || bgmState === "photo_paused";
     photoBgm = null;
-    if (wasPhoto) { stopYtInternal(); stopOrgan(); bgmState = "stopped"; bgmLoadedKey = ""; ytPendingPlay = false; }
+    if (wasPhoto) { clearTimeout(bgmAutoplayCheckTimer); stopYtInternal(); stopOrgan(); bgmState = "stopped"; bgmPlayingConfirmed = false; bgmLoadedKey = ""; ytPendingPlay = false; }
     bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(prevIndex) || 0));
     updateBgmNow(); renderBgmList();
     if (wasPhoto && prevWas && resumePrev !== false) {
@@ -2044,7 +2096,9 @@
         bgmState, bgmOn, bgmIndex, track: currentTrack() ? currentTrack().title : "",
         trackId: currentTrack() ? currentTrack().id : "", trackType: currentTrack() ? currentTrack().type : "",
         ytReady, playerState: ps, organCtx: bgmCtx ? bgmCtx.state : "", autoPending: bgmAutoPending,
-        audiblyPlaying: isCurrentBgmAudiblyPlaying(), photoBgm: !!photoBgm,
+        audiblyPlaying: isCurrentBgmAudiblyPlaying(), playingConfirmed: bgmPlayingConfirmed, photoBgm: !!photoBgm,
+        uiPlayBtn: ($("bgmPlayBtn") || {}).textContent || "",
+        list: bgmList.map(t => ({ id: t.id, type: t.type, title: t.title })),
         status: ($("bgmStatus") || {}).textContent || ""
       };
     }

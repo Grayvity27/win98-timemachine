@@ -210,7 +210,7 @@ function animateTouchActivate(el) {
 document.addEventListener("click", (e) => {
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -891,23 +891,73 @@ function stopWinampPlayback() {
 }
 window.stopWinampPlayback = stopWinampPlayback;
 
+/* 시스템 종료 = 모든 창·앱·브라우저·게임·편집기 상태를 100% 초기화해 깨끗한 데스크톱으로 */
+function resetDesktopForShutdown() {
+  closeStartAll();
+  /* Winamp 정지 + 창/위치/임시 추가곡 초기화 */
+  try { closeWinamp(); } catch {}
+  stopWinampPlayback();
+  try {
+    for (let i = WA_TRACKS.length - 1; i >= 0; i--) if (WA_TRACKS[i] && WA_TRACKS[i].added) WA_TRACKS.splice(i, 1);
+    waIdx = 0; waScale = 1; waX = 0; waY = 0;
+    waWin.style.transform = ""; waWin.style.position = ""; waWin.style.left = ""; waWin.style.top = "";
+    waWin.style.right = ""; waWin.style.bottom = ""; waWin.style.width = ""; waWin.style.height = ""; waWin.style.margin = "";
+    delete waWin.dataset.dragged;
+    if (typeof renderWaList === "function") renderWaList();
+  } catch {}
+  /* Internet Explorer: 홈 + 방문 기록/주소/미리보기 초기화 */
+  closeIeWindow();
+  showHome();
+  historyStack = []; historyIdx = -1; navBackBtn.disabled = true;
+  if (urlInput) urlInput.value = "";
+  if (snapshotBar) snapshotBar.innerHTML = "";
+  if (metaBar) metaBar.classList.remove("show");
+  try { previewFrame.srcdoc = ""; previewFrame.style.transform = ""; previewFrame.style.height = ""; } catch {}
+  try { innerPinch = 1; currentScale = 1; } catch {}
+  /* 기본 창들 */
+  if ($("myPcWindow")) closeMyPcWindow();
+  try { closeRecycleWindow(); } catch {}
+  try { closeNotepadWindow(); } catch {}
+  try { closeDisplayWindow(); } catch {}
+  try {
+    const dtw = $("dateTimeWindow");
+    if (dtw) {
+      try { dtCancelAnim(); } catch {}
+      clearInterval(dtClockTimer); dtClockTimer = null; dtMinimizing = false;
+      dtw.classList.remove("open", "dt-minimizing");
+      dtw.style.transform = ""; dtw.style.opacity = "";
+      try { dtSetTrayPressed(false); } catch {}
+    }
+  } catch {}
+  /* 게임·플레이어·편집기 */
+  try { if (window.Minesweeper) { if (window.Minesweeper.reset) window.Minesweeper.reset(); else window.Minesweeper.close(); } } catch {}
+  try { if (window.FreeCell) { if (window.FreeCell.reset) window.FreeCell.reset(); else window.FreeCell.close(); } } catch {}
+  try { if (window.MediaPlayer) window.MediaPlayer.close(); } catch {}
+  try { if (window.PodoShop) window.PodoShop.close(); } catch {}
+  /* 길잡이 말풍선 닫고 초기 상태로 */
+  try {
+    const oh = $("officeHelper");
+    if (oh) oh.classList.remove("bubble-open", "bubble-pop", "sleeping", "excited");
+  } catch {}
+  /* 작업표시줄 버튼·남은 창 흔적 싹 정리 */
+  document.querySelectorAll(".task-btn").forEach(b => { b.classList.add("hidden"); b.classList.remove("pressed"); });
+  document.querySelectorAll(".win-window").forEach(w => { w.classList.remove("open", "maximized", "minimized", "hidden-win"); w.style.zIndex = ""; });
+  document.querySelectorAll(".start-item.active").forEach(b => b.classList.remove("active"));
+  startupPlayed = false;
+}
+
 $("stShutdown").onclick = () => {
   closeStartAll();
-  stopWinampPlayback();
-  const ww = $("winampWin"); ww.classList.remove("open", "minimized"); ww.style.display = "";
-  $("taskWaBtn").classList.add("hidden"); $("taskWaBtn").classList.remove("pressed");
-  closeIeWindow();
-  if ($("myPcWindow")) closeMyPcWindow();
-  closeRecycleWindow();
-  closeNotepadWindow();
-  closeDisplayWindow();
-  if (window.Minesweeper) window.Minesweeper.close();
-  if (window.FreeCell) window.FreeCell.close();
-  if (window.MediaPlayer) window.MediaPlayer.close();
-  if (window.PodoShop) window.PodoShop.close();
+  resetDesktopForShutdown();
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
-  startupPlayed = false;
   $("bootOverlay").classList.remove("hidden");
+};
+
+/* 절전 모드: 열린 창·작업은 그대로 두고 전체 화면 Win98 스크린세이버 */
+$("stSleep").onclick = () => {
+  closeStartAll();
+  playClickSfx(true);
+  if (window.Win98Saver) window.Win98Saver.start();
 };
 
 function updateClock() {
@@ -1637,6 +1687,7 @@ $("bootEnterBtn").onclick = () => {
   ensureAudio(); playStartupChime();
   $("bootOverlay").classList.add("hidden");
   /* IE stays closed on boot: teal desktop only */
+  if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
   closeIeWindow();
   showHome();
 };

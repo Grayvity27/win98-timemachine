@@ -312,7 +312,8 @@
       }
     },
     minimize() { win.classList.remove("open"); taskBtn.classList.remove("pressed"); },
-    close() { win.classList.remove("open"); taskBtn.classList.add("hidden"); stopTimer(); }
+    close() { win.classList.remove("open"); taskBtn.classList.add("hidden"); stopTimer(); },
+    reset() { Api.close(); level = "beginner"; cfg = { ...LEVELS.beginner }; newGame(); }
   };
   window.Minesweeper = Api;
   document.getElementById("mineMinBtn").onclick = () => Api.minimize();

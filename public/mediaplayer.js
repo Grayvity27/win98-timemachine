@@ -13,9 +13,11 @@
   const STORE_VOL = "win98_mp_vol";
   const STORE_MUTE = "win98_mp_mute";
   const STORE_STATION = "win98_mp_station";
+  const STORE_SCALE = "win98_mp_scale";
 
   const mp = {
     open: false,
+    scale: 1, tx: 0, ty: 0, base: null, suppressClickUntil: 0,
     stations: [],
     loadedAt: 0,
     currentId: "",
@@ -37,6 +39,8 @@
     if (Number.isFinite(sv)) mp.vol = Math.max(0, Math.min(1, sv));
     mp.muted = localStorage.getItem(STORE_MUTE) === "1";
     mp.currentId = localStorage.getItem(STORE_STATION) || "";
+    const ss = parseFloat(localStorage.getItem(STORE_SCALE));
+    if (Number.isFinite(ss)) mp.scale = Math.max(0.6, Math.min(1.4, ss));
   } catch {}
 
   function canNativeHls() {
@@ -169,6 +173,7 @@
   /* ---------- volume ---------- */
   function updateVolumeUI() {
     const pct = Math.round(mp.vol * 100);
+    $("mpMuteBtn")?.classList.toggle("muted", mp.muted);
     const fill = $("mpVolFill"), thumb = $("mpVolThumb"), vol = $("mpVol");
     if (fill) fill.style.width = pct + "%";
     if (thumb) thumb.style.left = `calc(8px + (100% - 16px) * ${pct / 100})`;
@@ -559,16 +564,134 @@
     mp.state = "idle";
     refreshUI();
   }
-  function ensureOnScreen() {
+  /* ---------- two-finger pinch resize + one-finger title-bar drag ----------
+     #mpWindow를 transform: translate() scale() 로만 조절해 CSS !important 위치 규칙(모바일)과도 충돌하지 않습니다. */
+  function readBaseRect() {
+    const prev = win.style.transform;
+    win.style.transform = "none";
     const r = win.getBoundingClientRect();
+    win.style.transform = prev;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+  function maxScaleFor(base) {
     const vw = window.innerWidth || document.documentElement.clientWidth || 390;
     const vh = window.innerHeight || document.documentElement.clientHeight || 844;
-    if (!r.width || !r.height) return;
-    if (r.right < 40 || r.left > vw - 40 || r.bottom < 40 || r.top > vh - 40) {
-      win.style.position = ""; win.style.left = ""; win.style.top = ""; win.style.right = ""; win.style.bottom = ""; win.style.width = ""; win.style.height = ""; win.style.margin = "";
-      delete win.dataset.dragged;
-    }
+    const fitW = (vw - 8) / Math.max(1, base.width);
+    const fitH = (vh - 38 - 8) / Math.max(1, base.height);
+    return Math.max(0.6, Math.min(1.4, Math.min(fitW, fitH)));
   }
+  function applyMpTransform() {
+    win.style.transform = `translate(${mp.tx}px, ${mp.ty}px) scale(${mp.scale})`;
+    win.dataset.scale = mp.scale.toFixed(3);
+  }
+  function clampMpTransform() {
+    if (!mp.base) mp.base = readBaseRect();
+    const b = mp.base;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 844;
+    const maxS = maxScaleFor(b);
+    mp.scale = Math.max(0.6, Math.min(maxS, mp.scale));
+    const w = b.width * mp.scale, h = b.height * mp.scale;
+    const minTx = 4 - b.left, maxTx = vw - 4 - w - b.left;
+    if (maxTx >= minTx) mp.tx = Math.min(maxTx, Math.max(minTx, mp.tx));
+    else mp.tx = Math.round((vw - w) / 2) - b.left;
+    const minTy = 4 - b.top, maxTy = vh - 38 - 4 - h - b.top;
+    if (maxTy >= minTy) mp.ty = Math.min(maxTy, Math.max(minTy, mp.ty));
+    else mp.ty = Math.round((vh - 38 - h) / 2) - b.top;
+    applyMpTransform();
+  }
+  function ensureOnScreen() {
+    mp.base = readBaseRect();
+    if (!mp.base.width || !mp.base.height) return;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 844;
+    const w = mp.base.width * mp.scale, h = mp.base.height * mp.scale;
+    const left = mp.base.left + mp.tx, top = mp.base.top + mp.ty;
+    if (left + w < 30 || left > vw - 30 || top + h < 30 || top > vh - 30) { mp.tx = 0; mp.ty = 0; }
+    clampMpTransform();
+  }
+
+  /* ---------- pointer gestures: 2-finger pinch scale, 1-finger titlebar drag ---------- */
+  const mpPointers = new Map();
+  let mpGesture = null;
+  function mpDist(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+  function mpMid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+  function mpVisualRect() {
+    const b = mp.base || readBaseRect();
+    return { left: b.left + mp.tx, top: b.top + mp.ty, width: b.width * mp.scale, height: b.height * mp.scale };
+  }
+  win.addEventListener("pointerdown", (e) => {
+    if (!mp.open) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    mpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (mpPointers.size === 2) {
+      try { e.preventDefault(); } catch {}
+      if (!mp.base) mp.base = readBaseRect();
+      const arr = Array.from(mpPointers.values());
+      const mid = mpMid(arr[0], arr[1]);
+      const rect = mpVisualRect();
+      mpGesture = {
+        type: "pinch",
+        d0: Math.max(12, mpDist(arr[0], arr[1])),
+        s0: mp.scale,
+        u: (mid.x - rect.left) / Math.max(1, rect.width),
+        v: (mid.y - rect.top) / Math.max(1, rect.height),
+        maxS: maxScaleFor(mp.base)
+      };
+      mp.suppressClickUntil = Date.now() + 500;
+      try { win.setPointerCapture(e.pointerId); } catch {}
+    } else if (mpPointers.size === 1) {
+      const onTitle = e.target.closest && e.target.closest(".title-bar") && !e.target.closest("button");
+      if (onTitle) {
+        if (!mp.base) mp.base = readBaseRect();
+        mpGesture = { type: "drag", id: e.pointerId, sx: e.clientX, sy: e.clientY, tx0: mp.tx, ty0: mp.ty };
+        try { win.setPointerCapture(e.pointerId); } catch {}
+      } else {
+        mpGesture = null;
+      }
+    }
+  }, true);
+  win.addEventListener("pointermove", (e) => {
+    if (!mpPointers.has(e.pointerId)) return;
+    mpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (mpGesture && mpGesture.type === "pinch" && mpPointers.size >= 2) {
+      try { e.preventDefault(); e.stopPropagation(); } catch {}
+      const arr = Array.from(mpPointers.values());
+      const midNow = mpMid(arr[0], arr[1]);
+      const d = Math.max(12, mpDist(arr[0], arr[1]));
+      const s = Math.max(0.6, Math.min(mpGesture.maxS, mpGesture.s0 * (d / mpGesture.d0)));
+      mp.scale = s;
+      const b = mp.base;
+      const newW = b.width * s, newH = b.height * s;
+      mp.tx = (midNow.x - mpGesture.u * newW) - b.left;
+      mp.ty = (midNow.y - mpGesture.v * newH) - b.top;
+      mp.suppressClickUntil = Date.now() + 400;
+      clampMpTransform();
+    } else if (mpGesture && mpGesture.type === "drag" && e.pointerId === mpGesture.id) {
+      try { e.preventDefault(); } catch {}
+      mp.tx = mpGesture.tx0 + (e.clientX - mpGesture.sx);
+      mp.ty = mpGesture.ty0 + (e.clientY - mpGesture.sy);
+      clampMpTransform();
+    }
+  }, { passive: false });
+  function endMpPointer(e) {
+    if (!mpPointers.has(e.pointerId)) return;
+    mpPointers.delete(e.pointerId);
+    if (mpGesture && mpGesture.type === "pinch") {
+      if (mpPointers.size < 2) {
+        mpGesture = null;
+        try { localStorage.setItem(STORE_SCALE, String(mp.scale)); } catch {}
+      }
+    } else if (mpGesture && mpGesture.type === "drag" && e.pointerId === mpGesture.id) {
+      mpGesture = null;
+    }
+    if (mpPointers.size === 0) mpGesture = null;
+  }
+  win.addEventListener("pointerup", endMpPointer);
+  win.addEventListener("pointercancel", endMpPointer);
+  win.addEventListener("click", (e) => {
+    if (Date.now() < mp.suppressClickUntil) { try { e.stopPropagation(); e.preventDefault(); } catch {} }
+  }, true);
 
   /* ---------- events ---------- */
   $("mpMinBtn").onclick = minimize;
@@ -620,9 +743,12 @@
       loadStations(true);
     }
   });
-  window.addEventListener("resize", () => { if (mp.open) sizeCanvas(); });
-
-  if (window.makeWin98Draggable) window.makeWin98Draggable(win, $("mpTitleBar"));
+  window.addEventListener("resize", () => {
+    if (!mp.open) return;
+    mp.base = readBaseRect();
+    clampMpTransform();
+    sizeCanvas();
+  });
 
   window.MediaPlayer = {
     open,
@@ -630,6 +756,8 @@
     close,
     isPlaying: () => mp.state === "playing",
     refresh: () => loadStations(true),
+    scale: () => mp.scale,
+    setScale: (s) => { mp.scale = Number(s) || 1; clampMpTransform(); try { localStorage.setItem(STORE_SCALE, String(mp.scale)); } catch {} }
   };
   refreshUI();
   updateVolumeUI();

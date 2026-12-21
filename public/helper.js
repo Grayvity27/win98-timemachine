@@ -23,7 +23,8 @@
   const ORB = '<span class="helper-orb" aria-hidden="true"></span>';
 
   /* ---------- real dog sounds (CC0 recordings, Freesound) ----------
-     dog-whine.mp3 : "Chihuahua Puppy Whine" by AustinXYZ (freesound.org/s/350593) — CC0
+     dog-whine.mp3 : "dog crying.wav" by jocelynlopez (freesound.org/s/635114) — CC0
+                     large-dog low whimper, 0.0~1.0초 구간만 트림·페이드 (끼잉~)
      dog-pant.mp3  : "Dog Panting" by nataliabm09 (freesound.org/s/533369) — CC0 */
   const DOG_WHINE_URL = "/helper/dog-whine.mp3";
   const DOG_PANT_URL = "/helper/dog-pant.mp3";

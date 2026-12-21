@@ -41,10 +41,11 @@
   background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080;
   box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #dfdfdf;
   padding: 5px;
+  display: flex; flex-direction: column; gap: 4px;
 }
 .podo-empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  min-height: 100%; padding: 22px 10px; text-align: center;
+  flex: 1 1 auto; min-height: 100%; padding: 22px 10px; text-align: center;
   border: 2px dashed #9b9b9b; color: #333; font-size: 11.5px; line-height: 1.7;
   background: repeating-linear-gradient(45deg, #fbfbfb 0 6px, #f1f1f1 6px 12px);
 }
@@ -53,16 +54,23 @@
 .podo-empty .win-btn { min-height: 32px; padding: 4px 12px; font-weight: 700; }
 
 .podo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-content: start; }
-.podo-grid.podo-single { grid-template-columns: 1fr; }
+/* 사진이 1장일 때는 빈 아래 칸을 두지 않고 보관함 캔버스를 꽉 채워 보여 줍니다 */
+.podo-grid.podo-single {
+  flex: 1 1 auto; min-height: 0; height: 100%;
+  grid-template-columns: 1fr; grid-template-rows: 1fr; align-content: stretch;
+}
 .podo-card {
   position: relative; aspect-ratio: 1 / 1; background: #111214; overflow: hidden;
   border: 2px solid; border-color: #808080 #fff #fff #808080;
   box-shadow: inset 1px 1px 0 #000;
   cursor: pointer; touch-action: manipulation;
 }
-.podo-grid.podo-single .podo-card { aspect-ratio: auto; max-height: 380px; display: flex; align-items: center; justify-content: center; }
+.podo-grid.podo-single .podo-card {
+  aspect-ratio: auto; width: 100%; height: 100%; min-height: 0; max-height: none;
+  display: flex; align-items: center; justify-content: center;
+}
 .podo-card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
-.podo-grid.podo-single .podo-card img { object-fit: contain; max-height: 376px; width: auto; max-width: 100%; }
+.podo-grid.podo-single .podo-card img { object-fit: contain; width: 100%; height: 100%; max-height: none; max-width: 100%; }
 .podo-idx {
   position: absolute; left: 4px; bottom: 4px; background: rgba(0, 0, 0, .72); color: #fff;
   font-size: 9.5px; padding: 2px 5px; pointer-events: none; white-space: nowrap;
@@ -77,7 +85,7 @@
 .podo-card-btn.podo-card-del { top: 4px; right: 4px; }
 .podo-card-btn.podo-card-share { top: 4px; left: 4px; font-size: 11px; }
 .podo-card-btn:hover { background: #000080; }
-.podo-empty-mini { text-align: center; color: #555; font-size: 10.5px; padding: 8px 4px 2px; }
+.podo-empty-mini { flex: 0 0 auto; text-align: center; color: #555; font-size: 10.5px; padding: 4px 4px 1px; }
 
 /* ----- studio view ----- */
 .podo-studio { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -110,12 +118,46 @@
 .podo-selbar .podo-btn { flex: 1 1 0; min-height: 34px; padding: 2px 2px; font-size: 11px; }
 .podo-window .win-btn.podo-sel-del { background: #d7b0b0; color: #600000; font-weight: 700; }
 .podo-window .win-btn.podo-sel-del:hover { background: #c99898; }
-.podo-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; flex-shrink: 0; }
+.podo-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; flex-shrink: 0; }
 .podo-window .win-btn.podo-tool {
-  min-height: 46px; padding: 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  font-size: 10.5px; font-weight: 700; line-height: 1.1;
+  min-height: 46px; padding: 2px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 10px; font-weight: 700; line-height: 1.1; white-space: nowrap;
 }
 .podo-tool b { font-size: 15px; line-height: 1.1; font-weight: 700; }
+
+/* ----- filter / retouch panel (live preview above the tools) ----- */
+.podo-filter-panel {
+  flex-shrink: 0; background: #c0c0c0; border: 2px solid; border-color: #fff #808080 #808080 #fff;
+  padding: 3px 5px 4px; display: flex; flex-direction: column; gap: 3px;
+}
+.podo-filter-panel[hidden] { display: none !important; }
+.podo-filter-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #000080; }
+.podo-filter-head b { letter-spacing: -.2px; }
+.podo-window .win-btn.podo-filter-done { min-height: 23px; padding: 1px 9px; font-size: 10.5px; }
+.podo-filter-presets { display: flex; gap: 3px; overflow-x: auto; padding: 1px 0 2px; scrollbar-width: thin; }
+.podo-window .win-btn.podo-filter-pill { flex: 0 0 auto; min-height: 27px; padding: 2px 8px; font-size: 10.5px; white-space: nowrap; }
+.podo-window .win-btn.podo-filter-pill.active {
+  background: #000080; color: #fff; font-weight: 700;
+  border-color: #000 #fff #fff #000; box-shadow: inset 1px 1px 0 #35358f, inset -1px -1px 0 #000040;
+}
+.podo-filter-sliders { display: flex; flex-direction: column; gap: 1px; }
+.podo-filter-sliders label { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #000; }
+.podo-filter-sliders label span { width: 26px; flex: 0 0 auto; }
+.podo-filter-sliders input[type=range] { flex: 1 1 auto; min-width: 0; height: 18px; margin: 0; accent-color: #000080; }
+.podo-filter-sliders i { width: 22px; flex: 0 0 auto; text-align: right; font-style: normal; font-size: 10px; color: #000080; }
+
+/* ----- sticker picker sheet ----- */
+.podo-sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.podo-sticker-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 3px;
+  background: #fff; border: 2px solid; border-color: #fff #808080 #808080 #fff;
+  font-family: var(--font-ui); font-size: 9px; font-weight: 700; color: #222; cursor: pointer;
+  white-space: nowrap; overflow: hidden;
+}
+.podo-sticker-btn:hover { background: #e8e8ff; }
+.podo-sticker-btn:active { border-color: #808080 #fff #fff #808080; }
+.podo-sticker-btn canvas { width: 54px; height: 54px; display: block; }
+.podo-sticker-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* ----- add-item sheet (dialog inside the window) ----- */
 .podo-sheet {

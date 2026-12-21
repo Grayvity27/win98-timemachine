@@ -515,7 +515,8 @@
       if (innerWidth < 700) { win.style.position = "fixed"; win.style.left = "4px"; win.style.top = "44px"; win.style.width = "calc(100vw - 8px)"; }
     },
     minimize() { win.classList.remove("open"); taskBtn.classList.remove("pressed"); },
-    close() { win.classList.remove("open"); taskBtn.classList.add("hidden"); stopTimer(); }
+    close() { win.classList.remove("open"); taskBtn.classList.add("hidden"); stopTimer(); },
+    reset() { Api.close(); state = null; dealNo = 1; selected = null; undoStack = []; moves = 0; score = 0; seconds = 0; started = false; finished = false; stopTimer(); }
   };
   window.FreeCell = Api;
   document.getElementById("fcMinBtn").onclick = () => Api.minimize();

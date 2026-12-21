@@ -650,7 +650,8 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .display-buttons .win-btn { min-width: 54px; }
 
 /* ===== Windows Media Player 6.4 style radio (미디어 플레이어) ===== */
-.mp-window { left: 84px; top: 34px; width: 392px; max-width: calc(100vw - 12px); }
+.mp-window { left: 84px; top: 34px; width: 392px; max-width: calc(100vw - 12px); transform-origin: top left; will-change: transform; touch-action: none; }
+.mp-window * { -webkit-user-drag: none; }
 .mp-menubar { display: flex; align-items: center; gap: 1px; padding: 1px 3px; border-bottom: 1px solid #808080; background: var(--win-face); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
 .mp-menubar::-webkit-scrollbar { display: none; }
 .mp-menubar .menu-btn { padding: 1px 4px; min-height: 18px; font-size: 10.5px; }
@@ -699,6 +700,29 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 #mpMetaNotice { font-weight: 400; color: #e6e6e6; }
 .mp-window.mp-playing #mpMetaStatus { color: #6ee7ff; }
 .mp-window.mp-error #mpMetaStatus { color: #ff9f7a; }
+
+/* ===== 내 컴퓨터 드라이브 이름 (흰 배경 위 검은 글씨로 또렷하게) ===== */
+#myPcWindow .desk-icon .desk-label { color: #000; text-shadow: none; }
+#myPcWindow .desk-icon:active .desk-label { background: #000080; color: #fff; }
+#myPcWindow .desk-icon.selected .desk-label { background: #000080; outline: 1px dotted #fff; outline-offset: -1px; color: #fff; }
+
+/* ===== 절전 모드 — Windows 98 스크린세이버 ===== */
+.saver-overlay {
+  position: fixed; inset: 0; z-index: 2147483000; background: #000; overflow: hidden;
+  display: none; touch-action: none; cursor: none;
+}
+.saver-overlay.active { display: block; }
+.saver-overlay canvas { display: block; width: 100%; height: 100%; }
+.saver-label {
+  position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  color: rgba(255, 255, 255, .82); font-family: var(--font-ui); font-size: 11.5px; letter-spacing: -.2px;
+  padding: 4px 12px; background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .2);
+  white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none; opacity: 0; transition: opacity .6s ease; z-index: 2;
+}
+.saver-label.show { opacity: 1; }
+body.saver-active { overflow: hidden; }
+body.saver-active #touchCursor { display: none !important; }
 
 /* misc */
 .hidden { display: none !important; }
