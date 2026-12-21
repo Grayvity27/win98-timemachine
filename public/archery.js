@@ -739,6 +739,8 @@
   };
   window.Archery = Api;
   window.Archery._state = () => A;
+  window.Archery._reticle = (now, powerOverride) => reticlePos(now === undefined ? performance.now() / 1000 : now, powerOverride);
+  window.Archery._target = () => ({ cx: A.cx, cy: A.cy, R: A.R, w: A.w, h: A.h, horizon: horizonY() });
   if (window.makeWin98Draggable) window.makeWin98Draggable(win, win.querySelector(".title-bar"));
   loadBest();
   updateHud();
