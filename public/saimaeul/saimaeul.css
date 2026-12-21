@@ -49,6 +49,15 @@ body {
 .win-menubar .spacer { flex: 1; }
 .menubar-note { padding-right: 4px; }
 
+/* ===== embedded inside desktop Win98 window (iframe ?embed=1) =====
+   The parent desktop window already draws the real Win98 title bar (_ □ ✕),
+   so the inner duplicate title bar is hidden and the page fills the iframe. */
+html.embed, html.embed body { height: 100%; min-height: 0; overflow: hidden; }
+html.embed body { padding: 0; display: block; }
+html.embed .saim-window { width: 100%; max-width: none; height: 100%; min-height: 0; border: none; box-shadow: none; padding: 0; }
+html.embed .title-bar { display: none; }
+html.embed .saim-scroll { border-left: none; border-right: none; border-bottom: none; }
+
 /* 2000s plaid / dot skin behind the diary book */
 .saim-scroll {
   flex: 1; border: 2px solid; border-color: #808080 #fff #fff #808080; overflow-y: auto; -webkit-overflow-scrolling: touch;

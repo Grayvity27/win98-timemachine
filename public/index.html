@@ -843,11 +843,27 @@
   <div class="podo-toast" id="podoToast"></div>
 </div>
 
+<!-- Saimaeul window (embedded minihompi, iframe stays mounted while minimized so BGM keeps playing) -->
+<div class="win-window saimaeul-window" id="saimaeulWindow" role="dialog" aria-label="싸이마을 - 내 미니홈피">
+  <div class="title-bar" id="saimaeulTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt=""><span>싸이마을 - 내 미니홈피</span></span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="saimaeulMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn max-btn" id="saimaeulMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="saimaeulCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="saimaeul-frame-wrap">
+    <iframe id="saimaeulFrame" class="saimaeul-frame" src="about:blank" data-src="/saimaeul?embed=1" title="싸이마을 - 내 미니홈피" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  </div>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
   <button type="button" class="win-btn task-btn hidden" id="taskMyPcBtn"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt="">내 컴퓨터</button>
   <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><img class="icon" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskSaimaeulBtn"><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">싸이마을</button>
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMediaBtn"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</button>
   <button type="button" class="win-btn task-btn hidden" id="taskRealBtn"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</button>

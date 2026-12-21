@@ -16,6 +16,7 @@ const dateBar = $("dateBar");
 
 /* ---------- audio / sfx ---------- */
 let audioCtx = null, sfxOn = true, startupPlayed = false;
+const BOOTED_KEY = "win98_booted"; /* 이번 탭 세션에서 이미 부팅을 마쳤는지 (부팅 화면 재생 방지) */
 /* 절전 모드 화면보호기 영상이 작업표시줄 '소리/꺼짐' 상태를 따를 수 있게 공개 */
 window.isSfxOn = () => sfxOn;
 function ensureAudio() {
@@ -404,10 +405,51 @@ function closeIeWindow() {
   ieWindow.classList.remove("open", "maximized");
   $("taskIeBtn").classList.add("hidden");
 }
-function openSaimaeul() {
-  try { sessionStorage.setItem("saimaeul_autoplay", "1"); } catch {}
-  window.location.href = "/saimaeul?autoplay=1";
+/* ---------- 싸이마을: 바탕화면 내장 Win98 창 (iframe) ----------
+   - 최소화(_)는 창만 숨기고 iframe은 그대로 둔다 → BGM 계속 재생, 탭·스크롤 유지
+   - 닫기(✕)·시스템 종료는 iframe을 about:blank로 비워 BGM까지 정지 */
+const SAIMAEUL_EMBED_SRC = "/saimaeul?embed=1";
+function mountSaimaeulFrame() {
+  const f = $("saimaeulFrame"); if (!f) return;
+  if (f.dataset.loaded === "1" && f.getAttribute("src") === SAIMAEUL_EMBED_SRC) return;
+  f.dataset.loaded = "1";
+  f.src = SAIMAEUL_EMBED_SRC;
 }
+function unmountSaimaeulFrame() {
+  const f = $("saimaeulFrame"); if (!f) return;
+  delete f.dataset.loaded;
+  try { f.src = "about:blank"; } catch {}
+}
+function openSaimaeul() {
+  const w = $("saimaeulWindow"); if (!w) return;
+  mountSaimaeulFrame();
+  w.classList.add("open");
+  w.classList.remove("hidden-win", "minimized");
+  const tb = $("taskSaimaeulBtn");
+  if (tb) { tb.classList.remove("hidden"); tb.classList.add("pressed"); }
+  bringToFront(w);
+}
+function minimizeSaimaeulWindow() {
+  const w = $("saimaeulWindow"); if (!w) return;
+  w.classList.remove("open");
+  /* display:none 대신 visibility:hidden(.minimized)으로 숨겨 iframe을 계속 살려 둔다 → BGM·스크롤 유지 */
+  w.classList.add("minimized");
+  try { const f = $("saimaeulFrame"); if (f && f.contentWindow) f.contentWindow.blur(); } catch {}
+  const tb = $("taskSaimaeulBtn"); if (tb) tb.classList.remove("pressed");
+}
+function toggleMaximizeSaimaeulWindow() {
+  const w = $("saimaeulWindow"); if (!w) return;
+  w.classList.toggle("maximized");
+  bringToFront(w);
+}
+function closeSaimaeulWindow() {
+  const w = $("saimaeulWindow"); if (!w) return;
+  w.classList.remove("open", "maximized", "minimized");
+  const tb = $("taskSaimaeulBtn");
+  if (tb) { tb.classList.add("hidden"); tb.classList.remove("pressed"); }
+  unmountSaimaeulFrame();
+}
+window.openSaimaeul = openSaimaeul;
 function openMyPcWindow() {
   const w = $("myPcWindow"); if (!w) return;
   w.classList.add("open"); w.classList.remove("hidden-win");
@@ -1093,6 +1135,7 @@ function resetDesktopForShutdown() {
   try { innerPinch = 1; currentScale = 1; } catch {}
   /* 기본 창들 */
   if ($("myPcWindow")) closeMyPcWindow();
+  try { closeSaimaeulWindow(); } catch {}
   try { closeRecycleWindow(); } catch {}
   try { closeNotepadWindow(); } catch {}
   try { closeDisplayWindow(); } catch {}
@@ -1132,6 +1175,7 @@ function resetDesktopForShutdown() {
 $("stShutdown").onclick = () => {
   closeStartAll();
   resetDesktopForShutdown();
+  try { sessionStorage.removeItem(BOOTED_KEY); } catch {}
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
   $("bootOverlay").classList.remove("hidden");
 };
@@ -1917,12 +1961,36 @@ document.addEventListener("pointercancel", (e) => {
 
 $("bootEnterBtn").onclick = () => {
   ensureAudio(); playStartupChime();
+  try { sessionStorage.setItem(BOOTED_KEY, "1"); } catch {}
   $("bootOverlay").classList.add("hidden");
   /* IE stays closed on boot: teal desktop only */
   if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
   closeIeWindow();
   showHome();
 };
+/* ?skipboot=1 또는 이번 세션에서 이미 부팅한 뒤 돌아온 경우: 부팅 화면 없이 바로 바탕화면 */
+(function initBootSkip() {
+  let skip = false;
+  try {
+    if (new URLSearchParams(location.search).get("skipboot") === "1") skip = true;
+    if (sessionStorage.getItem(BOOTED_KEY) === "1") skip = true;
+  } catch {}
+  if (!skip) return;
+  $("bootOverlay").classList.add("hidden");
+  startupPlayed = true; /* 부팅 화면을 건너뛰었으니 부팅음도 울리지 않게 */
+  try { sessionStorage.setItem(BOOTED_KEY, "1"); } catch {}
+  if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
+  closeIeWindow();
+  showHome();
+  try {
+    const sp = new URLSearchParams(location.search);
+    if (sp.has("skipboot")) {
+      sp.delete("skipboot");
+      const qs = sp.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    }
+  } catch {}
+})();
 $("sfxBtn").onclick = (e) => { e.stopPropagation(); sfxOn = !sfxOn; $("sfxBtn").textContent = sfxOn ? "소리" : "꺼짐"; if (sfxOn) playClickSfx(); };
 document.addEventListener("pointerdown", (e) => {
   if (!startupPlayed) playStartupChime();
@@ -2258,6 +2326,28 @@ if ($("myPcWindow")) {
   }));
   makeDraggable($("myPcWindow"), $("myPcWindow").querySelector(".title-bar"));
 }
+
+/* 싸이마을 내장 창 controls + iframe에서 오는 최소화 요청 */
+if ($("saimaeulWindow")) {
+  $("saimaeulMinBtn").onclick = minimizeSaimaeulWindow;
+  $("saimaeulMaxBtn").onclick = toggleMaximizeSaimaeulWindow;
+  $("saimaeulCloseBtn").onclick = closeSaimaeulWindow;
+  $("taskSaimaeulBtn").onclick = () => {
+    if ($("saimaeulWindow").classList.contains("open")) minimizeSaimaeulWindow();
+    else openSaimaeul();
+  };
+  $("saimaeulTitleBar").addEventListener("dblclick", toggleMaximizeSaimaeulWindow);
+  makeDraggable($("saimaeulWindow"), $("saimaeulTitleBar"));
+}
+window.addEventListener("message", (e) => {
+  if (e.origin !== window.location.origin) return;
+  const d = e.data;
+  if (!d || typeof d !== "object") return;
+  if (d.type === "saimaeul-minimize") {
+    const w = $("saimaeulWindow");
+    if (w && w.classList.contains("open")) minimizeSaimaeulWindow();
+  }
+});
 
 /* ---------- 내 컴퓨터 ▸ 예전 라디오 목록 (.avi 목록 보기) ---------- */
 function buildRadioList() {

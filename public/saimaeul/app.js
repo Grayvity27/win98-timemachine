@@ -2,6 +2,14 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  /* 데스크톱 바탕화면의 Win98 창(iframe) 안에 들어온 경우: ?embed=1 또는 부모 창 존재 */
+  const IS_EMBED = (function () {
+    try {
+      if (new URLSearchParams(location.search).get("embed") === "1") return true;
+      return window.self !== window.top;
+    } catch (e) { return true; }
+  })();
+  if (IS_EMBED) document.documentElement.classList.add("embed");
   const LS_KEY = "saimaeul_v1";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -2936,6 +2944,19 @@
     $("meetModalTitle").textContent = "방문 히스토리";
     $("meetModalBody").innerHTML = `<div class="msg-item">오늘 방문자 <b>${S.visits.today}</b>명</div><div class="msg-item">총 방문자 <b>${S.visits.total.toLocaleString()}</b>명</div><div class="tiny">미니홈피 기록은 이 브라우저에 저장됩니다.</div>`;
   };
+  /* ---------- 창 버튼 / 바탕화면 ---------- */
+  function leaveSaimaeulToDesktop() {
+    if (IS_EMBED) {
+      /* 데스크톱 창 안에서는 페이지 이동 대신 부모 창에 최소화를 요청 */
+      try { window.parent.postMessage({ type: "saimaeul-minimize" }, location.origin); } catch {}
+      return;
+    }
+    /* 단독으로 연 경우: 부팅 화면 없이 바탕화면으로 */
+    window.location.href = "/?skipboot=1";
+  }
+  ["winMinBtn", "winMaxBtn", "winCloseBtn", "desktopMenuBtn"].forEach((id) => {
+    const b = $(id); if (b) b.onclick = leaveSaimaeulToDesktop;
+  });
   renderHeader();
 
   /* 만남 게시판은 잠시 내려 두었어요 — #meet / #match 링크나 저장된 meet 탭은 홈(home)으로 깔끔하게 대체 */

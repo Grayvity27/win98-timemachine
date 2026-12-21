@@ -17,13 +17,13 @@
       <span id="winTitleText">싸이마을 - 내 미니홈피</span>
     </span>
     <div class="title-btns">
-      <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">_</button>
-      <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">□</button>
-      <button type="button" class="win-btn win-ctrl" onclick="window.location.href='/'">✕</button>
+      <button type="button" class="win-btn win-ctrl" id="winMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl" id="winMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl" id="winCloseBtn" title="닫기">✕</button>
     </div>
   </div>
   <div class="win-menubar">
-    <button type="button" class="menu-btn" onclick="window.location.href='/'">바탕화면</button>
+    <button type="button" class="menu-btn" id="desktopMenuBtn">바탕화면</button>
     <button type="button" class="menu-btn" data-goto="home">홈</button>
     <button type="button" class="menu-btn" data-goto="profile">프로필</button>
     <button type="button" class="menu-btn" data-goto="diary">다이어리</button>
