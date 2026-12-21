@@ -15,10 +15,10 @@
 }
 * { box-sizing: border-box; border-radius: 0 !important; -webkit-font-smoothing: none; }
 html, body {
-  margin: 0; padding: 0; height: 100%;
+  margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
   background: var(--bg-desktop);
   font-family: var(--font-ui); font-size: 11px; line-height: 1.35;
-  color: #000; overflow: hidden;
+  color: #000; overflow: hidden; overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
 }
 button, input, select, textarea { font-family: var(--font-ui); font-size: 11px; color: #000; }
@@ -63,14 +63,15 @@ img.icon { object-fit: contain; }
 
 /* ===== Desktop ===== */
 .desktop {
-  position: relative; height: 100vh; height: 100dvh;
-  padding: 6px 6px 36px; overflow: hidden;
+  position: fixed; inset: 0; width: auto; height: auto;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) calc(6px + env(safe-area-inset-right, 0px)) calc(36px + env(safe-area-inset-bottom, 0px)) calc(6px + env(safe-area-inset-left, 0px));
+  overflow: hidden;
   background: #008080 url('/wallpaper.jpg') center center / cover no-repeat;
 }
 body.bg-teal .desktop { background: var(--bg-desktop); }
 .desktop-icons {
-  position: absolute; left: 8px; top: 8px; z-index: 5;
-  display: flex; flex-direction: column; flex-wrap: wrap; max-height: calc(100dvh - 48px);
+  position: absolute; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 5;
+  display: flex; flex-direction: column; flex-wrap: wrap; max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   gap: 6px 4px; align-content: flex-start;
 }
 .desk-icon {
@@ -97,7 +98,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
   padding: 2px; z-index: 30;
 }
 .win-window.open { display: flex; }
-.win-window.maximized { left: 0 !important; top: 0 !important; right: 0 !important; bottom: 34px !important; width: auto !important; height: auto !important; }
+.win-window.maximized { left: env(safe-area-inset-left, 0px) !important; top: env(safe-area-inset-top, 0px) !important; right: env(safe-area-inset-right, 0px) !important; bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important; width: auto !important; height: auto !important; }
 .win-window.hidden-win { display: none !important; }
 .title-bar {
   background: linear-gradient(90deg, var(--win-blue-1), var(--win-blue-2));
@@ -116,7 +117,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 
 /* IE window */
 .ie-window {
-  position: absolute; left: 88px; top: 8px; right: 8px; bottom: 42px;
+  position: absolute; left: calc(88px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(42px + env(safe-area-inset-bottom, 0px));
   max-width: 1180px; margin: 0 auto; z-index: 10;
 }
 .ie-window .menu-bar {
@@ -223,7 +224,9 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 
 /* taskbar */
 .taskbar {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 32px; padding: 2px 3px;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  height: calc(32px + env(safe-area-inset-bottom, 0px));
+  padding: 2px calc(3px + env(safe-area-inset-right, 0px)) calc(2px + env(safe-area-inset-bottom, 0px)) calc(3px + env(safe-area-inset-left, 0px));
   background: var(--win-face); border-top: 2px solid #fff;
   display: flex; align-items: center; gap: 3px; z-index: 90;
   box-shadow: inset 0 1px 0 #dfdfdf;
@@ -244,7 +247,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 
 /* start menu */
 .start-menu {
-  position: fixed; left: 2px; bottom: 33px; z-index: 100;
+  position: fixed; left: calc(2px + env(safe-area-inset-left, 0px)); bottom: calc(33px + env(safe-area-inset-bottom, 0px)); z-index: 100;
   width: 208px; display: none; padding: 2px; background: var(--win-face);
   border: 2px solid; border-color: #dfdfdf #000 #000 #dfdfdf;
   box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080;
@@ -266,7 +269,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .start-item .start-label { display: flex; align-items: center; gap: 5px; }
 .start-sep { height: 1px; background: #808080; margin: 2px 3px; border-bottom: 1px solid #fff; }
 .sub-flyout {
-  position: fixed; left: 210px; bottom: 120px; z-index: 105;
+  position: fixed; left: calc(210px + env(safe-area-inset-left, 0px)); bottom: calc(120px + env(safe-area-inset-bottom, 0px)); z-index: 105;
   width: 190px; display: none; flex-direction: column; padding: 2px; gap: 0;
   background: var(--win-face); border: 2px solid; border-color: #dfdfdf #000 #000 #dfdfdf;
   box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080;
@@ -285,7 +288,8 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .boot-overlay {
   position: fixed; inset: 0; z-index: 200;
   background: #008080;
-  display: flex; align-items: center; justify-content: center; padding: 20px;
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
 }
 .boot-overlay.hidden { display: none; }
 .boot-card {
@@ -299,7 +303,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 
 /* ===== Winamp 2.x classic 3-panel skin ===== */
 .winamp-win {
-  position: fixed; right: 8px; bottom: 38px; z-index: 80;
+  position: fixed; right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(38px + env(safe-area-inset-bottom, 0px)); z-index: 80;
   width: 296px; max-width: calc(100vw - 12px);
   background: #2b2b3f; color: #00ff55;
   border: 2px solid; border-color: #9a9ab0 #000 #000 #9a9ab0;
@@ -446,7 +450,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 
 /* ===== FreeCell ===== */
 .fc-window { left: 100px; top: 44px; width: 660px; max-width: calc(100vw - 14px); }
-.fc-window .fc-body { max-height: calc(100dvh - 165px); overflow-y: auto; }
+.fc-window .fc-body { max-height: calc(100dvh - 165px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 .fc-body { background: #008000; border: 2px solid; border-color: #fff #808080 #808080 #fff; padding: 6px; color: #fff; position: relative; overflow: auto; }
 .fc-menu { display: flex; background: #c0c0c0; color: #000; border-bottom: 1px solid #808080; position: relative; }
 .fc-menu > button { background: transparent; border: 1px solid transparent; padding: 2px 7px; cursor: pointer; font-size: 11px; }
@@ -488,7 +492,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .fc-statusbar span { border: 1px solid; border-color: #808080 #fff #fff #808080; padding: 1px 5px; flex: 1; }
 
 /* ===== Recycle Bin (Time Machine update archive) ===== */
-.recycle-window { left: 64px; top: 42px; width: 640px; max-width: calc(100vw - 12px); height: 540px; max-height: calc(100dvh - 92px); }
+.recycle-window { left: 64px; top: 42px; width: 640px; max-width: calc(100vw - 12px); height: 540px; max-height: calc(100dvh - 92px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .recycle-menubar { display: flex; align-items: center; gap: 2px; padding: 2px 3px; border-bottom: 1px solid #808080; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
 .recycle-menubar::-webkit-scrollbar { display: none; }
 .recycle-menubar .menu-btn { font-family: var(--font-ui); font-size: 11px; }
@@ -516,7 +520,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .task-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== Notepad (update detail) ===== */
-.notepad-window { left: 130px; top: 58px; width: 580px; max-width: calc(100vw - 12px); height: 560px; max-height: calc(100dvh - 100px); }
+.notepad-window { left: 130px; top: 58px; width: 580px; max-width: calc(100vw - 12px); height: 560px; max-height: calc(100dvh - 100px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .notepad-menubar { display: flex; align-items: center; gap: 2px; padding: 2px 3px; border-bottom: 1px solid #808080; flex-shrink: 0; position: relative; z-index: 5; }
 .notepad-menubar .menu-btn { font-family: var(--font-ui); font-size: 11px; }
 .np-menu-wrap { position: relative; display: inline-flex; }
@@ -535,7 +539,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .np-foot { margin-top: 12px; color: #666; font-size: 11px; }
 
 /* ===== Display Properties ===== */
-.display-window { left: calc(50% - 190px); top: 50px; width: 380px; max-width: calc(100vw - 12px); max-height: calc(100dvh - 86px); }
+.display-window { left: calc(50% - 190px); top: calc(50px + env(safe-area-inset-top, 0px)); width: 380px; max-width: calc(100vw - 12px); max-height: calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .display-body { padding: 8px; background: var(--win-face); display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .crt-stage { display: flex; justify-content: center; padding: 6px 0 4px; background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; flex-shrink: 0; }
 .crt-monitor { display: flex; flex-direction: column; align-items: center; }
@@ -582,20 +586,20 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 
 /* ===== mobile tweaks ===== */
 @media (max-width: 640px) {
-  #myPcWindow { left: 4px !important; right: 4px !important; top: 8px !important; width: auto !important; max-width: calc(100vw - 8px) !important; }
+  #myPcWindow { left: calc(4px + env(safe-area-inset-left, 0px)) !important; right: calc(4px + env(safe-area-inset-right, 0px)) !important; top: calc(8px + env(safe-area-inset-top, 0px)) !important; width: auto !important; max-width: calc(100vw - 8px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important; }
   #myPcWindow .desk-icon { width: 72px; }
-  .ie-window { left: 4px !important; right: 4px !important; top: 4px !important; bottom: 36px !important; max-width: none; }
-  .desktop-icons { gap: 3px 2px; max-height: calc(100dvh - 46px); }
+  .ie-window { left: calc(4px + env(safe-area-inset-left, 0px)) !important; right: calc(4px + env(safe-area-inset-right, 0px)) !important; top: calc(4px + env(safe-area-inset-top, 0px)) !important; bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important; max-width: none; }
+  .desktop-icons { gap: 3px 2px; max-height: calc(100dvh - 46px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   .desk-icon { width: 64px; font-size: 10px; }
-  .sub-flyout { left: 4px; bottom: 33px; width: calc(100vw - 8px); max-height: 76dvh; }
+  .sub-flyout { left: calc(4px + env(safe-area-inset-left, 0px)); bottom: calc(33px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 8px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); max-height: 76dvh; }
   .fav-sidebar { width: 128px; max-width: 46%; }
   .date-bar { gap: 2px; }
   .w98-select { padding: 1px 15px 1px 3px; }
   .wa-controls { flex-wrap: wrap; }
   .ie-window .menu-bar .menu-btn { padding: 2px 4px; }
-  .recycle-window { left: 4px; right: 4px; top: 6px; bottom: 38px; width: auto; height: auto; max-width: none; max-height: none; }
-  .notepad-window { left: 4px; right: 4px; top: 6px; bottom: 38px; width: auto; height: auto; max-width: none; max-height: none; }
-  .display-window { left: 4px; right: 4px; top: 6px; width: auto; max-width: none; max-height: calc(100dvh - 46px); }
+  .recycle-window { left: calc(4px + env(safe-area-inset-left, 0px)); right: calc(4px + env(safe-area-inset-right, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: calc(38px + env(safe-area-inset-bottom, 0px)); width: auto; height: auto; max-width: none; max-height: none; }
+  .notepad-window { left: calc(4px + env(safe-area-inset-left, 0px)); right: calc(4px + env(safe-area-inset-right, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); bottom: calc(38px + env(safe-area-inset-bottom, 0px)); width: auto; height: auto; max-width: none; max-height: none; }
+  .display-window { left: calc(4px + env(safe-area-inset-left, 0px)); right: calc(4px + env(safe-area-inset-right, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); width: auto; max-width: none; max-height: calc(100dvh - 46px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   .recycle-table { font-size: 10px; }
   .recycle-table th { font-size: 9px; padding: 2px 3px; }
   .recycle-table td { padding: 3px; }
