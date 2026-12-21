@@ -755,6 +755,7 @@
     minimize,
     close,
     isPlaying: () => mp.state === "playing",
+    isActive: () => mp.state === "playing" || mp.state === "connecting",
     refresh: () => loadStations(true),
     scale: () => mp.scale,
     setScale: (s) => { mp.scale = Number(s) || 1; clampMpTransform(); try { localStorage.setItem(STORE_SCALE, String(mp.scale)); } catch {} }

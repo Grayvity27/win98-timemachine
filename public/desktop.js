@@ -217,7 +217,7 @@ document.addEventListener("click", (e) => {
   }
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #gostopWindow, #archeryWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -426,6 +426,8 @@ function handleOpen(name) {
   else if (name === "media") { if (window.MediaPlayer) window.MediaPlayer.open(); }
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
+  else if (name === "gostop") { if (window.Gostop) window.Gostop.open(); }
+  else if (name === "archery") { if (window.Archery) window.Archery.open(); }
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
   else if (name === "trash") { openRecycleWindow(); }
   else if (name === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
@@ -1046,6 +1048,19 @@ function stopWinampPlayback() {
 }
 window.stopWinampPlayback = stopWinampPlayback;
 
+/* 절전 모드(화면보호기)에서도 배경음악·라디오를 계속 재생하기 위해 현재 재생 상태를 알려 줌 */
+window.isWinampPlaying = () => !!waPlaying;
+window.isAnyMusicPlaying = () => {
+  try { if (waPlaying) return true; } catch {}
+  try {
+    if (window.MediaPlayer) {
+      if (typeof window.MediaPlayer.isPlaying === "function" && window.MediaPlayer.isPlaying()) return true;
+      if (typeof window.MediaPlayer.isActive === "function" && window.MediaPlayer.isActive()) return true;
+    }
+  } catch {}
+  return false;
+};
+
 /* 시스템 종료 = 모든 창·앱·브라우저·게임·편집기 상태를 100% 초기화해 깨끗한 데스크톱으로 */
 function resetDesktopForShutdown() {
   closeStartAll();
@@ -1087,6 +1102,8 @@ function resetDesktopForShutdown() {
   /* 게임·플레이어·편집기 */
   try { if (window.Minesweeper) { if (window.Minesweeper.reset) window.Minesweeper.reset(); else window.Minesweeper.close(); } } catch {}
   try { if (window.FreeCell) { if (window.FreeCell.reset) window.FreeCell.reset(); else window.FreeCell.close(); } } catch {}
+  try { if (window.Gostop) { if (window.Gostop.reset) window.Gostop.reset(); else window.Gostop.close(); } } catch {}
+  try { if (window.Archery) { if (window.Archery.reset) window.Archery.reset(); else window.Archery.close(); } } catch {}
   try { if (window.MediaPlayer) window.MediaPlayer.close(); } catch {}
   try { if (window.PodoShop) window.PodoShop.close(); } catch {}
   /* 길잡이 말풍선 닫고 초기 상태로 */

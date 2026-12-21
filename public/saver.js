@@ -16,12 +16,27 @@
   if (!overlay || !video) return;
 
   const HINT = "🌙 미스터리 화면보호기 · 화면을 터치하면 깨어납니다";
+  const HINT_MUSIC = "🌙 미스터리 화면보호기 · 🎵 음악 계속 재생 중 · 화면을 터치하면 깨어납니다";
   const SOURCE = "/saver-mystery.mp4";
 
   let active = false;
   let fallback = false;
   let wakeGuardUntil = 0;
   let labelTimer = 0;
+  let musicKept = false; /* 절전 모드에 들어온 순간 Winamp/라디오가 재생 중이었는지 */
+
+  /* ---------- Winamp · 미디어 플레이어 라디오 재생 중인지 ---------- */
+  function isMusicPlaying() {
+    try { if (typeof window.isAnyMusicPlaying === "function" && window.isAnyMusicPlaying()) return true; } catch (_) {}
+    try { if (typeof window.isWinampPlaying === "function" && window.isWinampPlaying()) return true; } catch (_) {}
+    try {
+      if (window.MediaPlayer) {
+        if (typeof window.MediaPlayer.isPlaying === "function" && window.MediaPlayer.isPlaying()) return true;
+        if (typeof window.MediaPlayer.isActive === "function" && window.MediaPlayer.isActive()) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   /* ---------- 작업표시줄 소리(소리/꺼짐) 상태 ---------- */
   function soundOn() {
@@ -40,6 +55,17 @@
 
   /* ---------- video playback ---------- */
   function playWithSoundThenMute() {
+    /* 음악·라디오가 재생 중이면 화면보호기 영상은 반드시 음소거:
+       소리 있는 영상이 시작되면 휴대폰(iOS)·브라우저가 기존 오디오(YouTube/HLS)를 멈추거나 오디오 세션을 빼앗을 수 있어요. */
+    if (musicKept) {
+      video.muted = true;
+      let pm = null;
+      try { pm = video.play(); } catch (_) { pm = null; }
+      if (pm && typeof pm.catch === "function") {
+        pm.catch(() => { if (active && !fallback) beginFallback(); });
+      }
+      return;
+    }
     /* 시작 메뉴 탭 제스처 안에서 호출되므로 소리 켜진 재생을 먼저 시도 */
     video.muted = !soundOn();
     let p = null;
@@ -130,7 +156,7 @@
     fbResize();
     fbStars = [];
     for (let i = 0; i < 520; i++) fbStars.push(fbNewStar(true));
-    showHint("🌙 별빛 화면보호기 · 화면을 터치하면 깨어납니다");
+    showHint(musicKept ? "🌙 별빛 화면보호기 · 🎵 음악 계속 재생 중 · 화면을 터치하면 깨어납니다" : "🌙 별빛 화면보호기 · 화면을 터치하면 깨어납니다");
     fbLast = performance.now();
     cancelAnimationFrame(fbRaf);
     fbRaf = requestAnimationFrame(fbFrame);
@@ -168,8 +194,12 @@
   function start() {
     if (active) return;
     active = true;
+    /* Winamp · 미디어 플레이어 라디오가 재생 중이면 음악을 멈추지 않고,
+       화면보호기 영상만 음소거로 조용히 틀어 둡니다. */
+    musicKept = isMusicPlaying();
     endFallback();
     overlay.classList.add("active");
+    overlay.classList.toggle("with-music", musicKept);
     overlay.setAttribute("aria-hidden", "false");
     document.body.classList.add("saver-active");
     wakeGuardUntil = Date.now() + 250; /* 시작 메뉴 탭이 바로 깨우지 않게 */
@@ -181,8 +211,10 @@
       if (video.getAttribute("src") !== SOURCE) video.setAttribute("src", SOURCE);
     } catch (_) {}
     resetVideo();
-    showHint();
+    if (musicKept) video.muted = true;
+    showHint(musicKept ? HINT_MUSIC : HINT);
     playWithSoundThenMute();
+    /* 재생 중이던 음악·라디오는 절전 모드에서도 그대로 계속 재생됩니다. */
   }
   function wake() {
     if (!active) return;
@@ -191,7 +223,8 @@
     if (labelEl) labelEl.classList.remove("show");
     resetVideo();
     endFallback();
-    overlay.classList.remove("active");
+    overlay.classList.remove("active", "with-music");
+    musicKept = false;
     overlay.setAttribute("aria-hidden", "true");
     document.body.classList.remove("saver-active");
     overlay.removeEventListener("pointerdown", onWake, true);
@@ -210,6 +243,8 @@
     start,
     wake,
     isActive: () => active,
+    musicKept: () => musicKept,
+    videoMuted: () => !!video.muted,
     mode: () => (fallback ? "starfield" : "mystery"),
     modeName: () => (fallback ? "별빛 화면보호기" : "미스터리 화면보호기")
   };

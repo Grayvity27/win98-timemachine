@@ -89,6 +89,8 @@
     <button type="button" class="desk-icon" id="iconMedia" data-open="media"><span class="icon-wrap"><img class="icon" src="/icons/mediaplayer.png" width="32" height="32" alt=""></span><span class="desk-label">미디어 플레이어</span></button>
     <button type="button" class="desk-icon" id="iconMinesweeper" data-open="minesweeper"><span class="icon-wrap"><img class="icon" src="/icons/minesweeper.png" width="32" height="32" alt=""></span><span class="desk-label">지뢰 찾기</span></button>
     <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><img class="icon" src="/icons/freecell.png" width="32" height="32" alt=""></span><span class="desk-label">프리셀</span></button>
+    <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
+    <button type="button" class="desk-icon" id="iconArchery" data-open="archery"><span class="icon-wrap"><img class="icon" src="/icons/archery.png" width="32" height="32" alt=""></span><span class="desk-label">활쏘기</span></button>
     <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><img class="icon" src="/icons/random.png" width="32" height="32" alt=""></span><span class="desk-label">타임워프</span></button>
     <button type="button" class="desk-icon" id="iconTrash" data-open="trash"><span class="icon-wrap"><img class="icon" src="/icons/recycle-bin.png" width="32" height="32" alt=""></span><span class="desk-label">휴지통</span></button>
   </div>
@@ -184,6 +186,8 @@
   <div class="flyout-section">게임</div>
   <button type="button" class="start-item" data-open="minesweeper"><span class="start-label"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</span></button>
   <button type="button" class="start-item" data-open="freecell"><span class="start-label"><img class="icon" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</span></button>
+  <button type="button" class="start-item" data-open="gostop"><span class="start-label"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고 (고스톱)</span></button>
+  <button type="button" class="start-item" data-open="archery"><span class="start-label"><img class="icon" src="/icons/archery-16.png" width="16" height="16" alt="">활쏘기</span></button>
   <div class="flyout-section">사진</div>
   <button type="button" class="start-item" data-open="podoshop"><span class="start-label"><img class="icon" src="/icons/podoshop-16.png" width="16" height="16" alt="">🍇 포도샵 (사진 편집기)</span></button>
   <div class="flyout-section">옛날 사이트</div>
@@ -371,6 +375,79 @@
   <div class="fc-statusbar">
     <span id="fcGameNo">게임 #1</span><span id="fcScore">점수: 0</span><span id="fcTime">시간: 0</span><span id="fcMsg"></span>
   </div>
+</div>
+
+<!-- 🎴 맞고 (고스톱) window -->
+<div class="win-window gs-window" id="gostopWindow" role="dialog" aria-label="맞고 - 고스톱">
+  <div class="title-bar" id="gsTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고 (고스톱)</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="gsMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="gsCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="gs-menubar">
+    <button type="button" class="win-btn gs-newbtn" id="gsNewBtn">🔄 새 게임</button>
+    <span class="gs-hud-round" id="gsHudRound">1판</span>
+    <span class="gs-hud-score" id="gsHudScore">나 0 · 컴 0</span>
+  </div>
+  <div class="gs-board-wrap">
+    <div class="gs-zone gs-ai-zone">
+      <div class="gs-player-bar" id="gsAiBar">
+        <span class="gs-name">🤖 컴퓨터</span>
+        <span class="gs-score-chip" id="gsAiScore">0점</span>
+        <span class="gs-go-chip" id="gsAiGo"></span>
+      </div>
+      <div class="gs-ai-hand" id="gsAiHand"></div>
+      <div class="gs-piles" id="gsAiPiles"></div>
+    </div>
+    <div class="gs-board" id="gsBoard"></div>
+    <div class="gs-middlebar">
+      <div class="gs-deck" id="gsDeck" title="더미"></div>
+      <span class="gs-deck-count" id="gsDeckCount">더미 8장</span>
+      <span class="gs-turnlabel" id="gsTurnLabel">🙂 내 차례</span>
+      <div class="gs-msg" id="gsMsg">손패를 눌러 시작하세요!</div>
+    </div>
+    <div class="gs-zone gs-me-zone">
+      <div class="gs-player-bar" id="gsMyBar">
+        <span class="gs-name">🙂 나</span>
+        <span class="gs-score-chip" id="gsMyScore">0점</span>
+        <span class="gs-go-chip" id="gsMyGo"></span>
+      </div>
+      <div class="gs-piles" id="gsMyPiles"></div>
+      <div class="gs-my-hand" id="gsMyHand"></div>
+    </div>
+    <div class="gs-note" id="gsNote"></div>
+    <div class="gs-sheet" id="gsSheet"><div class="gs-sheet-box" id="gsSheetBox"></div></div>
+  </div>
+  <div class="gs-statusbar"><span id="gsStatus">내 차례 — 손패를 누르세요</span><span id="gsStatus2"></span></div>
+</div>
+
+<!-- 🏹 활쏘기 (양궁) window -->
+<div class="win-window arch-window" id="archeryWindow" role="dialog" aria-label="활쏘기 - 양궁">
+  <div class="title-bar" id="archTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/archery-16.png" width="16" height="16" alt="">활쏘기</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="archMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="archCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="arch-hud">
+    <span class="arch-hud-item" id="archArrowHud">🏹 화살 10/10</span>
+    <span class="arch-hud-item" id="archScoreHud">점수 0</span>
+    <span class="arch-hud-item" id="archBestHud">최고 0</span>
+    <span class="arch-hud-item arch-wind" id="archWindHud">🌬 바람 —</span>
+    <button type="button" class="win-btn arch-newbtn" id="archNewBtn">새 게임</button>
+  </div>
+  <div class="arch-stage" id="archStage">
+    <canvas id="archCanvas" aria-label="과녁"></canvas>
+    <div class="arch-power" id="archPower">
+      <span class="arch-power-label">힘</span>
+      <div class="arch-power-bar"><i id="archPowerFill"></i></div>
+    </div>
+    <div class="arch-sheet" id="archSheet"><div class="arch-sheet-box" id="archSheetBox"></div></div>
+  </div>
+  <div class="arch-statusbar"><span id="archStatus">🏹 활쏘기 — 꾹 누르고, 조준선이 과녁 한가운데일 때 놓으세요</span></div>
 </div>
 
 <!-- Recycle Bin window (Time Machine update archive) -->
@@ -709,6 +786,8 @@
   <button type="button" class="win-btn task-btn hidden" id="taskMediaBtn"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskFcBtn"><img class="icon" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskGostopBtn"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskArcheryBtn"><img class="icon" src="/icons/archery-16.png" width="16" height="16" alt="">활쏘기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskPodoBtn"><img class="icon" src="/icons/podoshop-16.png" width="16" height="16" alt="">🍇 포도샵</button>
   <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
   <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
@@ -764,6 +843,8 @@
 <script src="/desktop.js"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
+<script src="/gostop.js"></script>
+<script src="/archery.js"></script>
 <script src="/mediaplayer.js"></script>
 <script src="/podoshop.js"></script>
 <script src="/helper.js"></script>
