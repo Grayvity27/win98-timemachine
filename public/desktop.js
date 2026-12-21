@@ -1003,6 +1003,47 @@ function dtShiftMonth(delta) {
   dtViewY = ny; dtViewM = nm;
   dtRenderCalendar();
 }
+let dtMinimizing = false, dtAnim = null;
+function dtPrefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function dtSetTrayPressed(on) {
+  const clock = $("trayClock"); if (!clock) return;
+  clock.classList.toggle("is-open", !!on);
+  clock.setAttribute("aria-pressed", on ? "true" : "false");
+}
+/* Transform that shrinks the dialog down onto the tray clock (bottom-right). */
+function dtTrayFlightTransform() {
+  const w = $("dateTimeWindow"), clock = $("trayClock");
+  if (!w || !clock) return null;
+  const wr = w.getBoundingClientRect(), cr = clock.getBoundingClientRect();
+  if (!wr.width || !wr.height || !cr.width || !cr.height) return null;
+  const dx = (cr.left + cr.width / 2) - (wr.left + wr.width / 2);
+  const dy = (cr.top + cr.height / 2) - (wr.top + wr.height / 2);
+  const sx = Math.max(0.05, cr.width / wr.width);
+  const sy = Math.max(0.05, cr.height / wr.height);
+  return `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+}
+function dtCancelAnim() {
+  if (!dtAnim) return;
+  dtAnim.onfinish = null; dtAnim.oncancel = null;
+  try { dtAnim.cancel(); } catch (_) {}
+  dtAnim = null;
+}
+function dtAnimateOpen() {
+  const w = $("dateTimeWindow"); if (!w || dtPrefersReducedMotion() || typeof w.animate !== "function") return;
+  const from = dtTrayFlightTransform(); if (!from) return;
+  dtCancelAnim();
+  dtAnim = w.animate(
+    [
+      { transform: from, opacity: 0.35 },
+      { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 }
+    ],
+    { duration: 230, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", fill: "none" }
+  );
+  dtAnim.onfinish = () => { dtAnim = null; };
+  dtAnim.oncancel = () => { dtAnim = null; };
+}
 function openDateTimeWindow() {
   const w = $("dateTimeWindow"); if (!w) return;
   dtInitTicks();
@@ -1015,17 +1056,49 @@ function openDateTimeWindow() {
   dtSelected = initDate;
   const { y, m } = dtParse(initDate);
   dtViewY = Math.min(DT_MAX_YEAR, Math.max(DT_MIN_YEAR, y)); dtViewM = m;
+  dtCancelAnim();
+  dtMinimizing = false;
+  w.classList.remove("dt-minimizing");
+  w.style.transform = ""; w.style.opacity = "";
   w.classList.add("open"); w.classList.remove("hidden-win");
+  dtSetTrayPressed(true);
   bringToFront(w);
   dtRenderCalendar();
   dtRenderAnalog();
   clearInterval(dtClockTimer); dtClockTimer = setInterval(dtRenderAnalog, 1000);
+  dtAnimateOpen();
   playClickSfx(true);
 }
 function closeDateTimeWindow() {
   const w = $("dateTimeWindow"); if (!w) return;
-  w.classList.remove("open");
   clearInterval(dtClockTimer); dtClockTimer = null;
+  if (!w.classList.contains("open") || dtMinimizing) return;
+  const finish = () => {
+    dtCancelAnim();
+    w.classList.remove("open", "dt-minimizing");
+    w.style.transform = ""; w.style.opacity = "";
+    dtMinimizing = false;
+    dtSetTrayPressed(false);
+  };
+  const to = dtTrayFlightTransform();
+  if (!to || dtPrefersReducedMotion() || typeof w.animate !== "function") { finish(); return; }
+  dtMinimizing = true;
+  w.classList.add("dt-minimizing");
+  dtCancelAnim();
+  dtAnim = w.animate(
+    [
+      { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
+      { transform: to, opacity: 0 }
+    ],
+    { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }
+  );
+  dtAnim.onfinish = () => { if (dtAnim) finish(); };
+  dtAnim.oncancel = () => { if (dtAnim) finish(); };
+}
+function toggleDateTimeWindow() {
+  const w = $("dateTimeWindow"); if (!w) return;
+  if (w.classList.contains("open") && !dtMinimizing) closeDateTimeWindow();
+  else openDateTimeWindow();
 }
 /* Travel to a chosen date: open IE if needed and load the current site (or default portal). */
 async function travelToDate(rawUrl, dateStr) {
@@ -1068,9 +1141,10 @@ async function dtApply(closeAfter) {
   if (!w) return;
   if (clock) {
     clock.setAttribute("role", "button"); clock.setAttribute("tabindex", "0");
-    const open = (e) => { if (e) e.stopPropagation(); openDateTimeWindow(); };
-    clock.addEventListener("click", open);
-    clock.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } });
+    clock.setAttribute("aria-pressed", "false");
+    const toggle = (e) => { if (e) e.stopPropagation(); toggleDateTimeWindow(); };
+    clock.addEventListener("click", toggle);
+    clock.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); } });
   }
   $("dtCloseBtn").onclick = closeDateTimeWindow;
   $("dtCancelBtn").onclick = closeDateTimeWindow;

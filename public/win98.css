@@ -251,6 +251,14 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 }
 .tray-clock:hover { border-color: #fff #808080 #808080 #fff; }
 .tray-clock:active { border-color: #808080 #fff #fff #808080; }
+/* tray clock stays depressed while Date/Time Properties is open */
+.tray-clock.is-open, .tray-clock[aria-pressed="true"] {
+  border-color: #808080 #fff #fff #808080;
+  background: #b0b0b0;
+  box-shadow: inset 1px 1px 0 #808080;
+  color: #000;
+}
+.tray-clock:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
 
 /* ===== Date/Time Properties (tray clock) ===== */
 .datetime-window {
@@ -258,7 +266,10 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
   width: 304px; max-width: calc(100vw - 12px);
   max-height: calc(100dvh - 46px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   z-index: 95 !important;
+  transform-origin: center center;
+  will-change: transform, opacity;
 }
+.datetime-window.dt-minimizing { pointer-events: none; }
 .datetime-body { padding: 6px 7px 7px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; background: var(--win-face); }
 .dt-top { display: flex; align-items: center; gap: 8px; }
 .dt-analog-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
