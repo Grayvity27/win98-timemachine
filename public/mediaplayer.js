@@ -527,7 +527,10 @@
   }
 
   /* ---------- window controls ---------- */
-  function open() {
+  /* v4.6: 창을 열면(아이콘·시작 메뉴·작업표시줄) 자동으로 마지막 에피소드를 바로 재생.
+     openEpisode()는 open({ autoplay:false })로 연 뒤 원하는 편을 직접 재생해 중복 재생을 막는다. */
+  function open(opts) {
+    const autoplay = !(opts && opts.autoplay === false);
     mp.open = true;
     win.classList.add("open");
     win.classList.remove("hidden-win");
@@ -545,6 +548,9 @@
     refreshUI();
     startVisualLoop();
     createYt();
+    if (autoplay && !window.__win98Muted && (mp.state === "idle" || mp.state === "error")) {
+      playEpisode(mp.idx);
+    }
     if (window.playClickSfx) window.playClickSfx(true);
   }
   function minimize() {
@@ -759,7 +765,7 @@
     /* Explorer의 예전 라디오 목록(.avi)에서 누르면 창을 열고 바로 재생 */
     openEpisode: (i) => {
       const idx = Number(i) || 0;
-      if (!mp.open) open();
+      if (!mp.open) open({ autoplay: false });
       playEpisode(idx);
     },
     playEpisode,
