@@ -3,170 +3,177 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>싸이마을 - 내 미니홈피</title>
+<meta name="theme-color" content="#12142e">
+<title>98년 내 방</title>
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://www.google.com">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link rel="stylesheet" href="/saimaeul/saimaeul.css">
 </head>
-<body>
-<div class="saim-window">
-  <div class="title-bar">
-    <span class="title-left">
-      <img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">
-      <span id="winTitleText">싸이마을 - 내 미니홈피</span>
-    </span>
-    <div class="title-btns">
-      <button type="button" class="win-btn win-ctrl" id="winMinBtn" title="최소화">_</button>
-      <button type="button" class="win-btn win-ctrl" id="winMaxBtn" title="최대화">□</button>
-      <button type="button" class="win-btn win-ctrl" id="winCloseBtn" title="닫기">✕</button>
+<body data-tab="room">
+<div class="app" id="app">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-icon" src="/icons/saimaeul-16.png" width="20" height="20" alt="">
+      <span class="brand-title" id="topRoomName">98년 내 방</span>
     </div>
-  </div>
-  <div class="win-menubar">
-    <button type="button" class="menu-btn" id="desktopMenuBtn">바탕화면</button>
-    <button type="button" class="menu-btn" data-goto="home">홈</button>
-    <button type="button" class="menu-btn" data-goto="profile">프로필</button>
-    <button type="button" class="menu-btn" data-goto="diary">다이어리</button>
-    <button type="button" class="menu-btn" data-goto="photo">사진첩</button>
-    <button type="button" class="menu-btn" data-goto="guestbook">방명록</button>
-    <span class="spacer"></span>
-    <span class="tiny menubar-note">싸이마을 · 추억 재현</span>
-  </div>
+    <div class="visits" aria-label="방문자 수">
+      <span>오늘 <b id="visitToday">1</b></span>
+      <span class="vsep">·</span>
+      <span>누적 <b id="visitTotal">1</b></span>
+    </div>
+  </header>
 
-  <div class="saim-scroll">
-    <div class="mh-wrap">
+  <main class="content" id="content">
+    <!-- ================= ROOM (hero) ================= -->
+    <section class="view view-room" id="roomView" aria-label="98년 내 방">
+      <div class="room-scroll" id="roomScroll">
+        <div class="room-stage" id="roomStage" data-mood="sunset">
+          <img class="room-img" id="roomImg" src="/saimaeul/assets/room-98.jpg" alt="노을빛이 드는 98년의 내 방 — 선반 위 텔레비전, 책상, 스피커, 벽 포스터, 낡은 공책" draggable="false">
+          <div class="mood-tint" aria-hidden="true"></div>
+          <div class="sun-beam" aria-hidden="true"></div>
+          <div class="curtain-sway" aria-hidden="true"></div>
+          <div class="crt-glow tv" aria-hidden="true"></div>
+          <div class="crt-glow side" aria-hidden="true"></div>
+          <span class="led l1" aria-hidden="true"></span>
+          <span class="led l2" aria-hidden="true"></span>
+          <span class="led l3" aria-hidden="true"></span>
+          <span class="led l4" aria-hidden="true"></span>
+          <canvas class="dust-layer" id="dustCanvas" aria-hidden="true"></canvas>
 
-      <div class="db-toprow">
-        <div class="mh-logo">
-          <img class="icon hi-res" src="/icons/saimaeul.png" width="26" height="26" alt="">
-          <span>싸이마을</span><span class="logo-sub">미니홈피</span>
+          <div class="hotspots" id="hotspots">
+            <button type="button" class="hotspot hs-tv" data-tab="photo" style="--x:63%;--y:44.5%" aria-label="책상 위 텔레비전 — 사진첩 열기">
+              <span class="hs-pin"></span><span class="hs-label">사진첩</span>
+            </button>
+            <button type="button" class="hotspot hs-book" data-tab="diary" style="--x:20%;--y:82%" aria-label="앞쪽 책상 위 공책 — 일기장 열기">
+              <span class="hs-pin"></span><span class="hs-label">일기장</span>
+            </button>
+            <button type="button" class="hotspot hs-audio" data-tab="bgm" style="--x:85%;--y:65%" aria-label="오른쪽 오디오 — BGM 열기">
+              <span class="hs-pin"></span><span class="hs-label">BGM</span>
+            </button>
+            <button type="button" class="hotspot hs-poster" data-tab="guestbook" style="--x:70%;--y:17%" aria-label="벽 포스터 — 방명록 열기">
+              <span class="hs-pin"></span><span class="hs-label">방명록</span>
+            </button>
+            <button type="button" class="hotspot hs-window" data-tab="settings" style="--x:18%;--y:27%" aria-label="창가 선반 — 내 방 설정 열기">
+              <span class="hs-pin"></span><span class="hs-label">내 방 설정</span>
+            </button>
+          </div>
+
+          <div class="pickle-wrap" id="pickleWrap" role="button" tabindex="0" aria-label="카니발에게 말 걸기">
+            <div class="pickle-bubble" id="pickleBubble" aria-live="polite"></div>
+            <div class="pickle-art" id="pickleArt"></div>
+          </div>
         </div>
 
-        <section class="bgm-dock" id="bgmDock" aria-label="BGM 플레이어">
-          <div class="bgm-head">
-            <span class="bgm-head-title">♪ BGM PLAYER</span>
-            <span class="bgm-head-hint" id="bgmHeadHint">링크를 붙여넣어 플리를 채워요</span>
-            <span class="bgm-tap-hint" id="bgmTapHint">♪ 터치하면 재생</span>
+        <div class="room-info">
+          <div class="room-title-row">
+            <h1 id="roomName">98년 내 방</h1>
+            <span class="owner-name" id="ownerName">한니발</span>
           </div>
-          <div class="bgm-now">
-            <div class="bgm-disc" id="bgmDisc" aria-hidden="true"></div>
-            <div class="bgm-marquee" title="지금 듣는 곡"><span id="bgmTitle">추억의 오르골 (자체 작곡)</span></div>
+          <p class="room-bio" id="roomBio">오늘도 98년 감성으로 놀러오세요 :)</p>
+          <div class="chip-row" role="group" aria-label="방 분위기">
+            <button type="button" class="chip mood-chip active" data-mood="sunset">🌇 노을 오후</button>
+            <button type="button" class="chip mood-chip" data-mood="night">🌙 깊은 밤</button>
+            <button type="button" class="chip mood-chip" data-mood="dawn">🌅 새벽 블루</button>
+            <button type="button" class="chip chip-toggle on" id="hotspotToggle" aria-pressed="true">🏷️ 이름표</button>
           </div>
-          <div class="bgm-controls">
-            <button type="button" class="btn-dot small" id="bgmPlayBtn" title="재생">▶ 재생</button>
-            <button type="button" class="btn-dot small" id="bgmPauseBtn" title="일시정지" aria-label="일시정지">⏸</button>
-            <button type="button" class="btn-dot small" id="bgmStopBtn" title="정지" aria-label="정지">■</button>
-            <button type="button" class="btn-dot small" id="bgmNextBtn" title="다음곡" aria-label="다음곡">⏭</button>
-            <button type="button" class="btn-dot small blue" id="bgmAddBtn">+ 링크 추가</button>
+        </div>
+
+        <section class="card say-card" aria-label="남긴 말">
+          <div class="card-head">
+            <span class="card-title">남긴 말</span>
+            <span class="card-sub">방에 다녀간 사람들의 한마디</span>
           </div>
-          <div class="bgm-add-row hidden" id="bgmAddRow">
-            <input id="bgmUrlInput" class="input98" type="text" maxlength="200" placeholder="youtu.be/... 또는 영상 ID" autocomplete="off">
-            <button type="button" class="btn-dot small pink" id="bgmAddSubmit">추가</button>
+          <div class="say-list" id="friendSayList"></div>
+          <div class="say-form">
+            <input id="friendSayInput" class="field" type="text" maxlength="120" placeholder="한마디 남겨 보세요" autocomplete="off">
+            <button type="button" class="btn btn-amber btn-sm" id="friendSayBtn">남기기</button>
           </div>
-          <div class="bgm-status" id="bgmStatus" aria-live="polite"></div>
-          <div class="bgm-list" id="bgmList"></div>
         </section>
-      </div>
 
-      <div class="db-stage">
-        <div class="diary-book">
-          <aside class="page page-left">
-            <div class="lp-counts">TODAY <b id="todayCount">14</b><span class="sep">|</span>TOTAL <b id="totalCount">1,287</b></div>
-            <div class="lp-photo-wrap">
-              <div class="lp-photo" id="profileAvatar" role="button" tabindex="0" title="눌러서 대문 사진 바꾸기" aria-label="대문 사진 바꾸기"></div>
-              <span class="lp-photo-badge" aria-hidden="true">📷</span>
-            </div>
-
-            <div class="mood-box" id="moodBox" role="button" tabindex="0" title="눌러서 오늘 기분 바꾸기">
-              <span class="mood-cap">TODAY IS...</span>
-              <span class="mood-val"><span id="moodEmoji">😊</span> <b id="moodLabel">설레임</b></span>
-            </div>
-            <div class="mood-pick hidden" id="moodPick"></div>
-
-            <div class="lp-name" id="profileName">한니발의 미니홈피</div>
-            <div class="lp-intro" id="profileIntro">오늘도 98년 감성으로 놀러오세요 :)</div>
-            <div class="lp-actions">
-              <button type="button" class="link-btn" id="editProfileBtn">EDIT</button>
-              <span class="dot-sep">·</span>
-              <button type="button" class="link-btn" id="historyBtn">HISTORY</button>
-            </div>
-
-            <div class="lp-friends">
-              <div class="lp-friends-title">내 단짝 파도타기 <span class="tiny" id="friendCount"></span></div>
-              <select id="waveSelect" class="input98" aria-label="내 단짝 파도타기"></select>
-              <button type="button" class="btn-dot pink lp-friend-btn" id="friendRequestBtn">단짝 신청</button>
-            </div>
-          </aside>
-
-          <div class="spine-rings" aria-hidden="true">
-            <span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span>
-          </div>
-
-          <main class="page page-right">
-            <div class="rp-head">
-              <div class="rp-title-wrap">
-                <div class="rp-title"><span id="homeTitle">한니발의 미니홈피</span> <span class="rp-title-en">is back!</span></div>
-                <div class="rp-addr" id="homeAddr">win98-timemachine.vercel.app/saimaeul</div>
-              </div>
-              <div class="rp-head-btns">
-                <button type="button" class="btn-dot small" data-goto="diary">+ 다이어리</button>
-                <button type="button" class="btn-dot small pink" data-goto="guestbook">+ 방명록</button>
-              </div>
-            </div>
-            <div class="mh-panel" id="mhPanel"></div>
-          </main>
+        <div class="room-foot">
+          <span>따뜻한 노을, 낡은 모니터, 그리고 카니발이 있는 방</span>
         </div>
-
-        <nav class="bookmark-tabs" id="bookmarkTabs" aria-label="미니홈피 메뉴">
-          <button type="button" class="bm-tab t-home active" data-tab="home">홈</button>
-          <button type="button" class="bm-tab t-profile" data-tab="profile">프로필</button>
-          <button type="button" class="bm-tab t-diary" data-tab="diary">다이어리</button>
-          <button type="button" class="bm-tab t-photo" data-tab="photo">사진첩</button>
-          <button type="button" class="bm-tab t-guestbook" data-tab="guestbook">방명록</button>
-        </nav>
       </div>
+    </section>
 
-      <div class="mh-footer">
-        팬 메이드 추억 재현 페이지 · 상업 서비스 아님<br>
-        <span id="footerNote">이 페이지의 캐릭터·그림·아이콘은 모두 직접 그린 도트입니다.</span>
-      </div>
+    <!-- ================= SHEET (photo / diary / guestbook / bgm / settings) ================= -->
+    <section class="view view-sheet hidden" id="sheetView" aria-live="polite">
+      <header class="sheet-head">
+        <button type="button" class="btn btn-ghost btn-sm" id="sheetBack">← 방으로</button>
+        <h2 class="sheet-title" id="sheetTitle">사진첩</h2>
+        <span class="sheet-meta" id="sheetMeta"></span>
+      </header>
+      <div class="sheet-body" id="sheetBody"></div>
+    </section>
+  </main>
+
+  <!-- ================= PERSISTENT MINI BGM BAR ================= -->
+  <div class="bgm-bar" id="bgmBar" aria-label="BGM 플레이어">
+    <div class="bgm-disc" id="bgmDisc" aria-hidden="true"><span></span></div>
+    <div class="bgm-meta">
+      <div class="bgm-title" id="bgmTitle">♪ BGM을 불러오는 중...</div>
+      <div class="bgm-status" id="bgmStatus" aria-live="polite"></div>
     </div>
+    <span class="bgm-tap-hint" id="bgmTapHint">♪ 터치하면 재생</span>
+    <button type="button" class="bgm-btn" id="bgmQuickPlay" aria-label="재생 또는 일시정지">▶</button>
+    <button type="button" class="bgm-btn" id="bgmQuickNext" aria-label="다음 곡">⏭</button>
+    <button type="button" class="bgm-btn bgm-btn-list" id="bgmQuickList" aria-label="BGM 목록 열기">☰</button>
   </div>
+
+  <!-- ================= BOTTOM DOCK ================= -->
+  <nav class="dock" id="dock" aria-label="내 방 메뉴">
+    <button type="button" class="dock-btn active" data-tab="room">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/></svg>
+      <span>방</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>
+      <span>사진첩</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="diary">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 17.5h13"/><path d="M8.5 8.5h6M8.5 12h4.5"/></svg>
+      <span>일기장</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="guestbook">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+      <span>방명록</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="bgm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>
+      <span>BGM</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></svg>
+      <span>설정</span>
+    </button>
+  </nav>
 </div>
 
-<!-- meet modals -->
-<div class="meet-modal" id="meetModal">
+<!-- ================= PHOTO DETAIL / EDIT MODAL ================= -->
+<div class="modal" id="photoModal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
   <div class="modal-win">
-    <div class="modal-head"><span id="meetModalTitle">쪽지</span><button type="button" class="btn-dot small" onclick="document.getElementById('meetModal').classList.remove('open')">닫기 ✕</button></div>
-    <div class="modal-body" id="meetModalBody"></div>
-  </div>
-</div>
-
-<!-- avatar (대문사진) modal -->
-<div class="meet-modal" id="avatarModal" role="dialog" aria-modal="true" aria-labelledby="avatarModalTitle">
-  <div class="modal-win av-modal">
-    <div class="modal-head"><span id="avatarModalTitle">대문 사진 바꾸기</span><button type="button" class="btn-dot small" id="avatarModalClose">닫기 ✕</button></div>
-    <div class="modal-body av-modal-body">
-      <div class="av-current" id="avatarModalPreview"></div>
-      <label class="btn-dot pink av-choice" for="avatarPhotoInput">📷 사진앨범·카메라에서 선택</label>
-      <div class="tiny av-hint">사진은 왼쪽 대문에만 바뀌고 미니룸 미니미는 그대로 남아요.<br>사진은 정사각 480px로 줄여 이 브라우저에 저장됩니다.</div>
-      <button type="button" class="btn-dot av-choice" id="avatarMinimiBtn">대문 미니미 선택 (도트 캐릭터)</button>
-      <button type="button" class="btn-dot av-choice" id="avatarRestoreBtn">대문을 미니미로 되돌리기</button>
-      <button type="button" class="btn-dot av-choice" id="avatarRoomMinimiBtn">미니룸 미니미 바꾸기 (피클 도트·내 캐릭터)</button>
-      <input type="file" id="avatarPhotoInput" accept="image/*" class="vh-file" aria-label="사진앨범 또는 카메라에서 대문 사진 고르기">
+    <div class="modal-head">
+      <span id="photoModalTitle">사진 보기</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="photoModalClose">닫기 ✕</button>
     </div>
-  </div>
-</div>
-
-<div class="saim-toast" id="saimToast" role="status" aria-live="polite"></div>
-
-<!-- photo detail / editor modal -->
-<div class="meet-modal" id="photoModal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
-  <div class="modal-win photo-modal-win">
-    <div class="modal-head"><span id="photoModalTitle">사진 보기</span><button type="button" class="btn-dot small" id="photoModalClose">닫기 ✕</button></div>
     <div class="modal-body" id="photoModalBody"></div>
   </div>
 </div>
+
+<!-- ================= PASSWORD / CONFIRM MODAL ================= -->
+<div class="modal" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="modal-win modal-sm">
+    <div class="modal-head">
+      <span id="askTitle">확인</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="askCancel">닫기 ✕</button>
+    </div>
+    <div class="modal-body" id="askBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- hidden YouTube player host for BGM -->
 <div id="ytBgmHost" aria-hidden="true"></div>

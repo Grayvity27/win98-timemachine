@@ -112,7 +112,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .win-window.maximized { left: env(safe-area-inset-left, 0px) !important; top: env(safe-area-inset-top, 0px) !important; right: env(safe-area-inset-right, 0px) !important; bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important; width: auto !important; height: auto !important; }
 .win-window.hidden-win { display: none !important; }
 
-/* ===== 싸이마을 (embedded minihompi window) ===== */
+/* ===== 98년 내 방 (embedded room window) ===== */
 .saimaeul-window {
   left: calc(50% - 400px);
   top: calc(14px + env(safe-area-inset-top, 0px));
