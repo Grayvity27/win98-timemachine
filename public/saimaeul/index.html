@@ -38,7 +38,10 @@
 
     <!-- PROFILE ROW -->
     <section class="profile-row" aria-label="프로필">
-      <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
+      <button type="button" class="profile-avatar-btn" id="avatarMenuBtn" aria-label="프로필 바꾸기 메뉴 열기" aria-haspopup="dialog" aria-expanded="false" aria-controls="avatarSheet">
+        <span class="profile-avatar" id="profileAvatar" aria-hidden="true"></span>
+        <span class="profile-avatar-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8.6A2.6 2.6 0 0 1 6.6 6h1.5l1.1-1.7h5.6L15.9 6h1.5A2.6 2.6 0 0 1 20 8.6v7.8A2.6 2.6 0 0 1 17.4 19H6.6A2.6 2.6 0 0 1 4 16.4z"/><circle cx="12" cy="12.4" r="3.3"/></svg></span>
+      </button>
       <div class="profile-info">
         <div class="profile-name-line">
           <h1 id="ownerName">한니발</h1>
@@ -116,6 +119,31 @@
     <button type="button" class="bgm-btn" id="bgmQuickPlay" aria-label="재생 또는 일시정지">▶</button>
     <button type="button" class="bgm-btn" id="bgmQuickNext" aria-label="다음 곡">⏭</button>
     <button type="button" class="bgm-btn bgm-btn-list" id="bgmQuickList" aria-label="BGM 목록 열기" title="BGM 목록">≡</button>
+  </div>
+</div>
+
+<!-- ================= PROFILE QUICK SHEET (v4.3) ================= -->
+<div class="avatar-pop" id="avatarSheet" role="dialog" aria-modal="true" aria-labelledby="avatarPopTitle">
+  <div class="avatar-pop-card" id="avatarPopCard" role="document">
+    <div class="avatar-pop-head">
+      <span class="avatar-pop-title" id="avatarPopTitle">프로필 바꾸기</span>
+      <span class="avatar-pop-sub" id="avatarPopName">한니발</span>
+    </div>
+    <label class="avatar-pop-item" id="avatarPickLabel" for="avatarPickFile" role="button" tabindex="0">
+      <span class="avatar-pop-ico" aria-hidden="true">📷</span>
+      <span class="avatar-pop-txt">사진 선택해서 바꾸기</span>
+    </label>
+    <input type="file" id="avatarPickFile" accept="image/*" class="file-hidden" aria-label="프로필 사진 고르기">
+    <button type="button" class="avatar-pop-item hidden" id="avatarResetBtn">
+      <span class="avatar-pop-ico" aria-hidden="true">🎀</span>
+      <span class="avatar-pop-txt">기본 캐릭터(카니발)로 되돌리기</span>
+    </button>
+    <button type="button" class="avatar-pop-item" id="avatarEditNameBtn">
+      <span class="avatar-pop-ico" aria-hidden="true">✏️</span>
+      <span class="avatar-pop-txt">이름·소개 수정</span>
+    </button>
+    <div class="avatar-pop-divider" aria-hidden="true"></div>
+    <button type="button" class="avatar-pop-item avatar-pop-close" id="avatarCloseBtn">닫기</button>
   </div>
 </div>
 

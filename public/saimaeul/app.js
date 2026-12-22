@@ -1,5 +1,5 @@
 /* =====================================================================
-   AzIT — v4.2 Threads-style single-column feed
+   AzIT — v4.3 Threads-style single-column feed
    (cover banner · profile · dead-simple composer · unified feed ·
     photo lightbox + stickers · YouTube BGM · settings drawer)
    ===================================================================== */
@@ -1143,18 +1143,9 @@
     };
     $("setAvatarFile").onchange = (e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = "";
-      if (!f) return;
-      resizeImageSquare(f, 480, (dataUrl) => {
-        S.profile.photoData = dataUrl; S.profile.avatarMode = "photo";
-        persist(); renderHeader(); renderFeed(); renderSettings();
-        showToast("프로필 사진을 바꿨어요!");
-      });
+      if (f) applyAvatarPhoto(f);
     };
-    if ($("setAvatarReset")) $("setAvatarReset").onclick = () => {
-      S.profile.photoData = ""; S.profile.avatarMode = "minimi";
-      persist(); renderHeader(); renderFeed(); renderSettings();
-      showToast("기본 캐릭터로 되돌렸어요!");
-    };
+    if ($("setAvatarReset")) $("setAvatarReset").onclick = resetAvatarPhoto;
     $("setCoverFile").onchange = (e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = "";
       if (!f) return;
@@ -1174,6 +1165,83 @@
   if ($("openSettings")) $("openSettings").onclick = openSettings;
   if ($("settingsClose")) $("settingsClose").onclick = closeSettings;
   if ($("settingsModal")) $("settingsModal").addEventListener("click", (e) => { if (e.target === $("settingsModal")) closeSettings(); });
+
+  /* =====================================================================
+     PROFILE AVATAR QUICK MENU (v4.3) — tap the profile circle to change it
+     ===================================================================== */
+  function isCustomAvatar() {
+    return !!(S.profile && S.profile.avatarMode === "photo" && S.profile.photoData);
+  }
+  function applyAvatarPhoto(file) {
+    if (!file) return;
+    resizeImageSquare(file, 480, (dataUrl) => {
+      S.profile.photoData = dataUrl; S.profile.avatarMode = "photo";
+      persist(); renderHeader(); renderFeed();
+      if ($("settingsModal") && $("settingsModal").classList.contains("open")) renderSettings();
+      showToast("프로필 사진을 바꿨어요!");
+    });
+  }
+  function resetAvatarPhoto() {
+    S.profile.photoData = ""; S.profile.avatarMode = "minimi";
+    persist(); renderHeader(); renderFeed();
+    if ($("settingsModal") && $("settingsModal").classList.contains("open")) renderSettings();
+    showToast("기본 캐릭터로 되돌렸어요!");
+  }
+  function positionAvatarSheet() {
+    const sheet = $("avatarSheet"), card = $("avatarPopCard");
+    const anchor = $("avatarMenuBtn") || $("profileAvatar");
+    if (!sheet || !card || !anchor || !sheet.classList.contains("open")) return;
+    const r = anchor.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const w = Math.min(286, vw - 24);
+    card.style.width = w + "px";
+    const h = card.offsetHeight;
+    const left = clamp(r.left, 12, Math.max(12, vw - w - 12));
+    let top = r.bottom + 10;
+    if (top + h > vh - 12) top = Math.max(12, r.top - h - 10);
+    card.style.left = Math.round(left) + "px";
+    card.style.top = Math.round(top) + "px";
+  }
+  function openAvatarSheet() {
+    const sheet = $("avatarSheet"); if (!sheet) return;
+    const nm = $("avatarPopName"); if (nm) nm.textContent = cleanOwnerName(S.profile.name) || "한니발";
+    const rst = $("avatarResetBtn"); if (rst) rst.classList.toggle("hidden", !isCustomAvatar());
+    sheet.classList.add("open");
+    if ($("avatarMenuBtn")) $("avatarMenuBtn").setAttribute("aria-expanded", "true");
+    positionAvatarSheet();
+  }
+  function closeAvatarSheet() {
+    const sheet = $("avatarSheet"); if (!sheet) return;
+    sheet.classList.remove("open");
+    if ($("avatarMenuBtn")) $("avatarMenuBtn").setAttribute("aria-expanded", "false");
+  }
+  if ($("avatarMenuBtn")) $("avatarMenuBtn").onclick = openAvatarSheet;
+  if ($("avatarSheet")) $("avatarSheet").addEventListener("click", (e) => { if (e.target === $("avatarSheet")) closeAvatarSheet(); });
+  if ($("avatarCloseBtn")) $("avatarCloseBtn").onclick = closeAvatarSheet;
+  if ($("avatarPickFile")) $("avatarPickFile").onchange = (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    closeAvatarSheet();
+    if (f) applyAvatarPhoto(f);
+  };
+  if ($("avatarPickLabel")) $("avatarPickLabel").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if ($("avatarPickFile")) $("avatarPickFile").click();
+    }
+  });
+  if ($("avatarResetBtn")) $("avatarResetBtn").onclick = () => { closeAvatarSheet(); resetAvatarPhoto(); };
+  if ($("avatarEditNameBtn")) $("avatarEditNameBtn").onclick = () => {
+    closeAvatarSheet();
+    openSettings();
+    setTimeout(() => {
+      const el = $("setOwnerName"); if (!el) return;
+      try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { try { el.scrollIntoView(); } catch {} }
+      try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+      try { el.select(); } catch {}
+    }, 90);
+  };
+  window.addEventListener("resize", positionAvatarSheet);
 
   /* =====================================================================
      BGM — YouTube only (no synthetic music), iOS-honest armed state
@@ -1760,6 +1828,7 @@
   function boot() {
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if ($("avatarSheet") && $("avatarSheet").classList.contains("open")) { closeAvatarSheet(); return; }
       if ($("askModal").classList.contains("open")) { closeAsk(null); return; }
       if ($("editModal").classList.contains("open")) { closeEditModal(); return; }
       if ($("photoModal").classList.contains("open")) { closePhotoModal(); return; }
@@ -1797,7 +1866,7 @@
       };
     }
   };
-  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, pickleSVG };
+  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, openAvatarSheet, closeAvatarSheet, pickleSVG };
 
   boot();
 })();
