@@ -28,6 +28,66 @@
   const ROOM_BG_IMG_LS = "saimaeul_room_bg_img";
   const ROOM_ART_DEFAULT = "/saimaeul/assets/room-98.jpg";
 
+  /* ---------- v4.8: 글꼴 선택기 (상업적 이용 무료 · SIL OFL 한글 글꼴 10종) ---------- */
+  const FONT_LS = "azit_font_v1";
+  const AZ_FONTS = [
+    { key: "pretendard", name: "프리텐다드", tag: "기본", k: 1,
+      family: "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', system-ui, sans-serif",
+      href: "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" },
+    { key: "noto-sans-kr", name: "본고딕", tag: "", k: .97,
+      family: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif",
+      href: "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" },
+    { key: "ibm-plex-sans-kr", name: "IBM Plex Sans KR", tag: "", k: 1,
+      family: "'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif",
+      href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" },
+    { key: "gowun-dodum", name: "고운돋움", tag: "", k: 1.03,
+      family: "'Gowun Dodum', 'Apple SD Gothic Neo', sans-serif",
+      href: "https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" },
+    { key: "gowun-batang", name: "고운바탕", tag: "", k: 1,
+      family: "'Gowun Batang', 'Apple SD Gothic Neo', serif",
+      href: "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" },
+    { key: "nanum-myeongjo", name: "나눔명조", tag: "", k: .99,
+      family: "'Nanum Myeongjo', 'Apple SD Gothic Neo', serif",
+      href: "https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap" },
+    { key: "nanum-pen", name: "나눔손글씨 펜", tag: "", k: 1.22,
+      family: "'Nanum Pen Script', 'Apple SD Gothic Neo', cursive",
+      href: "https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" },
+    { key: "gamja-flower", name: "감자꽃", tag: "", k: 1.18,
+      family: "'Gamja Flower', 'Apple SD Gothic Neo', cursive",
+      href: "https://fonts.googleapis.com/css2?family=Gamja+Flower&display=swap" },
+    { key: "jua", name: "주아", tag: "", k: 1,
+      family: "'Jua', 'Apple SD Gothic Neo', sans-serif",
+      href: "https://fonts.googleapis.com/css2?family=Jua&display=swap" },
+    { key: "galmuri", name: "갈무리 (도트)", tag: "", k: 1.06,
+      family: "'Galmuri11', 'Apple SD Gothic Neo', sans-serif",
+      href: "https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" }
+  ];
+  const FONT_SAMPLE = "오늘도 편하게 놀러오세요";
+  let activeFontKey = "pretendard";
+  try {
+    const savedFont = localStorage.getItem(FONT_LS);
+    if (savedFont && AZ_FONTS.some(f => f.key === savedFont)) activeFontKey = savedFont;
+  } catch {}
+  function fontByKey(key) { return AZ_FONTS.find(f => f.key === key) || AZ_FONTS[0]; }
+  function loadFontStylesheet(key) {
+    const f = fontByKey(key);
+    if (!f || !f.href || document.getElementById("az-font-css-" + f.key)) return;
+    const link = document.createElement("link");
+    link.id = "az-font-css-" + f.key;
+    link.rel = "stylesheet";
+    link.href = f.href;
+    document.head.appendChild(link);
+  }
+  function loadAllFontStylesheets() { AZ_FONTS.forEach(f => loadFontStylesheet(f.key)); }
+  function applyFont(key, persistChoice) {
+    const f = fontByKey(key);
+    activeFontKey = f.key;
+    document.documentElement.setAttribute("data-az-font", f.key);
+    loadFontStylesheet(f.key);
+    if (persistChoice) { try { localStorage.setItem(FONT_LS, f.key); } catch {} }
+  }
+  applyFont(activeFontKey, false);
+
   /* ---------- copyright cleanup of legacy text ---------- */
   const WORD_MAP = [
     [/싸이마을/g, "AzIT"],
@@ -1130,6 +1190,7 @@
      SETTINGS DRAWER
      ===================================================================== */
   function openSettings() {
+    loadAllFontStylesheets();
     renderSettings();
     const m = $("settingsModal"); if (m) m.classList.add("open");
   }
@@ -1186,6 +1247,21 @@
         </div>
       </div>
 
+      <div class="set-label">글꼴</div>
+      <div class="set-card font-card">
+        <div class="tiny font-note">상업적 이용이 자유로운 무료 글꼴(SIL OFL) 10종이에요. 눌러서 바로 바꿔 보세요 — 지금 글꼴: <b id="fontNowName" style="color:var(--amber-2);">${esc(fontByKey(activeFontKey).name)}</b></div>
+        <div class="font-opts" role="radiogroup" aria-label="AzIT 글꼴 선택">
+          ${AZ_FONTS.map(f => `
+          <button type="button" class="font-opt${f.key === activeFontKey ? " active" : ""}" data-font-key="${f.key}" role="radio" aria-checked="${f.key === activeFontKey ? "true" : "false"}" aria-label="${esc(f.name)} 글꼴" style="font-family:${f.family};--fc-k:${f.k};">
+            <span class="font-opt-text">
+              <span class="font-opt-name">${esc(f.name)}${f.tag ? `<i class="font-opt-tag">${esc(f.tag)}</i>` : ""}</span>
+              <span class="font-opt-sample">${esc(FONT_SAMPLE)}</span>
+            </span>
+            <span class="font-opt-check" aria-hidden="true">✓</span>
+          </button>`).join("")}
+        </div>
+      </div>
+
       <div class="set-label">방문 · 기록</div>
       <div class="set-card">
         <div class="stat-grid">
@@ -1226,6 +1302,21 @@
       showToast("기본 방 그림으로 되돌렸어요!");
     };
     $$(".theme-opt", body).forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+    $$(".font-opt", body).forEach(b => b.onclick = () => setFont(b.dataset.fontKey, body));
+  }
+  function setFont(key, scope) {
+    const f = fontByKey(key);
+    applyFont(f.key, true);
+    const root = scope || $("settingsBody");
+    if (root) {
+      $$(".font-opt", root).forEach(x => {
+        const on = x.dataset.fontKey === f.key;
+        x.classList.toggle("active", on);
+        x.setAttribute("aria-checked", on ? "true" : "false");
+      });
+      const cur = $("fontNowName"); if (cur) cur.textContent = f.name;
+    }
+    showToast(f.name + " 글꼴로 바꿨어요!");
   }
   if ($("openSettings")) $("openSettings").onclick = openSettings;
   if ($("settingsClose")) $("settingsClose").onclick = closeSettings;
@@ -1932,7 +2023,7 @@
       };
     }
   };
-  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, openAvatarSheet, closeAvatarSheet, openComposerFor, pickleSVG };
+  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, openAvatarSheet, closeAvatarSheet, openComposerFor, pickleSVG, setFont: (k) => setFont(k), fonts: AZ_FONTS, activeFont: () => activeFontKey };
 
   boot();
 })();
