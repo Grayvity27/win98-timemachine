@@ -544,9 +544,9 @@
   }
 
   /* =====================================================================
-     FEED
+     FEED (v4.7: 홈 · 사진 · 일기 3탭 — 방명록은 UI에서 숨김, 저장 데이터는 보존)
      ===================================================================== */
-  let currentFilter = "all";
+  let currentFilter = "home";
 
   function buildFeed() {
     const owner = cleanOwnerName(S.profile.name) || "한니발";
@@ -569,36 +569,76 @@
         mood: d.mood || "", title: d.title || "", text: d.body || "", seq: seq++
       });
     });
-    S.guestbook.forEach((g) => {
-      const a = cleanOwnerName(g.nickname) || "손님";
-      items.push({
-        key: "guest:" + g.id, kind: "guest", id: g.id, ref: g,
-        author: a, isOwner: a === owner,
-        ts: Number(g.createdAt) || parseWhen(g.date), dateText: g.date || "", hasCreated: !!g.createdAt,
-        mood: g.mood || "", title: g.title || "", text: g.content || "", seq: seq++
-      });
-    });
-    S.friendSay.forEach((f) => {
-      const a = cleanOwnerName(f.name) || "손님";
-      items.push({
-        key: "say:" + f.id, kind: "say", id: f.id, ref: f,
-        author: a, isOwner: a === owner,
-        ts: Number(f.createdAt) || parseWhen(f.date), dateText: f.date || "", hasCreated: !!f.createdAt,
-        mood: "", title: "", text: f.text || "", seq: seq++
-      });
-    });
     items.sort((a, b) => (b.ts - a.ts) || (a.seq - b.seq));
     return items;
   }
   function itemMatchesFilter(it, filter) {
-    if (filter === "all") return true;
-    if (filter === "guest") return it.kind === "guest" || it.kind === "say";
-    return it.kind === filter;
+    if (filter === "photo" || filter === "diary") return it.kind === filter;
+    return true;
   }
   function postTagHTML(it) {
-    const label = it.kind === "photo" ? "사진" : it.kind === "diary" ? "일기" : "방명록";
+    const label = it.kind === "photo" ? "사진" : "일기";
     const em = diaryMoodEmoji(it.mood);
     return `<span class="post-tag">${label}${em ? " · " + em : ""}</span>`;
+  }
+
+  /* ---------- 홈(대문) 요약 카드 ---------- */
+  function dotDate(s) { return String(s || "").replace(/-/g, "."); }
+  function latestOf(arr) {
+    return arr.slice().sort((a, b) => ((Number(b.createdAt) || parseWhen(b.date)) - (Number(a.createdAt) || parseWhen(a.date))) || 0)[0] || null;
+  }
+  function renderHomeCards() {
+    const wrap = $("homeView"); if (!wrap) return;
+    const lp = latestOf(S.photos || []);
+    const ld = latestOf(S.diary || []);
+    const photoCount = (S.photos || []).length;
+    const diaryCount = (S.diary || []).length;
+
+    let pThumb, pTitle, pSub;
+    if (lp) {
+      pThumb = `<span class="sc-thumb sc-thumb-photo"><img src="${esc(lp.data)}" alt="${esc(photoTitle(lp))}" draggable="false"></span>`;
+      pTitle = esc(photoTitle(lp));
+      const ds = photoDesc(lp).replace(/\s+/g, " ").trim();
+      pSub = `${esc(dotDate(lp.date))}${ds ? " · " + esc(ds) : ""}`;
+    } else {
+      pThumb = `<span class="sc-thumb sc-thumb-empty" aria-hidden="true">📷</span>`;
+      pTitle = "아직 사진이 없어요";
+      pSub = "눌러서 첫 사진을 올려 보세요";
+    }
+
+    let dThumb, dTitle, dSub;
+    if (ld) {
+      const em = diaryMoodEmoji(ld.mood) || "📝";
+      dThumb = `<span class="sc-thumb sc-thumb-diary" aria-hidden="true">${esc(em)}</span>`;
+      dTitle = esc(ld.title || String(ld.body || "").split("\n")[0].slice(0, 26) || "오늘의 일기");
+      const body = String(ld.body || "").replace(/\s+/g, " ").trim();
+      dSub = `${esc(dotDate(ld.date))}${body ? " · " + esc(body) : ""}`;
+    } else {
+      dThumb = `<span class="sc-thumb sc-thumb-empty" aria-hidden="true">📝</span>`;
+      dTitle = "아직 일기가 없어요";
+      dSub = "눌러서 첫 일기를 써 보세요";
+    }
+
+    wrap.innerHTML = `
+      <button type="button" class="summary-card sc-photo" id="homePhotoCard" data-goto="photo" aria-label="사진 탭 열기, 사진 ${photoCount}장">
+        ${pThumb}
+        <span class="sc-body">
+          <span class="sc-label"><span class="sc-emoji" aria-hidden="true">📷</span>사진 <b class="sc-count">${photoCount}장</b></span>
+          <span class="sc-main">${pTitle}</span>
+          <span class="sc-sub">${pSub}</span>
+        </span>
+        <span class="sc-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="summary-card sc-diary" id="homeDiaryCard" data-goto="diary" aria-label="일기 탭 열기, 일기 ${diaryCount}개">
+        ${dThumb}
+        <span class="sc-body">
+          <span class="sc-label"><span class="sc-emoji" aria-hidden="true">📝</span>일기 <b class="sc-count">${diaryCount}개</b></span>
+          <span class="sc-main">${dTitle}</span>
+          <span class="sc-sub">${dSub}</span>
+        </span>
+        <span class="sc-arrow" aria-hidden="true">›</span>
+      </button>`;
+    $$(".summary-card", wrap).forEach(c => { c.onclick = () => setFilter(c.dataset.goto); });
   }
   function renderPostHTML(it) {
     const ph = it.kind === "photo" ? it.ref : null;
@@ -627,12 +667,24 @@
     </article>`;
   }
   function renderFeed() {
+    renderHomeCards();
     const list = $("feedList"); if (!list) return;
+    const home = $("homeView"), listView = $("listView");
+    const isHome = currentFilter === "home";
+    if (home) home.classList.toggle("hidden", !isHome);
+    if (listView) listView.classList.toggle("hidden", isHome);
+    if (isHome) { updatePhotoMusicBars(); return; }
+    const isPhoto = currentFilter === "photo";
+    const lbl = $("tabActionLabel");
+    if (lbl) lbl.textContent = isPhoto ? "사진 올리기" : "일기 쓰기";
+    const actBtn = $("tabActionBtn");
+    if (actBtn) { actBtn.dataset.action = isPhoto ? "photo" : "diary"; actBtn.setAttribute("aria-label", isPhoto ? "사진 올리기 (사진 탭)" : "일기 쓰기 (일기 탭)"); }
     const all = buildFeed();
     const items = all.filter(it => itemMatchesFilter(it, currentFilter));
     if (!items.length) {
-      const nm = currentFilter === "photo" ? "사진" : currentFilter === "diary" ? "일기" : currentFilter === "guest" ? "방명록" : "";
-      list.innerHTML = `<div class="feed-empty">아직 ${nm ? nm + " " : ""}게시물이 없어요.<br>위 '오늘 어땠나요?'를 눌러 첫 이야기를 남겨 보세요!</div>`;
+      const nm = isPhoto ? "사진" : "일기";
+      const act = isPhoto ? "+ 사진 올리기" : "+ 일기 쓰기";
+      list.innerHTML = `<div class="feed-empty">아직 ${nm} 게시물이 없어요.<br>위 '${act}'를 눌러 첫 ${nm}을 남겨 보세요!</div>`;
     } else {
       list.innerHTML = items.map(renderPostHTML).join("");
       $$(".post", list).forEach((el) => {
@@ -661,10 +713,21 @@
     updatePhotoMusicBars();
   }
   function setFilter(f) {
-    currentFilter = ["all", "photo", "diary", "guest"].includes(f) ? f : "all";
-    $$("#filterPills .filter-pill").forEach(b => b.classList.toggle("active", b.dataset.filter === currentFilter));
-    $$("#filterPills .filter-pill").forEach(b => b.setAttribute("aria-pressed", b.dataset.filter === currentFilter ? "true" : "false"));
+    const next = (f === "photo" || f === "diary") ? f : "home";
+    const changed = next !== currentFilter;
+    currentFilter = next;
+    $$("#filterPills .filter-pill").forEach(b => {
+      const on = b.dataset.filter === currentFilter;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
     renderFeed();
+    const sc = $("feedScroll"), bar = $("filterPills");
+    if (sc && changed) {
+      const top = currentFilter === "home" ? 0 : Math.max(0, bar ? bar.offsetTop : 0);
+      try { sc.scrollTo({ top, behavior: "smooth" }); } catch { sc.scrollTop = top; }
+    }
   }
   function spliceById(arr, id) {
     const i = arr.findIndex(x => x.id === id);
@@ -785,11 +848,11 @@
   }
   function updateComposerPlaceholder() {
     const ta = $("cpText"), ti = $("cpTitle");
-    if (ta) ta.placeholder = cpType === "photo" ? "사진에 대한 이야기를 적어 보세요 (선택)" : cpType === "guest" ? "방명록에 한마디 남겨 보세요" : "오늘 있었던 일을 적어 보세요...";
-    if (ti) ti.placeholder = cpType === "photo" ? "사진 제목 (선택)" : cpType === "guest" ? "방명록 제목 (선택)" : "제목 (선택)";
+    if (ta) ta.placeholder = cpType === "photo" ? "사진에 대한 이야기를 적어 보세요 (선택)" : "오늘 있었던 일을 적어 보세요...";
+    if (ti) ti.placeholder = cpType === "photo" ? "사진 제목 (선택)" : "제목 (선택)";
   }
   function setComposerType(t, opts) {
-    cpType = ["diary", "guest", "photo"].includes(t) ? t : "diary";
+    cpType = (t === "photo") ? "photo" : "diary";
     $$(".cp-type").forEach(b => b.classList.toggle("active", b.dataset.ptype === cpType));
     const box = $("cpPhotoBox");
     if (box) box.classList.toggle("hidden", cpType !== "photo");
@@ -799,12 +862,25 @@
       try { phInput.click(); } catch {}
     }
   }
-  function openComposer() {
+  function openComposer(opts) {
     const panel = $("composerPanel"), trig = $("composerTrigger");
     if (!panel) return;
     panel.classList.remove("hidden");
     if (trig) trig.setAttribute("aria-expanded", "true");
-    setTimeout(() => { try { $("cpText").focus(); } catch {} }, 40);
+    if (!(opts && opts.noFocus)) setTimeout(() => { try { $("cpText").focus(); } catch {} }, 40);
+  }
+  /* v4.7: 사진 탭의 '+ 사진 올리기' / 일기 탭의 '+ 일기 쓰기' → 작성기 열고 모드까지 맞춰 줌 */
+  function openComposerFor(type) {
+    const want = type === "photo" ? "photo" : "diary";
+    openComposer({ noFocus: want === "photo" });
+    if (want === "photo") setComposerType("photo");
+    else setComposerType("diary", { silent: true });
+    const c = $("composer"), sc = $("feedScroll");
+    if (c && sc) {
+      const top = Math.max(0, c.offsetTop - 6);
+      try { sc.scrollTo({ top, behavior: "smooth" }); } catch { sc.scrollTop = top; }
+    }
+    if (want === "diary") setTimeout(() => { try { $("cpText").focus(); } catch {} }, 320);
   }
   function closeComposer(resetAll) {
     const panel = $("composerPanel"), trig = $("composerTrigger");
@@ -899,7 +975,7 @@
         });
         persist();
         showToast("사진을 올렸어요!");
-        afterPost();
+        afterPost("photo");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = "올리기"; }
       }
@@ -915,31 +991,20 @@
       });
       persist();
       showToast("일기를 남겼어요!");
-      afterPost();
+      afterPost("diary");
       return;
     }
-
-    if (!text) { showToast("내용을 적어 주세요."); return; }
-    const masked = maskContact(text);
-    S.guestbook.unshift({
-      id: uid(), nickname: owner, pw: "", title: title || "", content: masked.text,
-      date: todayStr() + " " + nowTimeStr(), createdAt: Date.now(),
-      scrap: false, type: "pickle", mood, reply: false
-    });
-    persist();
-    showToast(masked.masked ? "연락처로 보이는 내용은 가려서 저장했어요." : "방명록을 남겼어요!");
-    afterPost();
   }
-  function afterPost() {
+  /* v4.7: 올린 글이 그 탭(사진/일기)에 바로 보이게 이동 */
+  function afterPost(kind) {
     closeComposer(true);
-    if (currentFilter !== "all") setFilter("all"); else renderFeed();
+    setFilter(kind === "photo" ? "photo" : "diary");
     requireScrollToTopOfFeed();
   }
   function requireScrollToTopOfFeed() {
     const sc = $("feedScroll"); if (!sc) return;
-    const list = $("feedList"), bar = $("filterPills");
-    if (!list) return;
-    const top = Math.max(0, list.offsetTop - (bar ? bar.offsetHeight : 0) - 2);
+    const bar = $("filterPills");
+    const top = bar ? Math.max(0, bar.offsetTop) : 0;
     try { sc.scrollTo({ top, behavior: "smooth" }); } catch { sc.scrollTop = top; }
   }
 
@@ -1079,7 +1144,7 @@
     const body = $("settingsBody"); if (!body) return;
     const owner = cleanOwnerName(S.profile.name) || "한니발";
     const theme = S.room98.theme === "dawn" ? "dawn" : "dusk";
-    const total = S.photos.length + S.diary.length + S.guestbook.length;
+    const total = S.photos.length + S.diary.length;
     body.innerHTML = `
       <div class="set-label">프로필</div>
       <div class="set-card">
@@ -1128,7 +1193,7 @@
           <div class="stat-cell"><span>누적 방문</span><b>${(S.visits.total || 0).toLocaleString()}</b></div>
           <div class="stat-cell"><span>저장된 추억</span><b>${total}</b></div>
         </div>
-        <div class="tiny" style="margin-top:9px;line-height:1.6;">사진 ${S.photos.length}장 · 일기 ${S.diary.length}편 · 방명록 ${S.guestbook.length}개 · 남긴 말 ${S.friendSay.length}개<br>모든 내용은 이 브라우저에만 저장돼요.</div>
+        <div class="tiny" style="margin-top:9px;line-height:1.6;">사진 ${S.photos.length}장 · 일기 ${S.diary.length}편<br>모든 내용은 이 브라우저에만 저장돼요.</div>
       </div>`;
 
     $("setSaveBtn").onclick = () => {
@@ -1836,6 +1901,7 @@
       if ($("bgmSheetModal").classList.contains("open")) { closeBgmSheet(); return; }
     });
     $$("#filterPills .filter-pill").forEach(b => b.onclick = () => setFilter(b.dataset.filter));
+    if ($("tabActionBtn")) $("tabActionBtn").onclick = () => openComposerFor(currentFilter === "photo" ? "photo" : "diary");
     initComposer();
     bindBgmBar();
     renderHeader();
@@ -1866,7 +1932,7 @@
       };
     }
   };
-  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, openAvatarSheet, closeAvatarSheet, pickleSVG };
+  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, openAvatarSheet, closeAvatarSheet, openComposerFor, pickleSVG };
 
   boot();
 })();

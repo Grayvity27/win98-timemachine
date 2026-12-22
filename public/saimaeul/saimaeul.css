@@ -277,6 +277,58 @@ body[data-theme="dawn"] .filters { background: linear-gradient(180deg, rgba(13, 
 .filter-pill.active { background: var(--amber); border-color: var(--amber); color: #201508; box-shadow: 0 3px 12px rgba(244, 185, 97, .20); }
 body[data-theme="dawn"] .filter-pill.active { color: #0b1730; }
 
+/* ---------- v4.7: 홈 · 사진 · 일기 3탭 ---------- */
+.filters.tabs { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.filters.tabs .filter-pill { flex: 1 1 0; min-height: 36px; padding: 6px 0; text-align: center; font-size: 13.5px; }
+
+/* ---------- v4.7: 홈(대문) 요약 카드 2장 ---------- */
+.home-cards {
+  width: 100%; max-width: 640px; margin: 4px auto 0; padding: 2px 16px 12px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.summary-card {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer;
+  padding: 13px; border-radius: 22px; background: var(--card); border: 1px solid var(--line);
+  color: var(--cream); font: inherit;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .22);
+  transition: transform .1s ease, border-color .2s, background .2s;
+  animation: riseIn .22s ease both;
+}
+.summary-card:hover { border-color: var(--amber); }
+.summary-card:active { transform: scale(.985); }
+.summary-card:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.sc-photo { background: linear-gradient(135deg, rgba(244, 185, 97, .07), transparent 46%), var(--card); }
+.sc-diary { background: linear-gradient(135deg, rgba(157, 194, 255, .06), transparent 46%), var(--card); }
+.sc-thumb {
+  flex: 0 0 auto; width: 104px; height: 104px; border-radius: 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--card-2); border: 1px solid var(--line);
+}
+.sc-thumb-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-thumb-diary { background: linear-gradient(150deg, var(--amber-soft), rgba(10, 12, 26, .45)); font-size: 42px; line-height: 1; }
+.sc-thumb-empty { background: rgba(10, 12, 26, .45); font-size: 34px; line-height: 1; opacity: .85; }
+.sc-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sc-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--amber-2); letter-spacing: .02em; line-height: 1.4; }
+.sc-emoji { font-size: 13.5px; line-height: 1; }
+.sc-count { font-size: 11.5px; font-weight: 800; color: var(--amber-3); padding: 1px 8px; border-radius: 999px; background: var(--amber-soft); border: 1px solid var(--line); }
+.sc-main { font-size: 15px; font-weight: 800; color: var(--cream); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-sub { font-size: 12px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; overflow-wrap: anywhere; }
+.sc-arrow { flex: 0 0 auto; font-size: 24px; line-height: 1; color: var(--amber-2); opacity: .7; padding-left: 2px; }
+
+/* ---------- v4.7: 사진/일기 탭 상단 작성 버튼 ---------- */
+.tab-view { min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); }
+.tab-top { width: 100%; max-width: 640px; margin: 0 auto; padding: 4px 16px 10px; }
+.tab-action-btn {
+  width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 16px; border: 1px solid var(--amber); background: var(--amber); color: #201508;
+  font-size: 14px; font-weight: 800; letter-spacing: .01em; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(244, 185, 97, .24);
+  transition: transform .08s ease, box-shadow .2s;
+}
+body[data-theme="dawn"] .tab-action-btn { color: #0b1730; }
+.tab-action-btn:active { transform: translateY(1px) scale(.99); }
+.tab-action-plus { font-size: 18px; font-weight: 800; line-height: 1; margin-top: -1px; }
+
 /* ---------- unified feed ---------- */
 .feed { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 0 2px; }
 .post { display: flex; gap: 10px; padding: 13px 16px 10px; animation: riseIn .22s ease both; }

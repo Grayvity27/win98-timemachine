@@ -62,7 +62,6 @@
       <div class="composer-panel hidden" id="composerPanel">
         <div class="cp-types" role="group" aria-label="글 종류">
           <button type="button" class="cp-type active" data-ptype="diary">일기</button>
-          <button type="button" class="cp-type" data-ptype="guest">방명록</button>
           <button type="button" class="cp-type" data-ptype="photo">사진</button>
         </div>
 
@@ -96,17 +95,26 @@
       </div>
     </section>
 
-    <!-- FILTER PILLS -->
-    <nav class="filters" id="filterPills" aria-label="게시물 종류 필터">
-      <button type="button" class="filter-pill active" data-filter="all">전체</button>
-      <button type="button" class="filter-pill" data-filter="photo">사진</button>
-      <button type="button" class="filter-pill" data-filter="diary">일기</button>
-      <button type="button" class="filter-pill" data-filter="guest">방명록</button>
+    <!-- TABS (v4.7: 홈 · 사진 · 일기) -->
+    <nav class="filters tabs" id="filterPills" role="tablist" aria-label="AzIT 탭">
+      <button type="button" class="filter-pill active" role="tab" data-filter="home" aria-selected="true">홈</button>
+      <button type="button" class="filter-pill" role="tab" data-filter="photo" aria-selected="false">사진</button>
+      <button type="button" class="filter-pill" role="tab" data-filter="diary" aria-selected="false">일기</button>
     </nav>
 
-    <!-- UNIFIED SINGLE-COLUMN FEED -->
-    <section class="feed" id="feedList" aria-live="polite"></section>
-    <div class="feed-end" id="feedEnd">오늘도 AzIT에 놀러 와 주셔서 고마워요 ✦</div>
+    <!-- 홈 (대문) — 2 SUMMARY CARDS -->
+    <section class="home-cards" id="homeView" aria-label="홈 요약 카드"></section>
+
+    <!-- 사진 / 일기 LIST VIEW -->
+    <section class="tab-view hidden" id="listView" aria-label="게시물 목록">
+      <div class="tab-top">
+        <button type="button" class="tab-action-btn" id="tabActionBtn">
+          <span class="tab-action-plus" aria-hidden="true">+</span><span id="tabActionLabel">사진 올리기</span>
+        </button>
+      </div>
+      <div class="feed" id="feedList" aria-live="polite"></div>
+      <div class="feed-end" id="feedEnd">오늘도 AzIT에 놀러 와 주셔서 고마워요 ✦</div>
+    </section>
   </main>
 
   <!-- ================= SLIM STICKY BOTTOM BGM BAR ================= -->
