@@ -14,6 +14,17 @@
   const taskBtn = $("taskArcheryBtn");
   const BEST_KEY = "win98_archery_best_v1";
   const TOTAL_ARROWS = 10;
+  /* ---- tuning: 묵직한 활시위 손맛 (v3.11) ---- */
+  const DRAW_TIME = 1.35;   /* 최대 장력까지 당기는 시간(초) — 기존 1.05 */
+  const HOLD_LIMIT = 4.5;   /* 최대 장력 유지 한도(초), 넘으면 자동 발사 — 기존 3.4 */
+  const STRAIN_RATE = 0.45; /* 최대 장력 이후 버틸수록 떨림이 커지는 속도 — 기존 0.85 */
+  const STRAIN_MAX = 1.25;  /* 버팀으로 커지는 최대 배율(기존과 동일) */
+  const STRAIN_RED = 1.6;   /* 조준링이 빨갛게 달아오르는 버팀 시간(초) — 기존 0.9 */
+  const AIM_TAU = 0.065;    /* 손가락 끌기 추적 시정수(초) — 클수록 묵직하게 따라옴 */
+  const WIND_CURVE = 1.5;   /* 바람 밀림이 차오르는 곡선 — 클수록 천천히 밀림 */
+  /* 시위 장력에 따른 느린 손 떨림 파형 [가중치, 각속도(rad/s), 위상] — 기존 3.1/5.7/9.1 · 2.6/6.6/10.3의 약 41~43% 속도 */
+  const SWAY_X = [[1.10, 1.32, 0.5], [0.55, 2.38, 1.9], [0.28, 3.72, 0.2]];
+  const SWAY_Y = [[1.00, 1.12, 1.2], [0.50, 2.78, 0.4], [0.26, 4.28, 1.4]];
 
   const A = {
     open: false, running: false, raf: 0,
@@ -22,7 +33,7 @@
     t0: performance.now() / 1000,
     phase: "idle", /* idle | aim | flight | wait | done */
     drawing: false, drawStart: 0, power: 0,
-    aim: { x: 0, y: 0 }, drag: null, pointerId: null, needAimReset: true,
+    aim: { x: 0, y: 0 }, aimTarget: { x: 0, y: 0 }, drag: null, pointerId: null, needAimReset: true, lastNow: 0,
     wind: 0,
     arrowsLeft: TOTAL_ARROWS, score: 0, best: 0, bestBefore: 0,
     holes: [], popups: [], flight: null,
@@ -71,30 +82,36 @@
     /* 매 화살마다 과녁 한가운데에서 비켜난 자리(아래쪽 좌/우)에서 조준선이 시작된다 */
     const R = A.R;
     const side = Math.random() < 0.5 ? -1 : 1;
-    A.aim.x = side * R * (0.78 + Math.random() * 0.30);
-    A.aim.y = R * (0.72 + Math.random() * 0.34);
+    const ax = side * R * (0.78 + Math.random() * 0.30);
+    const ay = R * (0.72 + Math.random() * 0.34);
+    A.aim.x = A.aimTarget.x = ax;
+    A.aim.y = A.aimTarget.y = ay;
     A.drag = null;
     A.pointerId = null;
     clampAim();
   }
-  function clampAim() {
+  function clampPoint(p) {
     const lim = A.R * 1.62;
-    A.aim.x = Math.max(-lim, Math.min(lim, A.aim.x));
-    A.aim.y = Math.max(-lim, Math.min(lim, A.aim.y));
+    p.x = Math.max(-lim, Math.min(lim, p.x));
+    p.y = Math.max(-lim, Math.min(lim, p.y));
     /* 화면 밖으로는 나가지 않게 */
-    A.aim.x = Math.max(-(A.cx - 26), Math.min(A.w - 26 - A.cx, A.aim.x));
-    A.aim.y = Math.max(-(A.cy - 26), Math.min(A.h - 40 - A.cy, A.aim.y));
+    p.x = Math.max(-(A.cx - 26), Math.min(A.w - 26 - A.cx, p.x));
+    p.y = Math.max(-(A.cy - 26), Math.min(A.h - 40 - A.cy, p.y));
   }
-  /* 시위 장력(power)에 따른 손 떨림 + 바람 밀림 */
+  function clampAim() { clampPoint(A.aimTarget); clampPoint(A.aim); }
+  /* 시위 장력(power)에 따른 느린 손 떨림 + 바람 밀림 */
   function swayAt(now, power) {
     if (!(power > 0)) return { x: 0, y: 0 };
     const t = now - A.t0;
-    const over = A.drawing ? Math.max(0, now - A.drawStart - 1.05) : 0; /* 최대 장력 이후 버틴 시간 */
-    const strain = 1 + Math.min(1.25, over * 0.85);
+    const over = A.drawing ? Math.max(0, now - A.drawStart - DRAW_TIME) : 0; /* 최대 장력 이후 버틴 시간 */
+    const strain = 1 + Math.min(STRAIN_MAX, over * STRAIN_RATE);
     const amp = A.R * (0.012 + power * 0.074) * strain;
-    const x = amp * (1.10 * Math.sin(t * 3.1 + 0.5) + 0.55 * Math.sin(t * 5.7 + 1.9) + 0.28 * Math.sin(t * 9.1 + 0.2));
-    const y = amp * (1.00 * Math.sin(t * 2.6 + 1.2) + 0.50 * Math.sin(t * 6.6 + 0.4) + 0.26 * Math.sin(t * 10.3 + 1.4));
-    const wx = A.wind * A.R * 0.17 * (0.32 + 0.68 * power);
+    let x = 0, y = 0;
+    for (const [w, wf, ph] of SWAY_X) x += w * Math.sin(t * wf + ph);
+    for (const [w, wf, ph] of SWAY_Y) y += w * Math.sin(t * wf + ph);
+    x *= amp; y *= amp;
+    /* 바람은 서서히 차오르도록 곡선을 완만하게 — 중간 장력에서 밀림이 급해지지 않는다 */
+    const wx = A.wind * A.R * 0.17 * (0.32 + 0.68 * Math.pow(power, WIND_CURVE));
     return { x: x + wx, y };
   }
   function reticlePos(now, powerOverride) {
@@ -183,6 +200,7 @@
     A.drawStart = performance.now() / 1000;
     A.power = 0;
     A.pointerId = e.pointerId;
+    A.aimTarget.x = A.aim.x; A.aimTarget.y = A.aim.y;
     A.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ax0: A.aim.x, ay0: A.aim.y };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     setStatus("활을 당기는 중 — 손가락으로 조준선을 과녁 한가운데에 붙여 잡으세요!");
@@ -193,8 +211,9 @@
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
     const k = A.w / Math.max(1, r.width);
-    A.aim.x = A.drag.ax0 + (e.clientX - A.drag.sx) * k;
-    A.aim.y = A.drag.ay0 + (e.clientY - A.drag.sy) * k;
+    /* 목표 지점만 옮기고, 실제 조준선은 update()에서 부드럽게 따라가 무게감을 준다 */
+    A.aimTarget.x = A.drag.ax0 + (e.clientX - A.drag.sx) * k;
+    A.aimTarget.y = A.drag.ay0 + (e.clientY - A.drag.sy) * k;
     clampAim();
   }
   function cancelDraw() {
@@ -218,7 +237,7 @@
     A.drag = null;
     A.pointerId = null;
     const now = performance.now() / 1000;
-    const power = Math.max(0, Math.min(1, (now - A.drawStart) / 1.05));
+    const power = Math.max(0, Math.min(1, (now - A.drawStart) / DRAW_TIME));
     const ret = reticlePos(now, power);
     const geo = bowGeo(power);
     let ix = ret.x, iy = ret.y, score = 0, label = "", frac = 99, short = false;
@@ -565,8 +584,8 @@
     ctx.beginPath(); ctx.arc(ret.x, ret.y, 2.6, 0, Math.PI * 2); ctx.fill();
     /* while drawing: tension ring (turns orange→green as power fills, flushes red when straining) */
     if (A.drawing) {
-      const over = Math.max(0, now - A.drawStart - 1.05);
-      ctx.strokeStyle = over > 0.9 ? "rgba(255,110,90,.9)" : A.power >= 0.999 ? "rgba(120,255,140,.85)" : "rgba(255,255,255,.60)";
+      const over = Math.max(0, now - A.drawStart - DRAW_TIME);
+      ctx.strokeStyle = over > STRAIN_RED ? "rgba(255,110,90,.9)" : A.power >= 0.999 ? "rgba(120,255,140,.85)" : "rgba(255,255,255,.60)";
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(ret.x, ret.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, A.power)); ctx.stroke();
     }
@@ -640,11 +659,17 @@
   }
 
   function update(now) {
+    const dt = A.lastNow > 0 ? Math.min(0.05, Math.max(0.001, now - A.lastNow)) : 0.016;
+    A.lastNow = now;
     if (A.drawing) {
+      /* 끌기 추적: 목표 지점으로 부드럽게 따라가며 활시위 무게를 느끼게 한다 */
+      const follow = 1 - Math.exp(-dt / AIM_TAU);
+      A.aim.x += (A.aimTarget.x - A.aim.x) * follow;
+      A.aim.y += (A.aimTarget.y - A.aim.y) * follow;
       const held = now - A.drawStart;
-      A.power = Math.min(1, held / 1.05);
+      A.power = Math.min(1, held / DRAW_TIME);
       updatePowerUI();
-      if (held > 3.4) release(); /* too long: hand slips → auto release */
+      if (held > HOLD_LIMIT) release(); /* too long: hand slips → auto release */
     }
     if (A.flight && now - A.flight.t0 >= A.flight.dur) land();
   }
@@ -657,7 +682,7 @@
     draw(now);
     A.raf = requestAnimationFrame(loop);
   }
-  function startLoop() { if (A.running) return; A.running = true; A.raf = requestAnimationFrame(loop); }
+  function startLoop() { if (A.running) return; A.running = true; A.lastNow = 0; A.raf = requestAnimationFrame(loop); }
   function stopLoop() { A.running = false; cancelAnimationFrame(A.raf); A.raf = 0; }
 
   /* ---------- events ---------- */
