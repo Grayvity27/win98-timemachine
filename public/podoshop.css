@@ -50,7 +50,7 @@
   background: repeating-linear-gradient(45deg, #fbfbfb 0 6px, #f1f1f1 6px 12px);
 }
 .podo-empty b { color: #4a1d7a; font-size: 12.5px; }
-.podo-empty .podo-empty-grape { width: 48px; height: 48px; image-rendering: pixelated; }
+.podo-empty .podo-empty-grape { width: 48px; height: 48px; image-rendering: auto; }
 .podo-empty .win-btn { min-height: 32px; padding: 4px 12px; font-weight: 700; }
 
 .podo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-content: start; }

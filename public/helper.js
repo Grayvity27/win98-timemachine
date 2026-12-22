@@ -111,7 +111,7 @@
         <button type="button" class="helper-action" data-ha="open" data-open="media">${ORB}<span>미디어 플레이어 (라디오) 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="minesweeper">${ORB}<span>지뢰 찾기 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="freecell">${ORB}<span>프리셀 열어줘</span></button>
-        <button type="button" class="helper-action" data-ha="open" data-open="podoshop">${ORB}<span>🍇 포도샵 (사진 편집기) 열어줘</span></button>
+        <button type="button" class="helper-action" data-ha="open" data-open="podoshop">${ORB}<span>포도샵 (사진 편집기) 열어줘</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="saimaeul">${ORB}<span>싸이마을 미니홈피·방명록</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="trash">${ORB}<span>휴지통 = 업데이트 내역 보관함</span></button>
         <button type="button" class="helper-action" data-ha="open" data-open="bg">${ORB}<span>바탕화면 배경 바꾸기 (내 앨범 사진도 OK)</span></button>
