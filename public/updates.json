@@ -2,6 +2,22 @@
   "title": "휴지통 — 타임머신 업데이트 보관함",
   "items": [
     {
+      "name": "261223_업데이트내용(BIOS 메모리 카운트업·드르르륵·띡 비프음).txt",
+      "version": "v4.4",
+      "kind": "BIOS POST 애니메이션·소리",
+      "date": "2026-12-23",
+      "size": "2 KB",
+      "summary": "💻 전원을 켜면 BIOS가 진짜로 부팅합니다 — 메모리 숫자가 0K→65536K로 차르륵 올라가고, 드르르르륵 드라이브 소리와 띡! 비프음 뒤에 Windows 98 로고가 뜹니다",
+      "details": [
+        "⚡ '전원 켜기 (부팅음 재생)'를 누르면 BIOS 화면이 움직이기 시작합니다 — Memory Test : 0K → 2048K → 4096K … → 65536K OK까지 숫자가 빠르게 올라갑니다.",
+        "🔊 숫자가 다 오르면 Award Plug and Play BIOS Extension → Detecting Primary Master … Quantum Fireball 6.4GB · Primary Slave … None · Secondary Master … LG CD-ROM 40X · Secondary Slave … None 줄이 차례로 나타나면서, 옛날 드라이브가 헤드를 움직이는 '드르르르륵' 소리가 납니다(실제 플로피 드라이브 녹음, Wikimedia Commons CC0).",
+        "⏳ Verifying DMI Pool Data 뒤에 점이 13개 차르륵 찍히고 Press DEL to enter SETUP이 나오면, 옛날 PC 스피커의 '띡!' 단발 비프음이 울립니다.",
+        "🪟 띡! 소리와 함께 Windows 98 부팅 스플래시 + 부팅음이 이어지고 바탕화면으로 넘어갑니다 — 전원을 켠 순간 한 번의 터치로 모든 소리가 iOS에서도 막히지 않게 정리했습니다.",
+        "👆 BIOS가 올라가는 중에 화면 아무 곳이나 탭하면 바로 Windows 98 스플래시로 건너뛰고, 스플래시에서 한 번 더 탭하면 바탕화면으로 갑니다.",
+        "🔁시작 메뉴의 '시스템 종료'를 누르면 BIOS 전원 화면이 처음 상태(Award Modular BIOS v4.51PG · Pentium II 400MHz · 깜빡이는 커서)로 돌아가고, 다시 전원을 켜면 처음부터 재생됩니다. /?skipboot=1은 그대로입니다."
+      ]
+    },
+    {
       "name": "261222_업데이트내용(AzIT 프로필 눌러서 바꾸기).txt",
       "version": "v4.3",
       "kind": "AzIT·프로필 변경 메뉴",

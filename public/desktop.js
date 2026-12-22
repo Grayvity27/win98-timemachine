@@ -65,11 +65,56 @@ function playTone(freqs, dur, type) {
 window.playClickSfx = playClickSfx;
 window.playTone = playTone;
 
+/* BIOS POST 사운드: public/sfx/bios-drive.mp3 (Wikimedia Commons "Floppy drive sounds.ogg" by AlepouTheFox, CC0 1.0, 15.38–16.60초 구간을 다듬어 사용) + public/sfx/bios-beep.mp3 (1kHz PC 스피커 POST 비프 합성) */
+const BIOS_BEEP_URL = "/sfx/bios-beep.mp3", BIOS_DRIVE_URL = "/sfx/bios-drive.mp3";
+let biosRawPromise = null, biosDecoded = null;
+function preloadBiosSfx() {
+  if (biosRawPromise) return biosRawPromise;
+  const get = (u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  biosRawPromise = Promise.all([get(BIOS_BEEP_URL), get(BIOS_DRIVE_URL), get("/boot.mp3")])
+    .then(([beep, drive, chime]) => ({ beep, drive, chime }));
+  return biosRawPromise;
+}
+function decodeRawAudio(ctx, ab) {
+  if (!ctx || !ab) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let done = false;
+    const fin = (buf) => { if (!done) { done = true; resolve(buf || null); } };
+    try {
+      const p = ctx.decodeAudioData(ab.slice(0), fin, () => fin(null));
+      if (p && typeof p.then === "function") p.then(fin, () => fin(null));
+    } catch { fin(null); }
+  });
+}
+function getBiosAssets(ctx) {
+  if (biosDecoded) return Promise.resolve(biosDecoded);
+  return preloadBiosSfx().then(async (raw) => {
+    const [beep, drive, chime] = await Promise.all([
+      decodeRawAudio(ctx, raw.beep), decodeRawAudio(ctx, raw.drive), decodeRawAudio(ctx, raw.chime)
+    ]);
+    biosDecoded = { beep, drive, chime };
+    return biosDecoded;
+  }).catch(() => null);
+}
+
 function playStartupChime() {
   if (!sfxOn || startupPlayed) return;
   startupPlayed = true;
   const ba = $("bootAudio");
-  if (ba) { ba.currentTime = 0; ba.play().catch(() => {}); }
+  /* iOS에서 <audio>.play()가 막혔을 때를 위한 대비: '전원 켜기' 클릭으로 잠금 해제된 AudioContext로 부팅음을 직접 재생 */
+  const viaWebAudio = () => {
+    const ctx = audioCtx; if (!ctx || !sfxOn) return;
+    getBiosAssets(ctx).then((a) => {
+      if (!a || !a.chime || !sfxOn) return;
+      try { const src = ctx.createBufferSource(); src.buffer = a.chime; src.connect(ctx.destination); src.start(); } catch {}
+    });
+  };
+  if (!ba) { viaWebAudio(); return; }
+  try {
+    ba.currentTime = 0;
+    const p = ba.play();
+    if (p && typeof p.then === "function") p.then(() => {}, () => viaWebAudio());
+  } catch { viaWebAudio(); }
 }
 
 /* ---------- touch cursor + click animation ---------- */
@@ -164,7 +209,12 @@ document.addEventListener("pointerdown", (e) => {
         showCursor(e.clientX, e.clientY, touchPressed);
       });
     });
-    if (!startupPlayed) playStartupChime();
+    if (!startupPlayed) {
+      /* BIOS 전원 게이트/부팅 중에는 부팅음을 직접 울리지 않음(전원 버튼 클릭→POST→스플래시 때 재생) */
+      const bov = $("bootOverlay");
+      const onBiosGate = bov && !bov.classList.contains("hidden") && !bov.classList.contains("booting") && !bov.classList.contains("fading");
+      if (!onBiosGate) playStartupChime();
+    }
   }
 }, { capture: true, passive: true });
 
@@ -1962,9 +2012,22 @@ document.addEventListener("pointercancel", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") lastEmptyTapUp = null;
 }, { passive: true, capture: true });
 
-/* ---------- 부팅 시퀀스: 1) BIOS POST 화면 → 2) Win98 부팅 스플래시 GIF(~3초, 탭하면 건너뛰기) → 바탕화면 ---------- */
+/* ---------- 부팅 시퀀스: 1) BIOS POST (메모리 카운트업·드라이브 탐지·띡! 비프) → 2) Win98 부팅 스플래시 GIF(~3초, 탭하면 건너뛰기) → 바탕화면 ---------- */
 const BOOT_SPLASH_MS = 3000;
-let bootSplashTimer = null;
+const BIOS_MEM_MS = 1050;            /* 0K → 65536K OK */
+const BIOS_MEM_STEP = 2048;          /* Award BIOS처럼 2048K 단위로 올라감 (32단계 ≈ 초당 30틱) */
+const BIOS_MEM_TOTAL = 65536;
+const BIOS_PNP_MS = 1020;            /* Award Plug and Play BIOS Extension 블록 */
+const BIOS_DRIVE_MS = 1100;          /* 드르르르륵 — 플로피/HDD 헤드 시크 */
+const BIOS_DET_MS = [1180, 1440, 1690, 1930]; /* Detecting 4줄 */
+const BIOS_DMI_MS = 2250;            /* Verifying DMI Pool Data + 점 13개 */
+const BIOS_DOT_MS = 22, BIOS_DOT_N = 13;
+const BIOS_DEL_MS = 2560;            /* Press DEL to enter SETUP */
+const BIOS_BEEP_MS = 2760;           /* 띡! 단발 비프 */
+const BIOS_SPLASH_MS = 3050;         /* Win98 스플래시 + 부팅음 */
+let bootSplashTimer = null, biosRaf = null, biosRunId = 0, biosStartedAt = 0;
+let biosLastMemK = -1, biosLastDots = -1;
+let biosSfxNodes = [];
 function clearBootSplashTimer() {
   if (bootSplashTimer) { clearTimeout(bootSplashTimer); bootSplashTimer = null; }
 }
@@ -1978,36 +2041,140 @@ function finishBootToDesktop(instant) {
   if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
   closeIeWindow();
   showHome();
-  if (instant) { ov.classList.add("hidden"); ov.classList.remove("booting", "fading"); return; }
+  if (instant) { ov.classList.add("hidden"); ov.classList.remove("posting", "booting", "fading"); return; }
   ov.classList.add("fading");
-  setTimeout(() => { ov.classList.add("hidden"); ov.classList.remove("booting", "fading"); }, 430);
+  setTimeout(() => { ov.classList.add("hidden"); ov.classList.remove("posting", "booting", "fading"); }, 430);
+}
+/* BIOS POST 화면을 '전원 켜기' 직전 상태(헤더 + 프로세서 + 깜빡이는 커서)로 되돌림 */
+function resetBiosLines() {
+  ["biosMemLine", "biosPnp1", "biosPnp2", "biosPnp3", "biosDet0", "biosDet1", "biosDet2", "biosDet3", "biosDet4", "biosDmi0", "biosDmi", "biosDel"].forEach((id) => { const el = $(id); if (el) el.hidden = true; });
+  const v = $("biosMemVal"); if (v) v.textContent = "0K";
+  const d = $("biosDmiDots"); if (d) d.textContent = "";
+  const c = $("biosEndCursor"); if (c) c.hidden = false;
+  biosLastMemK = -1; biosLastDots = -1;
+}
+function stopBiosPost() {
+  biosRunId++;
+  if (biosRaf) { cancelAnimationFrame(biosRaf); biosRaf = null; }
+  biosSfxNodes.forEach((n) => { try { n.stop(0); } catch {} });
+  biosSfxNodes = [];
 }
 function resetBootOverlay() {
   clearBootSplashTimer();
+  stopBiosPost();
+  resetBiosLines();
   const ov = $("bootOverlay");
   if (!ov) return;
-  ov.classList.remove("booting", "fading");
+  try { const ba = $("bootAudio"); if (ba) { ba.pause(); ba.currentTime = 0; } } catch {}
+  ov.classList.remove("posting", "booting", "fading");
   ov.classList.remove("hidden");
   delete ov.dataset.bootDone;
+}
+/* '전원 켜기' 클릭 하나로 iOS 오디오 잠금 해제: <audio> 프라임(재생→즉시 정지) + AudioContext resume */
+function primeBootAudio() {
+  const ba = $("bootAudio"); if (!ba) return;
+  try {
+    ba.currentTime = 0;
+    const p = ba.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+    ba.pause();
+    ba.currentTime = 0;
+  } catch {}
+}
+/* BIOS POST 소리를 클릭 시각 기준 타임라인에 맞춰 예약(디코딩이 늦으면 남은 시간만큼만 늦춤) */
+function scheduleBiosPostSfx(runId) {
+  const ctx = audioCtx;
+  if (!ctx || !sfxOn) return;
+  getBiosAssets(ctx).then((assets) => {
+    if (!assets || runId !== biosRunId || !sfxOn) return;
+    const elapsed = performance.now() - biosStartedAt;
+    const at = (ms, buf, gain, isBeep) => {
+      const remMs = ms - elapsed;
+      if (remMs < -120) return;
+      const when = ctx.currentTime + Math.max(0, remMs / 1000);
+      try {
+        if (buf) {
+          const src = ctx.createBufferSource(); src.buffer = buf;
+          const g = ctx.createGain(); g.gain.value = gain;
+          src.connect(g); g.connect(ctx.destination); src.start(when);
+          biosSfxNodes.push(src);
+        } else if (isBeep) {
+          /* mp3 디코딩 실패 시 오실레이터로 띡! 대체 */
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = "square"; osc.frequency.setValueAtTime(1000, when);
+          g.gain.setValueAtTime(0.0001, when);
+          g.gain.linearRampToValueAtTime(0.16, when + 0.003);
+          g.gain.setValueAtTime(0.16, when + 0.068);
+          g.gain.exponentialRampToValueAtTime(0.0001, when + 0.098);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(when); osc.stop(when + 0.1);
+          biosSfxNodes.push(osc);
+        }
+      } catch {}
+    };
+    at(BIOS_DRIVE_MS, assets.drive, 0.92, false);
+    at(BIOS_BEEP_MS, assets.beep, 0.9, true);
+  }).catch(() => {});
+}
+function enterBootSplash() {
+  stopBiosPost();
+  const ov = $("bootOverlay"); if (!ov) return;
+  ov.classList.remove("posting");
+  ov.classList.add("booting");
+  clearBootSplashTimer();
+  bootSplashTimer = setTimeout(() => finishBootToDesktop(false), BOOT_SPLASH_MS);
+  playStartupChime();
 }
 $("bootEnterBtn").onclick = (e) => {
   e.stopPropagation();
   const ov = $("bootOverlay");
-  if (ov.classList.contains("booting")) return;
-  ensureAudio(); playStartupChime();
+  if (!ov || ov.classList.contains("posting") || ov.classList.contains("booting")) return;
+  const ctx = ensureAudio();
+  primeBootAudio();
+  if (ctx) getBiosAssets(ctx).catch(() => {});
   try { sessionStorage.setItem(BOOTED_KEY, "1"); } catch {}
-  /* BIOS 화면을 숨기고 Win98 부팅 스플래시 GIF를 3초간 보여 준 뒤 바탕화면으로 */
   delete ov.dataset.bootDone;
-  ov.classList.remove("fading", "hidden");
-  ov.classList.add("booting");
-  clearBootSplashTimer();
-  bootSplashTimer = setTimeout(() => finishBootToDesktop(false), BOOT_SPLASH_MS);
+  ov.classList.remove("fading", "hidden", "booting");
+  ov.classList.add("posting");
+  resetBiosLines();
+  const runId = ++biosRunId;
+  biosStartedAt = performance.now();
+  $("biosMemLine").hidden = false;
+  scheduleBiosPostSfx(runId);
+  cancelAnimationFrame(biosRaf);
+  const tick = (now) => {
+    if (runId !== biosRunId || !ov.classList.contains("posting") || ov.dataset.bootDone === "1") { biosRaf = null; return; }
+    const t = Math.max(0, now - biosStartedAt);
+    const show = (id, on) => { const el = $(id); if (el && el.hidden === on) el.hidden = !on; };
+    /* Memory Test : 0K → 65536K OK */
+    const steps = Math.min(BIOS_MEM_TOTAL / BIOS_MEM_STEP, Math.floor((t / BIOS_MEM_MS) * (BIOS_MEM_TOTAL / BIOS_MEM_STEP)));
+    const k = Math.min(BIOS_MEM_TOTAL, steps * BIOS_MEM_STEP);
+    if (k !== biosLastMemK) {
+      biosLastMemK = k;
+      $("biosMemVal").textContent = k >= BIOS_MEM_TOTAL ? k + "K OK" : k + "K";
+    }
+    /* Award PnP → Detecting 4줄 */
+    show("biosPnp1", t >= BIOS_PNP_MS); show("biosPnp2", t >= BIOS_PNP_MS); show("biosPnp3", t >= BIOS_PNP_MS);
+    show("biosDet0", t >= BIOS_DET_MS[0]);
+    show("biosDet1", t >= BIOS_DET_MS[0]); show("biosDet2", t >= BIOS_DET_MS[1]);
+    show("biosDet3", t >= BIOS_DET_MS[2]); show("biosDet4", t >= BIOS_DET_MS[3]);
+    /* Verifying DMI Pool Data + 점이 차례로 찍힘 */
+    show("biosDmi0", t >= BIOS_DMI_MS); show("biosDmi", t >= BIOS_DMI_MS);
+    const dots = t < BIOS_DMI_MS ? 0 : Math.min(BIOS_DOT_N, Math.floor((t - BIOS_DMI_MS) / BIOS_DOT_MS));
+    if (dots !== biosLastDots) { biosLastDots = dots; $("biosDmiDots").textContent = ".".repeat(dots); }
+    /* Press DEL to enter SETUP — 맨 아래 커서를 이 줄 끝으로 옮김 */
+    if (t >= BIOS_DEL_MS && $("biosDel").hidden) { $("biosDel").hidden = false; $("biosEndCursor").hidden = true; }
+    if (t >= BIOS_SPLASH_MS) { biosRaf = null; enterBootSplash(); return; }
+    biosRaf = requestAnimationFrame(tick);
+  };
+  biosRaf = requestAnimationFrame(tick);
 };
-/* 부팅 스플래시를 탭/클릭하면 바로 바탕화면으로 건너뛰기 */
+/* BIOS POST 중 어디든 탭하면 스플래시로 건너뛰고, 스플래시에서 다시 탭하면 바탕화면으로 */
 $("bootOverlay").addEventListener("click", () => {
   const ov = $("bootOverlay");
-  if (!ov.classList.contains("booting") || ov.dataset.bootDone === "1") return;
-  finishBootToDesktop(false);
+  if (!ov || ov.dataset.bootDone === "1") return;
+  if (ov.classList.contains("posting")) { enterBootSplash(); return; }
+  if (ov.classList.contains("booting")) finishBootToDesktop(false);
 });
 /* ?skipboot=1 또는 이번 세션에서 이미 부팅한 뒤 돌아온 경우: BIOS·스플래시 부팅 화면 모두 건너뛰고 바로 바탕화면 */
 (function initBootSkip() {
@@ -2016,7 +2183,7 @@ $("bootOverlay").addEventListener("click", () => {
     if (new URLSearchParams(location.search).get("skipboot") === "1") skip = true;
     if (sessionStorage.getItem(BOOTED_KEY) === "1") skip = true;
   } catch {}
-  if (!skip) return;
+  if (!skip) { preloadBiosSfx(); return; }
   resetBootOverlay();
   $("bootOverlay").classList.add("hidden");
   $("bootOverlay").dataset.bootDone = "1";

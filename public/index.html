@@ -64,25 +64,10 @@
   </defs>
 </svg>
 
-<!-- Boot screen: 1) BIOS POST screen, 2) animated Win98 boot splash -->
+<!-- Boot screen: 1) BIOS POST screen (animated memory count + drive detect + beep), 2) animated Win98 boot splash -->
 <div class="boot-overlay" id="bootOverlay">
   <div class="boot-bios" id="bootBios">
-    <pre class="bios-post" aria-hidden="true">Award Modular BIOS v4.51PG, An Energy Star Ally
-Copyright (C) 1984-98, Award Software, Inc.
-
-Main Processor : Pentium II 400MHz
-Memory Test : 65536K OK
-
-Award Plug and Play BIOS Extension v1.0A
-Copyright (C) 1998, Award Software, Inc.
-
-Detecting Primary Master ... Quantum Fireball 6.4GB
-Detecting Primary Slave ... None
-Detecting Secondary Master ... LG CD-ROM 40X
-Detecting Secondary Slave ... None
-
-Verifying DMI Pool Data .............
-Press DEL to enter SETUP<span class="bios-cursor" aria-hidden="true">_</span></pre>
+    <pre class="bios-post" id="biosPost" aria-hidden="true"><span class="bl">Award Modular BIOS v4.51PG, An Energy Star Ally</span><span class="bl">Copyright (C) 1984-98, Award Software, Inc.</span><span class="bl">&nbsp;</span><span class="bl">Main Processor : Pentium II 400MHz</span><span class="bl" id="biosMemLine" hidden>Memory Test : <span id="biosMemVal">0K</span></span><span class="bl" id="biosPnp1" hidden>&nbsp;</span><span class="bl" id="biosPnp2" hidden>Award Plug and Play BIOS Extension v1.0A</span><span class="bl" id="biosPnp3" hidden>Copyright (C) 1998, Award Software, Inc.</span><span class="bl" id="biosDet0" hidden>&nbsp;</span><span class="bl" id="biosDet1" hidden>Detecting Primary Master ... Quantum Fireball 6.4GB</span><span class="bl" id="biosDet2" hidden>Detecting Primary Slave ... None</span><span class="bl" id="biosDet3" hidden>Detecting Secondary Master ... LG CD-ROM 40X</span><span class="bl" id="biosDet4" hidden>Detecting Secondary Slave ... None</span><span class="bl" id="biosDmi0" hidden>&nbsp;</span><span class="bl" id="biosDmi" hidden>Verifying DMI Pool Data <span id="biosDmiDots"></span></span><span class="bl" id="biosDel" hidden>Press DEL to enter SETUP<span class="bios-cursor">_</span></span><span class="bl" id="biosEndCursor"><span class="bios-cursor">_</span></span></pre>
     <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn"><img class="icon hi-res" src="/icons/my-computer-16.png" width="16" height="16" alt=""> 전원 켜기 (부팅음 재생)</button>
   </div>
   <div class="boot-splash" id="bootSplash" aria-hidden="true">
