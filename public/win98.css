@@ -383,22 +383,43 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .recent-sub { border: none; background: transparent; text-align: left; padding: 3px 5px; font-family: var(--font-ui); font-size: 10px; color: #222; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-sub:hover { background: var(--win-blue-1); color: #fff; }
 
-/* ===== boot overlay ===== */
+/* ===== boot overlay: BIOS POST screen + Win98 boot splash ===== */
 .boot-overlay {
-  position: fixed; inset: 0; z-index: 200;
-  background: #008080;
-  display: flex; align-items: center; justify-content: center;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  position: fixed; inset: 0; z-index: 200; background: #000; overflow: hidden;
+  transition: opacity .42s ease;
 }
 .boot-overlay.hidden { display: none; }
-.boot-card {
-  width: 100%; max-width: 340px; padding: 18px 16px; text-align: center;
-  background: var(--win-face); border: 2px solid; border-color: #dfdfdf #000 #000 #dfdfdf;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080;
+.boot-overlay.fading { opacity: 0; }
+.boot-bios {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: #000; color: #c8c8c8;
+  font-family: "Courier New", Courier, "Lucida Console", monospace;
 }
-.boot-logo { display: inline-grid; grid-template-columns: 18px 18px; gap: 2px; margin-bottom: 8px; }
-.boot-logo span { display: block; width: 18px; height: 18px; border: 1px solid #000; }
-.boot-start-btn { width: 100%; margin-top: 12px; min-height: 34px; font-size: 12px; font-weight: 700; }
+.bios-post {
+  margin: 0; flex: 1 1 auto; min-height: 0; overflow: hidden;
+  font: inherit; font-size: clamp(10.5px, 3.02vw, 12.5px); line-height: 1.72;
+  white-space: pre-wrap; overflow-wrap: anywhere; letter-spacing: 0;
+  color: #c8c8c8; text-shadow: 0 0 1px rgba(215, 215, 215, .45);
+}
+.bios-cursor { display: inline-block; color: #dcdcdc; animation: biosBlink 1.05s steps(1) infinite; }
+@keyframes biosBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.boot-splash {
+  position: absolute; inset: 0; display: none; overflow: hidden;
+  background:
+    radial-gradient(ellipse 120% 26% at 28% 16%, rgba(255, 255, 255, .55), transparent 72%),
+    radial-gradient(ellipse 105% 24% at 74% 86%, rgba(255, 255, 255, .30), transparent 74%),
+    linear-gradient(180deg, #cfe8fb 0%, #bcdcf2 28%, #a9cbe6 46%, #9cc1e0 68%, #85b0d8 100%);
+}
+.boot-splash-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  object-fit: contain; object-position: center; image-rendering: auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3.2%, #000 98.9%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 3.2%, #000 98.9%, transparent 100%);
+}
+.boot-overlay.booting .boot-bios { display: none; }
+.boot-overlay.booting .boot-splash { display: block; }
+.boot-start-btn { width: 100%; max-width: 340px; margin: 14px auto 0; min-height: 42px; font-size: 13px; font-weight: 700; flex: 0 0 auto; }
 
 /* ===== Winamp 2.x classic 3-panel skin ===== */
 .winamp-win {

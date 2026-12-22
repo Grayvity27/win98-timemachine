@@ -1177,7 +1177,7 @@ $("stShutdown").onclick = () => {
   resetDesktopForShutdown();
   try { sessionStorage.removeItem(BOOTED_KEY); } catch {}
   if (sfxOn) { const sa = $("shutdownAudio"); if (sa) { sa.currentTime = 0; sa.play().catch(() => {}); } }
-  $("bootOverlay").classList.remove("hidden");
+  resetBootOverlay();
 };
 
 /* 절전 모드: 열린 창·작업은 그대로 두고 전체 화면 Win98 Plus! 미스터리 화면보호기 영상 */
@@ -1959,16 +1959,54 @@ document.addEventListener("pointercancel", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") lastEmptyTapUp = null;
 }, { passive: true, capture: true });
 
-$("bootEnterBtn").onclick = () => {
-  ensureAudio(); playStartupChime();
-  try { sessionStorage.setItem(BOOTED_KEY, "1"); } catch {}
-  $("bootOverlay").classList.add("hidden");
-  /* IE stays closed on boot: teal desktop only */
+/* ---------- 부팅 시퀀스: 1) BIOS POST 화면 → 2) Win98 부팅 스플래시 GIF(~3초, 탭하면 건너뛰기) → 바탕화면 ---------- */
+const BOOT_SPLASH_MS = 3000;
+let bootSplashTimer = null;
+function clearBootSplashTimer() {
+  if (bootSplashTimer) { clearTimeout(bootSplashTimer); bootSplashTimer = null; }
+}
+function finishBootToDesktop(instant) {
+  const ov = $("bootOverlay");
+  if (!ov) return;
+  clearBootSplashTimer();
+  if (ov.dataset.bootDone === "1") return;
+  ov.dataset.bootDone = "1";
+  /* IE stays closed on boot: clean teal desktop only */
   if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
   closeIeWindow();
   showHome();
+  if (instant) { ov.classList.add("hidden"); ov.classList.remove("booting", "fading"); return; }
+  ov.classList.add("fading");
+  setTimeout(() => { ov.classList.add("hidden"); ov.classList.remove("booting", "fading"); }, 430);
+}
+function resetBootOverlay() {
+  clearBootSplashTimer();
+  const ov = $("bootOverlay");
+  if (!ov) return;
+  ov.classList.remove("booting", "fading");
+  ov.classList.remove("hidden");
+  delete ov.dataset.bootDone;
+}
+$("bootEnterBtn").onclick = (e) => {
+  e.stopPropagation();
+  const ov = $("bootOverlay");
+  if (ov.classList.contains("booting")) return;
+  ensureAudio(); playStartupChime();
+  try { sessionStorage.setItem(BOOTED_KEY, "1"); } catch {}
+  /* BIOS 화면을 숨기고 Win98 부팅 스플래시 GIF를 3초간 보여 준 뒤 바탕화면으로 */
+  delete ov.dataset.bootDone;
+  ov.classList.remove("fading", "hidden");
+  ov.classList.add("booting");
+  clearBootSplashTimer();
+  bootSplashTimer = setTimeout(() => finishBootToDesktop(false), BOOT_SPLASH_MS);
 };
-/* ?skipboot=1 또는 이번 세션에서 이미 부팅한 뒤 돌아온 경우: 부팅 화면 없이 바로 바탕화면 */
+/* 부팅 스플래시를 탭/클릭하면 바로 바탕화면으로 건너뛰기 */
+$("bootOverlay").addEventListener("click", () => {
+  const ov = $("bootOverlay");
+  if (!ov.classList.contains("booting") || ov.dataset.bootDone === "1") return;
+  finishBootToDesktop(false);
+});
+/* ?skipboot=1 또는 이번 세션에서 이미 부팅한 뒤 돌아온 경우: BIOS·스플래시 부팅 화면 모두 건너뛰고 바로 바탕화면 */
 (function initBootSkip() {
   let skip = false;
   try {
@@ -1976,7 +2014,9 @@ $("bootEnterBtn").onclick = () => {
     if (sessionStorage.getItem(BOOTED_KEY) === "1") skip = true;
   } catch {}
   if (!skip) return;
+  resetBootOverlay();
   $("bootOverlay").classList.add("hidden");
+  $("bootOverlay").dataset.bootDone = "1";
   startupPlayed = true; /* 부팅 화면을 건너뛰었으니 부팅음도 울리지 않게 */
   try { sessionStorage.setItem(BOOTED_KEY, "1"); } catch {}
   if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
@@ -1993,7 +2033,9 @@ $("bootEnterBtn").onclick = () => {
 })();
 $("sfxBtn").onclick = (e) => { e.stopPropagation(); sfxOn = !sfxOn; $("sfxBtn").textContent = sfxOn ? "소리" : "꺼짐"; if (sfxOn) playClickSfx(); };
 document.addEventListener("pointerdown", (e) => {
-  if (!startupPlayed) playStartupChime();
+  const ov = $("bootOverlay");
+  const onBiosScreen = ov && !ov.classList.contains("hidden") && !ov.classList.contains("booting") && !ov.classList.contains("fading");
+  if (!startupPlayed && !onBiosScreen) playStartupChime();
   if (e.pointerType !== "touch" && e.target.closest("button, a")) playClickSfx(true);
 }, { passive: true });
 

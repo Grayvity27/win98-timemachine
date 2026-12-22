@@ -64,16 +64,29 @@
   </defs>
 </svg>
 
-<!-- Boot screen -->
+<!-- Boot screen: 1) BIOS POST screen, 2) animated Win98 boot splash -->
 <div class="boot-overlay" id="bootOverlay">
-  <div class="boot-card">
-    <div class="boot-logo">
-      <span style="background:#f25022"></span><span style="background:#7fba00"></span>
-      <span style="background:#00a4ef"></span><span style="background:#ffb900"></span>
-    </div>
-    <div style="font-size:18px;font-weight:800;color:#000080;">Microsoft Windows 98</div>
-    <div style="font-size:11px;color:#333;margin-top:3px;">웹 타임머신 · 추억의 인터넷 여행</div>
-    <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt=""> 전원 켜기 (부팅음 재생)</button>
+  <div class="boot-bios" id="bootBios">
+    <pre class="bios-post" aria-hidden="true">Award Modular BIOS v4.51PG, An Energy Star Ally
+Copyright (C) 1984-98, Award Software, Inc.
+
+Main Processor : Pentium II 400MHz
+Memory Test : 65536K OK
+
+Award Plug and Play BIOS Extension v1.0A
+Copyright (C) 1998, Award Software, Inc.
+
+Detecting Primary Master ... Quantum Fireball 6.4GB
+Detecting Primary Slave ... None
+Detecting Secondary Master ... LG CD-ROM 40X
+Detecting Secondary Slave ... None
+
+Verifying DMI Pool Data .............
+Press DEL to enter SETUP<span class="bios-cursor" aria-hidden="true">_</span></pre>
+    <button type="button" class="win-btn boot-start-btn" id="bootEnterBtn"><img class="icon hi-res" src="/icons/my-computer-16.png" width="16" height="16" alt=""> 전원 켜기 (부팅음 재생)</button>
+  </div>
+  <div class="boot-splash" id="bootSplash" aria-hidden="true">
+    <img class="boot-splash-img" id="bootSplashImg" src="/win98-boot.gif" alt="">
   </div>
 </div>
 <audio id="bootAudio" src="/boot.mp3" preload="auto"></audio>
@@ -81,8 +94,8 @@
 
 <div class="desktop" id="desktop">
   <div class="desktop-icons" id="desktopIcons">
-    <button type="button" class="desk-icon" id="iconMyPc" data-open="myPc"><span class="icon-wrap"><img class="icon" src="/icons/my-computer.png" width="32" height="32" alt=""></span><span class="desk-label">내 컴퓨터</span></button>
-    <button type="button" class="desk-icon" id="iconIe" data-open="ie"><span class="icon-wrap"><img class="icon" src="/icons/ie.png" width="32" height="32" alt=""></span><span class="desk-label">Internet Explorer</span></button>
+    <button type="button" class="desk-icon" id="iconMyPc" data-open="myPc"><span class="icon-wrap"><img class="icon hi-res" src="/icons/my-computer.png" width="32" height="32" alt=""></span><span class="desk-label">내 컴퓨터</span></button>
+    <button type="button" class="desk-icon" id="iconIe" data-open="ie"><span class="icon-wrap"><img class="icon hi-res" src="/icons/ie.png" width="32" height="32" alt=""></span><span class="desk-label">Internet Explorer</span></button>
     <button type="button" class="desk-icon" id="iconSaimaeul" data-open="saimaeul"><span class="icon-wrap"><img class="icon hi-res" src="/icons/saimaeul.png" width="32" height="32" alt=""></span><span class="desk-label">싸이마을</span></button>
     <button type="button" class="desk-icon" id="iconPodoshop" data-open="podoshop"><span class="icon-wrap"><img class="icon hi-res" src="/icons/podoshop.png" width="32" height="32" alt=""></span><span class="desk-label">포도샵</span></button>
     <button type="button" class="desk-icon" id="iconWinamp" data-open="winamp"><span class="icon-wrap"><img class="icon" src="/icons/winamp.png" width="32" height="32" alt=""></span><span class="desk-label">Winamp</span></button>
@@ -92,14 +105,14 @@
     <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><img class="icon" src="/icons/freecell.png" width="32" height="32" alt=""></span><span class="desk-label">프리셀</span></button>
     <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon hi-res" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
     <button type="button" class="desk-icon" id="iconArchery" data-open="archery"><span class="icon-wrap"><img class="icon hi-res" src="/icons/archery.png" width="32" height="32" alt=""></span><span class="desk-label">활쏘기</span></button>
-    <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><img class="icon" src="/icons/random.png" width="32" height="32" alt=""></span><span class="desk-label">타임워프</span></button>
-    <button type="button" class="desk-icon" id="iconTrash" data-open="trash"><span class="icon-wrap"><img class="icon" src="/icons/recycle-bin.png" width="32" height="32" alt=""></span><span class="desk-label">휴지통</span></button>
+    <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><img class="icon hi-res" src="/icons/random.png" width="32" height="32" alt=""></span><span class="desk-label">타임워프</span></button>
+    <button type="button" class="desk-icon" id="iconTrash" data-open="trash"><span class="icon-wrap"><img class="icon hi-res" src="/icons/recycle-bin.png" width="32" height="32" alt=""></span><span class="desk-label">휴지통</span></button>
   </div>
 
   <!-- Internet Explorer window (closed by default) -->
   <div class="win-window ie-window" id="ieWindow">
     <div class="title-bar" id="ieTitleBar">
-      <span class="title-text"><img class="icon" src="/icons/ie-16.png" width="16" height="16" alt=""><span id="windowTitle">Internet Explorer</span></span>
+      <span class="title-text"><img class="icon hi-res" src="/icons/ie-16.png" width="16" height="16" alt=""><span id="windowTitle">Internet Explorer</span></span>
       <div class="title-btns">
         <button type="button" class="win-btn win-ctrl-btn" id="shareBtn" title="공유" style="min-width:22px;">공유</button>
         <button type="button" class="win-btn win-ctrl-btn" id="ieMinBtn" title="최소화">_</button>
@@ -166,7 +179,7 @@
   <div class="start-stripe">Windows98</div>
   <div class="start-list">
     <button type="button" class="start-item" id="stProgToggle"><span class="start-label"><img class="icon" src="/icons/folder-16.png" width="16" height="16" alt="">프로그램(P)</span><span>▸</span></button>
-    <button type="button" class="start-item" id="stFavOpen"><span class="start-label"><img class="icon" src="/icons/ie-16.png" width="16" height="16" alt="">즐겨찾기(A)</span><span>▸</span></button>
+    <button type="button" class="start-item" id="stFavOpen"><span class="start-label"><img class="icon hi-res" src="/icons/ie-16.png" width="16" height="16" alt="">즐겨찾기(A)</span><span>▸</span></button>
     <button type="button" class="start-item" id="stRecentToggle"><span class="start-label">문서(D)</span><span>▸</span></button>
     <div class="recent-box" id="recentBox"></div>
     <button type="button" class="start-item" id="stShare"><span class="start-label">공유하기(F)</span></button>
@@ -182,7 +195,7 @@
 
 <div class="sub-flyout" id="progFlyout">
   <div class="flyout-section">인터넷</div>
-  <button type="button" class="start-item" data-open="ie"><span class="start-label"><img class="icon" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</span></button>
+  <button type="button" class="start-item" data-open="ie"><span class="start-label"><img class="icon hi-res" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</span></button>
   <button type="button" class="start-item" data-open="saimaeul"><span class="start-label"><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">싸이마을</span></button>
   <div class="flyout-section">게임</div>
   <button type="button" class="start-item" data-open="minesweeper"><span class="start-label"><img class="icon" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</span></button>
@@ -198,7 +211,7 @@
   <button type="button" class="start-item" data-open="real"><span class="start-label"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</span></button>
   <div class="flyout-section">기타</div>
   <button type="button" class="start-item" data-open="winamp"><span class="start-label"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</span></button>
-  <button type="button" class="start-item" data-open="random"><span class="start-label"><img class="icon" src="/icons/random-16.png" width="16" height="16" alt="">타임워프</span></button>
+  <button type="button" class="start-item" data-open="random"><span class="start-label"><img class="icon hi-res" src="/icons/random-16.png" width="16" height="16" alt="">타임워프</span></button>
 </div>
 
 <!-- Winamp -->
@@ -283,7 +296,7 @@
 <!-- My Computer window -->
 <div class="win-window" id="myPcWindow" style="left:110px;top:70px;width:430px;max-width:calc(100vw - 16px);">
   <div class="title-bar">
-    <span class="title-text"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt="">내 컴퓨터</span>
+    <span class="title-text"><img class="icon hi-res" src="/icons/my-computer-16.png" width="16" height="16" alt="">내 컴퓨터</span>
     <div class="title-btns">
       <button type="button" class="win-btn win-ctrl-btn" id="myPcMinBtn">_</button>
       <button type="button" class="win-btn win-ctrl-btn" id="myPcCloseBtn">✕</button>
@@ -464,7 +477,7 @@
 <!-- Recycle Bin window (Time Machine update archive) -->
 <div class="win-window recycle-window" id="recycleWindow">
   <div class="title-bar" id="recycleTitleBar">
-    <span class="title-text"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</span>
+    <span class="title-text"><img class="icon hi-res" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</span>
     <div class="title-btns">
       <button type="button" class="win-btn win-ctrl-btn" id="recycleMinBtn" title="최소화">_</button>
       <button type="button" class="win-btn win-ctrl-btn max-btn" id="recycleMaxBtn" title="최대화">□</button>
@@ -479,13 +492,13 @@
     <button type="button" class="menu-btn">도움말(H)</button>
   </div>
   <div class="recycle-toolbar">
-    <button type="button" class="win-btn recycle-tool-btn" id="recycleInfoBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">업데이트 정보</button>
+    <button type="button" class="win-btn recycle-tool-btn" id="recycleInfoBtn"><img class="icon hi-res" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">업데이트 정보</button>
     <div class="recycle-tool-sep"></div>
     <button type="button" class="win-btn recycle-tool-btn" id="recycleCloseToolBtn">✕ 닫기</button>
   </div>
   <div class="recycle-body">
     <div class="recycle-banner">
-      <img class="icon recycle-banner-icon" src="/icons/recycle-bin.png" width="32" height="32" alt="">
+      <img class="icon hi-res recycle-banner-icon" src="/icons/recycle-bin.png" width="32" height="32" alt="">
       <div class="recycle-banner-text">
         <div class="recycle-banner-title">휴지통 — 타임머신 업데이트 보관함</div>
         <div class="recycle-banner-sub">항목을 누르면 상세 변경 내역을 볼 수 있습니다.</div>
@@ -533,7 +546,7 @@
 <!-- Display Properties window -->
 <div class="win-window display-window" id="displayWindow">
   <div class="title-bar" id="displayTitleBar">
-    <span class="title-text"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt="">디스플레이 등록 정보</span>
+    <span class="title-text"><img class="icon hi-res" src="/icons/my-computer-16.png" width="16" height="16" alt="">디스플레이 등록 정보</span>
     <div class="title-btns">
       <button type="button" class="win-btn win-ctrl-btn" id="displayCloseBtn" title="닫기">✕</button>
     </div>
@@ -861,8 +874,8 @@
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
-  <button type="button" class="win-btn task-btn hidden" id="taskMyPcBtn"><img class="icon" src="/icons/my-computer-16.png" width="16" height="16" alt="">내 컴퓨터</button>
-  <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><img class="icon" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskMyPcBtn"><img class="icon hi-res" src="/icons/my-computer-16.png" width="16" height="16" alt="">내 컴퓨터</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><img class="icon hi-res" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</button>
   <button type="button" class="win-btn task-btn hidden" id="taskSaimaeulBtn"><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">싸이마을</button>
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMediaBtn"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</button>
@@ -872,7 +885,7 @@
   <button type="button" class="win-btn task-btn hidden" id="taskGostopBtn"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고</button>
   <button type="button" class="win-btn task-btn hidden" id="taskArcheryBtn"><img class="icon" src="/icons/archery-16.png" width="16" height="16" alt="">활쏘기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskPodoBtn"><img class="icon hi-res" src="/icons/podoshop-16.png" width="16" height="16" alt="">포도샵</button>
-  <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon hi-res" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
   <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
   <div class="tray-box">
     <button type="button" class="tray-helper-btn" id="trayHelperBtn" title="오피스 길잡이 부르기 (Win+H)" aria-label="오피스 길잡이 부르기"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt=""></button>
