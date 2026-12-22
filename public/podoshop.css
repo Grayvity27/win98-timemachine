@@ -16,11 +16,11 @@
 .podo-window .win-btn { min-height: 28px; padding: 3px 8px; font-size: 11.5px; }
 .podo-window .win-btn.win-ctrl-btn { min-height: 16px; height: 16px; min-width: 17px; padding: 0 2px; font-size: 10px; }
 .podo-window .win-btn.podo-primary {
-  background: #000080; color: #fff; font-weight: 700;
-  border-color: #fff #000 #000 #fff;
-  box-shadow: inset 1px 1px 0 #4a6ad0, inset -1px -1px 0 #000040;
+  background: linear-gradient(180deg, #2238b4 0%, #0e2299 55%, #000070 100%); color: #fff; font-weight: 700;
+  border-color: #00005a; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.18);
 }
-.podo-window .win-btn.podo-primary:hover { background: #101090; }
+.podo-window .win-btn.podo-primary:hover { background: linear-gradient(180deg, #2c44c4 0%, #162ba6 55%, #0a1680 100%); }
 .podo-window .win-btn.podo-danger { color: #7a0000; }
 .podo-window .win-btn:disabled { color: #7a7a7a; text-shadow: 1px 1px 0 #efefef; }
 
@@ -38,20 +38,20 @@
 
 .podo-gallery-scroll {
   flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080;
-  box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #dfdfdf;
-  padding: 5px;
+  background: #fff; border: 1px solid #8b8b98; border-radius: 8px;
+  box-shadow: inset 1px 1px 2px rgba(0,0,0,.14);
+  padding: 6px;
   display: flex; flex-direction: column; gap: 4px;
 }
 .podo-empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  flex: 1 1 auto; min-height: 100%; padding: 22px 10px; text-align: center;
-  border: 2px dashed #9b9b9b; color: #333; font-size: 11.5px; line-height: 1.7;
+  flex: 1 1 auto; min-height: 100%; padding: 22px 12px; text-align: center;
+  border: 2px dashed #a3a3b0; border-radius: 10px; color: #333; font-size: 11.5px; line-height: 1.7;
   background: repeating-linear-gradient(45deg, #fbfbfb 0 6px, #f1f1f1 6px 12px);
 }
 .podo-empty b { color: #4a1d7a; font-size: 12.5px; }
 .podo-empty .podo-empty-grape { width: 48px; height: 48px; image-rendering: auto; }
-.podo-empty .win-btn { min-height: 32px; padding: 4px 12px; font-weight: 700; }
+.podo-empty .win-btn { min-height: 34px; padding: 4px 14px; font-weight: 700; border-radius: 8px; }
 
 .podo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-content: start; }
 /* 사진이 1장일 때는 빈 아래 칸을 두지 않고 보관함 캔버스를 꽉 채워 보여 줍니다 */
@@ -61,8 +61,8 @@
 }
 .podo-card {
   position: relative; aspect-ratio: 1 / 1; background: #111214; overflow: hidden;
-  border: 2px solid; border-color: #808080 #fff #fff #808080;
-  box-shadow: inset 1px 1px 0 #000;
+  border: 1px solid #6e6e7a; border-radius: 7px;
+  box-shadow: 0 2px 5px rgba(0,0,0,.28), inset 1px 1px 0 rgba(255,255,255,.15);
   cursor: pointer; touch-action: manipulation;
 }
 .podo-grid.podo-single .podo-card {
@@ -73,12 +73,12 @@
 .podo-grid.podo-single .podo-card img { object-fit: contain; width: 100%; height: 100%; max-height: none; max-width: 100%; }
 .podo-idx {
   position: absolute; left: 4px; bottom: 4px; background: rgba(0, 0, 0, .72); color: #fff;
-  font-size: 9.5px; padding: 2px 5px; pointer-events: none; white-space: nowrap;
+  font-size: 9.5px; padding: 2px 6px; border-radius: 4px; pointer-events: none; white-space: nowrap;
 }
 .podo-card-btn {
   position: absolute; width: 26px; height: 26px; min-height: 26px; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, .66); color: #fff; border: 1px solid #d0d0d0;
+  background: rgba(0, 0, 0, .62); color: #fff; border: 1px solid rgba(255,255,255,.7); border-radius: 50%;
   font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer;
 }
 .podo-window .podo-card-btn { min-height: 26px; padding: 0; }
@@ -96,22 +96,23 @@
 .podo-stage {
   flex: 1; min-height: 0; position: relative; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  background: #1c1d24;
-  border: 2px solid; border-color: #808080 #fff #fff #808080;
-  box-shadow: inset 1px 1px 0 #000;
+  background: radial-gradient(ellipse at 50% 38%, #262834 0%, #16171d 100%);
+  border: 1px solid #6e6e7a; border-radius: 8px;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.45);
   padding: 4px;
 }
 .podo-canvas {
   max-width: 100%; max-height: 100%; display: block;
   touch-action: none; -webkit-user-select: none; user-select: none;
   box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0, 0, 0, .55);
+  border-radius: 2px;
   background: #000;
 }
 .podo-hint {
-  position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
   background: rgba(0, 0, 0, .68); color: #e9e7f5; font-size: 9.5px; line-height: 1.2;
-  padding: 2px 8px; pointer-events: none; white-space: nowrap; z-index: 2;
-  border: 1px solid rgba(255, 255, 255, .18);
+  padding: 3px 10px; pointer-events: none; white-space: nowrap; z-index: 2;
+  border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px;
 }
 .podo-selbar { display: none; gap: 3px; flex-shrink: 0; }
 .podo-selbar.show { display: flex; }
@@ -121,14 +122,15 @@
 .podo-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; flex-shrink: 0; }
 .podo-window .win-btn.podo-tool {
   min-height: 46px; padding: 2px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  font-size: 10px; font-weight: 700; line-height: 1.1; white-space: nowrap;
+  font-size: 10px; font-weight: 700; line-height: 1.1; white-space: nowrap; border-radius: 8px;
 }
 .podo-tool b { font-size: 15px; line-height: 1.1; font-weight: 700; }
 
 /* ----- filter / retouch panel (live preview above the tools) ----- */
 .podo-filter-panel {
-  flex-shrink: 0; background: #c0c0c0; border: 2px solid; border-color: #fff #808080 #808080 #fff;
-  padding: 3px 5px 4px; display: flex; flex-direction: column; gap: 3px;
+  flex-shrink: 0; background: #c9cad3; border: 1px solid rgba(72,72,86,.55); border-radius: 8px;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.8);
+  padding: 4px 6px 5px; display: flex; flex-direction: column; gap: 3px;
 }
 .podo-filter-panel[hidden] { display: none !important; }
 .podo-filter-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #000080; }
@@ -137,8 +139,8 @@
 .podo-filter-presets { display: flex; gap: 3px; overflow-x: auto; padding: 1px 0 2px; scrollbar-width: thin; }
 .podo-window .win-btn.podo-filter-pill { flex: 0 0 auto; min-height: 27px; padding: 2px 8px; font-size: 10.5px; white-space: nowrap; }
 .podo-window .win-btn.podo-filter-pill.active {
-  background: #000080; color: #fff; font-weight: 700;
-  border-color: #000 #fff #fff #000; box-shadow: inset 1px 1px 0 #35358f, inset -1px -1px 0 #000040;
+  background: linear-gradient(180deg, #2238b4, #0b1a8e); color: #fff; font-weight: 700;
+  border-color: #000060; box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
 }
 .podo-filter-sliders { display: flex; flex-direction: column; gap: 1px; }
 .podo-filter-sliders label { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #000; }
@@ -150,12 +152,13 @@
 .podo-sticker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .podo-sticker-btn {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 3px;
-  background: #fff; border: 2px solid; border-color: #fff #808080 #808080 #fff;
+  background: #fff; border: 1px solid #9a9aa6; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
   font-family: var(--font-ui); font-size: 9px; font-weight: 700; color: #222; cursor: pointer;
   white-space: nowrap; overflow: hidden;
 }
-.podo-sticker-btn:hover { background: #e8e8ff; }
-.podo-sticker-btn:active { border-color: #808080 #fff #fff #808080; }
+.podo-sticker-btn:hover { background: #e8ecff; }
+.podo-sticker-btn:active { border-color: rgba(60,60,76,.65); background: #d2d6ea; }
 .podo-sticker-btn canvas { width: 54px; height: 54px; display: block; }
 .podo-sticker-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
@@ -168,14 +171,15 @@
 .podo-sheet.open { display: flex; }
 .podo-sheet-box {
   width: 100%; max-width: 318px; max-height: 100%; overflow-y: auto;
-  background: #c0c0c0;
-  border: 2px solid; border-color: #dfdfdf #000 #000 #dfdfdf;
-  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #808080;
-  padding: 2px;
+  background: #c6c7d0;
+  border: 1px solid rgba(52,52,72,.62); border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(0,0,0,.42), 0 2px 8px rgba(0,0,0,.22), inset 1px 1px 0 rgba(255,255,255,.85), inset -1px -1px 0 rgba(80,80,92,.35);
+  padding: 3px;
 }
 .podo-sheet-title {
-  background: linear-gradient(90deg, #4a1d7a, #9a6ad0);
-  color: #fff; font-weight: 700; font-size: 11.5px; padding: 3px 6px;
+  background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 50%), linear-gradient(90deg, #4a1d7a, #9a6ad0);
+  color: #fff; font-weight: 700; font-size: 11.5px; padding: 4px 8px;
+  border-radius: 9px 9px 5px 5px;
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
 }
 .podo-sheet-title span { font-size: 9.5px; font-weight: 400; opacity: .9; }
@@ -183,37 +187,39 @@
 .podo-sheet-label { font-size: 10.5px; color: #000; font-weight: 700; }
 .podo-textarea {
   width: 100%; min-height: 64px; resize: vertical; font-family: var(--font-ui); font-size: 13px; line-height: 1.4;
-  padding: 5px 6px; background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080;
-  box-shadow: inset 1px 1px 0 #000; outline: none; color: #000;
+  padding: 6px 7px; background: #fff; border: 1px solid #8b8b98; border-radius: 6px;
+  box-shadow: inset 1px 1px 2px rgba(0,0,0,.16); outline: none; color: #000;
 }
 .podo-opt-row { display: flex; gap: 4px; flex-wrap: wrap; }
 .podo-window .win-btn.podo-pill { flex: 1 1 auto; min-height: 30px; padding: 2px 6px; font-size: 11px; }
 .podo-window .win-btn.podo-pill.active {
-  background: #000080; color: #fff; font-weight: 700;
-  border-color: #000 #fff #fff #000;
-  box-shadow: inset 1px 1px 0 #35358f, inset -1px -1px 0 #000040;
+  background: linear-gradient(180deg, #2238b4, #0b1a8e); color: #fff; font-weight: 700;
+  border-color: #000060;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
   padding-top: 3px; padding-bottom: 1px;
 }
 .podo-colors { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 .podo-color {
-  width: 30px; height: 30px; padding: 0; cursor: pointer;
-  border: 2px solid; border-color: #fff #808080 #808080 #fff;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .35), inset -1px -1px 0 rgba(0, 0, 0, .25);
+  width: 30px; height: 30px; padding: 0; cursor: pointer; border-radius: 50%;
+  border: 1px solid rgba(52,52,72,.55);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .35), inset -1px -1px 0 rgba(0, 0, 0, .25), 0 1px 2px rgba(0,0,0,.18);
 }
-.podo-color.active { outline: 2px dotted #000; outline-offset: -6px; border-color: #000 #fff #fff #000; }
+.podo-color.active { outline: 2px dotted #000; outline-offset: -7px; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0b2c96; border-color: #30303c; }
 .podo-sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 5px; margin-top: 1px; }
 .podo-window .win-btn.podo-sheet-btn { min-height: 34px; font-size: 11.5px; }
 
 /* ----- status bar + toast + hidden file input ----- */
-.podo-statusbar { display: flex; gap: 3px; padding: 1px 2px 2px; flex-shrink: 0; font-size: 10px; background: #c0c0c0; }
-.podo-statusbar span { border: 1px solid; border-color: #808080 #fff #fff #808080; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.podo-statusbar { display: flex; gap: 4px; padding: 2px 1px 1px; flex-shrink: 0; font-size: 10px; background: #c0c0c0; }
+.podo-statusbar span { border: 1px solid #8b8b98; border-radius: 4px; box-shadow: inset 1px 1px 2px rgba(0,0,0,.10); padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .podo-statusbar span:first-child { flex: 1 1 auto; }
 .podo-statusbar span:last-child { flex: 0 0 auto; max-width: 46%; color: #000080; }
 .podo-file-input { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .podo-toast {
   position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(6px);
-  max-width: calc(100% - 16px); background: #000080; color: #fff; border: 1px solid #fff;
-  padding: 5px 10px; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.35;
+  max-width: calc(100% - 16px); background: #0b2c96; color: #fff; border: 1px solid rgba(255,255,255,.65);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.32);
+  padding: 6px 12px; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.35;
   opacity: 0; pointer-events: none; transition: opacity 150ms ease-out, transform 150ms ease-out; z-index: 45;
 }
 .podo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -234,7 +240,7 @@
   }
   .podo-window .win-btn { min-height: 31px; font-size: 11.5px; }
   .podo-window .win-btn.podo-tool { min-height: 50px; }
-  .podo-window .win-btn.podo-selbar-btn, .podo-selbar .podo-btn { min-height: 38px; }
+  .podo-window .win-btn.podo-selbar-btn, .podo-selbar .podo-btn { min-height: 38px; border-radius: 8px; }
   .podo-window .win-btn.win-ctrl-btn { min-height: 16px; height: 16px; }
   .podo-window .podo-card-btn, .podo-window .win-btn.podo-card-btn { width: 28px; height: 28px; min-height: 28px; }
   .podo-hint { font-size: 10px; top: 4px; }
