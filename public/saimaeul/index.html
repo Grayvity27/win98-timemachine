@@ -3,155 +3,145 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#12142e">
+<meta name="theme-color" content="#111322">
 <title>98년 내 방</title>
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://www.google.com">
 <link rel="stylesheet" href="/saimaeul/saimaeul.css">
 </head>
-<body data-tab="room">
+<body data-theme="dusk">
 <div class="app" id="app">
   <div class="ambient-bg" aria-hidden="true"></div>
 
+  <!-- ================= MINIMAL STICKY TOP BAR ================= -->
   <header class="topbar">
-    <div class="brand">
-      <img class="brand-icon" src="/icons/saimaeul-16.png" width="20" height="20" alt="">
-      <span class="brand-title" id="topRoomName">98년 내 방</span>
+    <div class="topbar-left">
+      <span class="toproom-title" id="topRoomName">98년 내 방</span>
     </div>
-    <div class="visits" aria-label="방문자 수">
-      <span>오늘 <b id="visitToday">1</b></span>
-      <span class="vsep">·</span>
-      <span>누적 <b id="visitTotal">1</b></span>
+    <div class="topbar-right">
+      <span class="today-badge" aria-label="오늘 방문자 수">오늘 <b id="visitToday">1</b></span>
+      <button type="button" class="icon-btn" id="openSettings" aria-label="설정 열기" title="설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 13.1a7.6 7.6 0 0 0 0-2.2l2-1.5-2-3.4-2.3.9a7.4 7.4 0 0 0-1.9-1.1L14.8 3h-4l-.4 2.4a7.4 7.4 0 0 0-1.9 1.1l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 2.2l-2 1.5 2 3.4 2.3-.9c.6.5 1.2.8 1.9 1.1l.4 2.4h4l.4-2.4c.7-.3 1.3-.6 1.9-1.1l2.3.9 2-3.4z"/></svg>
+      </button>
     </div>
   </header>
 
-  <main class="content" id="content">
-    <!-- ================= ROOM (hero) ================= -->
-    <section class="view view-room" id="roomView" aria-label="98년 내 방">
-      <div class="room-scroll" id="roomScroll">
-        <div class="room-stage" id="roomStage" data-mood="sunset">
-          <img class="room-img" id="roomImg" src="/saimaeul/assets/room-98.jpg" alt="노을빛이 드는 98년의 내 방 — 선반 위 텔레비전, 책상, 스피커, 벽 포스터, 낡은 공책" draggable="false">
-          <div class="mood-tint" aria-hidden="true"></div>
-          <div class="sun-beam" aria-hidden="true"></div>
-          <div class="curtain-sway" aria-hidden="true"></div>
-          <div class="crt-glow tv" aria-hidden="true"></div>
-          <div class="crt-glow side" aria-hidden="true"></div>
-          <span class="led l1" aria-hidden="true"></span>
-          <span class="led l2" aria-hidden="true"></span>
-          <span class="led l3" aria-hidden="true"></span>
-          <span class="led l4" aria-hidden="true"></span>
-          <canvas class="dust-layer" id="dustCanvas" aria-hidden="true"></canvas>
+  <!-- ================= SCROLLING FEED ================= -->
+  <main class="scroll" id="feedScroll">
 
-          <div class="hotspots" id="hotspots">
-            <button type="button" class="hotspot hs-tv" data-tab="photo" style="--x:63%;--y:44.5%" aria-label="책상 위 텔레비전 — 사진첩 열기">
-              <span class="hs-pin"></span><span class="hs-label">사진첩</span>
-            </button>
-            <button type="button" class="hotspot hs-book" data-tab="diary" style="--x:20%;--y:82%" aria-label="앞쪽 책상 위 공책 — 일기장 열기">
-              <span class="hs-pin"></span><span class="hs-label">일기장</span>
-            </button>
-            <button type="button" class="hotspot hs-audio" data-tab="bgm" style="--x:85%;--y:65%" aria-label="오른쪽 오디오 — BGM 열기">
-              <span class="hs-pin"></span><span class="hs-label">BGM</span>
-            </button>
-            <button type="button" class="hotspot hs-poster" data-tab="guestbook" style="--x:70%;--y:17%" aria-label="벽 포스터 — 방명록 열기">
-              <span class="hs-pin"></span><span class="hs-label">방명록</span>
-            </button>
-            <button type="button" class="hotspot hs-window" data-tab="settings" style="--x:18%;--y:27%" aria-label="창가 선반 — 내 방 설정 열기">
-              <span class="hs-pin"></span><span class="hs-label">내 방 설정</span>
-            </button>
+    <!-- HERO COVER BANNER -->
+    <section class="cover" aria-label="내 방 커버">
+      <img class="cover-img" id="coverImg" src="/saimaeul/assets/room-98.jpg" alt="노을빛이 드는 98년의 내 방" draggable="false">
+      <div class="cover-glow" aria-hidden="true"></div>
+      <div class="cover-fade" aria-hidden="true"></div>
+    </section>
+
+    <!-- PROFILE ROW -->
+    <section class="profile-row" aria-label="프로필">
+      <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
+      <div class="profile-info">
+        <div class="profile-name-line">
+          <h1 id="ownerName">한니발</h1>
+          <span class="pill-bot" id="botPill">카니발</span>
+        </div>
+        <p class="profile-bio" id="roomBio">오늘도 98년 감성으로 놀러오세요 :)</p>
+      </div>
+    </section>
+
+    <!-- COMPOSER -->
+    <section class="composer" id="composer" aria-label="새 글 쓰기">
+      <button type="button" class="composer-trigger" id="composerTrigger" aria-expanded="false" aria-controls="composerPanel">
+        <span class="avatar avatar-32" id="composerAvatar" aria-hidden="true"></span>
+        <span class="composer-ph">오늘 어땠나요?</span>
+        <span class="composer-edit-ico" aria-hidden="true">✎</span>
+      </button>
+
+      <div class="composer-panel hidden" id="composerPanel">
+        <div class="cp-types" role="group" aria-label="글 종류">
+          <button type="button" class="cp-type active" data-ptype="diary">일기</button>
+          <button type="button" class="cp-type" data-ptype="guest">방명록</button>
+          <button type="button" class="cp-type" data-ptype="photo">사진</button>
+        </div>
+
+        <input id="cpTitle" class="field cp-title" maxlength="60" placeholder="제목 (선택)" autocomplete="off">
+        <textarea id="cpText" class="cp-text" maxlength="1200" rows="3" placeholder="오늘 있었던 일을 적어 보세요..."></textarea>
+
+        <div class="cp-photo-box hidden" id="cpPhotoBox">
+          <div class="cp-photo-tools">
+            <label class="btn btn-ghost btn-sm file-label" for="cpPhotoFile">📷 사진 고르기</label>
+            <input type="file" id="cpPhotoFile" accept="image/*" class="file-hidden" aria-label="사진 고르기">
+            <span class="cp-photo-name" id="cpPhotoName">선택된 사진 없음</span>
           </div>
-
-          <div class="pickle-wrap" id="pickleWrap" role="button" tabindex="0" aria-label="카니발에게 말 걸기">
-            <div class="pickle-bubble" id="pickleBubble" aria-live="polite"></div>
-            <div class="pickle-art" id="pickleArt"></div>
+          <div class="cp-photo-editor" id="cpPhotoEditor" style="display:none"></div>
+          <div class="sticker-palette" id="cpPalette" style="display:none"></div>
+          <div class="sticker-tools" id="cpTools" style="display:none"></div>
+          <div class="cp-music-row">
+            <input id="cpMusicUrl" class="field" type="text" inputmode="url" maxlength="200" placeholder="🎵 유튜브 음악 링크 (선택)" autocomplete="off">
+            <div class="cp-music-status" id="cpMusicStatus"></div>
           </div>
         </div>
 
-        <div class="room-info">
-          <div class="room-title-row">
-            <h1 id="roomName">98년 내 방</h1>
-            <span class="owner-name" id="ownerName">한니발</span>
-          </div>
-          <p class="room-bio" id="roomBio">오늘도 98년 감성으로 놀러오세요 :)</p>
-          <div class="chip-row" role="group" aria-label="방 분위기">
-            <button type="button" class="chip mood-chip active" data-mood="sunset">🌇 노을 오후</button>
-            <button type="button" class="chip mood-chip" data-mood="night">🌙 깊은 밤</button>
-            <button type="button" class="chip mood-chip" data-mood="dawn">🌅 새벽 블루</button>
-            <button type="button" class="chip chip-toggle on" id="hotspotToggle" aria-pressed="true">🏷️ 이름표</button>
-          </div>
+        <div class="cp-mood-row">
+          <span class="cp-mood-label">오늘 기분</span>
+          <div class="mood-picks" id="cpMoods" role="group" aria-label="오늘 기분"></div>
         </div>
 
-        <section class="card say-card" aria-label="남긴 말">
-          <div class="card-head">
-            <span class="card-title">남긴 말</span>
-            <span class="card-sub">방에 다녀간 사람들의 한마디</span>
-          </div>
-          <div class="say-list" id="friendSayList"></div>
-          <div class="say-form">
-            <input id="friendSayInput" class="field" type="text" maxlength="120" placeholder="한마디 남겨 보세요" autocomplete="off">
-            <button type="button" class="btn btn-amber btn-sm" id="friendSayBtn">남기기</button>
-          </div>
-        </section>
-
-        <div class="room-foot">
-          <span>따뜻한 노을, 낡은 모니터, 그리고 카니발이 있는 방</span>
+        <div class="cp-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="cpCancel">취소</button>
+          <button type="button" class="btn btn-amber btn-sm" id="cpSubmit">올리기</button>
         </div>
       </div>
     </section>
 
-    <!-- ================= SHEET (photo / diary / guestbook / bgm / settings) ================= -->
-    <section class="view view-sheet hidden" id="sheetView" aria-live="polite">
-      <header class="sheet-head">
-        <button type="button" class="btn btn-ghost btn-sm" id="sheetBack">← 방으로</button>
-        <h2 class="sheet-title" id="sheetTitle">사진첩</h2>
-        <span class="sheet-meta" id="sheetMeta"></span>
-      </header>
-      <div class="sheet-body" id="sheetBody"></div>
-    </section>
+    <!-- FILTER PILLS -->
+    <nav class="filters" id="filterPills" aria-label="게시물 종류 필터">
+      <button type="button" class="filter-pill active" data-filter="all">전체</button>
+      <button type="button" class="filter-pill" data-filter="photo">사진</button>
+      <button type="button" class="filter-pill" data-filter="diary">일기</button>
+      <button type="button" class="filter-pill" data-filter="guest">방명록</button>
+    </nav>
+
+    <!-- UNIFIED SINGLE-COLUMN FEED -->
+    <section class="feed" id="feedList" aria-live="polite"></section>
+    <div class="feed-end" id="feedEnd">오늘도 98년의 방에 놀러 와 주셔서 고마워요 ✦</div>
   </main>
 
-  <!-- ================= PERSISTENT MINI BGM BAR ================= -->
+  <!-- ================= SLIM STICKY BOTTOM BGM BAR ================= -->
   <div class="bgm-bar" id="bgmBar" aria-label="BGM 플레이어">
     <div class="bgm-disc" id="bgmDisc" aria-hidden="true"><span></span></div>
     <div class="bgm-meta">
       <div class="bgm-title" id="bgmTitle">♪ BGM을 불러오는 중...</div>
       <div class="bgm-status" id="bgmStatus" aria-live="polite"></div>
     </div>
-    <span class="bgm-tap-hint" id="bgmTapHint">♪ 터치하면 재생</span>
     <button type="button" class="bgm-btn" id="bgmQuickPlay" aria-label="재생 또는 일시정지">▶</button>
     <button type="button" class="bgm-btn" id="bgmQuickNext" aria-label="다음 곡">⏭</button>
-    <button type="button" class="bgm-btn bgm-btn-list" id="bgmQuickList" aria-label="BGM 목록 열기">☰</button>
+    <button type="button" class="bgm-btn bgm-btn-list" id="bgmQuickList" aria-label="BGM 목록 열기" title="BGM 목록">≡</button>
   </div>
-
-  <!-- ================= BOTTOM DOCK ================= -->
-  <nav class="dock" id="dock" aria-label="내 방 메뉴">
-    <button type="button" class="dock-btn active" data-tab="room">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/></svg>
-      <span>방</span>
-    </button>
-    <button type="button" class="dock-btn" data-tab="photo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>
-      <span>사진첩</span>
-    </button>
-    <button type="button" class="dock-btn" data-tab="diary">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 17.5h13"/><path d="M8.5 8.5h6M8.5 12h4.5"/></svg>
-      <span>일기장</span>
-    </button>
-    <button type="button" class="dock-btn" data-tab="guestbook">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H10l-4.5 3.5v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-      <span>방명록</span>
-    </button>
-    <button type="button" class="dock-btn" data-tab="bgm">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>
-      <span>BGM</span>
-    </button>
-    <button type="button" class="dock-btn" data-tab="settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></svg>
-      <span>설정</span>
-    </button>
-  </nav>
 </div>
 
-<!-- ================= PHOTO DETAIL / EDIT MODAL ================= -->
+<!-- ================= SETTINGS DRAWER ================= -->
+<div class="sheet-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-label="설정">
+  <div class="sheet-win">
+    <div class="sheet-head">
+      <span class="sheet-title">설정</span>
+      <button type="button" class="close-x" id="settingsClose">닫기 ✕</button>
+    </div>
+    <div class="sheet-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- ================= BGM PLAYLIST BOTTOM SHEET ================= -->
+<div class="sheet-overlay" id="bgmSheetModal" role="dialog" aria-modal="true" aria-label="BGM 플레이리스트">
+  <div class="sheet-win sheet-bgm">
+    <div class="sheet-head">
+      <span class="sheet-title">BGM 플레이리스트</span>
+      <button type="button" class="close-x" id="bgmSheetClose">닫기 ✕</button>
+    </div>
+    <div class="sheet-body" id="bgmSheetBody"></div>
+  </div>
+</div>
+
+<!-- ================= PHOTO LIGHTBOX ================= -->
 <div class="modal" id="photoModal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
   <div class="modal-win">
     <div class="modal-head">
@@ -162,9 +152,20 @@
   </div>
 </div>
 
-<!-- ================= PASSWORD / CONFIRM MODAL ================= -->
+<!-- ================= SIMPLE EDIT MODAL ================= -->
+<div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="modal-win modal-sm-win">
+    <div class="modal-head">
+      <span id="editModalTitle">수정</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="editModalClose">닫기 ✕</button>
+    </div>
+    <div class="modal-body" id="editModalBody"></div>
+  </div>
+</div>
+
+<!-- ================= CONFIRM MODAL ================= -->
 <div class="modal" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
-  <div class="modal-win modal-sm">
+  <div class="modal-win modal-sm-win">
     <div class="modal-head">
       <span id="askTitle">확인</span>
       <button type="button" class="btn btn-ghost btn-sm" id="askCancel">닫기 ✕</button>

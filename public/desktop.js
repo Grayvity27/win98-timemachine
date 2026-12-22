@@ -425,6 +425,7 @@ function openSaimaeul() {
   mountSaimaeulFrame();
   w.classList.add("open");
   w.classList.remove("hidden-win", "minimized");
+  document.body.classList.add("saimaeul-window-open");
   const tb = $("taskSaimaeulBtn");
   if (tb) { tb.classList.remove("hidden"); tb.classList.add("pressed"); }
   bringToFront(w);
@@ -434,6 +435,7 @@ function minimizeSaimaeulWindow() {
   w.classList.remove("open");
   /* display:none 대신 visibility:hidden(.minimized)으로 숨겨 iframe을 계속 살려 둔다 → BGM·스크롤 유지 */
   w.classList.add("minimized");
+  document.body.classList.remove("saimaeul-window-open");
   try { const f = $("saimaeulFrame"); if (f && f.contentWindow) f.contentWindow.blur(); } catch {}
   const tb = $("taskSaimaeulBtn"); if (tb) tb.classList.remove("pressed");
 }
@@ -445,6 +447,7 @@ function toggleMaximizeSaimaeulWindow() {
 function closeSaimaeulWindow() {
   const w = $("saimaeulWindow"); if (!w) return;
   w.classList.remove("open", "maximized", "minimized");
+  document.body.classList.remove("saimaeul-window-open");
   const tb = $("taskSaimaeulBtn");
   if (tb) { tb.classList.add("hidden"); tb.classList.remove("pressed"); }
   unmountSaimaeulFrame();

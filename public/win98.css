@@ -917,6 +917,8 @@ body.loading, body.loading * { cursor: url('/cursors/wait.png') 6 10, wait !impo
   font-family: "Gulim", "Malgun Gothic", Tahoma, sans-serif;
 }
 body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0px)); }
+/* 98년 내 방 창이 열려 있는 동안에는 길잡이 강아지가 창 버튼을 가리지 않도록 숨긴다 */
+body.saimaeul-window-open .office-helper { display: none !important; }
 .office-helper.helper-hidden { display: none; }
 .office-helper.dismissing { animation: helperDismiss .26s steps(4, end) forwards; transform-origin: 85% 100%; }
 .office-helper.appearing { animation: helperAppear .34s cubic-bezier(.2,1.35,.5,1) both; transform-origin: 85% 100%; }

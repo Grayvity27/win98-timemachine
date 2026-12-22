@@ -1,6 +1,7 @@
 /* =====================================================================
-   98년 내 방 — original, copyright-clean retro pixel-art room app
-   (warm sunset bedroom · photos · diary · guestbook · YouTube BGM · room settings)
+   98년 내 방 — v4.1 Threads-style single-column feed
+   (cover banner · profile · dead-simple composer · unified feed ·
+    photo lightbox + stickers · YouTube BGM · settings drawer)
    ===================================================================== */
 (function () {
   "use strict";
@@ -9,8 +10,9 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  function todayStr() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function nowTimeStr() { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  const pad2 = (n) => String(n).padStart(2, "0");
+  function todayStr() { const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function nowTimeStr() { const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
 
   const IS_EMBED = (function () {
     try {
@@ -24,7 +26,6 @@
   const LS_KEY = "saimaeul_v1";
   const MINIMI_IMG_LS = "saimaeul_minimi_img";
   const ROOM_BG_IMG_LS = "saimaeul_room_bg_img";
-  const BGM_LS = "saimaeul_bgm_v1";
   const ROOM_ART_DEFAULT = "/saimaeul/assets/room-98.jpg";
 
   /* ---------- copyright cleanup of legacy text ---------- */
@@ -69,7 +70,8 @@
   function defaultState() {
     return {
       profile: { name: "한니발", intro: "오늘도 98년 감성으로 놀러오세요 :)", avatarType: "pickle", avatarMood: "smile", avatarMode: "minimi", photoData: "" },
-      room98: { roomName: "98년 내 방", mood: "sunset", showHotspots: true },
+      room98: { roomName: "98년 내 방", theme: "dusk" },
+      likes: {},
       room: { bg: "pink", items: {}, pos: {}, minimi: { mode: "dot", type: "pickle", mood: "smile" } },
       acorns: 0,
       todayMood: { emoji: "😊", label: "설레임" },
@@ -85,9 +87,9 @@
       ],
       visits: { lastDate: "", today: 1, total: 0 },
       diary: [
-        { id: uid(), date: "2026-12-18", title: "겨울방학 첫날", body: "창밖에 눈이 와요. 따뜻한 코코아 한 잔 마시면서 옛날 홈페이지를 구경했어요. 다들 추억 속으로 여행 가요!", pw: "1234", author: "한니발", type: "carnival", mood: "😊" },
-        { id: uid(), date: "2026-12-15", title: "내 방 꾸미기", body: "오늘은 방에 포스터를 붙이고 책상 위 모니터를 닦았어요. 노을이 들 때마다 방 전체가 주황빛으로 물들어요.", pw: "1234", author: "한니발", type: "carnival", mood: "🥰" },
-        { id: uid(), date: "2026-12-10", title: "그땐 그랬지", body: "1999년 겨울엔 PC방에서 친구들이랑 프리셀도 하고, 오늘 같은 방에서 음악을 들었죠. 그 감성을 다시 만들어 봐요.", pw: "1234", author: "한니발", type: "student", mood: "😌" }
+        { id: uid(), date: "2026-12-18", title: "겨울방학 첫날", body: "창밖에 눈이 와요. 따뜻한 코코아 한 잔 마시면서 옛날 홈페이지를 구경했어요. 다들 추억 속으로 여행 가요!", pw: "", author: "한니발", type: "pickle", mood: "😊" },
+        { id: uid(), date: "2026-12-15", title: "내 방 꾸미기", body: "오늘은 방에 포스터를 붙이고 책상 위 모니터를 닦았어요. 노을이 들 때마다 방 전체가 주황빛으로 물들어요.", pw: "", author: "한니발", type: "pickle", mood: "🥰" },
+        { id: uid(), date: "2026-12-10", title: "그땐 그랬지", body: "1999년 겨울엔 PC방에서 친구들이랑 프리셀도 하고, 오늘 같은 방에서 음악을 들었죠. 그 감성을 다시 만들어 봐요.", pw: "", author: "한니발", type: "pickle", mood: "😌" }
       ],
       photos: [
         { id: uid(), data: samplePhoto("sunset"), w: 800, h: 600, title: "노을 지는 창가", caption: "노을 지는 창가", desc: "98년 겨울, 창밖으로 노을이 질 때마다 방 안이 주황빛으로 가득 찼어요.\n그때 그 공기를 사진에 담아 봅니다.", stickers: [{ id: uid(), type: "star", xPct: 78, yPct: 20, scale: 1.05, rot: 8 }], music: null, date: "2026-12-14" },
@@ -96,8 +98,8 @@
       ],
       guestbook: [
         { id: uid(), nickname: "카니발", pw: "", content: "안녕하세요 한니발님! 98년 내 방 첫 방명록이에요. 노을 들어오는 창가가 정말 아늑하네요. 자주 놀러올게요 ✿", date: "2026-12-19 09:12", scrap: true, type: "pickle", mood: "smile", reply: false },
-        { id: uid(), nickname: "봄날의토끼", pw: "1234", content: "방 분위기 너무 좋아요~ 방명록 남기고 갑니다!", date: "2026-12-17 21:40", scrap: false, type: "rabbit", mood: "smile", reply: false },
-        { id: uid(), nickname: "98년생개발자", pw: "1234", content: "배경음악이 너무 좋아요. 이 방에 오래 있고 싶어요!", date: "2026-12-16 14:05", scrap: true, type: "student", mood: "surprise", reply: false }
+        { id: uid(), nickname: "봄날의토끼", pw: "", content: "방 분위기 너무 좋아요~ 방명록 남기고 갑니다!", date: "2026-12-17 21:40", scrap: false, type: "rabbit", mood: "smile", reply: false },
+        { id: uid(), nickname: "98년생개발자", pw: "", content: "배경음악이 너무 좋아요. 이 방에 오래 있고 싶어요!", date: "2026-12-16 14:05", scrap: true, type: "student", mood: "surprise", reply: false }
       ],
       meetProfiles: [], meetMessages: [], meetBlocked: [], meetReports: {}
     };
@@ -121,8 +123,9 @@
   if (!Array.isArray(S.photos)) S.photos = [];
   if (!Array.isArray(S.guestbook)) S.guestbook = [];
   if (!Array.isArray(S.friendSay)) S.friendSay = [];
+  if (!S.likes || typeof S.likes !== "object") S.likes = {};
 
-  /* clean legacy Cyworld-parody wording from anything the user stored */
+  /* clean legacy wording from anything the user stored */
   if (!isFresh) {
     const cleaned = deepClean(S);
     S = Object.assign(S, cleaned);
@@ -131,10 +134,12 @@
       S.profile.name = owner || "한니발";
     }
   }
-  if (!S.room98 || typeof S.room98 !== "object") S.room98 = { roomName: "98년 내 방", mood: "sunset", showHotspots: true };
-  if (!S.room98.roomName || /^(한니발)?의?\s*내 방$/.test(S.room98.roomName) || S.room98.roomName === "한니발의 내 방") S.room98.roomName = S.room98.roomName === "98년 내 방" ? S.room98.roomName : "98년 내 방";
-  if (!["sunset", "night", "dawn"].includes(S.room98.mood)) S.room98.mood = "sunset";
-  if (typeof S.room98.showHotspots !== "boolean") S.room98.showHotspots = true;
+  if (!S.room98 || typeof S.room98 !== "object") S.room98 = { roomName: "98년 내 방", theme: "dusk" };
+  if (!S.room98.roomName || /^(한니발)?의?\s*내 방$/.test(S.room98.roomName)) S.room98.roomName = "98년 내 방";
+  if (S.room98.theme !== "dusk" && S.room98.theme !== "dawn") {
+    // legacy v4.0 mood: "dawn" → 새벽 블루, else 노을 다크
+    S.room98.theme = S.room98.mood === "dawn" ? "dawn" : "dusk";
+  }
   if (!S.profile.name || !cleanOwnerName(S.profile.name)) S.profile.name = "한니발";
   if (!S.profile.intro) S.profile.intro = def.profile.intro;
 
@@ -169,55 +174,36 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
   }
 
-  /* ---------- ask / confirm modal ---------- */
+  /* ---------- confirm modal (simple confirm, no password barrier) ---------- */
   let askResolver = null;
+  function closeAsk(val) {
+    const m = $("askModal");
+    if (m) m.classList.remove("open");
+    const r = askResolver; askResolver = null;
+    if (r) r(val);
+  }
   function openAsk(opt) {
     return new Promise((resolve) => {
       askResolver = resolve;
       $("askTitle").textContent = opt.title || "확인";
-      const body = $("askBody");
-      body.innerHTML = `<p class="ask-msg">${esc(opt.message || "")}</p>
-        ${opt.input ? `<input id="askInput" class="field" type="${opt.inputType || "text"}" maxlength="${opt.maxLength || 40}" placeholder="${esc(opt.placeholder || "")}" value="${esc(opt.defaultValue || "")}" autocomplete="off">` : ""}
+      $("askBody").innerHTML = `<p class="ask-msg">${esc(opt.message || "")}</p>
         <div class="ask-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="askNo">${esc(opt.cancelText || "취소")}</button>
           <button type="button" class="btn ${opt.danger ? "btn-danger" : "btn-amber"} btn-sm" id="askYes">${esc(opt.okText || "확인")}</button>
         </div>`;
       const m = $("askModal"); m.classList.add("open");
-      const done = (val) => { m.classList.remove("open"); askResolver = null; resolve(val); };
-      $("askNo").onclick = () => done(null);
-      $("askYes").onclick = () => {
-        if (opt.input) {
-          const el = $("askInput");
-          if (!el.value.trim()) { el.focus(); return; }
-          done(el.value.trim());
-        } else done(true);
-      };
-      if (opt.input) {
-        const el = $("askInput");
-        setTimeout(() => { try { el.focus(); } catch {} }, 60);
-        el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("askYes").click(); } });
-      }
-      m.onclick = (e) => { if (e.target === m) done(null); };
+      $("askNo").onclick = () => closeAsk(null);
+      $("askYes").onclick = () => closeAsk(true);
+      m.onclick = (e) => { if (e.target === m) closeAsk(null); };
     });
   }
   function confirmAsk(message, opt) {
     return openAsk(Object.assign({ title: "확인", message, okText: "확인", cancelText: "취소" }, opt || {}));
   }
-  function askPassword(pw, message) {
-    return openAsk({
-      title: "비밀번호 확인",
-      message: message || "비밀번호를 입력해 주세요. (기본 1234)",
-      input: true, inputType: "password", placeholder: "비밀번호", okText: "확인", maxLength: 12
-    }).then((val) => {
-      if (val === null) return false;
-      if (String(val) !== String(pw || "1234")) { showToast("비밀번호가 맞지 않아요."); return false; }
-      return true;
-    });
-  }
-  if ($("askCancel")) $("askCancel").onclick = () => { if (askResolver) { $("askModal").classList.remove("open"); const r = askResolver; askResolver = null; r(null); } };
+  if ($("askCancel")) $("askCancel").onclick = () => { if (askResolver) closeAsk(null); else $("askModal").classList.remove("open"); };
 
   /* =====================================================================
-     PICKLE ARTWORK (painterly retro SVG, rim-lit for the sunset room)
+     AVATAR ARTWORK (painterly retro SVG, rim-lit)
      ===================================================================== */
   function pickleSVG() {
     return `<svg viewBox="0 0 140 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="카니발">
@@ -281,193 +267,53 @@
   <path d="M61 103 Q70 108.5 79 103" fill="none" stroke="#a9523f" stroke-width="1.6" stroke-linecap="round"/>
 </svg>`;
   }
-  function getCustomChar() {
-    return (S.room && S.room.minimi && S.room.minimi.mode === "custom" && minimiCustomImg) ? minimiCustomImg : "";
+  function ownerAvatarHTML() {
+    if (S.profile && S.profile.avatarMode === "photo" && S.profile.photoData) {
+      return `<img src="${esc(S.profile.photoData)}" alt="프로필 사진">`;
+    }
+    return pickleSVG();
   }
-  function renderPickle() {
-    const art = $("pickleArt"); if (!art) return;
-    const custom = getCustomChar();
-    art.innerHTML = custom ? `<img src="${custom}" alt="내 캐릭터">` : pickleSVG();
-    $("pickleWrap").classList.toggle("custom", !!custom);
-  }
-
-  const PICKLE_LINES = ["어서 와요!", "오늘 하루 어땠어요?", "방 안에 노을이 예쁘게 들었어요", "여기 앉아 같이 쉬어요", "♪ 음악 한 곡 틀어 볼까요?", "텔레비전에 내 사진이 흘러가요"];
-  let pickleLineIdx = 0, pickleBubbleTimer = null;
-  function showPickleBubble(text, ms) {
-    const b = $("pickleBubble"); if (!b) return;
-    b.textContent = text; b.classList.add("show");
-    clearTimeout(pickleBubbleTimer);
-    pickleBubbleTimer = setTimeout(() => b.classList.remove("show"), ms || 2600);
-  }
-  function pokePickle() {
-    pickleLineIdx = (pickleLineIdx + 1) % PICKLE_LINES.length;
-    showPickleBubble(PICKLE_LINES[pickleLineIdx], 2800);
-    const w = $("pickleWrap"); if (!w) return;
-    w.classList.remove("hop"); void w.offsetWidth; w.classList.add("hop");
-    setTimeout(() => w.classList.remove("hop"), 780);
+  function avatarHTML(author, isOwner) {
+    if (isOwner) return ownerAvatarHTML();
+    const name = String(author || "").trim() || "?";
+    const pal = ["#5b6cff", "#e0709a", "#4fb3a5", "#d08a4e", "#8a6fe0", "#3f8fd0"];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return `<span class="avatar-letter" style="background:${pal[h % pal.length]}">${esc(name.slice(0, 1))}</span>`;
   }
 
   /* =====================================================================
-     AMBIENT DUST MOTES (canvas over the sunlit beam)
+     TIME HELPERS
      ===================================================================== */
-  let dustRAF = 0, dustParticles = [];
-  function initDust() {
-    const cv = $("dustCanvas"), stage = $("roomStage");
-    if (!cv || !stage) return;
-    const ctx = cv.getContext("2d");
-    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let W = 0, H = 0, dpr = 1;
-    function resize() {
-      const r = stage.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
-      cv.width = W; cv.height = H;
-    }
-    function spawn(init) {
-      // beam region roughly from the window (top-left) down toward the floor (bottom-center)
-      const depth = init ? Math.random() : Math.random() * .35;
-      const t = Math.random(); // along beam 0..1
-      // window upper point around (x .07-.30, y .10-.42); beam spreads toward (x .30-.72, y .78-.97)
-      const sx = 0.08 + t * 0.90 * 0.55 + Math.random() * 0.08; // center-ish path
-      const x0 = 0.10 + t * 0.42 + (Math.random() - .5) * 0.14 * (0.4 + t);
-      const y0 = 0.10 + t * 0.72 + (Math.random() - .5) * 0.16 * (0.5 + t);
-      return {
-        x: x0 + (depth * 0.05), y: y0,
-        vx: 0.006 + Math.random() * 0.012,
-        vy: 0.004 + Math.random() * 0.010,
-        r: 0.7 + Math.random() * 1.7,
-        phase: Math.random() * Math.PI * 2,
-        sway: 0.004 + Math.random() * 0.010,
-        speed: 0.25 + Math.random() * 0.5,
-        a: 0.25 + Math.random() * 0.55
-      };
-    }
-    const COUNT = 34;
-    dustParticles = Array.from({ length: COUNT }, () => spawn(true));
-    resize();
-    let last = performance.now();
-    function frame(now) {
-      const dt = Math.min(50, now - last) / 1000; last = now;
-      ctx.clearRect(0, 0, W, H);
-      const minX = W * 0.05, maxX = W * 0.76, minY = H * 0.08, maxY = H * 0.94;
-      for (let i = 0; i < dustParticles.length; i++) {
-        const p = dustParticles[i];
-        if (!reduced) {
-          p.x += p.vx * dt * p.speed * 4;
-          p.y += p.vy * dt * p.speed * 4;
-          p.phase += dt * 0.7;
-        }
-        const sx = p.x + Math.sin(p.phase) * p.sway * 2;
-        if (sx * W > maxX || p.y * H > maxY) { dustParticles[i] = spawn(false); continue; }
-        const px = sx * W, py = p.y * H;
-        const tw = 0.55 + 0.45 * Math.sin(now * 0.0013 + p.phase * 2.2);
-        const alpha = p.a * tw * (1 - Math.max(0, (p.x - 0.35) * 0.6));
-        const rad = p.r * dpr;
-        const g = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.6);
-        g.addColorStop(0, `rgba(255,232,190,${(alpha).toFixed(3)})`);
-        g.addColorStop(0.45, `rgba(255,208,140,${(alpha * .55).toFixed(3)})`);
-        g.addColorStop(1, "rgba(255,190,110,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(px, py, rad * 2.6, 0, Math.PI * 2); ctx.fill();
-      }
-      dustRAF = requestAnimationFrame(frame);
-    }
-    if (dustRAF) cancelAnimationFrame(dustRAF);
-    dustRAF = requestAnimationFrame(frame);
-    window.addEventListener("resize", resize);
+  function parseWhen(s) {
+    if (!s) return 0;
+    const str = String(s).trim();
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime();
+    const t = Date.parse(str);
+    return isNaN(t) ? 0 : t;
   }
-
-  /* =====================================================================
-     ROOM HEADER / MOOD / HOTSPOTS
-     ===================================================================== */
-  function renderRoomHeader() {
-    const roomName = (S.room98 && S.room98.roomName) || "98년 내 방";
-    const owner = cleanOwnerName(S.profile.name) || "한니발";
-    document.title = roomName;
-    if ($("topRoomName")) $("topRoomName").textContent = roomName;
-    if ($("roomName")) $("roomName").textContent = roomName;
-    if ($("ownerName")) $("ownerName").textContent = owner;
-    if ($("roomBio")) $("roomBio").textContent = S.profile.intro || "";
-    if ($("visitToday")) $("visitToday").textContent = S.visits.today;
-    if ($("visitTotal")) $("visitTotal").textContent = (S.visits.total || 0).toLocaleString();
-    applyMoodUI();
-    applyHotspotUI();
-    renderRoomBg();
-    renderPickle();
-    renderFriendSay();
+  function formatWhen(it) {
+    const s = String(it.dateText || "").trim();
+    const hm = s.match(/[ T](\d{2}):(\d{2})/);
+    if (!it.ts && !s) return "";
+    const d = new Date(it.ts || parseWhen(s));
+    if (isNaN(d.getTime())) return s;
+    const now = new Date();
+    const sameY = d.getFullYear() === now.getFullYear();
+    const sameD = sameY && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    let out;
+    if (sameD) out = "오늘";
+    else if (sameY) out = (d.getMonth() + 1) + "월 " + d.getDate() + "일";
+    else out = d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".";
+    if (hm) out += " " + hm[1] + ":" + hm[2];
+    else if (it.hasCreated && sameD) out += " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    return out;
   }
-  function applyMoodUI() {
-    const m = S.room98.mood || "sunset";
-    const stage = $("roomStage"); if (stage) stage.dataset.mood = m;
-    $$(".mood-chip").forEach(b => b.classList.toggle("active", b.dataset.mood === m));
-  }
-  function applyHotspotUI() {
-    const show = S.room98.showHotspots !== false;
-    const hs = $("hotspots"); if (hs) hs.classList.toggle("off", !show);
-    const tg = $("hotspotToggle");
-    if (tg) { tg.classList.toggle("on", show); tg.setAttribute("aria-pressed", show ? "true" : "false"); }
-  }
-  function renderRoomBg() {
-    const img = $("roomImg"), stage = $("roomStage"); if (!img) return;
-    const custom = !!roomBgImg;
-    img.src = custom ? roomBgImg : ROOM_ART_DEFAULT;
-    if (stage) stage.classList.toggle("custom-bg", custom);
-  }
-  function setMood(m) {
-    if (!["sunset", "night", "dawn"].includes(m)) return;
-    S.room98.mood = m; persist(); applyMoodUI();
-    if (currentTab === "settings") renderSheet("settings");
-  }
-  function renderFriendSay() {
-    const wrap = $("friendSayList"); if (!wrap) return;
-    const list = (S.friendSay || []).slice(0, 5);
-    wrap.innerHTML = list.length
-      ? list.map(f => `<div class="say-item"><span class="say-who">${esc(f.name || "손님")}</span><span class="say-text">${esc(f.text || "")}</span></div>`).join("")
-      : `<div class="say-empty">아직 남긴 말이 없어요. 첫 한마디를 남겨 보세요!</div>`;
-  }
-
-  /* =====================================================================
-     TABS / SHEETS / DOCK
-     ===================================================================== */
-  const TABS = ["room", "photo", "diary", "guestbook", "bgm", "settings"];
-  const TAB_ALIAS = { home: "room", profile: "settings", music: "bgm" };
-  const SHEET_TITLES = { photo: "사진첩", diary: "일기장", guestbook: "방명록", bgm: "BGM 플레이리스트", settings: "내 방 설정" };
-  let currentTab = "room";
-  function normalizeTab(tab) {
-    let t = String(tab == null ? "" : tab).trim().toLowerCase().replace(/^#/, "");
-    if (TAB_ALIAS[t] === "settings" || t === "profile") return "settings";
-    if (TAB_ALIAS[t]) t = TAB_ALIAS[t];
-    return TABS.includes(t) ? t : "room";
-  }
-  function showTab(tab) {
-    tab = normalizeTab(tab);
-    currentTab = tab;
-    document.body.dataset.tab = tab;
-    const roomView = $("roomView"), sheetView = $("sheetView");
-    if (roomView) roomView.classList.toggle("hidden", tab !== "room");
-    if (sheetView) sheetView.classList.toggle("hidden", tab === "room");
-    $$(".dock-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    if (tab === "room") { try { history.replaceState(null, "", location.pathname + location.search); } catch {} renderRoomHeader(); return; }
-    renderSheet(tab);
-    try { history.replaceState(null, "", location.pathname + location.search + (tab === "room" ? "" : "#" + tab)); } catch {}
-  }
-  function renderSheet(tab) {
-    if ($("sheetTitle")) $("sheetTitle").textContent = SHEET_TITLES[tab] || "";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "";
-    const body = $("sheetBody"); if (!body) return;
-    body.scrollTop = 0;
-    if (tab === "photo") renderPhotoSheet(body);
-    else if (tab === "diary") renderDiarySheet(body);
-    else if (tab === "guestbook") renderGuestbookSheet(body);
-    else if (tab === "bgm") renderBgmSheet(body);
-    else if (tab === "settings") renderSettingsSheet(body);
-  }
-  function refreshCurrentSheet() { if (currentTab !== "room") renderSheet(currentTab); }
 
   /* =====================================================================
      STICKERS & PHOTOS
      ===================================================================== */
-  /* original hand-drawn SVG stickers (consistent on every device) */
   const STICKER_DEFS = {
     heart: { name: "하트", svg: `<svg viewBox="0 0 32 32"><path d="M16 28C6 21 3 15 3 10.5 3 6.7 6 4 9.5 4 12 4 14.5 5.4 16 7.6 17.5 5.4 20 4 22.5 4 26 4 29 6.7 29 10.5 29 15 26 21 16 28Z" fill="#ff6f9c" stroke="#7a2448" stroke-width="2"/><path d="M8.5 9.2C9.2 7.8 10.5 7 11.8 7" stroke="#ffd6e4" stroke-width="2" stroke-linecap="round" fill="none"/></svg>` },
     star: { name: "별", svg: `<svg viewBox="0 0 32 32"><path d="M16 3 19.8 11.3 28.8 12.4 22.2 18.5 23.9 27.4 16 23 8.1 27.4 9.8 18.5 3.2 12.4 12.2 11.3Z" fill="#ffd84d" stroke="#8a5a16" stroke-width="2" stroke-linejoin="round"/><path d="M13 10.5 15.5 6.5" stroke="#fff6bd" stroke-width="1.8" stroke-linecap="round"/></svg>` },
@@ -524,7 +370,7 @@
       if (!opt.tools) return;
       const st = selected();
       if (!st) {
-        opt.tools.innerHTML = `<span class="tiny">아래 스티커를 탭해 사진에 붙이고, 사진 위에서 끌어서 옮겨요.</span>`;
+        opt.tools.innerHTML = `<span class="tiny">스티커를 탭해 붙이고, 사진 위에서 끌어서 옮겨요.</span>`;
         return;
       }
       opt.tools.innerHTML = `<button type="button" class="btn btn-ghost btn-xs" data-act="big">＋ 크게</button>
@@ -644,154 +490,455 @@
     return "";
   }
 
-  /* ---------- PHOTO SHEET ---------- */
-  let uploadDraft = null, uploadStickers = [], uploadMusicDraft = null, uploadEditor = null;
-  function renderPhotoSheet(body) {
-    uploadDraft = null; uploadStickers = []; uploadMusicDraft = null; uploadEditor = null;
-    if ($("sheetTitle")) $("sheetTitle").textContent = "사진첩";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "총 " + S.photos.length + "장";
-    body.innerHTML = `
-      <button type="button" class="btn btn-pink btn-wide photo-composer-toggle" id="photoUploadToggle" aria-expanded="false" aria-controls="photoUploadBox">📸 새 사진 올리기 <span id="photoToggleArrow">▾</span></button>
-      <div class="panel photo-composer hidden" id="photoUploadBox">
-        <div class="form-row photo-file-row">
-          <label class="btn btn-amber btn-sm file-label" for="photoFile">📁 사진 고르기</label>
-          <input type="file" id="photoFile" accept="image/*" class="file-hidden" aria-label="사진 고르기">
-          <span class="tiny" id="photoFileName">선택된 사진 없음</span>
+  /* =====================================================================
+     MOODS
+     ===================================================================== */
+  const DIARY_MOODS = [
+    ["😊", "설레임"], ["🥰", "행복"], ["😌", "평온"], ["😢", "울적함"], ["🔥", "신남"], ["🌙", "밤"], ["☕", "여유"]
+  ];
+  function diaryMoodEmoji(m) {
+    if (!m) return "";
+    if (DIARY_MOODS.some(x => x[0] === m)) return m;
+    if (m === "smile") return "😊";
+    if (m === "cry") return "😢";
+    if (m === "surprise") return "😮";
+    return String(m).slice(0, 2);
+  }
+
+  /* =====================================================================
+     HEADER / THEME / COVER
+     ===================================================================== */
+  function applyTheme() {
+    const th = S.room98.theme === "dawn" ? "dawn" : "dusk";
+    document.body.dataset.theme = th;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", th === "dawn" ? "#0d1322" : "#111322");
+  }
+  function renderCover() {
+    const img = $("coverImg"); if (!img) return;
+    const want = roomBgImg || ROOM_ART_DEFAULT;
+    if (img.getAttribute("src") !== want) img.src = want;
+  }
+  function renderHeader() {
+    const roomName = (S.room98 && S.room98.roomName) || "98년 내 방";
+    const owner = cleanOwnerName(S.profile.name) || "한니발";
+    document.title = roomName;
+    if ($("topRoomName")) $("topRoomName").textContent = roomName;
+    if ($("ownerName")) $("ownerName").textContent = owner;
+    if ($("roomBio")) $("roomBio").textContent = S.profile.intro || "";
+    if ($("visitToday")) $("visitToday").textContent = S.visits.today;
+    const pa = $("profileAvatar"); if (pa) pa.innerHTML = ownerAvatarHTML();
+    const ca = $("composerAvatar"); if (ca) ca.innerHTML = ownerAvatarHTML();
+    applyTheme();
+    renderCover();
+  }
+
+  /* =====================================================================
+     FEED
+     ===================================================================== */
+  let currentFilter = "all";
+
+  function buildFeed() {
+    const owner = cleanOwnerName(S.profile.name) || "한니발";
+    const items = [];
+    let seq = 0;
+    S.photos.forEach((ph) => {
+      items.push({
+        key: "photo:" + ph.id, kind: "photo", id: ph.id, ref: ph,
+        author: owner, isOwner: true,
+        ts: Number(ph.createdAt) || parseWhen(ph.date), dateText: ph.date || "", hasCreated: !!ph.createdAt,
+        mood: ph.mood || "", title: photoTitle(ph), text: photoDesc(ph), seq: seq++
+      });
+    });
+    S.diary.forEach((d) => {
+      const a = cleanOwnerName(d.author) || owner;
+      items.push({
+        key: "diary:" + d.id, kind: "diary", id: d.id, ref: d,
+        author: a, isOwner: a === owner,
+        ts: Number(d.createdAt) || parseWhen(d.date), dateText: d.date || "", hasCreated: !!d.createdAt,
+        mood: d.mood || "", title: d.title || "", text: d.body || "", seq: seq++
+      });
+    });
+    S.guestbook.forEach((g) => {
+      const a = cleanOwnerName(g.nickname) || "손님";
+      items.push({
+        key: "guest:" + g.id, kind: "guest", id: g.id, ref: g,
+        author: a, isOwner: a === owner,
+        ts: Number(g.createdAt) || parseWhen(g.date), dateText: g.date || "", hasCreated: !!g.createdAt,
+        mood: g.mood || "", title: g.title || "", text: g.content || "", seq: seq++
+      });
+    });
+    S.friendSay.forEach((f) => {
+      const a = cleanOwnerName(f.name) || "손님";
+      items.push({
+        key: "say:" + f.id, kind: "say", id: f.id, ref: f,
+        author: a, isOwner: a === owner,
+        ts: Number(f.createdAt) || parseWhen(f.date), dateText: f.date || "", hasCreated: !!f.createdAt,
+        mood: "", title: "", text: f.text || "", seq: seq++
+      });
+    });
+    items.sort((a, b) => (b.ts - a.ts) || (a.seq - b.seq));
+    return items;
+  }
+  function itemMatchesFilter(it, filter) {
+    if (filter === "all") return true;
+    if (filter === "guest") return it.kind === "guest" || it.kind === "say";
+    return it.kind === filter;
+  }
+  function postTagHTML(it) {
+    const label = it.kind === "photo" ? "사진" : it.kind === "diary" ? "일기" : "방명록";
+    const em = diaryMoodEmoji(it.mood);
+    return `<span class="post-tag">${label}${em ? " · " + em : ""}</span>`;
+  }
+  function renderPostHTML(it) {
+    const ph = it.kind === "photo" ? it.ref : null;
+    const liked = !!(S.likes && S.likes[it.key]);
+    const mu = ph ? photoMusic(ph) : null;
+    const t = formatWhen(it);
+    return `<article class="post" data-key="${esc(it.key)}">
+      <div class="post-avatar" aria-hidden="true">${avatarHTML(it.author, it.isOwner)}</div>
+      <div class="post-main">
+        <div class="post-head">
+          <span class="post-author">${esc(it.author)}</span>
+          ${t ? `<span class="post-time">${esc(t)}</span>` : ""}
+          ${postTagHTML(it)}
         </div>
-        <div class="photo-stage-wrap" id="photoEditorHost" style="display:none"></div>
-        <div class="sticker-palette" id="pePalette"></div>
-        <div class="sticker-tools" id="peTools"></div>
-        <div class="form-row mt8"><label for="photoTitle">제목</label><input id="photoTitle" class="field" maxlength="40" placeholder="사진 제목 (짧게)"></div>
-        <label class="tiny" for="photoDesc" style="display:block;margin:2px 0 4px;">설명</label>
-        <textarea id="photoDesc" class="textarea" maxlength="800" placeholder="사진에 대한 설명을 여러 줄로 적어 보세요."></textarea>
-        <div class="form-row mt8"><label for="photoMusicUrl">🎵 음악</label><input id="photoMusicUrl" class="field" type="text" inputmode="url" maxlength="200" placeholder="유튜브 링크를 붙여넣어요" autocomplete="off"></div>
-        <div class="tiny" id="photoMusicStatus" style="min-height:16px;margin-bottom:8px;"></div>
-        <div class="btn-row"><button type="button" class="btn btn-amber" id="photoUpBtn">사진 올리기</button><span class="tiny">사진은 자동으로 줄여 이 브라우저에 저장돼요.</span></div>
+        ${it.title ? `<div class="post-title">${esc(it.title)}</div>` : ""}
+        ${it.text ? `<div class="post-text">${esc(it.text)}</div>` : ""}
+        ${ph ? `<button type="button" class="post-photo" data-open="${esc(ph.id)}" aria-label="${esc(photoTitle(ph))} 크게 보기">${photoStageHTML(ph)}</button>` : ""}
+        ${mu ? `<button type="button" class="music-chip" data-pmid="${esc(ph.id)}" data-play="${esc(ph.id)}">▶ <span class="mc-title">♪ ${esc(mu.title)}</span><span data-pm-state></span></button>` : ""}
+        <div class="post-actions">
+          <button type="button" class="act-btn act-like${liked ? " on" : ""}" data-like="${esc(it.key)}" aria-pressed="${liked ? "true" : "false"}"><span class="heart">♥</span><span>좋아요</span></button>
+          <span class="act-spacer"></span>
+          <button type="button" class="act-btn act-edit" data-edit="${esc(it.key)}">수정</button>
+          <button type="button" class="act-btn act-del" data-del="${esc(it.key)}">삭제</button>
+        </div>
       </div>
-      <div class="photo-feed" id="photoGrid"></div>`;
+    </article>`;
+  }
+  function renderFeed() {
+    const list = $("feedList"); if (!list) return;
+    const all = buildFeed();
+    const items = all.filter(it => itemMatchesFilter(it, currentFilter));
+    if (!items.length) {
+      const nm = currentFilter === "photo" ? "사진" : currentFilter === "diary" ? "일기" : currentFilter === "guest" ? "방명록" : "";
+      list.innerHTML = `<div class="feed-empty">아직 ${nm ? nm + " " : ""}게시물이 없어요.<br>위 '오늘 어땠나요?'를 눌러 첫 이야기를 남겨 보세요!</div>`;
+    } else {
+      list.innerHTML = items.map(renderPostHTML).join("");
+      $$(".post", list).forEach((el) => {
+        const key = el.dataset.key;
+        const it = items.find(x => x.key === key);
+        if (!it) return;
+        const likeBtn = el.querySelector("[data-like]");
+        if (likeBtn) likeBtn.onclick = () => {
+          if (!S.likes) S.likes = {};
+          if (S.likes[key]) delete S.likes[key]; else S.likes[key] = true;
+          persist();
+          const on = !!S.likes[key];
+          likeBtn.classList.toggle("on", on);
+          likeBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        };
+        const openBtn = el.querySelector("[data-open]");
+        if (openBtn) openBtn.onclick = () => openPhotoModal(it.id);
+        const playBtn = el.querySelector("[data-play]");
+        if (playBtn) playBtn.onclick = (e) => { e.stopPropagation(); if (it.ref) togglePhotoMusic(it.ref); };
+        const editBtn = el.querySelector("[data-edit]");
+        if (editBtn) editBtn.onclick = () => openEditFor(it);
+        const delBtn = el.querySelector("[data-del]");
+        if (delBtn) delBtn.onclick = () => deleteFeedItem(it);
+      });
+    }
+    updatePhotoMusicBars();
+  }
+  function setFilter(f) {
+    currentFilter = ["all", "photo", "diary", "guest"].includes(f) ? f : "all";
+    $$("#filterPills .filter-pill").forEach(b => b.classList.toggle("active", b.dataset.filter === currentFilter));
+    $$("#filterPills .filter-pill").forEach(b => b.setAttribute("aria-pressed", b.dataset.filter === currentFilter ? "true" : "false"));
+    renderFeed();
+  }
+  function spliceById(arr, id) {
+    const i = arr.findIndex(x => x.id === id);
+    if (i >= 0) arr.splice(i, 1);
+    return i >= 0;
+  }
+  async function deleteFeedItem(it) {
+    const ok = await confirmAsk("이 게시물을 삭제할까요?", { title: "삭제 확인", okText: "삭제", danger: true });
+    if (!ok) return;
+    if (it.kind === "photo") {
+      spliceById(S.photos, it.id);
+      if (typeof photoBgm !== "undefined" && photoBgm && photoBgm.photoId === it.id) exitPhotoBgm(false);
+      if (photoModal.id === it.id) closePhotoModal();
+    } else if (it.kind === "diary") spliceById(S.diary, it.id);
+    else if (it.kind === "guest") spliceById(S.guestbook, it.id);
+    else if (it.kind === "say") spliceById(S.friendSay, it.id);
+    persist();
+    renderFeed();
+    if ($("photoModal").classList.contains("open") && it.kind === "photo") closePhotoModal();
+    showToast("삭제했어요.");
+  }
 
-    const box = $("photoUploadBox"), toggle = $("photoUploadToggle");
-    toggle.onclick = () => {
-      const open = !box.classList.contains("hidden");
-      box.classList.toggle("hidden", open);
-      toggle.setAttribute("aria-expanded", open ? "false" : "true");
-      if ($("photoToggleArrow")) $("photoToggleArrow").textContent = open ? "▾" : "▴";
-      if (!open && box.scrollIntoView) setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+  /* ---------- edit modal (diary / guestbook / notes) ---------- */
+  function closeEditModal() { const m = $("editModal"); if (m) m.classList.remove("open"); }
+  function openEditFor(it) {
+    if (it.kind === "photo") { openPhotoModal(it.id); startPhotoEdit(it.id); return; }
+    let title = "수정", html = "", save = null;
+    if (it.kind === "diary") {
+      title = "일기 수정";
+      html = `<label class="edit-label" for="editTitle">제목</label>
+        <input id="editTitle" class="field" maxlength="60" value="${esc(it.ref.title || "")}" autocomplete="off">
+        <label class="edit-label" for="editText">내용</label>
+        <textarea id="editText" class="textarea" maxlength="1200">${esc(it.ref.body || "")}</textarea>`;
+      save = () => {
+        const tt = $("editTitle").value.trim(), tx = $("editText").value.trim();
+        if (!tt && !tx) { showToast("내용을 적어 주세요."); return false; }
+        it.ref.title = tt || tx.split("\n")[0].slice(0, 30) || "오늘의 일기";
+        it.ref.body = tx || tt;
+        showToast("일기를 수정했어요.");
+        return true;
+      };
+    } else if (it.kind === "guest") {
+      title = "방명록 수정";
+      html = `<label class="edit-label" for="editText">내용</label>
+        <textarea id="editText" class="textarea" maxlength="400">${esc(it.ref.content || "")}</textarea>`;
+      save = () => {
+        const tx = $("editText").value.trim();
+        if (!tx) { showToast("내용을 적어 주세요."); return false; }
+        it.ref.content = maskContact(tx).text;
+        showToast("방명록을 수정했어요.");
+        return true;
+      };
+    } else {
+      title = "남긴 말 수정";
+      html = `<label class="edit-label" for="editTitle">한마디</label>
+        <input id="editTitle" class="field" maxlength="120" value="${esc(it.ref.text || "")}" autocomplete="off">`;
+      save = () => {
+        const tx = $("editTitle").value.trim();
+        if (!tx) { showToast("한마디를 적어 주세요."); return false; }
+        it.ref.text = maskContact(tx).text;
+        showToast("수정했어요.");
+        return true;
+      };
+    }
+    $("editModalTitle").textContent = title;
+    $("editModalBody").innerHTML = html + `<div class="edit-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="editCancel">취소</button>
+        <button type="button" class="btn btn-amber btn-sm" id="editSave">저장</button>
+      </div>`;
+    $("editModal").classList.add("open");
+    $("editCancel").onclick = closeEditModal;
+    $("editSave").onclick = () => {
+      if (save()) { persist(); closeEditModal(); renderFeed(); }
     };
+    const first = $("editTitle") || $("editText");
+    if (first) setTimeout(() => { try { first.focus(); } catch {} }, 60);
+  }
+  if ($("editModalClose")) $("editModalClose").onclick = closeEditModal;
+  if ($("editModal")) $("editModal").addEventListener("click", (e) => { if (e.target === $("editModal")) closeEditModal(); });
 
-    let photoMusicTimer = null;
-    $("photoFile").onchange = (e) => {
-      const f = e.target.files && e.target.files[0];
-      e.target.value = "";
+  /* contact masking for guestbook entries */
+  function maskContact(text) {
+    let out = String(text || "");
+    let masked = false;
+    const patterns = [
+      /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g,
+      /(카카오톡?|카톡|kakao|kakaotalk|kakao\s*id|오픈채팅)(\s*(아이디|id))?\s*[:：]?\s*[A-Za-z0-9_.-]{3,}/gi,
+      /\b(?=[A-Za-z0-9_.-]{5,}\b)(?=[A-Za-z0-9_.-]*[A-Za-z])(?=[A-Za-z0-9_.-]*\d)[A-Za-z0-9_.-]+\b/g,
+      /(계좌|농협|국민|신한|우리|하나|카카오뱅크|토스)\s*[:：]?\s*[\d-]{6,}/g,
+      /\b\d{2,4}[-.\s]\d{3,4}[-.\s]\d{4}\b/g,
+      /\b[\w.+-]+@[\w-]+\.[\w.]+\b/g
+    ];
+    patterns.forEach(re => {
+      out = out.replace(re, (m) => {
+        masked = true;
+        const visible = m.slice(0, 2);
+        return visible + m.slice(2).replace(/[A-Za-z0-9가-힣]/g, "*");
+      });
+    });
+    return { text: out, masked };
+  }
+
+  /* =====================================================================
+     COMPOSER (dead-simple inline posting)
+     ===================================================================== */
+  let cpType = "diary";
+  let cpMood = "";
+  let cpDraft = null, cpStickers = [], cpEditor = null;
+  let cpMusicDraft = null, cpMusicTimer = null;
+
+  function renderComposerMoods() {
+    const wrap = $("cpMoods"); if (!wrap) return;
+    wrap.innerHTML = DIARY_MOODS.map(([e, l]) => `<button type="button" class="mood-opt${e === cpMood ? " on" : ""}" data-mood="${e}" title="${esc(l)}" aria-label="${esc(l)}">${e}</button>`).join("");
+    $$(".mood-opt", wrap).forEach(b => b.onclick = () => {
+      cpMood = (cpMood === b.dataset.mood) ? "" : b.dataset.mood;
+      renderComposerMoods();
+    });
+  }
+  function updateComposerPlaceholder() {
+    const ta = $("cpText"), ti = $("cpTitle");
+    if (ta) ta.placeholder = cpType === "photo" ? "사진에 대한 이야기를 적어 보세요 (선택)" : cpType === "guest" ? "방명록에 한마디 남겨 보세요" : "오늘 있었던 일을 적어 보세요...";
+    if (ti) ti.placeholder = cpType === "photo" ? "사진 제목 (선택)" : cpType === "guest" ? "방명록 제목 (선택)" : "제목 (선택)";
+  }
+  function setComposerType(t, opts) {
+    cpType = ["diary", "guest", "photo"].includes(t) ? t : "diary";
+    $$(".cp-type").forEach(b => b.classList.toggle("active", b.dataset.ptype === cpType));
+    const box = $("cpPhotoBox");
+    if (box) box.classList.toggle("hidden", cpType !== "photo");
+    updateComposerPlaceholder();
+    const phInput = $("cpPhotoFile");
+    if (cpType === "photo" && !cpDraft && phInput && !(opts && opts.silent)) {
+      try { phInput.click(); } catch {}
+    }
+  }
+  function openComposer() {
+    const panel = $("composerPanel"), trig = $("composerTrigger");
+    if (!panel) return;
+    panel.classList.remove("hidden");
+    if (trig) trig.setAttribute("aria-expanded", "true");
+    setTimeout(() => { try { $("cpText").focus(); } catch {} }, 40);
+  }
+  function closeComposer(resetAll) {
+    const panel = $("composerPanel"), trig = $("composerTrigger");
+    if (panel) panel.classList.add("hidden");
+    if (trig) trig.setAttribute("aria-expanded", "false");
+    if (resetAll) resetComposer();
+  }
+  function resetComposer() {
+    cpDraft = null; cpStickers = []; cpEditor = null; cpMusicDraft = null; cpType = "diary"; cpMood = "";
+    clearTimeout(cpMusicTimer);
+    if ($("cpTitle")) $("cpTitle").value = "";
+    if ($("cpText")) $("cpText").value = "";
+    if ($("cpMusicUrl")) $("cpMusicUrl").value = "";
+    if ($("cpMusicStatus")) $("cpMusicStatus").textContent = "";
+    if ($("cpPhotoName")) $("cpPhotoName").textContent = "선택된 사진 없음";
+    const host = $("cpPhotoEditor"); if (host) { host.style.display = "none"; host.innerHTML = ""; }
+    if ($("cpPalette")) $("cpPalette").style.display = "none";
+    if ($("cpTools")) $("cpTools").style.display = "none";
+    setComposerType("diary", { silent: true });
+    renderComposerMoods();
+  }
+  function initComposer() {
+    renderComposerMoods();
+    updateComposerPlaceholder();
+    const trig = $("composerTrigger");
+    if (trig) trig.onclick = () => {
+      const panel = $("composerPanel");
+      if (panel && panel.classList.contains("hidden")) openComposer();
+      else closeComposer(false);
+    };
+    if ($("cpCancel")) $("cpCancel").onclick = () => closeComposer(true);
+    $$(".cp-type").forEach(b => b.onclick = () => setComposerType(b.dataset.ptype));
+    if ($("cpPhotoFile")) $("cpPhotoFile").onchange = (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = "";
       if (!f) return;
-      $("photoFileName").textContent = f.name || "사진 선택됨";
+      if ($("cpPhotoName")) $("cpPhotoName").textContent = f.name || "사진 선택됨";
       resizeImageFile(f, 600, (dataUrl, w, h) => {
-        uploadDraft = { dataUrl, w, h }; uploadStickers = [];
-        const host = $("photoEditorHost"); host.style.display = "";
-        uploadEditor = mountStickerEditor({ host, palette: $("pePalette"), tools: $("peTools"), dataUrl, w, h, stickers: uploadStickers, onChange: () => {} });
+        cpDraft = { dataUrl, w, h }; cpStickers = [];
+        const host = $("cpPhotoEditor");
+        if (!host) return;
+        host.style.display = "";
+        if ($("cpPalette")) $("cpPalette").style.display = "";
+        if ($("cpTools")) $("cpTools").style.display = "";
+        cpEditor = mountStickerEditor({ host, palette: $("cpPalette"), tools: $("cpTools"), dataUrl, w, h, stickers: cpStickers, onChange: () => {} });
+        setComposerType("photo", { silent: true });
       }, { quality: 0.82 });
     };
-    $("photoMusicUrl").addEventListener("input", () => {
-      clearTimeout(photoMusicTimer);
-      const raw = $("photoMusicUrl").value.trim(), st = $("photoMusicStatus");
-      if (!raw) { uploadMusicDraft = null; st.textContent = ""; return; }
+    if ($("cpMusicUrl")) $("cpMusicUrl").addEventListener("input", () => {
+      clearTimeout(cpMusicTimer);
+      const raw = $("cpMusicUrl").value.trim(), st = $("cpMusicStatus");
+      if (!raw) { cpMusicDraft = null; st.textContent = ""; return; }
       const vid = parseYoutubeId(raw);
-      if (!vid) { uploadMusicDraft = null; st.textContent = "유튜브 주소를 확인해 주세요. (youtu.be/... 또는 watch?v=...)"; return; }
-      if (uploadMusicDraft && uploadMusicDraft.youtubeId === vid) return;
+      if (!vid) { cpMusicDraft = null; st.textContent = "유튜브 주소를 확인해 주세요. (youtu.be/... 또는 watch?v=...)"; return; }
+      if (cpMusicDraft && cpMusicDraft.youtubeId === vid) return;
       st.textContent = "♪ 곡 제목을 확인하는 중...";
-      photoMusicTimer = setTimeout(async () => {
+      cpMusicTimer = setTimeout(async () => {
         const title = await fetchYoutubeTitle(vid);
-        if ($("photoMusicUrl").value.trim() !== raw) return;
-        uploadMusicDraft = { youtubeId: vid, url: raw, title: title || ("YouTube 음악 (" + vid + ")") };
-        if ($("photoMusicStatus")) $("photoMusicStatus").textContent = "♪ " + uploadMusicDraft.title;
+        if (!$("cpMusicUrl") || $("cpMusicUrl").value.trim() !== raw) return;
+        cpMusicDraft = { youtubeId: vid, url: raw, title: title || ("YouTube 음악 (" + vid + ")") };
+        if ($("cpMusicStatus")) $("cpMusicStatus").textContent = "♪ " + cpMusicDraft.title;
       }, 450);
     });
-    $("photoUpBtn").onclick = async () => {
-      if (!uploadDraft) { showToast("사진 파일을 먼저 골라 주세요."); return; }
-      const btn = $("photoUpBtn"); if (btn.disabled) return;
-      const title = $("photoTitle").value.trim() || "내가 올린 사진";
-      const desc = $("photoDesc").value.trim();
-      const rawUrl = $("photoMusicUrl").value.trim();
+    if ($("cpSubmit")) $("cpSubmit").onclick = submitComposer;
+  }
+
+  async function submitComposer() {
+    const btn = $("cpSubmit"); if (btn && btn.disabled) return;
+    const owner = cleanOwnerName(S.profile.name) || "한니발";
+    const title = ($("cpTitle") ? $("cpTitle").value.trim() : "");
+    const text = ($("cpText") ? $("cpText").value.trim() : "");
+    const mood = cpMood || "";
+
+    if (cpType === "photo") {
+      if (!cpDraft) { showToast("사진을 먼저 골라 주세요."); setComposerType("photo"); return; }
+      const rawUrl = ($("cpMusicUrl") ? $("cpMusicUrl").value.trim() : "");
       if (rawUrl && !parseYoutubeId(rawUrl)) { showToast("유튜브 링크를 확인해 주세요."); return; }
-      btn.disabled = true; const oldTxt = btn.textContent; btn.textContent = "올리는 중...";
+      if (btn) { btn.disabled = true; btn.textContent = "올리는 중..."; }
       try {
         let music = null;
         if (rawUrl) {
           const vid = parseYoutubeId(rawUrl);
-          let mt = (uploadMusicDraft && uploadMusicDraft.youtubeId === vid) ? uploadMusicDraft.title : "";
+          let mt = (cpMusicDraft && cpMusicDraft.youtubeId === vid) ? cpMusicDraft.title : "";
           if (!mt) mt = (await fetchYoutubeTitle(vid)) || ("YouTube 음악 (" + vid + ")");
           music = { youtubeId: vid, url: rawUrl, title: mt };
         }
+        const finalTitle = title || "내가 올린 사진";
         S.photos.unshift({
-          id: uid(), data: uploadDraft.dataUrl, w: uploadDraft.w, h: uploadDraft.h,
-          title, caption: title, desc, stickers: uploadStickers.map(st => Object.assign({}, st)),
-          music, date: todayStr()
+          id: uid(), data: cpDraft.dataUrl, w: cpDraft.w, h: cpDraft.h,
+          title: finalTitle, caption: finalTitle, desc: text,
+          stickers: cpStickers.map(st => Object.assign({}, st)),
+          music, mood, date: todayStr(), createdAt: Date.now()
         });
         persist();
         showToast("사진을 올렸어요!");
-        renderPhotoSheet(body);
-        return;
+        afterPost();
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+        if (btn) { btn.disabled = false; btn.textContent = "올리기"; }
       }
-    };
-    renderPhotoFeed();
-  }
-
-  function renderPhotoFeed() {
-    const grid = $("photoGrid"); if (!grid) return;
-    if ($("sheetMeta") && currentTab === "photo") $("sheetMeta").textContent = "총 " + S.photos.length + "장";
-    grid.innerHTML = "";
-    if (!S.photos.length) {
-      grid.innerHTML = `<div class="empty-state">아직 사진이 없어요.<br>첫 사진을 올려 보세요!</div>`;
       return;
     }
-    S.photos.forEach(ph => {
-      const el = document.createElement("article"); el.className = "photo-card"; el.dataset.pid = ph.id;
-      const mu = photoMusic(ph), t = photoTitle(ph), d = photoDesc(ph), stCount = photoStickers(ph).length;
-      el.innerHTML = `
-        <button type="button" class="photo-open" data-open="${esc(ph.id)}" aria-label="${esc(t)} 크게 보기">
-          ${photoStageHTML(ph)}
-        </button>
-        <div class="photo-body">
-          <div class="photo-head">
-            <button type="button" class="photo-title-btn" data-open="${esc(ph.id)}">${esc(t)}</button>
-            <span class="photo-date">${esc(ph.date || "")}</span>
-          </div>
-          ${d ? `<p class="photo-desc">${esc(d)}</p>` : `<p class="photo-desc empty">설명이 없어요. 크게 보기에서 설명·스티커·음악을 꾸밀 수 있어요.</p>`}
-          <div class="photo-tags">
-            ${mu ? `<button type="button" class="tag-pill music" data-play="${esc(ph.id)}" data-pmid="${esc(ph.id)}">▶ ♪ ${esc(mu.title)} <span data-pm-state></span></button>` : ""}
-            ${stCount ? `<span class="tag-pill">스티커 ${stCount}개</span>` : ""}
-          </div>
-          <div class="photo-actions">
-            <button type="button" class="btn btn-ghost btn-sm" data-open="${esc(ph.id)}">크게 보기</button>
-            <button type="button" class="btn btn-danger btn-sm" data-del="${esc(ph.id)}">삭제</button>
-          </div>
-        </div>`;
-      el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openPhotoModal(ph.id));
-      const pb = el.querySelector("[data-play]");
-      if (pb) pb.onclick = (e) => { e.stopPropagation(); openPhotoModal(ph.id, { autoplay: true }); };
-      el.querySelector("[data-del]").onclick = () => deletePhoto(ph.id);
-      grid.appendChild(el);
+
+    if (cpType === "diary") {
+      if (!title && !text) { showToast("내용을 적어 주세요."); return; }
+      const finalTitle = title || text.split("\n")[0].trim().slice(0, 30) || "오늘의 일기";
+      S.diary.unshift({
+        id: uid(), date: todayStr(), createdAt: Date.now(), title: finalTitle, body: text || title,
+        pw: "", author: owner, type: "pickle", mood
+      });
+      persist();
+      showToast("일기를 남겼어요!");
+      afterPost();
+      return;
+    }
+
+    if (!text) { showToast("내용을 적어 주세요."); return; }
+    const masked = maskContact(text);
+    S.guestbook.unshift({
+      id: uid(), nickname: owner, pw: "", title: title || "", content: masked.text,
+      date: todayStr() + " " + nowTimeStr(), createdAt: Date.now(),
+      scrap: false, type: "pickle", mood, reply: false
     });
-    updatePhotoMusicBars();
-  }
-
-  async function deletePhoto(id) {
-    const ok = await confirmAsk("이 사진을 삭제할까요?", { okText: "삭제", danger: true });
-    if (!ok) return;
-    const i = S.photos.findIndex(x => x.id === id);
-    if (i >= 0) S.photos.splice(i, 1);
-    if (photoBgm && photoBgm.photoId === id) exitPhotoBgm(false);
-    if (photoModal.id === id) closePhotoModal();
     persist();
-    if (currentTab === "photo") { if ($("sheetMeta")) $("sheetMeta").textContent = "총 " + S.photos.length + "장"; renderPhotoFeed(); }
-    showToast("사진을 삭제했어요.");
+    showToast(masked.masked ? "연락처로 보이는 내용은 가려서 저장했어요." : "방명록을 남겼어요!");
+    afterPost();
+  }
+  function afterPost() {
+    closeComposer(true);
+    if (currentFilter !== "all") setFilter("all"); else renderFeed();
+    requireScrollToTopOfFeed();
+  }
+  function requireScrollToTopOfFeed() {
+    const sc = $("feedScroll"); if (!sc) return;
+    const list = $("feedList"), bar = $("filterPills");
+    if (!list) return;
+    const top = Math.max(0, list.offsetTop - (bar ? bar.offsetHeight : 0) - 2);
+    try { sc.scrollTo({ top, behavior: "smooth" }); } catch { sc.scrollTop = top; }
   }
 
-  /* ---------- PHOTO MODAL ---------- */
+  /* =====================================================================
+     PHOTO LIGHTBOX MODAL
+     ===================================================================== */
   let photoModal = { id: null, mode: "view" };
   let editStickers = [], editEditor = null, editMusicDraft = null, editMusicTimer = null;
+
   function openPhotoModal(id, opts) {
     const ph = S.photos.find(x => x.id === id); if (!ph) return;
     photoModal = { id, mode: "view" };
@@ -814,14 +961,14 @@
     body.innerHTML = `
       <div class="modal-photo-meta"><span class="modal-photo-title">${esc(photoTitle(ph))}</span><span class="tiny">${esc(ph.date || "")}</span></div>
       <div class="photo-stage-wrap">${photoStageHTML(ph)}</div>
-      ${d ? `<p class="photo-desc">${esc(d)}</p>` : ""}
+      ${d ? `<p class="post-text" style="margin-top:10px;">${esc(d)}</p>` : ""}
       ${mu ? `<div class="modal-music-bar" data-pmid="${esc(ph.id)}">
         <span style="flex:0 0 auto;">🎵</span>
         <span class="mm-title">${esc(mu.title)}</span>
         <span class="mm-state" data-pm-state></span>
         <button type="button" class="btn btn-ghost btn-xs" data-pm-btn>▶ 음악 듣기</button>
       </div>` : ""}
-      <div class="btn-row mt12" style="justify-content:flex-end;">
+      <div class="btn-row" style="justify-content:flex-end;margin-top:12px;">
         <button type="button" class="btn btn-ghost btn-sm" id="photoEditBtn">✎ 수정</button>
         <button type="button" class="btn btn-danger btn-sm" id="photoDeleteBtn">삭제</button>
       </div>`;
@@ -844,12 +991,14 @@
       <div class="photo-stage-wrap" id="editStageHost"></div>
       <div class="sticker-palette" id="editPalette"></div>
       <div class="sticker-tools" id="editTools"></div>
-      <div class="form-row mt8"><label for="editPhotoTitle">제목</label><input id="editPhotoTitle" class="field" maxlength="40" value="${esc(photoTitle(ph))}"></div>
-      <label class="tiny" for="editPhotoDesc" style="display:block;margin:2px 0 4px;">설명</label>
-      <textarea id="editPhotoDesc" class="textarea" maxlength="800" placeholder="사진에 대한 설명을 여러 줄로 적어 보세요.">${esc(photoDesc(ph))}</textarea>
-      <div class="form-row mt8"><label for="editPhotoMusic">🎵 음악</label><input id="editPhotoMusic" class="field" type="text" inputmode="url" maxlength="200" value="${esc(photoMusic(ph) ? (photoMusic(ph).url || ("https://youtu.be/" + photoMusic(ph).youtubeId)) : "")}" placeholder="유튜브 링크를 붙여넣어요" autocomplete="off"></div>
-      <div class="tiny" id="editPhotoMusicStatus" style="min-height:16px;margin-bottom:8px;"></div>
-      <div class="btn-row" style="justify-content:flex-end;">
+      <label class="edit-label" for="editPhotoTitle">제목</label>
+      <input id="editPhotoTitle" class="field" maxlength="40" value="${esc(photoTitle(ph))}">
+      <label class="edit-label" for="editPhotoDesc">설명</label>
+      <textarea id="editPhotoDesc" class="textarea" maxlength="800" placeholder="사진에 대한 설명을 적어 보세요.">${esc(photoDesc(ph))}</textarea>
+      <label class="edit-label" for="editPhotoMusic">🎵 음악</label>
+      <input id="editPhotoMusic" class="field" type="text" inputmode="url" maxlength="200" value="${esc(photoMusic(ph) ? (photoMusic(ph).url || ("https://youtu.be/" + photoMusic(ph).youtubeId)) : "")}" placeholder="유튜브 링크를 붙여넣어요" autocomplete="off">
+      <div class="cp-music-status" id="editPhotoMusicStatus"></div>
+      <div class="edit-actions">
         <button type="button" class="btn btn-ghost btn-sm" id="editPhotoCancel">취소</button>
         <button type="button" class="btn btn-amber btn-sm" id="editPhotoSave">저장</button>
       </div>`;
@@ -865,7 +1014,7 @@
       st.textContent = "♪ 곡 제목을 확인하는 중...";
       editMusicTimer = setTimeout(async () => {
         const title = await fetchYoutubeTitle(vid);
-        if ($("editPhotoMusic").value.trim() !== raw) return;
+        if (!$("editPhotoMusic") || $("editPhotoMusic").value.trim() !== raw) return;
         editMusicDraft = { youtubeId: vid, url: raw, title: title || ("YouTube 음악 (" + vid + ")") };
         if ($("editPhotoMusicStatus")) $("editPhotoMusicStatus").textContent = "♪ " + editMusicDraft.title;
       }, 450);
@@ -891,322 +1040,130 @@
       persist();
       photoModal.mode = "view";
       renderPhotoModal();
-      if (currentTab === "photo") renderPhotoFeed();
+      renderFeed();
       showToast("사진을 수정했어요!");
     };
+  }
+  async function deletePhoto(id) {
+    const ph = S.photos.find(x => x.id === id); if (!ph) return;
+    await deleteFeedItem({ key: "photo:" + id, kind: "photo", id, ref: ph });
   }
   if ($("photoModal")) $("photoModal").addEventListener("click", (e) => { if (e.target === $("photoModal")) closePhotoModal(); });
   if ($("photoModalClose")) $("photoModalClose").onclick = closePhotoModal;
 
   /* =====================================================================
-     DIARY
+     SETTINGS DRAWER
      ===================================================================== */
-  const DIARY_MOODS = [
-    ["😊", "설레임"], ["🥰", "행복"], ["😌", "평온"], ["😢", "뻔한 슬픔"], ["🔥", "신남"], ["🌙", "밤"], ["☕", "여유"]
-  ];
-  function diaryMoodEmoji(m) {
-    if (!m) return "😊";
-    if (DIARY_MOODS.some(x => x[0] === m)) return m;
-    if (m === "smile") return "😊";
-    if (m === "cry") return "😢";
-    if (m === "surprise") return "😮";
-    return "😊";
+  function openSettings() {
+    renderSettings();
+    const m = $("settingsModal"); if (m) m.classList.add("open");
   }
-  let diaryEditId = null, diaryMood = "😊";
-  function renderDiarySheet(body) {
-    if ($("sheetTitle")) $("sheetTitle").textContent = "일기장";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "총 " + S.diary.length + "편";
-    const editing = diaryEditId ? S.diary.find(d => d.id === diaryEditId) : null;
-    if (editing) diaryMood = diaryMoodEmoji(editing.mood);
-    body.innerHTML = `
-      <div class="panel diary-editor">
-        <div class="card-head"><span class="card-title">${editing ? "✎ 일기 고치기" : "📖 오늘의 일기"}</span><span class="tiny">${editing ? "고친 뒤 저장을 눌러 주세요" : "오늘 있었던 일을 적어 보세요"}</span></div>
-        <div class="form-grid2">
-          <div><label class="mini-label" for="diaryDate">날짜</label><input id="diaryDate" class="field" type="date" value="${esc(editing ? (editing.date || todayStr()) : todayStr())}"></div>
-          <div><label class="mini-label" for="diaryPw">비밀번호 (기본 1234)</label><input id="diaryPw" class="field" type="text" maxlength="12" placeholder="1234" value="${esc(editing ? (editing.pw || "") : "")}"></div>
-        </div>
-        <div class="tiny" style="margin:0 0 5px 2px;">오늘 기분</div>
-        <div class="mood-picks" id="diaryMoodPicks">
-          ${DIARY_MOODS.map(([e, l]) => `<button type="button" class="mood-opt${e === diaryMood ? " on" : ""}" data-mood="${e}">${e} ${l}</button>`).join("")}
-        </div>
-        <div class="form-row"><label for="diaryTitle">제목</label><input id="diaryTitle" class="field" maxlength="60" placeholder="오늘의 제목" value="${esc(editing ? editing.title : "")}"></div>
-        <textarea id="diaryBody" class="textarea" maxlength="1200" placeholder="오늘 있었던 일을 적어 보세요.">${esc(editing ? editing.body : "")}</textarea>
-        <div class="btn-row mt8">
-          <button type="button" class="btn btn-pink" id="diarySaveBtn">${editing ? "수정 저장" : "일기 남기기"}</button>
-          ${editing ? `<button type="button" class="btn btn-ghost btn-sm" id="diaryCancelEdit">취소</button>` : ""}
-        </div>
-      </div>
-      <div class="section-label">지난 일기</div>
-      <div class="diary-list" id="diaryList"></div>`;
-
-    $$("#diaryMoodPicks .mood-opt").forEach(b => b.onclick = () => {
-      diaryMood = b.dataset.mood;
-      $$("#diaryMoodPicks .mood-opt").forEach(x => x.classList.toggle("on", x === b));
-    });
-    if ($("diaryCancelEdit")) $("diaryCancelEdit").onclick = () => { diaryEditId = null; renderSheet("diary"); };
-    $("diarySaveBtn").onclick = () => {
-      const title = $("diaryTitle").value.trim(), text = $("diaryBody").value.trim();
-      const date = $("diaryDate").value || todayStr();
-      const pw = $("diaryPw").value.trim() || "1234";
-      if (!title || !text) { showToast("제목과 내용을 적어 주세요."); return; }
-      if (editing) {
-        editing.title = title; editing.body = text; editing.date = date; editing.pw = pw; editing.mood = diaryMood;
-        diaryEditId = null;
-        showToast("일기를 고쳤어요!");
-      } else {
-        S.diary.unshift({ id: uid(), date, title, body: text, pw, author: cleanOwnerName(S.profile.name) || "한니발", type: "pickle", mood: diaryMood });
-        showToast("일기를 남겼어요!");
-      }
-      persist();
-      renderSheet("diary");
-    };
-    const list = $("diaryList");
-    if (!S.diary.length) { list.innerHTML = `<div class="empty-state">아직 일기가 없어요.<br>첫 일기를 적어 보세요!</div>`; return; }
-    S.diary.forEach(d => {
-      const el = document.createElement("article"); el.className = "diary-item";
-      el.innerHTML = `
-        <div class="diary-meta">
-          <span class="diary-mood" aria-hidden="true">${diaryMoodEmoji(d.mood)}</span>
-          <span class="diary-date">${esc(d.date || "")}</span>
-          <span>${esc(cleanOwnerName(d.author) || "한니발")}</span>
-          <span class="item-actions">
-            <button type="button" class="btn btn-ghost btn-xs" data-edit="${esc(d.id)}">수정</button>
-            <button type="button" class="btn btn-danger btn-xs" data-del="${esc(d.id)}">삭제</button>
-          </span>
-        </div>
-        <h3 class="diary-title">${esc(d.title || "")}</h3>
-        <p class="diary-text">${esc(d.body || "")}</p>`;
-      el.querySelector("[data-edit]").onclick = () => {
-        diaryEditId = d.id; diaryMood = diaryMoodEmoji(d.mood); renderSheet("diary");
-        try { $("sheetBody").scrollTo({ top: 0, behavior: "smooth" }); } catch {}
-      };
-      el.querySelector("[data-del]").onclick = async () => {
-        if (!(await askPassword(d.pw, "이 일기를 지우려면 비밀번호를 입력해 주세요. (기본 1234)"))) return;
-        const i = S.diary.findIndex(x => x.id === d.id); if (i >= 0) S.diary.splice(i, 1);
-        if (diaryEditId === d.id) diaryEditId = null;
-        persist(); renderSheet("diary"); showToast("일기를 삭제했어요.");
-      };
-      list.appendChild(el);
-    });
+  function closeSettings() { const m = $("settingsModal"); if (m) m.classList.remove("open"); }
+  function setTheme(th) {
+    S.room98.theme = th === "dawn" ? "dawn" : "dusk";
+    persist();
+    applyTheme();
+    renderSettings();
   }
-
-  /* =====================================================================
-     GUESTBOOK
-     ===================================================================== */
-  function maskContact(text) {
-    let out = String(text || "");
-    let masked = false;
-    const patterns = [
-      /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g,
-      /(카카오톡?|카톡|kakao|kakaotalk|kakao\s*id|오픈채팅)(\s*(아이디|id))?\s*[:：]?\s*[A-Za-z0-9_.-]{3,}/gi,
-      /\b(?=[A-Za-z0-9_.-]{5,}\b)(?=[A-Za-z0-9_.-]*[A-Za-z])(?=[A-Za-z0-9_.-]*\d)[A-Za-z0-9_.-]+\b/g,
-      /(계좌|농협|국민|신한|우리|하나|카카오뱅크|토스)\s*[:：]?\s*[\d-]{6,}/g,
-      /\b\d{2,4}[-.\s]\d{3,4}[-.\s]\d{4}\b/g,
-      /\b[\w.+-]+@[\w-]+\.[\w.]+\b/g
-    ];
-    patterns.forEach(re => {
-      out = out.replace(re, (m) => {
-        masked = true;
-        const visible = m.slice(0, 2);
-        return visible + m.slice(2).replace(/[A-Za-z0-9가-힣]/g, "*");
-      });
-    });
-    return { text: out, masked };
-  }
-  function renderGuestbookSheet(body) {
-    if ($("sheetTitle")) $("sheetTitle").textContent = "방명록";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "총 " + S.guestbook.length + "개";
-    body.innerHTML = `
-      <div class="panel">
-        <div class="card-head"><span class="card-title">✎ 방명록 남기기</span><span class="tiny">인사 한마디 남겨 주세요</span></div>
-        <div class="form-grid2">
-          <div><label class="mini-label" for="gbNick">닉네임</label><input id="gbNick" class="field" maxlength="20" placeholder="닉네임" value="${esc(cleanOwnerName(S.profile.name) || "")}"></div>
-          <div><label class="mini-label" for="gbPw">비밀번호 (비워도 돼요)</label><input id="gbPw" class="field" maxlength="12" placeholder="1234"></div>
-        </div>
-        <textarea id="gbContent" class="textarea" maxlength="400" placeholder="방명록에 인사 한마디 남겨 주세요."></textarea>
-        <div class="btn-row mt8" style="justify-content:space-between;">
-          <label class="gb-check"><input type="checkbox" id="gbScrap"> ♡ 스크랩</label>
-          <button type="button" class="btn btn-pink btn-sm" id="gbSaveBtn">방명록 남기기</button>
-        </div>
-      </div>
-      <div class="section-label">다녀간 사람들</div>
-      <div class="gb-list" id="gbList"></div>`;
-    $("gbSaveBtn").onclick = () => {
-      const nickname = $("gbNick").value.trim(), content = $("gbContent").value.trim(), pw = $("gbPw").value.trim() || "1234";
-      if (!nickname || !content) { showToast("닉네임과 내용을 적어 주세요."); return; }
-      const masked = maskContact(content);
-      S.guestbook.unshift({ id: uid(), nickname, pw, content: masked.text, date: todayStr() + " " + nowTimeStr(), scrap: $("gbScrap").checked, type: "pickle", mood: "smile", reply: false });
-      persist();
-      if (masked.masked) showToast("연락처로 보이는 내용은 자동으로 가려서 저장했어요.");
-      else showToast("방명록을 남겼어요!");
-      renderSheet("guestbook");
-    };
-    const list = $("gbList");
-    if (!S.guestbook.length) { list.innerHTML = `<div class="empty-state">아직 방명록이 없어요.<br>첫 인사를 남겨 보세요!</div>`; return; }
-    S.guestbook.forEach(g => {
-      const el = document.createElement("article"); el.className = "gb-item";
-      el.innerHTML = `
-        <div class="gb-meta">
-          <span class="gb-author">${esc(g.nickname || "손님")}</span>
-          <span class="gb-date">${esc(g.date || "")}</span>
-          ${g.scrap ? `<span class="gb-scrap">★ 스크랩</span>` : ""}
-          <span class="item-actions"><button type="button" class="btn btn-danger btn-xs" data-del="${esc(g.id)}">삭제</button></span>
-        </div>
-        <p class="gb-text">${esc(g.content || "")}</p>`;
-      el.querySelector("[data-del]").onclick = async () => {
-        if (!(await askPassword(g.pw, "이 방명록을 지우려면 비밀번호를 입력해 주세요. (기본 1234)"))) return;
-        const i = S.guestbook.findIndex(x => x.id === g.id); if (i >= 0) S.guestbook.splice(i, 1);
-        persist(); renderSheet("guestbook"); showToast("방명록을 삭제했어요.");
-      };
-      list.appendChild(el);
-    });
-  }
-
-  /* =====================================================================
-     SETTINGS (프로필 · 내 방 설정)
-     ===================================================================== */
-  function renderSettingsSheet(body) {
-    if ($("sheetTitle")) $("sheetTitle").textContent = "내 방 설정";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "프로필 · 분위기 · 배경";
+  function renderSettings() {
+    const body = $("settingsBody"); if (!body) return;
     const owner = cleanOwnerName(S.profile.name) || "한니발";
-    const customChar = getCustomChar();
-    const mood = S.room98.mood || "sunset";
-    const totalMemories = S.photos.length + S.diary.length + S.guestbook.length;
+    const theme = S.room98.theme === "dawn" ? "dawn" : "dusk";
+    const total = S.photos.length + S.diary.length + S.guestbook.length;
     body.innerHTML = `
-      <div class="section-label">프로필</div>
-      <div class="panel">
+      <div class="set-label">프로필</div>
+      <div class="set-card">
         <div class="setting-preview-row">
-          <div class="profile-photo" id="pfPhotoPreview">${S.profile.avatarMode === "photo" && S.profile.photoData ? `<img src="${esc(S.profile.photoData)}" alt="프로필 사진">` : pickleSVG()}</div>
+          <div class="profile-photo" id="setAvatarPreview">${ownerAvatarHTML()}</div>
           <div class="setting-preview-col">
-            <div style="font-size:14px;font-weight:800;color:#ffe9c4;" id="pfPreviewName">${esc(owner)}</div>
-            <div class="tiny" id="pfPreviewIntro" style="margin-top:2px;">${esc(S.profile.intro || "")}</div>
+            <div class="set-preview-name">${esc(owner)}</div>
+            <div class="tiny" style="margin-top:2px;">${esc(S.profile.intro || "")}</div>
           </div>
         </div>
-        <div class="form-row"><label for="pfRoomName">방 이름</label><input id="pfRoomName" class="field" maxlength="30" value="${esc(S.room98.roomName || "98년 내 방")}" placeholder="98년 내 방"></div>
-        <div class="form-row"><label for="pfName">주인 이름</label><input id="pfName" class="field" maxlength="20" value="${esc(owner)}" placeholder="한니발"></div>
-        <label class="tiny" for="pfIntro" style="display:block;margin:2px 0 4px;">한 줄 소개</label>
-        <textarea id="pfIntro" class="textarea" style="min-height:64px;" maxlength="140" placeholder="방 소개를 적어 보세요.">${esc(S.profile.intro || "")}</textarea>
-        <div class="btn-row mt8">
-          <button type="button" class="btn btn-amber btn-sm" id="pfSaveBtn">저장</button>
-          <label class="btn btn-ghost btn-sm file-label" for="pfPhotoFile">📷 프로필 사진 고르기</label>
-          <input type="file" id="pfPhotoFile" accept="image/*" class="file-hidden" aria-label="프로필 사진 고르기">
-          ${S.profile.avatarMode === "photo" && S.profile.photoData ? `<button type="button" class="btn btn-ghost btn-sm" id="pfPhotoReset">기본 캐릭터로</button>` : ""}
+        <div class="form-row"><label for="setRoomName">방 이름</label><input id="setRoomName" class="field" maxlength="30" value="${esc(S.room98.roomName || "98년 내 방")}" placeholder="98년 내 방" autocomplete="off"></div>
+        <div class="form-row"><label for="setOwnerName">주인 이름</label><input id="setOwnerName" class="field" maxlength="20" value="${esc(owner)}" placeholder="한니발" autocomplete="off"></div>
+        <label class="edit-label" for="setBio" style="margin-left:0;">한 줄 소개</label>
+        <textarea id="setBio" class="textarea set-textarea" maxlength="140" placeholder="한 줄 소개를 적어 보세요.">${esc(S.profile.intro || "")}</textarea>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-amber btn-sm" id="setSaveBtn">저장</button>
+          <label class="btn btn-ghost btn-sm file-label" for="setAvatarFile">📷 프로필 사진</label>
+          <input type="file" id="setAvatarFile" accept="image/*" class="file-hidden" aria-label="프로필 사진 고르기">
+          ${S.profile.avatarMode === "photo" && S.profile.photoData ? `<button type="button" class="btn btn-ghost btn-sm" id="setAvatarReset">기본 캐릭터</button>` : ""}
         </div>
       </div>
 
-      <div class="section-label">방 안의 캐릭터</div>
-      <div class="panel">
-        <div class="setting-preview-row">
-          <div class="setting-thumb" style="width:86px;aspect-ratio:1;margin:0;flex:0 0 auto;">
-            ${customChar ? `<img src="${esc(customChar)}" alt="내 캐릭터" style="object-fit:cover;">` : `<div style="padding:8px;">${pickleSVG()}</div>`}
-          </div>
-          <div class="setting-preview-col">
-            <div style="font-size:13px;font-weight:700;color:#ffe9c4;">카니발 (피클)</div>
-            <div class="tiny" style="margin-top:2px;">${customChar ? "내가 넣은 캐릭터 사진이 방 안에 서 있어요." : "노을빛에 물든 기본 카니발 그림이 방 안에 서 있어요."}</div>
-            <div class="btn-row mt8">
-              <label class="btn btn-ghost btn-sm file-label" for="roomCharFile">📷 내 캐릭터 사진 넣기</label>
-              <input type="file" id="roomCharFile" accept="image/*" class="file-hidden" aria-label="방 안 캐릭터 사진 고르기">
-              ${customChar ? `<button type="button" class="btn btn-ghost btn-sm" id="roomCharReset">기본 카니발로</button>` : ""}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-label">방 배경 그림</div>
-      <div class="panel">
-        <div class="setting-thumb" style="max-width:100%;">
-          <img src="${esc(roomBgImg || ROOM_ART_DEFAULT)}" alt="방 배경 미리보기">
-        </div>
-        <div class="tiny" style="margin-bottom:8px;">${roomBgImg ? "내가 넣은 배경 사진을 쓰는 중이에요." : "기본 노을 지는 방 그림을 쓰는 중이에요."}</div>
+      <div class="set-label">커버 배너</div>
+      <div class="set-card">
+        <div class="set-cover-thumb"><img src="${esc(roomBgImg || ROOM_ART_DEFAULT)}" alt="커버 미리보기"></div>
+        <div class="tiny" style="margin-bottom:8px;">${roomBgImg ? "내가 올린 사진을 커버로 쓰는 중이에요." : "기본 노을빛 방 그림을 커버로 쓰는 중이에요."}</div>
         <div class="btn-row">
-          <label class="btn btn-ghost btn-sm file-label" for="roomBgFile">📷 내 배경 사진 넣기</label>
-          <input type="file" id="roomBgFile" accept="image/*" class="file-hidden" aria-label="방 배경 사진 고르기">
-          ${roomBgImg ? `<button type="button" class="btn btn-ghost btn-sm" id="roomBgReset">기본 방 그림으로</button>` : ""}
+          <label class="btn btn-ghost btn-sm file-label" for="setCoverFile">📷 커버 사진 바꾸기</label>
+          <input type="file" id="setCoverFile" accept="image/*" class="file-hidden" aria-label="커버 사진 고르기">
+          ${roomBgImg ? `<button type="button" class="btn btn-ghost btn-sm" id="setCoverReset">기본 방으로</button>` : ""}
         </div>
       </div>
 
-      <div class="section-label">방 분위기</div>
-      <div class="panel">
-        <div class="mood-options">
-          <button type="button" class="chip mood-chip${mood === "sunset" ? " active" : ""}" data-mood="sunset">🌇 노을 오후</button>
-          <button type="button" class="chip mood-chip${mood === "night" ? " active" : ""}" data-mood="night">🌙 깊은 밤</button>
-          <button type="button" class="chip mood-chip${mood === "dawn" ? " active" : ""}" data-mood="dawn">🌅 새벽 블루</button>
-        </div>
-        <div class="toggle-row mt12">
-          <div><div class="tr-title">방 안 이름표 보기</div><div class="tr-sub">텔레비전·공책·오디오·포스터·창가 위에 메뉴 이름표를 띄워요.</div></div>
-          <button type="button" class="switch" id="pfHotspotSwitch" role="switch" aria-checked="${S.room98.showHotspots !== false ? "true" : "false"}" aria-label="이름표 보기"></button>
+      <div class="set-label">화면 분위기</div>
+      <div class="set-card">
+        <div class="theme-opts">
+          <button type="button" class="theme-opt${theme === "dusk" ? " active" : ""}" data-theme="dusk"><b><span class="theme-dot" style="background:#f4b961"></span>노을 다크</b><span>따뜻한 호박빛 · 깊은 남색</span></button>
+          <button type="button" class="theme-opt${theme === "dawn" ? " active" : ""}" data-theme="dawn"><b><span class="theme-dot" style="background:#9dc2ff"></span>새벽 블루</b><span>차분한 새벽빛 · 푸른 남색</span></button>
         </div>
       </div>
 
-      <div class="section-label">방문 기록</div>
-      <div class="panel">
+      <div class="set-label">방문 · 기록</div>
+      <div class="set-card">
         <div class="stat-grid">
           <div class="stat-cell"><span>오늘 방문</span><b>${S.visits.today}</b></div>
           <div class="stat-cell"><span>누적 방문</span><b>${(S.visits.total || 0).toLocaleString()}</b></div>
-          <div class="stat-cell"><span>저장된 추억</span><b>${totalMemories}</b></div>
+          <div class="stat-cell"><span>저장된 추억</span><b>${total}</b></div>
         </div>
         <div class="tiny" style="margin-top:9px;line-height:1.6;">사진 ${S.photos.length}장 · 일기 ${S.diary.length}편 · 방명록 ${S.guestbook.length}개 · 남긴 말 ${S.friendSay.length}개<br>모든 내용은 이 브라우저에만 저장돼요.</div>
       </div>`;
 
-    $$(".mood-options .mood-chip", body).forEach(b => b.onclick = () => setMood(b.dataset.mood));
-
-    $("pfSaveBtn").onclick = () => {
-      const roomName = $("pfRoomName").value.trim() || "98년 내 방";
-      const ownerName = $("pfName").value.trim() || "한니발";
-      const intro = $("pfIntro").value.trim();
-      S.room98.roomName = roomName;
-      S.profile.name = ownerName;
-      S.profile.intro = intro;
-      persist(); renderRoomHeader();
-      renderSheet("settings");
-      showToast("내 방 설정을 저장했어요!");
+    $("setSaveBtn").onclick = () => {
+      S.room98.roomName = $("setRoomName").value.trim() || "98년 내 방";
+      S.profile.name = cleanOwnerName($("setOwnerName").value) || "한니발";
+      S.profile.intro = $("setBio").value.trim();
+      persist();
+      renderHeader();
+      renderFeed();
+      renderSettings();
+      showToast("설정을 저장했어요!");
     };
-    $("pfPhotoFile").onchange = (e) => {
+    $("setAvatarFile").onchange = (e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = "";
       if (!f) return;
       resizeImageSquare(f, 480, (dataUrl) => {
         S.profile.photoData = dataUrl; S.profile.avatarMode = "photo";
-        persist(); renderSheet("settings"); showToast("프로필 사진을 바꿨어요!");
+        persist(); renderHeader(); renderFeed(); renderSettings();
+        showToast("프로필 사진을 바꿨어요!");
       });
     };
-    if ($("pfPhotoReset")) $("pfPhotoReset").onclick = () => {
-      S.profile.photoData = ""; S.profile.avatarMode = "minimi"; persist(); renderSheet("settings"); showToast("기본 캐릭터로 되돌렸어요!");
+    if ($("setAvatarReset")) $("setAvatarReset").onclick = () => {
+      S.profile.photoData = ""; S.profile.avatarMode = "minimi";
+      persist(); renderHeader(); renderFeed(); renderSettings();
+      showToast("기본 캐릭터로 되돌렸어요!");
     };
-    $("roomCharFile").onchange = (e) => {
-      const f = e.target.files && e.target.files[0]; e.target.value = "";
-      if (!f) return;
-      resizeImageSquare(f, 360, (dataUrl) => {
-        try { localStorage.setItem(MINIMI_IMG_LS, dataUrl); } catch { showToast("저장 공간이 가득 찼어요."); return; }
-        minimiCustomImg = dataUrl;
-        S.room.minimi.mode = "custom"; persist(); renderPickle(); renderSheet("settings");
-        showToast("내 캐릭터 사진을 방 안에 세웠어요!");
-      });
-    };
-    if ($("roomCharReset")) $("roomCharReset").onclick = () => {
-      minimiCustomImg = ""; try { localStorage.removeItem(MINIMI_IMG_LS); } catch {}
-      S.room.minimi.mode = "dot"; persist(); renderPickle(); renderSheet("settings");
-      showToast("기본 카니발로 되돌렸어요!");
-    };
-    $("roomBgFile").onchange = (e) => {
+    $("setCoverFile").onchange = (e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = "";
       if (!f) return;
       resizeImageFile(f, 900, (dataUrl) => {
         try { localStorage.setItem(ROOM_BG_IMG_LS, dataUrl); } catch { showToast("저장 공간이 가득 찼어요."); return; }
-        roomBgImg = dataUrl; renderRoomBg(); renderSheet("settings");
-        showToast("내 배경 사진을 방에 넣었어요!");
+        roomBgImg = dataUrl; renderCover(); renderSettings();
+        showToast("커버 사진을 바꿨어요!");
       }, { quality: 0.82 });
     };
-    if ($("roomBgReset")) $("roomBgReset").onclick = () => {
+    if ($("setCoverReset")) $("setCoverReset").onclick = () => {
       roomBgImg = ""; try { localStorage.removeItem(ROOM_BG_IMG_LS); } catch {}
-      renderRoomBg(); renderSheet("settings"); showToast("기본 방 그림으로 되돌렸어요!");
+      renderCover(); renderSettings();
+      showToast("기본 방 그림으로 되돌렸어요!");
     };
-    $("pfHotspotSwitch").onclick = () => {
-      S.room98.showHotspots = !(S.room98.showHotspots !== false);
-      persist(); applyHotspotUI();
-      const sw = $("pfHotspotSwitch"); if (sw) sw.setAttribute("aria-checked", S.room98.showHotspots ? "true" : "false");
-      showToast(S.room98.showHotspots ? "이름표를 보여 줄게요." : "이름표를 숨겼어요. 방만 조용히 볼 수 있어요.");
-    };
+    $$(".theme-opt", body).forEach(b => b.onclick = () => setTheme(b.dataset.theme));
   }
+  if ($("openSettings")) $("openSettings").onclick = openSettings;
+  if ($("settingsClose")) $("settingsClose").onclick = closeSettings;
+  if ($("settingsModal")) $("settingsModal").addEventListener("click", (e) => { if (e.target === $("settingsModal")) closeSettings(); });
 
   /* =====================================================================
      BGM — YouTube only (no synthetic music), iOS-honest armed state
@@ -1246,7 +1203,9 @@
   const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   let bgmAutoPending = false, bgmAutoplayCheckTimer = null;
   let bgmUserTouched = false, bgmMutedFallback = false, bgmTapHintOn = false, bgmMutedFallbackTried = false;
-  const BGM_UNLOCK_HINT = "화면을 한 번 톡 누르면 BGM이 바로 재생돼요 ♪";
+  let bgmStatusMsg = "";
+  let bgmStatusTimer = null;
+  const BGM_UNLOCK_HINT = "♪ 터치하면 재생";
   const BGM_UNLOCK_EVENTS = ["pointerdown", "touchstart", "touchend", "click", "keydown"];
   ["pointerdown", "touchstart", "keydown"].forEach(ev =>
     document.addEventListener(ev, () => { bgmUserTouched = true; }, { capture: true, passive: true })
@@ -1303,7 +1262,7 @@
               if (ev.data === window.YT.PlayerState.ENDED) {
                 bgmPlayingConfirmed = false;
                 if (bgmState === "playing") playNextTrack();
-                else if (bgmState === "photo") { bgmState = "photo_paused"; updateBgmNow(); renderBgmList(); setBgmStatus("사진첩 배경음악이 끝났어요."); }
+                else if (bgmState === "photo") { bgmState = "photo_paused"; updateBgmNow(); renderBgmList(); setBgmStatus("사진 배경음악이 끝났어요."); }
               }
             } catch {}
           },
@@ -1346,9 +1305,14 @@
   }
   function currentTrack() { return bgmList[bgmIndex] || bgmList[0]; }
   function setBgmStatus(msg) {
-    const el = $("bgmStatus"); if (el) el.textContent = msg || "";
-    const st = $("bgmNowState");
-    if (st) { const txt = msg || ""; st.textContent = txt || bgmStateLabel(); st.classList.toggle("armed", !!txt && /터치하면/.test(txt)); }
+    bgmStatusMsg = msg || "";
+    clearTimeout(bgmStatusTimer);
+    updateBgmNow();
+  }
+  function flashBgmStatus(msg, ms) {
+    setBgmStatus(msg);
+    clearTimeout(bgmStatusTimer);
+    bgmStatusTimer = setTimeout(() => { if (bgmStatusMsg === msg) setBgmStatus(""); }, ms || 2400);
   }
   function isYtPlayingNow() {
     try { return !!(ytReady && ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1); } catch { return false; }
@@ -1362,12 +1326,12 @@
   }
   function updateBgmNow() {
     const inPhoto = !!(photoBgm && (bgmState === "photo" || bgmState === "photo_paused"));
-    const t = inPhoto ? { title: "사진첩 · " + photoBgm.title } : currentTrack();
+    const t = inPhoto ? { title: "사진 · " + photoBgm.title } : currentTrack();
     const titleTxt = t ? t.title : "";
     const titleEl = $("bgmTitle");
-    if (titleEl) { const txt = inPhoto ? "♪ " + t.title : "♪ " + titleTxt; if (titleEl.textContent !== txt) titleEl.textContent = txt; }
+    if (titleEl) { const txt = "♪ " + titleTxt; if (titleEl.textContent !== txt) titleEl.textContent = txt; }
     const nowTitle = $("bgmNowTitle");
-    if (nowTitle) nowTitle.textContent = inPhoto ? t.title : titleTxt;
+    if (nowTitle) nowTitle.textContent = titleTxt;
     const playing = bgmPlayingConfirmed && (bgmState === "playing" || bgmState === "photo");
     const armed = !!(bgmAutoPending && bgmTapHintOn && !playing && (bgmState === "playing" || bgmState === "photo"));
     const bar = $("bgmBar");
@@ -1378,11 +1342,12 @@
     if (sp) sp.textContent = playing ? "⏸ 일시정지" : "▶ 재생";
     const disc = $("bgmNowDisc");
     if (disc) disc.classList.toggle("spin", playing);
+    const statusText = bgmStatusMsg || bgmStateLabel();
+    const isArmedText = /터치하면/.test(statusText);
     const st = $("bgmNowState");
-    if (st && !(($("bgmStatus") || {}).textContent || "")) {
-      st.textContent = bgmStateLabel();
-      st.classList.toggle("armed", armed);
-    }
+    if (st) { st.textContent = statusText; st.classList.toggle("armed", isArmedText); }
+    const bs = $("bgmStatus");
+    if (bs) { if (bs.textContent !== statusText) bs.textContent = statusText; bs.classList.toggle("armed", isArmedText); }
     updatePhotoMusicBars();
   }
   function renderBgmList() {
@@ -1390,7 +1355,7 @@
     const inPhoto = !!(photoBgm && (bgmState === "photo" || bgmState === "photo_paused"));
     list.innerHTML = (inPhoto ? `
       <div class="bgm-item active">
-        <button type="button" class="bgm-item-play" id="bgmPhotoReturn"><span class="bgm-item-ico">♪</span><span class="bgm-item-title">[사진첩] ${esc(photoBgm.title)} · 목록으로</span></button>
+        <button type="button" class="bgm-item-play" id="bgmPhotoReturn"><span class="bgm-item-ico">♪</span><span class="bgm-item-title">[사진] ${esc(photoBgm.title)} · 목록으로</span></button>
       </div>` : "") + bgmList.map((t, i) => `
       <div class="bgm-item${!inPhoto && i === bgmIndex ? " active" : ""}">
         <button type="button" class="bgm-item-play" data-idx="${i}"><span class="bgm-item-ico">▶</span><span class="bgm-item-title">${esc(t.title)}</span></button>
@@ -1399,6 +1364,7 @@
     const ret = $("bgmPhotoReturn"); if (ret) ret.onclick = () => exitPhotoBgm(true);
     list.querySelectorAll("[data-idx]").forEach(b => b.onclick = () => {
       if (photoBgm) { photoBgm = null; stopYtInternal(); bgmState = "stopped"; bgmLoadedKey = ""; }
+      bgmUserTouched = true;
       bgmIndex = +b.dataset.idx; persistBgm(); bgmState = "playing"; playBgm();
     });
     list.querySelectorAll("[data-del]").forEach(b => b.onclick = (e) => {
@@ -1409,7 +1375,7 @@
       if (!bgmList.length) { bgmList = DEFAULT_BGM.map(t => Object.assign({}, t)); bgmIndex = 0; }
       else if (bgmIndex >= bgmList.length) bgmIndex = bgmList.length - 1;
       persistBgm(); renderBgmList(); updateBgmNow();
-      setBgmStatus("곡을 삭제했어요.");
+      flashBgmStatus("곡을 삭제했어요.", 2200);
     });
   }
   function stopYtInternal() { if (ytPlayer && ytReady && ytPlayer.stopVideo) { try { ytPlayer.stopVideo(); } catch {} } }
@@ -1544,7 +1510,7 @@
   function confirmBgmAutoPlaying() {
     if (!bgmAutoPending) return;
     if (!isCurrentBgmAudiblyPlaying()) return;
-    const wasHinted = ($("bgmStatus") && $("bgmStatus").textContent === BGM_UNLOCK_HINT);
+    const wasHinted = (bgmStatusMsg === BGM_UNLOCK_HINT);
     disarmBgmAutoplayUnlock();
     if (wasHinted) setBgmStatus("");
   }
@@ -1576,7 +1542,7 @@
   function cancelBgmAutoplay() {
     if (!bgmAutoPending) return;
     disarmBgmAutoplayUnlock();
-    if ($("bgmStatus") && $("bgmStatus").textContent === BGM_UNLOCK_HINT) setBgmStatus("");
+    if (bgmStatusMsg === BGM_UNLOCK_HINT) setBgmStatus("");
   }
 
   /* ---------- photo-level BGM ---------- */
@@ -1587,7 +1553,7 @@
     if (!same) {
       const prevIdx = photoBgm ? photoBgm.prevIndex : bgmIndex;
       const prevWas = photoBgm ? photoBgm.prevWasPlaying : (bgmState === "playing" && bgmPlayingConfirmed);
-      photoBgm = { vid: mu.youtubeId, title: mu.title || "사진첩 배경음악", photoId: ph.id, prevIndex: prevIdx, prevWasPlaying: prevWas };
+      photoBgm = { vid: mu.youtubeId, title: mu.title || "사진 배경음악", photoId: ph.id, prevIndex: prevIdx, prevWasPlaying: prevWas };
     } else { photoBgm.photoId = ph.id; photoBgm.title = mu.title || photoBgm.title; }
     bgmUserTouched = true;
     announcePlay(); setBgmStatus("");
@@ -1637,8 +1603,8 @@
     if (wasPhoto) { clearTimeout(bgmAutoplayCheckTimer); stopYtInternal(); bgmState = "stopped"; bgmPlayingConfirmed = false; bgmLoadedKey = ""; ytPendingPlay = false; }
     bgmIndex = Math.max(0, Math.min(bgmList.length - 1, Number(prevIndex) || 0));
     updateBgmNow(); renderBgmList();
-    if (wasPhoto && prevWas && resumePrev !== false) { bgmState = "playing"; playBgm(); setBgmStatus("BGM 목록의 이전 곡으로 돌아왔어요."); }
-    else if (wasPhoto) setBgmStatus("BGM 목록으로 돌아왔어요.");
+    if (wasPhoto && prevWas && resumePrev !== false) { bgmState = "playing"; playBgm(); flashBgmStatus("BGM 목록의 이전 곡으로 돌아왔어요.", 2600); }
+    else if (wasPhoto) flashBgmStatus("BGM 목록으로 돌아왔어요.", 2400);
   }
   function isPhotoMusicActive(ph) {
     const mu = photoMusic(ph);
@@ -1651,7 +1617,7 @@
     } else playPhotoBgm(ph);
   }
   function updatePhotoMusicBars() {
-    $$(".modal-music-bar[data-pmid], .tag-pill.music[data-pmid]").forEach(bar => {
+    $$(".modal-music-bar[data-pmid], .music-chip[data-pmid]").forEach(bar => {
       const pid = bar.dataset.pmid;
       const ph = S.photos.find(x => x.id === pid);
       const mu = photoMusic(ph);
@@ -1663,41 +1629,43 @@
       const pbtn = bar.querySelector("[data-pm-btn]");
       if (pbtn) pbtn.textContent = active ? (bgmState === "photo" ? "⏸ 일시정지" : "▶ 이어 듣기") : "▶ 음악 듣기";
     });
-
   }
 
-  /* ---------- BGM sheet ---------- */
-  function renderBgmSheet(body) {
-    if ($("sheetTitle")) $("sheetTitle").textContent = "BGM 플레이리스트";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "YouTube " + bgmList.length + "곡";
+  /* ---------- BGM playlist bottom sheet ---------- */
+  function openBgmSheet() {
+    const m = $("bgmSheetModal"); if (!m) return;
+    renderBgmSheet();
+    m.classList.add("open");
+  }
+  function closeBgmSheet() { const m = $("bgmSheetModal"); if (m) m.classList.remove("open"); }
+  function renderBgmSheet() {
+    const body = $("bgmSheetBody"); if (!body) return;
     const inPhoto = !!(photoBgm && (bgmState === "photo" || bgmState === "photo_paused"));
-    const cur = inPhoto ? { title: "사진첩 · " + photoBgm.title } : currentTrack();
+    const cur = inPhoto ? { title: "사진 · " + photoBgm.title } : currentTrack();
     body.innerHTML = `
-      <div class="panel">
-        <div class="bgm-now-card">
-          <div class="bgm-now-disc" id="bgmNowDisc" aria-hidden="true"></div>
-          <div class="bgm-now-info">
-            <div class="bgm-now-label">NOW PLAYING</div>
-            <div class="bgm-now-title" id="bgmNowTitle">${esc(cur ? cur.title : "")}</div>
-            <div class="bgm-now-state" id="bgmNowState">${esc(bgmStateLabel())}</div>
-          </div>
+      <div class="bgm-now-card">
+        <div class="bgm-now-disc" id="bgmNowDisc" aria-hidden="true"></div>
+        <div class="bgm-now-info">
+          <div class="bgm-now-label">NOW PLAYING</div>
+          <div class="bgm-now-title" id="bgmNowTitle">${esc(cur ? cur.title : "")}</div>
+          <div class="bgm-now-state" id="bgmNowState">${esc(bgmStatusMsg || bgmStateLabel())}</div>
         </div>
-        <div class="bgm-controls">
-          <button type="button" class="btn btn-amber btn-sm" id="bgmSheetPlay">▶ 재생</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetPause">⏸ 일시정지</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetStop">■ 정지</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetNext">⏭ 다음 곡</button>
-        </div>
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button type="button" class="btn btn-pink btn-sm" id="bgmSheetAdd">＋ 유튜브 링크 추가</button>
-          <span class="tiny">유튜브 주소만 재생할 수 있어요 · 저장된 목록은 이 브라우저에 남아요</span>
-        </div>
-        <div class="bgm-add-row hidden" id="bgmAddRow">
-          <input id="bgmUrlInput" class="field" type="text" maxlength="200" placeholder="youtu.be/... 또는 영상 ID" autocomplete="off">
-          <button type="button" class="btn btn-amber btn-sm" id="bgmAddSubmit">추가</button>
-        </div>
-        <div class="bgm-list" id="bgmList"></div>
       </div>
+      <div class="bgm-controls">
+        <button type="button" class="btn btn-amber btn-sm" id="bgmSheetPlay">▶ 재생</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetPause">⏸ 일시정지</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetStop">■ 정지</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetNext">⏭ 다음 곡</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" class="btn btn-ghost btn-sm" id="bgmSheetAdd">＋ 유튜브 링크 추가</button>
+        <span class="tiny">유튜브 주소만 재생해요 · 목록은 이 브라우저에 저장돼요</span>
+      </div>
+      <div class="bgm-add-row hidden" id="bgmAddRow">
+        <input id="bgmUrlInput" class="field" type="text" maxlength="200" placeholder="youtu.be/... 또는 영상 ID" autocomplete="off">
+        <button type="button" class="btn btn-amber btn-sm" id="bgmAddSubmit">추가</button>
+      </div>
+      <div class="bgm-list" id="bgmList"></div>
       <div class="tiny" style="margin:10px 2px 0;line-height:1.6;">아이폰 사파리에서는 첫 화면 터치 한 번이 있어야 소리가 나와요. 소리가 실제로 나기 전에는 ‘재생중’으로 표시하지 않고 ‘♪ 터치하면 재생’이라고 알려 드려요.</div>`;
 
     $("bgmSheetPlay").onclick = () => {
@@ -1710,6 +1678,7 @@
       }
       if (bgmState === "playing") {
         if (bgmPlayingConfirmed) { pauseBgm(false); return; }
+        setBgmStatus("");
         if (bgmAutoPending) nudgeBgmOnUserGesture();
         else if (ytReady && ytPlayer) startYtAudibleAttempt();
         else startYtCurrent();
@@ -1720,7 +1689,7 @@
     };
     $("bgmSheetPause").onclick = () => { if (bgmState === "photo") { pausePhotoBgm(false); return; } pauseBgm(false); };
     $("bgmSheetStop").onclick = () => { if (bgmState === "photo" || bgmState === "photo_paused") { stopPhotoBgm(); return; } stopBgm(); };
-    $("bgmSheetNext").onclick = () => { if (photoBgm) exitPhotoBgm(false); bgmState = "playing"; playNextTrack(); };
+    $("bgmSheetNext").onclick = () => { bgmUserTouched = true; if (photoBgm) exitPhotoBgm(false); bgmState = "playing"; playNextTrack(); };
     $("bgmSheetAdd").onclick = () => {
       const row = $("bgmAddRow"); row.classList.toggle("hidden");
       if (!row.classList.contains("hidden")) $("bgmUrlInput").focus();
@@ -1745,11 +1714,12 @@
     persistBgm(); renderBgmList(); updateBgmNow();
     $("bgmUrlInput").value = ""; $("bgmAddRow").classList.add("hidden");
     btn.disabled = false; btn.textContent = "추가";
-    if ($("sheetMeta")) $("sheetMeta").textContent = "YouTube " + bgmList.length + "곡";
-    setBgmStatus("플레이리스트에 추가했어요. 목록에서 눌러 재생해 보세요!");
+    flashBgmStatus("플레이리스트에 추가했어요. 목록에서 눌러 재생해 보세요!", 3000);
   }
+  if ($("bgmSheetClose")) $("bgmSheetClose").onclick = closeBgmSheet;
+  if ($("bgmSheetModal")) $("bgmSheetModal").addEventListener("click", (e) => { if (e.target === $("bgmSheetModal")) closeBgmSheet(); });
 
-  /* mini persistent BGM bar controls */
+  /* slim persistent BGM bar controls */
   function bindBgmBar() {
     if ($("bgmQuickPlay")) $("bgmQuickPlay").onclick = () => {
       bgmUserTouched = true;
@@ -1761,6 +1731,7 @@
       }
       if (bgmState === "playing") {
         if (bgmPlayingConfirmed) { pauseBgm(false); return; }
+        setBgmStatus("");
         if (bgmAutoPending) nudgeBgmOnUserGesture();
         else if (ytReady && ytPlayer) startYtAudibleAttempt();
         else startYtCurrent();
@@ -1770,64 +1741,34 @@
       playBgm();
     };
     if ($("bgmQuickNext")) $("bgmQuickNext").onclick = () => { bgmUserTouched = true; if (photoBgm) exitPhotoBgm(false); bgmState = "playing"; playNextTrack(); };
-    if ($("bgmQuickList")) $("bgmQuickList").onclick = () => showTab("bgm");
+    if ($("bgmQuickList")) $("bgmQuickList").onclick = openBgmSheet;
   }
 
   /* =====================================================================
      BOOT
      ===================================================================== */
-  function bindDock() {
-    $$(".dock-btn").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-    if ($("sheetBack")) $("sheetBack").onclick = () => showTab("room");
-    if ($("hotspotToggle")) $("hotspotToggle").onclick = () => {
-      S.room98.showHotspots = !(S.room98.showHotspots !== false);
-      persist(); applyHotspotUI();
-      showToast(S.room98.showHotspots ? "이름표를 보여 줄게요." : "이름표를 숨겼어요.");
-    };
-    $$(".hotspot").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-    $$(".view-room .mood-chip").forEach(b => b.onclick = () => setMood(b.dataset.mood));
-    if ($("pickleWrap")) {
-      $("pickleWrap").addEventListener("click", pokePickle);
-      $("pickleWrap").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pokePickle(); } });
-    }
-    if ($("friendSayBtn")) $("friendSayBtn").onclick = () => {
-      const inp = $("friendSayInput"); const t = inp.value.trim();
-      if (!t) { showToast("한마디를 적어 주세요."); return; }
-      S.friendSay.unshift({ id: uid(), name: cleanOwnerName(S.profile.name) || "한니발", text: maskContact(t).text, date: todayStr() });
-      persist(); inp.value = ""; renderFriendSay(); showToast("한마디를 남겼어요!");
-    };
-    if ($("friendSayInput")) $("friendSayInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("friendSayBtn").click(); } });
-  }
-
   function boot() {
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if ($("askModal").classList.contains("open")) { closeAsk(null); return; }
+      if ($("editModal").classList.contains("open")) { closeEditModal(); return; }
       if ($("photoModal").classList.contains("open")) { closePhotoModal(); return; }
-      if ($("askModal").classList.contains("open") && askResolver) { const r = askResolver; askResolver = null; $("askModal").classList.remove("open"); r(null); }
+      if ($("settingsModal").classList.contains("open")) { closeSettings(); return; }
+      if ($("bgmSheetModal").classList.contains("open")) { closeBgmSheet(); return; }
     });
-    bindDock();
+    $$("#filterPills .filter-pill").forEach(b => b.onclick = () => setFilter(b.dataset.filter));
+    initComposer();
     bindBgmBar();
-    renderRoomHeader();
-    initDust();
+    renderHeader();
+    renderFeed();
     renderBgmList();
     updateBgmNow();
-    setTimeout(() => { try { showPickleBubble("어서 와요!", 3400); } catch {} }, 650);
 
-    /* autoplay attempt inside the room */
-    try { sessionStorage.removeItem("saimaeul_autoplay"); } catch {}
+    /* autoplay attempt */
     setTimeout(() => { try { autoplayBgmOnEnter(); } catch {} }, 0);
-
-    /* initial tab from hash */
-    const rawHash = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim().toLowerCase();
-    if (rawHash && rawHash !== "home") showTab(rawHash);
-    else showTab("room");
-    window.addEventListener("hashchange", () => {
-      const h = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim().toLowerCase();
-      showTab(h || "room");
-    });
   }
 
-  /* debug / test hook */
+  /* debug / test hooks */
   window.SaimBgm = {
     state: () => {
       let ps = -1;
@@ -1846,7 +1787,7 @@
       };
     }
   };
-  window.Room98 = { state: () => S, showTab, setMood, pickleSVG };
+  window.Room98 = { state: () => S, setFilter, renderFeed, renderHeader, openSettings, openBgmSheet, openPhotoModal, pickleSVG };
 
   boot();
 })();
