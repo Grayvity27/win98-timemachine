@@ -1,5 +1,5 @@
 /* =====================================================================
-   98년 내 방 — v4.1 Threads-style single-column feed
+   AzIT — v4.2 Threads-style single-column feed
    (cover banner · profile · dead-simple composer · unified feed ·
     photo lightbox + stickers · YouTube BGM · settings drawer)
    ===================================================================== */
@@ -30,7 +30,8 @@
 
   /* ---------- copyright cleanup of legacy text ---------- */
   const WORD_MAP = [
-    [/싸이마을/g, "98년 내 방"],
+    [/싸이마을/g, "AzIT"],
+    [/98년 내 방/g, "AzIT"],
     [/싸이월드/g, "추억의 방"],
     [/미니홈피/g, "내 방"],
     [/미니룸/g, "내 방"],
@@ -69,8 +70,8 @@
   /* ---------- defaults ---------- */
   function defaultState() {
     return {
-      profile: { name: "한니발", intro: "오늘도 98년 감성으로 놀러오세요 :)", avatarType: "pickle", avatarMood: "smile", avatarMode: "minimi", photoData: "" },
-      room98: { roomName: "98년 내 방", theme: "dusk" },
+      profile: { name: "한니발", intro: "오늘도 편하게 놀러오세요 :)", avatarType: "pickle", avatarMood: "smile", avatarMode: "minimi", photoData: "" },
+      room98: { roomName: "AzIT", theme: "dusk" },
       likes: {},
       room: { bg: "pink", items: {}, pos: {}, minimi: { mode: "dot", type: "pickle", mood: "smile" } },
       acorns: 0,
@@ -82,7 +83,7 @@
       ],
       friends: [
         { name: "카니발", note: "AI 단짝 · 항상 접속 중", type: "pickle", mood: "smile" },
-        { name: "봄날의토끼", note: "98년 내 방 1호 이웃", type: "rabbit", mood: "smile" },
+        { name: "봄날의토끼", note: "AzIT 1호 이웃", type: "rabbit", mood: "smile" },
         { name: "98년생개발자", note: "레트로 웹 동호회", type: "student", mood: "surprise" }
       ],
       visits: { lastDate: "", today: 1, total: 0 },
@@ -97,7 +98,7 @@
         { id: uid(), data: samplePhoto("cassette"), w: 800, h: 600, title: "98 MIX 테이프", caption: "98 MIX 테이프", desc: "A면에는 좋아하던 노래를, B면에는 친구가 불러 준 노래를 녹음했어요.", stickers: [{ id: uid(), type: "note", xPct: 22, yPct: 24, scale: 1.1, rot: -10 }, { id: uid(), type: "heart", xPct: 82, yPct: 78, scale: 1, rot: 6 }], music: null, date: "2026-12-09" }
       ],
       guestbook: [
-        { id: uid(), nickname: "카니발", pw: "", content: "안녕하세요 한니발님! 98년 내 방 첫 방명록이에요. 노을 들어오는 창가가 정말 아늑하네요. 자주 놀러올게요 ✿", date: "2026-12-19 09:12", scrap: true, type: "pickle", mood: "smile", reply: false },
+        { id: uid(), nickname: "카니발", pw: "", content: "안녕하세요 한니발님! AzIT 첫 방명록이에요. 노을 들어오는 창가가 정말 아늑하네요. 자주 놀러올게요 ✿", date: "2026-12-19 09:12", scrap: true, type: "pickle", mood: "smile", reply: false },
         { id: uid(), nickname: "봄날의토끼", pw: "", content: "방 분위기 너무 좋아요~ 방명록 남기고 갑니다!", date: "2026-12-17 21:40", scrap: false, type: "rabbit", mood: "smile", reply: false },
         { id: uid(), nickname: "98년생개발자", pw: "", content: "배경음악이 너무 좋아요. 이 방에 오래 있고 싶어요!", date: "2026-12-16 14:05", scrap: true, type: "student", mood: "surprise", reply: false }
       ],
@@ -125,6 +126,9 @@
   if (!Array.isArray(S.friendSay)) S.friendSay = [];
   if (!S.likes || typeof S.likes !== "object") S.likes = {};
 
+  /* remember the saved title before legacy-word cleanup so a custom title stays as typed */
+  const savedRoomName = (S.room98 && typeof S.room98.roomName === "string") ? S.room98.roomName.trim() : "";
+
   /* clean legacy wording from anything the user stored */
   if (!isFresh) {
     const cleaned = deepClean(S);
@@ -134,14 +138,20 @@
       S.profile.name = owner || "한니발";
     }
   }
-  if (!S.room98 || typeof S.room98 !== "object") S.room98 = { roomName: "98년 내 방", theme: "dusk" };
-  if (!S.room98.roomName || /^(한니발)?의?\s*내 방$/.test(S.room98.roomName)) S.room98.roomName = "98년 내 방";
+  if (!S.room98 || typeof S.room98 !== "object") S.room98 = { roomName: "AzIT", theme: "dusk" };
+  /* v4.2 rename: only the old default room titles migrate to AzIT; a custom title typed by the user stays */
+  const OLD_DEFAULT_ROOM_NAMES = ["98년 내 방", "싸이마을"];
+  const isLegacyAutoRoom = /^(한니발)?의?\s*내 방$/.test(savedRoomName);
+  if (!savedRoomName || OLD_DEFAULT_ROOM_NAMES.includes(savedRoomName) || isLegacyAutoRoom) S.room98.roomName = "AzIT";
+  else S.room98.roomName = savedRoomName;
   if (S.room98.theme !== "dusk" && S.room98.theme !== "dawn") {
     // legacy v4.0 mood: "dawn" → 새벽 블루, else 노을 다크
     S.room98.theme = S.room98.mood === "dawn" ? "dawn" : "dusk";
   }
   if (!S.profile.name || !cleanOwnerName(S.profile.name)) S.profile.name = "한니발";
-  if (!S.profile.intro) S.profile.intro = def.profile.intro;
+  /* v4.2: the old default one-line intro also refreshes to the new default; a custom intro stays */
+  const OLD_DEFAULT_INTRO = "오늘도 98년 감성으로 놀러오세요 :)";
+  if (!S.profile.intro || S.profile.intro === OLD_DEFAULT_INTRO) S.profile.intro = def.profile.intro;
 
   let minimiCustomImg = "";
   try { minimiCustomImg = localStorage.getItem(MINIMI_IMG_LS) || ""; } catch { minimiCustomImg = ""; }
@@ -520,7 +530,7 @@
     if (img.getAttribute("src") !== want) img.src = want;
   }
   function renderHeader() {
-    const roomName = (S.room98 && S.room98.roomName) || "98년 내 방";
+    const roomName = (S.room98 && S.room98.roomName) || "AzIT";
     const owner = cleanOwnerName(S.profile.name) || "한니발";
     document.title = roomName;
     if ($("topRoomName")) $("topRoomName").textContent = roomName;
@@ -1080,7 +1090,7 @@
             <div class="tiny" style="margin-top:2px;">${esc(S.profile.intro || "")}</div>
           </div>
         </div>
-        <div class="form-row"><label for="setRoomName">방 이름</label><input id="setRoomName" class="field" maxlength="30" value="${esc(S.room98.roomName || "98년 내 방")}" placeholder="98년 내 방" autocomplete="off"></div>
+        <div class="form-row"><label for="setRoomName">방 이름</label><input id="setRoomName" class="field" maxlength="30" value="${esc(S.room98.roomName || "AzIT")}" placeholder="AzIT" autocomplete="off"></div>
         <div class="form-row"><label for="setOwnerName">주인 이름</label><input id="setOwnerName" class="field" maxlength="20" value="${esc(owner)}" placeholder="한니발" autocomplete="off"></div>
         <label class="edit-label" for="setBio" style="margin-left:0;">한 줄 소개</label>
         <textarea id="setBio" class="textarea set-textarea" maxlength="140" placeholder="한 줄 소개를 적어 보세요.">${esc(S.profile.intro || "")}</textarea>
@@ -1122,7 +1132,7 @@
       </div>`;
 
     $("setSaveBtn").onclick = () => {
-      S.room98.roomName = $("setRoomName").value.trim() || "98년 내 방";
+      S.room98.roomName = $("setRoomName").value.trim() || "AzIT";
       S.profile.name = cleanOwnerName($("setOwnerName").value) || "한니발";
       S.profile.intro = $("setBio").value.trim();
       persist();

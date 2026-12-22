@@ -405,7 +405,7 @@ function closeIeWindow() {
   ieWindow.classList.remove("open", "maximized");
   $("taskIeBtn").classList.add("hidden");
 }
-/* ---------- 98년 내 방: 바탕화면 내장 Win98 창 (iframe) ----------
+/* ---------- AzIT: 바탕화면 내장 Win98 창 (iframe) ----------
    - 최소화(_)는 창만 숨기고 iframe은 그대로 둔다 → BGM 계속 재생, 탭·스크롤 유지
    - 닫기(✕)·시스템 종료는 iframe을 about:blank로 비워 BGM까지 정지 */
 const SAIMAEUL_EMBED_SRC = "/saimaeul?embed=1";
@@ -920,10 +920,10 @@ function makeTreeRow({ depth, label, icon, hasChildren, open, active, onClick, i
 
 function buildTree(container, opts) {
   container.innerHTML = "";
-  /* top-level 1: 98년 내 방 */
+  /* top-level 1: AzIT */
   const saimaeulRow = document.createElement("button");
   saimaeulRow.type = "button"; saimaeulRow.className = "tree-row";
-  saimaeulRow.innerHTML = `<span class="tri">·</span><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt=""><span class="tree-label">98년 내 방</span>`;
+  saimaeulRow.innerHTML = `<span class="tri">·</span><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt=""><span class="tree-label">AzIT</span>`;
   saimaeulRow.onclick = (e) => { if (opts.closeStart) closeStartAll(); openSaimaeul(); };
   container.appendChild(saimaeulRow);
 
@@ -2067,7 +2067,7 @@ const audioBus = ("BroadcastChannel" in window) ? new BroadcastChannel("win98-au
 if (audioBus) audioBus.onmessage = (e) => {
   if (e.data && e.data.from === "saimaeul" && e.data.type === "play" && waPlaying) {
     waPlaying = false; startSpecAnim(false);
-    const ws = $("waStatus"); if (ws) ws.textContent = "98년 내 방 BGM 재생 중 (Winamp 멈춤)";
+    const ws = $("waStatus"); if (ws) ws.textContent = "AzIT BGM 재생 중 (Winamp 멈춤)";
     if (ytReady && ytPlayer) { try { ytPlayer.pauseVideo(); } catch {} }
   }
 };
@@ -2372,7 +2372,7 @@ if ($("myPcWindow")) {
   makeDraggable($("myPcWindow"), $("myPcWindow").querySelector(".title-bar"));
 }
 
-/* 98년 내 방 내장 창 controls + iframe에서 오는 최소화 요청 */
+/* AzIT 내장 창 controls + iframe에서 오는 최소화 요청 */
 if ($("saimaeulWindow")) {
   $("saimaeulMinBtn").onclick = minimizeSaimaeulWindow;
   $("saimaeulMaxBtn").onclick = toggleMaximizeSaimaeulWindow;

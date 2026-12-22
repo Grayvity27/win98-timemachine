@@ -112,7 +112,7 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 .win-window.maximized { left: env(safe-area-inset-left, 0px) !important; top: env(safe-area-inset-top, 0px) !important; right: env(safe-area-inset-right, 0px) !important; bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important; width: auto !important; height: auto !important; }
 .win-window.hidden-win { display: none !important; }
 
-/* ===== 98년 내 방 (embedded room window) ===== */
+/* ===== AzIT (embedded room window) ===== */
 .saimaeul-window {
   left: calc(50% - 400px);
   top: calc(14px + env(safe-area-inset-top, 0px));
@@ -917,7 +917,7 @@ body.loading, body.loading * { cursor: url('/cursors/wait.png') 6 10, wait !impo
   font-family: "Gulim", "Malgun Gothic", Tahoma, sans-serif;
 }
 body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0px)); }
-/* 98년 내 방 창이 열려 있는 동안에는 길잡이 강아지가 창 버튼을 가리지 않도록 숨긴다 */
+/* AzIT 창이 열려 있는 동안에는 길잡이 강아지가 창 버튼을 가리지 않도록 숨긴다 */
 body.saimaeul-window-open .office-helper { display: none !important; }
 .office-helper.helper-hidden { display: none; }
 .office-helper.dismissing { animation: helperDismiss .26s steps(4, end) forwards; transform-origin: 85% 100%; }
