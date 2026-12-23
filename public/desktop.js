@@ -765,6 +765,7 @@ function handleOpen(name) {
   else if (name === "winamp") openWinamp();
   else if (name === "media") { if (window.MediaPlayer) window.MediaPlayer.open(); }
   else if (name === "real") { if (window.RealPlayer) window.RealPlayer.open(); }
+  else if (name === "dongnae") { if (window.Dongnae) window.Dongnae.open(); }
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "gostop") { if (window.Gostop) window.Gostop.open(); }
@@ -1418,6 +1419,12 @@ window.isAnyMusicPlaying = () => {
       if (typeof window.RealPlayer.isActive === "function" && window.RealPlayer.isActive()) return true;
     }
   } catch {}
+  try {
+    if (window.Dongnae) {
+      if (typeof window.Dongnae.isPlaying === "function" && window.Dongnae.isPlaying()) return true;
+      if (typeof window.Dongnae.isActive === "function" && window.Dongnae.isActive()) return true;
+    }
+  } catch {}
   return false;
 };
 
@@ -1468,6 +1475,7 @@ function resetDesktopForShutdown() {
   try { if (window.Archery) { if (window.Archery.reset) window.Archery.reset(); else window.Archery.close(); } } catch {}
   try { if (window.MediaPlayer) window.MediaPlayer.close(); } catch {}
   try { if (window.RealPlayer) window.RealPlayer.close(); } catch {}
+  try { if (window.Dongnae) window.Dongnae.close(); } catch {}
   try { if (window.PodoShop) window.PodoShop.close(); } catch {}
   /* 길잡이 말풍선 닫고 초기 상태로 */
   try {

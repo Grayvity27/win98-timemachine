@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=59">
+<link rel="stylesheet" href="/win98.css?v=60">
+<link rel="stylesheet" href="/dongnae.css?v=59">
 <link rel="stylesheet" href="/podoshop.css">
 </head>
 <body>
@@ -86,6 +87,7 @@
     <button type="button" class="desk-icon" id="iconWinamp" data-open="winamp"><span class="icon-wrap"><img class="icon" src="/icons/winamp.png" width="32" height="32" alt=""></span><span class="desk-label">Winamp</span></button>
     <button type="button" class="desk-icon" id="iconMedia" data-open="media"><span class="icon-wrap"><img class="icon" src="/icons/mediaplayer.png" width="32" height="32" alt=""></span><span class="desk-label">미디어 플레이어</span></button>
     <button type="button" class="desk-icon" id="iconRealPlayer" data-open="real"><span class="icon-wrap"><img class="icon hi-res" src="/icons/realplayer.png" width="32" height="32" alt=""></span><span class="desk-label">리얼플레이어</span></button>
+    <button type="button" class="desk-icon" id="iconDongnae" data-open="dongnae"><span class="icon-wrap"><img class="icon hi-res" src="/icons/dongnae.png" width="32" height="32" alt=""></span><span class="desk-label">동네 산책</span></button>
     <button type="button" class="desk-icon" id="iconMinesweeper" data-open="minesweeper"><span class="icon-wrap"><img class="icon hi-res" src="/icons/minesweeper.png" width="32" height="32" alt=""></span><span class="desk-label">지뢰 찾기</span></button>
     <button type="button" class="desk-icon" id="iconFreecell" data-open="freecell"><span class="icon-wrap"><img class="icon hi-res" src="/icons/freecell.png" width="32" height="32" alt=""></span><span class="desk-label">프리셀</span></button>
     <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon hi-res" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
@@ -196,6 +198,7 @@
   <div class="flyout-section">미디어</div>
   <button type="button" class="start-item" data-open="media"><span class="start-label"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</span></button>
   <button type="button" class="start-item" data-open="real"><span class="start-label"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</span></button>
+  <button type="button" class="start-item" data-open="dongnae"><span class="start-label"><img class="icon hi-res" src="/icons/dongnae-16.png" width="16" height="16" alt="">동네 산책</span></button>
   <div class="flyout-section">기타</div>
   <button type="button" class="start-item" data-open="winamp"><span class="start-label"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</span></button>
   <button type="button" class="start-item" data-open="random"><span class="start-label"><img class="icon hi-res" src="/icons/random-16.png" width="16" height="16" alt="">타임워프</span></button>
@@ -888,6 +891,62 @@
   </div>
 </div>
 
+<!-- 🎞️ 동네 산책 (v5.9) — 2001 은색 메탈 영상 플레이어 -->
+<div class="win-window dn-window dn-mode-x1" id="dnWindow" role="dialog" aria-label="동네 산책 - 영상 플레이어">
+  <div class="dn-shell">
+    <div class="dn-topbar" id="dnTopBar">
+      <button type="button" class="dn-open-btn" id="dnOpenBtn" title="영상 목록 접기" aria-expanded="true" aria-controls="dnListPanel"><span class="dn-open-tri">▲</span><span class="dn-open-txt">OPEN</span></button>
+      <div class="dn-transport" role="group" aria-label="재생 조작">
+        <button type="button" class="dn-tbtn dn-play" id="dnPlayBtn" title="재생 / 일시정지">▶&#xFE0E;</button>
+        <button type="button" class="dn-tbtn" id="dnPrevBtn" title="이전 동네">⏮&#xFE0E;</button>
+        <button type="button" class="dn-tbtn" id="dnStopBtn" title="정지">■</button>
+        <button type="button" class="dn-tbtn" id="dnNextBtn" title="다음 동네">⏭&#xFE0E;</button>
+      </div>
+      <div class="dn-panel">
+        <div class="dn-mode-row">
+          <div class="dn-modes" role="group" aria-label="화면 크기">
+            <button type="button" class="dn-mode on" id="dnModeX1" aria-pressed="true">x1</button>
+            <button type="button" class="dn-mode" id="dnModeX2" aria-pressed="false">x2</button>
+            <button type="button" class="dn-mode" id="dnModeFull" aria-pressed="false">FULL</button>
+          </div>
+          <span class="dn-ctrl-label">CONTROL</span>
+        </div>
+        <div class="dn-lcd-row">
+          <div class="dn-lcd" id="dnLcd" data-state="idle" aria-live="off"><span class="dn-lcd-state" id="dnLcdState">STOP</span><span class="dn-lcd-time" id="dnLcdTime">00:00:00/00:00:00</span></div>
+          <button type="button" class="dn-spk" id="dnMuteBtn" title="음소거" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#ic-speaker"/></svg></button>
+          <div class="dn-vol" id="dnVol" role="slider" aria-label="음량" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-valuetext="80%" tabindex="0"><div class="dn-vol-track"><div class="dn-vol-fill" id="dnVolFill"></div></div><div class="dn-vol-knob" id="dnVolKnob"></div></div>
+        </div>
+      </div>
+      <div class="dn-power">
+        <button type="button" class="dn-round dn-min" id="dnMinBtn" title="최소화">−</button>
+        <button type="button" class="dn-round dn-pwr" id="dnCloseBtn" title="종료"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 3v8.5"/><path d="M6.6 6.2a8.2 8.2 0 1 0 10.8 0"/></svg></button>
+      </div>
+    </div>
+    <div class="dn-progress" id="dnProgress" title="재생 위치" aria-hidden="true"><div class="dn-progress-fill" id="dnProgressFill"></div><div class="dn-progress-knob" id="dnProgressKnob"></div></div>
+    <div class="dn-screen" id="dnScreen">
+      <div class="dn-yt-host" id="dnYtHost" aria-hidden="true"><div id="dnYtFrame"></div></div>
+      <div class="dn-idle" id="dnIdle">
+        <div class="dn-idle-logo">동네 산책</div>
+        <div class="dn-idle-sub" id="dnIdleSub">2000–2005 · 동네 풍경 702편</div>
+        <div class="dn-idle-hint">OPEN 목록에서 동네 영상을 골라 주세요</div>
+      </div>
+      <div class="dn-screen-title" id="dnScreenTitle"></div>
+    </div>
+    <div class="dn-list-panel" id="dnListPanel">
+      <div class="dn-filter-row">
+        <select id="dnRegionSel" class="dn-select dn-select-region" aria-label="지역·동네별 보기"></select>
+        <select id="dnYearSel" class="dn-select dn-select-year" aria-label="연도별 보기"></select>
+        <button type="button" class="dn-reset" id="dnFilterReset" title="지역·연도 필터 초기화" aria-label="지역·연도 필터 초기화" hidden>✕</button>
+      </div>
+      <div class="dn-search-row">
+        <input type="search" id="dnSearch" class="dn-search" placeholder="동네 산책 702편 검색 · 동네·날짜·제목" aria-label="동네 산책 영상 검색" autocomplete="off" spellcheck="false">
+        <span class="dn-count" id="dnCount">전체 702편</span>
+      </div>
+      <div class="dn-list" id="dnList" role="listbox" aria-label="동네 산책 영상 목록"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
@@ -897,6 +956,7 @@
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMediaBtn"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</button>
   <button type="button" class="win-btn task-btn hidden" id="taskRealBtn"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskDongnaeBtn"><img class="icon hi-res" src="/icons/dongnae-16.png" width="16" height="16" alt="">동네 산책</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMineBtn"><img class="icon hi-res" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskFcBtn"><img class="icon hi-res" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</button>
   <button type="button" class="win-btn task-btn hidden" id="taskGostopBtn"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고</button>
@@ -955,7 +1015,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=61"></script>
+<script src="/desktop.js?v=62"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>
@@ -963,6 +1023,8 @@
 <script src="/mediaplayer-episodes.js?v=61"></script>
 <script src="/mediaplayer.js?v=61"></script>
 <script src="/realplayer.js"></script>
+<script src="/dongnae-videos.js?v=59"></script>
+<script src="/dongnae.js?v=59"></script>
 <script src="/podoshop.js"></script>
 <script src="/helper.js"></script>
 </body>
