@@ -216,7 +216,11 @@
 
   /* ================= helpers ================= */
   function loadBest() {
-    try { const v = parseInt(localStorage.getItem(BEST_KEY) || "0", 10); A.best = Number.isFinite(v) ? v : 0; } catch { A.best = 0; }
+    try {
+      const v = parseInt(localStorage.getItem(BEST_KEY) || "0", 10);
+      /* v4.9: 9발=90점 만점으로 바뀌어, 예전 100점 만점 기록이 90을 넘으면 새 기록으로 이어받지 않는다 */
+      A.best = Number.isFinite(v) && v >= 0 && v <= TOTAL_ARROWS * 10 ? v : 0;
+    } catch { A.best = 0; }
   }
   function saveBest() { try { localStorage.setItem(BEST_KEY, String(A.best)); } catch {} }
   function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
