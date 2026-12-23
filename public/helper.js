@@ -454,6 +454,8 @@
           if (typeof d === "function") d(now);
           else if (bubbleOpen) settleIdle(now, 1e9);
           else decideNext(now);
+          /* 안전장치: 동작이 끝났는데 아무 상태로도 넘어가지 않았으면 배회를 재개한다 */
+          if (!steps && state === "steps" && !bubbleOpen && !hidden) decideNext(now);
         }
       }
       return;
@@ -515,7 +517,19 @@
   }
 
   /* ---------- hide / show / summon ---------- */
+  /* 공중에 매달리거나 떨어지는 중이면 안전하게 내려놓고 정리 (숨기기·리셋 때) */
+  function cancelGrabState() {
+    if (state === "grabbed" || state === "falling") {
+      pointer = null; fall = null; state = "pose";
+    }
+    liftY = 0; angle = 0; angleVel = 0; grabVx = 0; landAmp = 0; squashX = 1; squashY = 1;
+    helper.classList.remove("grabbed", "falling", "dangling");
+    document.body.classList.remove("helper-dragging");
+    if (wrap) { wrap.style.transform = ""; wrap.style.transformOrigin = ""; }
+    helper.removeAttribute("data-landed");
+  }
   function hideHelper() {
+    cancelGrabState();
     bubbleOpen = false;
     hidden = true;
     steps = null; stepsDone = null;
@@ -530,6 +544,12 @@
       helper.classList.remove("dismissing");
       helper.classList.add("helper-hidden");
     }, 270);
+  }
+  /* 동작(탭·소환)이 끝났을 때 — 말풍선이 열려 있으면 앉아 있고, 닫혀 있으면 바로 배회를 재개한다 */
+  function resumeAfterAction() {
+    const t = performance.now();
+    if (bubbleOpen) settleIdle(t, 1e9);
+    else if (!hidden) decideNext(t);
   }
   function showHelper(openAfter) {
     lastInteract = performance.now();
@@ -555,7 +575,7 @@
     if (sleeping) {
       wake(true);
       runSteps([{ f: FRAME.SURPRISE, ms: 300 }, { f: FRAME.HAPPY, ms: 780, hop: true }], () => {
-        if (bubbleOpen) settleIdle(performance.now(), 1e9);
+        resumeAfterAction();
       });
       playPandaSound("chirp");
       if (openAfter !== false) openBubble("home");
@@ -564,7 +584,7 @@
     }
     playPandaSound("chirp");
     runSteps([{ f: FRAME.HAPPY, ms: 820, hop: true }], () => {
-      if (bubbleOpen) settleIdle(performance.now(), 1e9);
+      resumeAfterAction();
     });
     if (openAfter !== false) openBubble("home");
   }
@@ -572,9 +592,8 @@
   function toggleFromTray() {
     lastInteract = performance.now();
     if (hidden) { showHelper(true); return; }
-    if (sleeping) { showHelper(true); return; }
-    if (bubbleOpen) { closeBubble(); return; }
-    showHelper(true);
+    /* v6.5: 보이는 중이면 메뉴가 열려 있든 닫혀 있든 트레이 아이콘으로 레서판다를 숨긴다 */
+    hideHelper();
   }
 
   /* ---------- actions ---------- */
@@ -642,7 +661,12 @@
     clearTimeout(cheer.timer);
     cheer.timer = setTimeout(() => { helper.classList.remove("excited"); if (wrap) wrap.classList.remove("hop"); }, 760);
   }
-  closeBtn.addEventListener("click", (e) => { e.stopPropagation(); hideHelper(); });
+  /* v6.5: 말풍선 ✕ 단추는 말풍선만 닫고 레서판다는 그대로 배회하게 둔다 */
+  closeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    lastInteract = performance.now();
+    if (bubbleOpen) closeBubble();
+  });
 
   /* ---------- v6.5 목덜미 잡기 · 진자 출렁임 · 중력 낙하 ---------- */
   function moveGrabTo(px, py) {
@@ -783,7 +807,7 @@
     if (sleeping) {
       wake(true);
       runSteps([{ f: FRAME.SURPRISE, ms: 320 }, { f: FRAME.HAPPY, ms: 820, hop: true }], () => {
-        if (bubbleOpen) settleIdle(performance.now(), 1e9);
+        resumeAfterAction();
       });
       openBubble("home");
       return;
@@ -795,7 +819,7 @@
     }
     /* 놀람(!!) → 손 흔들기 → 신남(만세) → 메뉴 열기 */
     runSteps([{ f: FRAME.SURPRISE, ms: 340 }, { f: FRAME.WAVE, ms: 420 }, { f: FRAME.HAPPY, ms: 820, hop: true }], () => {
-      if (bubbleOpen) settleIdle(performance.now(), 1e9);
+      resumeAfterAction();
     });
     openBubble("home");
   }

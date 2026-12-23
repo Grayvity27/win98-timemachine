@@ -616,52 +616,42 @@ function arrangeDesktopIconsNow() {
   iconPositions = loadIconPositions();
   refreshStoredIconPositions();
 
-  root.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const ic = e.target.closest(".desk-icon");
-    if (!ic || ic.parentElement !== root || iconDrag) return;
+  /* ---------- v6.5 아이콘 끌기 안정화 (아이폰 사파리 포함) ----------
+     - pointermove/pointerup/pointercancel 을 root(#desktopIcons 좁은 기둥)이 아니라 window에서 듣는다.
+       아이폰 사파리에서 setPointerCapture가 실패하거나 끌던 중 풀려도 손가락이 화면 어디에 있든
+       (창·작업표시줄·빈 바탕화면) 계속 따라오고 손을 떼면 반드시 끝난다.
+     - 강제로 활성 포인터를 추적(activePointers)해서, pointerup을 놓쳐 옛 iconDrag가 남아 있어도
+       다음 pointerdown 때 자동으로 정리한다(한 번 끌고 나서 모든 아이콘 끌기가 영구히 막히는 문제 방지).
+     - lostpointercapture·window blur·visibilitychange에도 안전하게 정리한다. */
+  const activePointers = new Set();
+  const trackDown = (e) => { activePointers.add(e.pointerId); };
+  const trackUp = (e) => { activePointers.delete(e.pointerId); };
+  window.addEventListener("pointerdown", trackDown, { capture: true, passive: true });
+  window.addEventListener("pointerup", trackUp, { capture: true, passive: true });
+  window.addEventListener("pointercancel", trackUp, { capture: true, passive: true });
+
+  function startIconDrag(ic, e) {
     const rect = ic.getBoundingClientRect();
     const home = iconHomeRect(ic);
     iconDrag = {
       el: ic, pointerId: e.pointerId, pointerType: e.pointerType,
       startX: e.clientX, startY: e.clientY,
       baseLeft: rect.left, baseTop: rect.top, home, moved: false,
-      lastLeft: rect.left, lastTop: rect.top
+      lastLeft: rect.left, lastTop: rect.top, lastX: e.clientX, lastY: e.clientY
     };
     try { ic.setPointerCapture(e.pointerId); } catch {}
     /* v6.4: 폴더 아이콘은 길게 누르면(~500ms, 8px 이내) 이름 바꾸기 대화 상자가 열린다 */
     if (ic.classList.contains("folder-icon")) startFolderIconLongPress(ic, e.pointerId);
     else cancelFolderIconLongPress();
-  });
+  }
 
-  root.addEventListener("pointermove", (e) => {
-    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
-    const dx = e.clientX - iconDrag.startX, dy = e.clientY - iconDrag.startY;
-    if (!iconDrag.moved) {
-      if (Math.hypot(dx, dy) < ICON_DRAG_START) return; /* 8px 미만 = 평소 탭/클릭 */
-      iconDrag.moved = true;
-      cancelFolderIconLongPress(); /* v6.4: 끌기 시작 → 길게 누르기 이름 바꾸기 취소 */
-      iconDrag.el.classList.add("dragging", "selected");
-      document.querySelectorAll(".desk-icon.selected").forEach(x => { if (x !== iconDrag.el) x.classList.remove("selected"); });
-      closeStartAll();
-      if (touchCursor) { touchCursor.classList.remove("show"); cursorShown = false; }
-    }
-    if (e.cancelable) e.preventDefault();
-    const p = clampIconPos(iconDrag.el, iconDrag.baseLeft + dx, iconDrag.baseTop + dy);
-    iconDrag.lastLeft = p.left; iconDrag.lastTop = p.top;
-    iconDrag.el.style.transform = `translate(${p.left - iconDrag.home.left}px, ${p.top - iconDrag.home.top}px)`;
-    if (!iconDrag.el.classList.contains("folder-icon")) {
-      setFolderDropHighlight(folderIconAtPoint(e.clientX, e.clientY, iconDrag.el));
-    }
-  });
-
-  const endDrag = (e, cancelled) => {
-    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
-    cancelFolderIconLongPress(); /* v6.4: 손을 떼면 길게 누르기 타이머 정리 */
-    const d = iconDrag; iconDrag = null;
+  function finishIconDrag(d, e, cancelled) {
+    if (!d) return;
+    cancelFolderIconLongPress(); /* v6.4: 손을 뗄 때 길게 누르기 타이머 정리 */
+    if (iconDrag === d) iconDrag = null;
     d.el.classList.remove("dragging");
     clearFolderDropHighlight();
-    try { d.el.releasePointerCapture(e.pointerId); } catch {}
+    try { d.el.releasePointerCapture(d.pointerId); } catch {}
     if (!d.moved) return; /* 이동 없음 → 기존 탭/클릭 흐름 그대로 */
     suppressClicksBriefly(400);
     if (cancelled) {
@@ -671,9 +661,13 @@ function arrangeDesktopIconsNow() {
       d.el.classList.remove("selected");
       return;
     }
+    /* 이벤트에 좌표가 없으면(캡처 상실 등) 마지막으로 따라온 위치를 쓴다 */
+    const hasXY = e && typeof e.clientX === "number" && (e.clientX !== 0 || e.clientY !== 0);
+    const px = hasXY ? e.clientX : d.lastX;
+    const py = hasXY ? e.clientY : d.lastY;
     /* 폴더 아이콘 위에 떨어뜨리면 그 폴더 안으로 쏙! (v6.1) */
     if (!d.el.classList.contains("folder-icon")) {
-      const targetFolder = folderIconAtPoint(e.clientX, e.clientY, d.el);
+      const targetFolder = folderIconAtPoint(px, py, d.el);
       if (targetFolder && targetFolder.dataset.folderId) {
         d.el.classList.remove("selected");
         moveIconToFolder(d.el.id, targetFolder.dataset.folderId);
@@ -687,9 +681,73 @@ function arrangeDesktopIconsNow() {
     iconPositions[d.el.id] = pos;
     saveIconPositions();
     placeIconAt(d.el, pos.left, pos.top);
+  }
+  /* 손가락이 이미 떨어졌는데 pointerup을 놓친 경우 → 끌던 자리에 내려놓고 정리 */
+  function finishStaleIconDrag() {
+    if (!iconDrag) return;
+    finishIconDrag(iconDrag, null, false);
+  }
+
+  root.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const ic = e.target.closest(".desk-icon");
+    if (!ic || ic.parentElement !== root) return;
+    if (iconDrag) {
+      if (iconDrag.pointerId === e.pointerId) return;
+      if (activePointers.has(iconDrag.pointerId)) return; /* 진짜 두 번째 손가락 — 첫 손가락 끌기는 그대로 */
+      finishStaleIconDrag(); /* 옛 끌기가 남아 있으면 정리하고 새 끌기 시작 */
+    }
+    startIconDrag(ic, e);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    const d = iconDrag;
+    d.lastX = e.clientX; d.lastY = e.clientY;
+    const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < ICON_DRAG_START) return; /* 8px 미만 = 평소 탭/클릭 */
+      d.moved = true;
+      cancelFolderIconLongPress(); /* v6.4: 끌기 시작 → 길게 누르기 이름 바꾸기 취소 */
+      d.el.classList.add("dragging", "selected");
+      document.querySelectorAll(".desk-icon.selected").forEach(x => { if (x !== d.el) x.classList.remove("selected"); });
+      closeStartAll();
+      if (touchCursor) { touchCursor.classList.remove("show"); cursorShown = false; }
+    }
+    if (e.cancelable) e.preventDefault();
+    const p = clampIconPos(d.el, d.baseLeft + dx, d.baseTop + dy);
+    d.lastLeft = p.left; d.lastTop = p.top;
+    d.el.style.transform = `translate(${p.left - d.home.left}px, ${p.top - d.home.top}px)`;
+    if (!d.el.classList.contains("folder-icon")) {
+      setFolderDropHighlight(folderIconAtPoint(e.clientX, e.clientY, d.el));
+    }
+  }, { passive: false });
+
+  window.addEventListener("pointerup", (e) => {
+    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    finishIconDrag(iconDrag, e, false);
+  });
+  window.addEventListener("pointercancel", (e) => {
+    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    finishIconDrag(iconDrag, e, true);
+  });
+  /* 캡처가 도중에 풀려도(아이폰 사파리) 끌기는 window 이벤트로 계속된다.
+     포인터 자체가 이미 사라졌을 때만(activePointers에 없을 때만) 정리한다. */
+  root.addEventListener("lostpointercapture", (e) => {
+    if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    if (!activePointers.has(e.pointerId)) finishStaleIconDrag();
+  }, true);
+  window.addEventListener("blur", () => { if (iconDrag) finishIconDrag(iconDrag, null, true); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && iconDrag) finishIconDrag(iconDrag, null, true);
+  });
+
+  /* 검증용 작은 API */
+  window.Win98IconDrag = {
+    active: () => !!iconDrag,
+    state: () => iconDrag ? { id: iconDrag.el.id, pointerId: iconDrag.pointerId, moved: iconDrag.moved, left: iconDrag.lastLeft, top: iconDrag.lastTop } : null,
+    staleCheck: () => { if (iconDrag && !activePointers.has(iconDrag.pointerId)) finishStaleIconDrag(); }
   };
-  root.addEventListener("pointerup", (e) => endDrag(e, false));
-  root.addEventListener("pointercancel", (e) => endDrag(e, true));
 
   window.addEventListener("resize", refreshStoredIconPositions);
   window.addEventListener("orientationchange", () => setTimeout(refreshStoredIconPositions, 160));
