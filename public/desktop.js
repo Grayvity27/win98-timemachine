@@ -2324,6 +2324,7 @@ document.addEventListener("pointerup", (e) => {
     const quick = performance.now() - cand.t <= ARRANGE_TAP_MAX_MS;
     if (!cand.moved && quick && hold && !hold.moved && !(iconDrag && iconDrag.moved) && !window.__win98Pinching) {
       arrangeGestureAt = performance.now();
+      hold.arranged = true;
       clearTimeout(lpTimer); lpTimer = null; lpStart = null;
       lastEmptyTapUp = null;                  /* 뒤따르는 빈 바탕화면 더블탭(디스플레이 창) 방지 */
       suppressClicksBriefly(600);
@@ -2332,9 +2333,11 @@ document.addEventListener("pointerup", (e) => {
     return;
   }
   if (desktopHoldFingers.has(e.pointerId)) {
+    const hold = desktopHoldFingers.get(e.pointerId);
     desktopHoldFingers.delete(e.pointerId);
     if (arrangeTap && arrangeTap.holdId === e.pointerId) cancelArrangeTap();
-    if (performance.now() - arrangeGestureAt < 700) lastEmptyTapUp = null;
+    /* 아이콘 정렬 제스처에 쓰인 손가락이 늦게 떨어져도, 그 뒤 첫 탭이 더블탭으로 오인되지 않게 */
+    if ((hold && hold.arranged) || performance.now() - arrangeGestureAt < 700) lastEmptyTapUp = null;
   }
 }, { capture: true, passive: true });
 
