@@ -6,7 +6,7 @@
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
 <link rel="stylesheet" href="/win98.css?v=63">
-<link rel="stylesheet" href="/dongnae.css?v=59">
+<link rel="stylesheet" href="/dongnae.css?v=60">
 <link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
 </head>
@@ -914,7 +914,7 @@
   </div>
 </div>
 
-<!-- 🎞️ 동네 산책 (v5.9) — 2001 은색 메탈 영상 플레이어 -->
+<!-- 🎞️ 동네 산책 (v6.3) — 2001 은색 메탈 영상 플레이어 -->
 <div class="win-window dn-window dn-mode-x1" id="dnWindow" role="dialog" aria-label="동네 산책 - 영상 플레이어">
   <div class="dn-shell">
     <div class="dn-topbar" id="dnTopBar">
@@ -950,10 +950,20 @@
       <div class="dn-yt-host" id="dnYtHost" aria-hidden="true"><div id="dnYtFrame"></div></div>
       <div class="dn-idle" id="dnIdle">
         <div class="dn-idle-logo">동네 산책</div>
-        <div class="dn-idle-sub" id="dnIdleSub">2000–2005 · 동네 풍경 702편</div>
+        <div class="dn-idle-sub" id="dnIdleSub">1990–2000s · 동네·거리 기록 73편</div>
         <div class="dn-idle-hint">OPEN 목록에서 동네 영상을 골라 주세요</div>
       </div>
       <div class="dn-screen-title" id="dnScreenTitle"></div>
+      <div class="dn-err" id="dnErr" hidden role="alert">
+        <div class="dn-err-lcd">NO SIGNAL</div>
+        <div class="dn-err-msg" id="dnErrMsg">이 영상을 지금은 틀 수 없어요</div>
+        <div class="dn-err-sub">옆의 영상으로 건너뛰거나 새 창에서 열어 보세요</div>
+        <div class="dn-err-code" id="dnErrCode">ERR ?</div>
+        <div class="dn-err-btns">
+          <button type="button" class="dn-err-btn dn-err-primary" id="dnErrNext">다음 영상 ▶</button>
+          <a class="dn-err-btn" id="dnErrOpen" href="#" target="_blank" rel="noopener noreferrer">새 창에서 열기 ↗</a>
+        </div>
+      </div>
     </div>
     <div class="dn-list-panel" id="dnListPanel">
       <div class="dn-filter-row">
@@ -962,8 +972,8 @@
         <button type="button" class="dn-reset" id="dnFilterReset" title="지역·연도 필터 초기화" aria-label="지역·연도 필터 초기화" hidden>✕</button>
       </div>
       <div class="dn-search-row">
-        <input type="search" id="dnSearch" class="dn-search" placeholder="동네 산책 702편 검색 · 동네·날짜·제목" aria-label="동네 산책 영상 검색" autocomplete="off" spellcheck="false">
-        <span class="dn-count" id="dnCount">전체 702편</span>
+        <input type="search" id="dnSearch" class="dn-search" placeholder="동네 산책 73편 검색 · 동네·날짜·제목" aria-label="동네 산책 영상 검색" autocomplete="off" spellcheck="false">
+        <span class="dn-count" id="dnCount">전체 73편</span>
       </div>
       <div class="dn-list" id="dnList" role="listbox" aria-label="동네 산책 영상 목록"></div>
     </div>
@@ -1229,8 +1239,8 @@
 <script src="/mediaplayer-episodes.js?v=61"></script>
 <script src="/mediaplayer.js?v=61"></script>
 <script src="/realplayer.js"></script>
-<script src="/dongnae-videos.js?v=59"></script>
-<script src="/dongnae.js?v=59"></script>
+<script src="/dongnae-videos.js?v=60"></script>
+<script src="/dongnae.js?v=60"></script>
 <script src="/podoshop.js"></script>
 <script src="/nsn.js?v=1"></script>
 <script src="/helper.js?v=63"></script>

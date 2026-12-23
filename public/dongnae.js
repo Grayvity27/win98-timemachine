@@ -1,8 +1,10 @@
-/* ===== 동네 산책 (v5.9) — 2001 은색 메탈 영상 플레이어 =====
-   2000~2005년 동네 풍경 702편(dongnae-videos.js, window.DONGNAE_VIDEOS)을 재생합니다.
+/* ===== 동네 산책 (v6.3) — 2001 은색 메탈 영상 플레이어 =====
+   1990~2000년대 한국 동네·거리 기록 73편(dongnae-videos.js, window.DONGNAE_VIDEOS)을 재생합니다.
+   모두 임베드 재생이 허용된(playableInEmbed === true) 방송 아카이브·캠코더 영상만 담았습니다.
    은색 메탈 상판: OPEN 목록, ▶ ⏮ ⏹ ⏭, x1 | x2 | FULL, LCD(STOP/PLAY/PAUSE/LOAD/ERR + 시간),
    빨간 CONTROL 음량 슬라이더, − 최소화(iframe 유지·visibility:hidden로 계속 재생), ⏻ 종료(정지 후 닫기).
    목록은 지역·동네별로 묶고 [지역·동네] + [연도] + 검색어를 함께(AND) 걸러 보여 줍니다.
+   재생이 막힌 영상을 만나면 화면 안에 NO SIGNAL 안내와 [다음 영상]·[새 창에서 열기] 단추를 띄웁니다.
    화면 안 문구에는 '유튜브'·연도 표기 같은 바깥 이야기를 넣지 않습니다(2000년대 초반 동네 컨셉 유지). */
 (function () {
   const win = document.getElementById("dnWindow");
@@ -33,6 +35,11 @@
   const volKnob = $("dnVolKnob");
   const muteBtn = $("dnMuteBtn");
   const openBtn = $("dnOpenBtn");
+  const errEl = $("dnErr");
+  const errMsg = $("dnErrMsg");
+  const errCode = $("dnErrCode");
+  const errNext = $("dnErrNext");
+  const errOpen = $("dnErrOpen");
   const modeBtns = { x1: $("dnModeX1"), x2: $("dnModeX2"), full: $("dnModeFull") };
 
   const STORE_VOL = "win98_dn_vol";
@@ -104,6 +111,18 @@
     dn.state = st;
     win.dataset.state = st;
     updateLcd();
+    if (st !== "error" && errEl && !errEl.hidden) errEl.hidden = true;
+  }
+  /* 재생이 막힌 영상: 검은 화면 대신 NO SIGNAL 안내 + 다음 영상 / 새 창에서 열기 */
+  function showError(code) {
+    if (!errEl) return;
+    if (errMsg) errMsg.textContent = "이 영상을 지금은 틀 수 없어요";
+    if (errCode) errCode.textContent = "ERR " + (code === undefined || code === null || code === "" ? "?" : code);
+    if (errOpen) errOpen.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(dn.cur ? dn.cur.v : "");
+    errEl.hidden = false;
+  }
+  function hideError() {
+    if (errEl && !errEl.hidden) errEl.hidden = true;
   }
   function updateProgressUI() {
     if (!progress) return;
@@ -258,7 +277,8 @@
             onError: (ev) => {
               const code = ev && ev.data ? ev.data : "?";
               setState("error");
-              if (titleEl && dn.cur) titleEl.textContent = dn.cur.t + " — 재생할 수 없는 영상이에요 (오류 " + code + ")";
+              showError(code);
+              if (titleEl && dn.cur) titleEl.textContent = dn.cur.t;
             }
           }
         });
@@ -288,6 +308,7 @@
     dn.pendingPlay = dn.wantPlay;
     dn.curTime = 0; dn.dur = parseDur(v.d);
     win.classList.add("dn-has-video");
+    hideError();
     if (titleEl) titleEl.textContent = v.t;
     setState(dn.wantPlay ? "loading" : "paused");
     markPlaying();
@@ -308,6 +329,7 @@
     dn.wantPlay = false; dn.pendingPlay = false;
     if (dn.yt && dn.ytReady) { try { dn.yt.stopVideo(); } catch {} }
     dn.curTime = 0; dn.dur = 0;
+    hideError();
     setState("stopped");
   }
   function stepVideo(dir) {
@@ -477,7 +499,7 @@
         b.dataset.idx = String(i);
         b.setAttribute("role", "option");
         b.setAttribute("aria-selected", i === dn.curIdx ? "true" : "false");
-        const sub = [v.gn + (v.n ? " · " + v.n : ""), v.dt ? v.dt : v.y + "년"].join(" · ");
+        const sub = [v.gn + (v.n ? " · " + v.n : ""), v.dt ? v.dt : v.y + "년", v.src === "camcorder" ? "캠코더" : ""].filter(Boolean).join(" · ");
         b.innerHTML =
           '<span class="dn-item-top"><span class="dn-item-mark">' + (i === dn.curIdx ? "▶" : "") + '</span><span class="dn-item-title">' + esc(v.t) + "</span></span>" +
           '<span class="dn-item-meta"><span class="dn-item-region">' + esc(sub) + '</span><span class="dn-item-dur">' + esc(v.d) + "</span></span>";
@@ -593,7 +615,7 @@
     buildList();
     updateVolumeUI();
     updateLcd();
-    if (idleSub) idleSub.textContent = "2000–2005 · 동네 풍경 " + VIDEOS.length + "편";
+    if (idleSub) idleSub.textContent = "1990–2000s · 동네·거리 기록 " + VIDEOS.length + "편";
     if (searchBox) searchBox.placeholder = "동네 산책 " + VIDEOS.length + "편 검색 · 동네·날짜·제목";
   }
   function open() {
@@ -622,6 +644,7 @@
   function close() {
     dn.wantPlay = false; dn.pendingPlay = false;
     dn.open = false;
+    hideError();
     win.classList.remove("open", "minimized", "dn-has-video", "dn-mode-x2", "dn-mode-full");
     win.classList.add("dn-mode-x1");
     dn.mode = "x1";
@@ -639,6 +662,8 @@
     setState("idle");
   }
   if (taskBtn) taskBtn.onclick = () => { if (win.classList.contains("open")) minimize(); else open(); };
+  if (errNext) errNext.onclick = () => { if (window.playClickSfx) { try { window.playClickSfx(true); } catch {} } stepVideo(1); };
+  if (errOpen) errOpen.addEventListener("click", () => { if (window.playClickSfx) { try { window.playClickSfx(true); } catch {} } });
   if ($("dnMinBtn")) $("dnMinBtn").onclick = minimize;
   if ($("dnCloseBtn")) $("dnCloseBtn").onclick = close;
   if ($("dnPlayBtn")) $("dnPlayBtn").onclick = togglePlayPause;
@@ -688,6 +713,7 @@
       iframe: (() => { const f = document.querySelector("#dnYtHost iframe"); return f ? f.src : ""; })(),
       ytReady: dn.ytReady, ytState: (() => { try { return dn.yt && dn.ytReady ? dn.yt.getPlayerState() : null; } catch { return null; } })(),
       visible: dn.visible.length, total: VIDEOS.length, vol: dn.vol, muted: dn.muted,
+      err: errEl ? !errEl.hidden : false,
       region: regSel ? regSel.value : "", year: yearSel ? yearSel.value : ""
     }),
   };

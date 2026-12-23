@@ -1,4 +1,4 @@
-/* ===== 동네 산책 (v5.9) — 2001 은색 메탈 영상 플레이어 =====
+/* ===== 동네 산책 (v6.3) — 2001 은색 메탈 영상 플레이어 =====
    브러시드 실버 메탈 상판 + 둥근 은색 전송 버튼 + STOP/시간 LCD + 빨간 CONTROL 음량 바.
    상표 문구 없이 오리지널 '동네 산책' 플레이어로 꾸몄습니다. */
 
@@ -163,6 +163,31 @@
   text-shadow: 0 1px 1px #000; pointer-events: none;
 }
 .dn-window.dn-has-video .dn-screen-title { display: block; }
+/* 재생이 막힌 영상 안내 (NO SIGNAL) */
+.dn-err {
+  position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 10px 12px 20px; text-align: center; color: #d7e4ea;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 100% at 50% 40%, #1c2a33 0%, #0e161b 55%, #070b0e 100%);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, .75);
+}
+.dn-err[hidden] { display: none; }
+.dn-err-lcd { font-family: var(--font-mono, monospace); font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #ff9f7a; text-shadow: 0 0 6px rgba(255, 130, 90, .55); }
+.dn-err-msg { font-size: 10px; font-weight: 700; color: #e4edf1; text-shadow: 0 1px 1px #000; }
+.dn-err-sub { font-size: 8.5px; color: #93a6b1; text-shadow: 0 1px 1px #000; }
+.dn-err-code { font-family: var(--font-mono, monospace); font-size: 8px; letter-spacing: 1px; color: #6f8591; }
+.dn-err-btns { display: flex; gap: 5px; margin-top: 3px; }
+.dn-err-btn {
+  display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 9px;
+  font-family: var(--font-ui); font-size: 9px; font-weight: 800; color: #20262a; text-decoration: none; cursor: pointer;
+  border: 1px solid #4b5256; border-radius: 3px;
+  background: linear-gradient(180deg, #ffffff 0%, #d9dfe2 45%, #b3bbbf 55%, #e2e6e8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(0, 0, 0, .55);
+  -webkit-tap-highlight-color: transparent;
+}
+.dn-err-btn:active { background: linear-gradient(180deg, #b9c0c4 0%, #e2e6e8 100%); transform: translateY(1px); }
+.dn-err-btn.dn-err-primary { color: #fff; border-color: #6d2622; background: linear-gradient(180deg, #f08a72 0%, #cf4a35 48%, #a52f20 55%, #e06852 100%); text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
 
 /* ---------- OPEN list drawer / catalog panel ---------- */
 .dn-list-panel {
