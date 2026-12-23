@@ -1008,3 +1008,174 @@ window.WMP_EPISODES = [
   { vid: "IuUn4FXG94o", title: "[941224] 성탄특집 김현철과 박소현의 크리스마스 이야기 5~8부(土).avi", dur: "1:47:13", g: "그 외 옛 라디오 방송" },
   { vid: "U2D8fqnCSe0", title: "[941202] 마약추방콘서트 - 한번쯤도 안됩니다(金).avi", dur: "2:03:01", g: "그 외 옛 라디오 방송" },
 ];
+
+/* ===== v5.8 방송일 파서 · 날짜 검색 (WMP · 내 컴퓨터 예전 라디오 목록 공용) =====
+   제목 앞 꼬리표를 { year, month, day } 로 읽습니다.
+     [970928] → 1997-09-28 · [200105]/[199408] → 2001-05/1994-08 · [1997] → 1997년(월·일 없음) · 날짜 없음 → 모두 null
+   둘 다 mediaplayer.js / desktop.js 보다 늦게 로드될 수 있어 호출 시점에 window.WMPDate 를 읽습니다. */
+window.WMPDate = (function () {
+  const cache = new Map();
+  function normYear(y) { return y >= 90 ? 1900 + y : 2000 + y; }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function empty() { return { year: null, month: null, day: null }; }
+
+  function parseTitle(title) {
+    const t = String(title || "");
+    const hit = cache.get(t);
+    if (hit) return hit;
+    let out = empty();
+    const m6 = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(t);
+    const m8 = /^\[(\d{4})(\d{2})\]/.exec(t);
+    const m4 = /^\[(\d{4})\]/.exec(t);
+    /* [YYYYMM] (예: 199408, 200105) — 앞 4자리가 1980~2019년이면 연·월로 먼저 읽는다 */
+    if (m8 && /^(19[89]\d|20[01]\d)$/.test(m8[1])) {
+      const y = parseInt(m8[1], 10), mm = parseInt(m8[2], 10);
+      if (mm >= 1 && mm <= 12) out = { year: y, month: mm, day: null };
+    }
+    /* [YYMMDD] */
+    if (!out.year && m6) {
+      const yy = parseInt(m6[1], 10), mm = parseInt(m6[2], 10), dd = parseInt(m6[3], 10);
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) out = { year: normYear(yy), month: mm, day: dd };
+    }
+    /* [YYYY] 연도만 */
+    if (!out.year && m4) {
+      const y = parseInt(m4[1], 10);
+      if (y >= 1900 && y <= 2099) out = { year: y, month: null, day: null };
+    }
+    cache.set(t, out);
+    return out;
+  }
+
+  /* "1997-09-28" · "1997.09.28" · "97.09.28" · "970928" · "9709" · "199709" · "1997" · "9월" · "1997년" 같은 검색어를 날짜 조건으로 */
+  function parseQueryTerm(term) {
+    const t = String(term || "").trim().toLowerCase();
+    if (!t) return null;
+    let m = /^(\d{2,4})년$/.exec(t);
+    if (m) { const y = parseInt(m[1], 10); return { year: m[1].length === 2 ? normYear(y) : y, month: null, day: null }; }
+    m = /^(\d{1,2})월$/.exec(t);
+    if (m) { const mm = parseInt(m[1], 10); return mm >= 1 && mm <= 12 ? { year: null, month: mm, day: null } : null; }
+    m = /^(\d{1,2})일$/.exec(t);
+    if (m) { const dd = parseInt(m[1], 10); return dd >= 1 && dd <= 31 ? { year: null, month: null, day: dd } : null; }
+    if (/^\d{4,8}$/.test(t)) {
+      if (t.length === 4) {
+        if (/^(19|20)\d{2}$/.test(t)) return { year: parseInt(t, 10), month: null, day: null };
+        const mm = parseInt(t.slice(2), 10);
+        return mm >= 1 && mm <= 12 ? { year: normYear(parseInt(t.slice(0, 2), 10)), month: mm, day: null } : null;
+      }
+      if (t.length === 6) {
+        if (/^(19[89]\d|20[01]\d)$/.test(t.slice(0, 4))) {
+          const mm = parseInt(t.slice(4), 10);
+          if (mm >= 1 && mm <= 12) return { year: parseInt(t.slice(0, 4), 10), month: mm, day: null };
+        }
+        const mm = parseInt(t.slice(2, 4), 10), dd = parseInt(t.slice(4), 10);
+        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return { year: normYear(parseInt(t.slice(0, 2), 10)), month: mm, day: dd };
+        return null;
+      }
+      if (t.length === 8) {
+        const y = parseInt(t.slice(0, 4), 10), mm = parseInt(t.slice(4, 6), 10), dd = parseInt(t.slice(6), 10);
+        if (y >= 1900 && y <= 2099 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return { year: y, month: mm, day: dd };
+      }
+      return null;
+    }
+    if (/^\d{1,4}([.\-\/])\d{1,2}(?:\1\d{1,2})?$/.test(t)) {
+      const parts = t.split(/[.\-\/]/).map((s) => parseInt(s, 10));
+      const y = parts[0] < 100 ? normYear(parts[0]) : parts[0];
+      if (y < 1900 || y > 2099) return null;
+      if (parts.length === 2 && parts[1] >= 1 && parts[1] <= 12) return { year: y, month: parts[1], day: null };
+      if (parts.length === 3 && parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31) return { year: y, month: parts[1], day: parts[2] };
+    }
+    return null;
+  }
+
+  /* 검색어 하나가 이 방송의 방송일과 맞는지 */
+  function matchTerm(ep, term) {
+    const q = parseQueryTerm(term);
+    if (!q) return false;
+    const d = parseTitle(ep && ep.title);
+    if (!d.year) return false;
+    if (q.year != null && d.year !== q.year) return false;
+    if (q.month != null && d.month !== q.month) return false;
+    if (q.day != null && d.day !== q.day) return false;
+    return true;
+  }
+
+  /* 연도·월 필터: yearVal 은 "" | "none"(날짜 미상) | "1997" 문자열, monthVal 은 "" | "9" */
+  function matchesFilter(ep, yearVal, monthVal) {
+    const yv = yearVal == null ? "" : String(yearVal);
+    const mv = monthVal == null ? "" : String(monthVal);
+    if (!yv && !mv) return true;
+    const d = parseTitle(ep && ep.title);
+    if (yv === "none") return !d.year;
+    if (yv && d.year !== parseInt(yv, 10)) return false;
+    if (mv && d.month !== parseInt(mv, 10)) return false;
+    return true;
+  }
+
+  function filterLabel(yearVal, monthVal) {
+    const yv = yearVal == null ? "" : String(yearVal);
+    const mv = monthVal == null ? "" : String(monthVal);
+    if (yv === "none") return "날짜 미상";
+    const bits = [];
+    if (yv) bits.push(yv + "년");
+    if (mv) bits.push(parseInt(mv, 10) + "월");
+    return bits.join(" ");
+  }
+
+  function yearCounts(eps) {
+    const map = new Map();
+    let none = 0;
+    (eps || []).forEach((ep) => {
+      const d = parseTitle(ep && ep.title);
+      if (!d.year) { none++; return; }
+      map.set(d.year, (map.get(d.year) || 0) + 1);
+    });
+    const rows = Array.from(map.keys()).sort((a, b) => b - a).map((y) => ({ value: String(y), label: y + "년", count: map.get(y) }));
+    if (none) rows.push({ value: "none", label: "날짜 미상", count: none });
+    return rows;
+  }
+
+  function monthCounts(eps, yearVal) {
+    const yv = yearVal == null ? "" : String(yearVal);
+    const counts = new Array(13).fill(0);
+    if (yv === "none") return counts;
+    (eps || []).forEach((ep) => {
+      const d = parseTitle(ep && ep.title);
+      if (!d.year || !d.month) return;
+      if (yv && d.year !== parseInt(yv, 10)) return;
+      counts[d.month]++;
+    });
+    return counts;
+  }
+
+  /* 방송일 최신순(내림차순) — 날짜 미상은 맨 아래. 같은 날짜면 원래 순서 유지 */
+  function sortIndices(indices, eps) {
+    const key = (ep) => {
+      const d = parseTitle(ep && ep.title);
+      return d.year ? d.year * 10000 + (d.month || 0) * 100 + (d.day || 0) : -1;
+    };
+    return indices.slice().sort((a, b) => {
+      const ka = key(eps[a]), kb = key(eps[b]);
+      if (ka !== kb) return kb - ka;
+      return a - b;
+    });
+  }
+
+  /* 목록 오른쪽에 붙는 짧은 날짜: 97.09.28 · 97.09 · 97 */
+  function short(d) {
+    if (!d || !d.year) return "";
+    if (!d.month) return String(d.year).slice(2);
+    let s = String(d.year).slice(2) + "." + pad2(d.month);
+    if (d.day) s += "." + pad2(d.day);
+    return s;
+  }
+  /* 긴 날짜: 1997년 9월 28일 */
+  function long(d) {
+    if (!d || !d.year) return "";
+    let s = d.year + "년";
+    if (d.month) s += " " + d.month + "월";
+    if (d.day) s += " " + d.day + "일";
+    return s;
+  }
+
+  return { parseTitle, parseQueryTerm, matchTerm, matchesFilter, filterLabel, yearCounts, monthCounts, sortIndices, short, long };
+})();

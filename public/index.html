@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=58">
+<link rel="stylesheet" href="/win98.css?v=59">
 <link rel="stylesheet" href="/podoshop.css">
 </head>
 <body>
@@ -306,6 +306,11 @@
         <span class="mpc-radio-path">주소: 내 컴퓨터 ▸ <b>예전 라디오 목록</b> <span class="mpc-radio-count" id="mpcRadioCount"></span></span>
       </div>
       <div class="mpc-radio-searchbar">
+        <div class="mp-date-row mpc-radio-daterow">
+          <select id="mpcRadioYear" class="mp-date-select" aria-label="연도별 보기"></select>
+          <select id="mpcRadioMonth" class="mp-date-select" aria-label="월별 보기"></select>
+          <button type="button" class="mp-date-reset" id="mpcRadioDateReset" title="날짜 필터 초기화" aria-label="날짜 필터 초기화" hidden>✕</button>
+        </div>
         <input type="search" id="mpcRadioSearch" class="mp-search" placeholder="예전 라디오 1002편 검색 · 프로그램·날짜·게스트" aria-label="예전 라디오 검색" autocomplete="off" spellcheck="false">
       </div>
       <div class="mpc-radio-list" id="mpcRadioList" role="listbox" aria-label="예전 라디오 목록"></div>
@@ -715,9 +720,14 @@
     </div>
   </div>
   <div class="mp-station-row">
+    <div class="mp-date-row">
+      <select id="mpYearFilter" class="mp-date-select" aria-label="연도별 보기"></select>
+      <select id="mpMonthFilter" class="mp-date-select" aria-label="월별 보기"></select>
+      <button type="button" class="mp-date-reset" id="mpDateReset" title="날짜 필터 초기화" aria-label="날짜 필터 초기화" hidden>✕</button>
+    </div>
     <div class="mp-search-row">
       <input type="search" id="mpStationSearch" class="mp-search" placeholder="예전 라디오 1002편 검색 · 프로그램·날짜·게스트" aria-label="에피소드 검색" autocomplete="off" spellcheck="false">
-      <span class="mp-station-count" id="mpStationCount">전체 1,002편</span>
+      <span class="mp-station-count" id="mpStationCount">전체 1002편</span>
     </div>
     <select id="mpStationSelect" class="mp-select" aria-label="에피소드 선택"></select>
   </div>
@@ -945,13 +955,13 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=60"></script>
+<script src="/desktop.js?v=61"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>
 <script src="/archery.js?v=56"></script>
-<script src="/mediaplayer-episodes.js?v=60"></script>
-<script src="/mediaplayer.js?v=60"></script>
+<script src="/mediaplayer-episodes.js?v=61"></script>
+<script src="/mediaplayer.js?v=61"></script>
 <script src="/realplayer.js"></script>
 <script src="/podoshop.js"></script>
 <script src="/helper.js"></script>

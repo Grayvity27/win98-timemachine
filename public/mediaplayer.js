@@ -420,31 +420,106 @@
     } catch {}
   }
 
-  /* 프로그램별 optgroup + 검색어로 거른 목록.
-     option.value 는 EPISODES 안의 원래 번호(전역 인덱스)라서 고르면 그 방송이 바로 재생됩니다. */
+  /* 프로그램별 optgroup + 검색어 · 연도·월 필터로 거른 목록.
+     option.value 는 EPISODES 안의 원래 번호(전역 인덱스)라서 고르면 그 방송이 바로 재생됩니다.
+     v5.8: 제목의 [970928]·[199408]·[1997] 날짜를 window.WMPDate 로 읽어 연도·월 <select> 와
+     키워드(예: 1997-09-28 · 970928 · 9709)를 AND 로 함께 겁니다. 필터를 바꿔도 재생은 건드리지 않습니다. */
+  const D = window.WMPDate || null;
+  const yearSel = $("mpYearFilter");
+  const monthSel = $("mpMonthFilter");
+  const dateResetBtn = $("mpDateReset");
+
+  function dateFilterState() {
+    const yv = yearSel ? yearSel.value : "";
+    const mv = monthSel ? monthSel.value : "";
+    return { year: yv, month: yv === "none" ? "" : mv };
+  }
+  function isDateActive(f) { return !!(f.year || f.month); }
+  function dateFilterLabel(f) {
+    if (D) return D.filterLabel(f.year, f.month);
+    return [f.year && f.year + "년", f.month && f.month + "월"].filter(Boolean).join(" ");
+  }
+  function syncDateSelectStyles() {
+    const f = dateFilterState();
+    if (yearSel) yearSel.classList.toggle("mp-date-on", !!f.year);
+    if (monthSel) monthSel.classList.toggle("mp-date-on", !!f.month);
+    if (dateResetBtn) dateResetBtn.hidden = !isDateActive(f);
+  }
+  function buildYearOptions() {
+    if (!yearSel || !D) return;
+    const prev = yearSel.value;
+    const rows = D.yearCounts(EPISODES);
+    yearSel.innerHTML = "";
+    const all = document.createElement("option");
+    all.value = ""; all.textContent = "전체 연도";
+    yearSel.appendChild(all);
+    rows.forEach((r) => {
+      const o = document.createElement("option");
+      o.value = r.value;
+      o.textContent = `${r.label} (${r.count})`;
+      yearSel.appendChild(o);
+    });
+    yearSel.value = rows.some((r) => r.value === prev) ? prev : "";
+    syncDateSelectStyles();
+  }
+  function buildMonthOptions() {
+    if (!monthSel || !D) return;
+    const f = dateFilterState();
+    const prev = monthSel.value;
+    monthSel.innerHTML = "";
+    if (f.year === "none") {
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "날짜 미상";
+      monthSel.appendChild(o);
+      monthSel.disabled = true;
+      monthSel.value = "";
+      syncDateSelectStyles();
+      return;
+    }
+    const counts = D.monthCounts(EPISODES, f.year);
+    const all = document.createElement("option");
+    all.value = ""; all.textContent = "전체 월";
+    monthSel.appendChild(all);
+    for (let m = 1; m <= 12; m++) {
+      const o = document.createElement("option");
+      o.value = String(m);
+      o.textContent = counts[m] ? `${m}월 (${counts[m]})` : `${m}월`;
+      if (!counts[m]) o.disabled = true;
+      monthSel.appendChild(o);
+    }
+    monthSel.disabled = false;
+    monthSel.value = (prev && counts[parseInt(prev, 10)]) ? prev : "";
+    syncDateSelectStyles();
+  }
+
   function filterIndices(query) {
+    const f = dateFilterState();
+    const dateOn = isDateActive(f);
     const terms = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return null;
+    if (!terms.length && !dateOn) return null;
     const out = [];
     EPISODES.forEach((ep, i) => {
-      const hay = (ep.title + " " + (ep.g || "") + " " + (ep.dur || "")).toLowerCase();
-      if (terms.every((t) => hay.includes(t))) out.push(i);
+      if (dateOn && D && !D.matchesFilter(ep, f.year, f.month)) return;
+      if (terms.length) {
+        const hay = (ep.title + " " + (ep.g || "") + " " + (ep.dur || "")).toLowerCase();
+        if (!terms.every((t) => hay.includes(t) || (D && D.matchTerm(ep, t)))) return;
+      }
+      out.push(i);
     });
     return out;
   }
   function populateSelect(query) {
     if (!sel) return;
+    const f = dateFilterState();
+    const dateOn = isDateActive(f);
+    const terms = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
     const filtered = filterIndices(query);
-    const indices = filtered === null ? EPISODES.map((_, i) => i) : filtered;
+    let indices = filtered === null ? EPISODES.map((_, i) => i) : filtered;
+    /* 날짜 필터 중에는 방송일 최신순으로 정렬 */
+    if (dateOn && D) indices = D.sortIndices(indices, EPISODES);
     sel.innerHTML = "";
-    const groups = new Map();
-    indices.forEach((i) => {
-      const g = EPISODES[i].g || "옛 라디오 방송";
-      if (!groups.has(g)) groups.set(g, []);
-      groups.get(g).push(i);
-    });
-    /* 검색 중인데 지금 듣는 방송이 결과에 없으면 맨 위에 '지금 듣는 방송'으로 남겨 둔다 */
-    if (filtered !== null && indices.length && !indices.includes(mp.idx)) {
+    /* 거르고 있는데 지금 듣는 방송이 결과에 없으면 맨 위에 '지금 듣는 방송'으로 남겨 둔다 */
+    if (filtered !== null && !indices.includes(mp.idx)) {
       const cur = document.createElement("optgroup");
       cur.label = "지금 듣는 방송";
       const o = document.createElement("option");
@@ -453,10 +528,17 @@
       cur.appendChild(o);
       sel.appendChild(cur);
     }
+    const groups = new Map();
+    const dateGroupLabel = `${dateFilterLabel(f)} · ${indices.length}편`;
+    indices.forEach((i) => {
+      const g = dateOn ? dateGroupLabel : (EPISODES[i].g || "옛 라디오 방송");
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(i);
+    });
     const frag = document.createDocumentFragment();
     groups.forEach((arr, g) => {
       const og = document.createElement("optgroup");
-      og.label = `${g} (${arr.length})`;
+      og.label = dateOn ? g : `${g} (${arr.length})`;
       arr.forEach((i) => {
         const o = document.createElement("option");
         o.value = String(i);
@@ -470,10 +552,27 @@
     if (indices.includes(mp.idx)) sel.value = String(mp.idx);
     else if (sel.options.length) sel.value = sel.options[0].value;
     const cnt = $("mpStationCount");
-    if (cnt) cnt.textContent = filtered === null ? `전체 ${EPISODES.length}편` : `검색 ${indices.length}편 / 전체 ${EPISODES.length}편`;
+    if (cnt) {
+      const n = filtered === null ? EPISODES.length : indices.length;
+      if (dateOn && terms.length) cnt.textContent = `${dateFilterLabel(f)} · 검색 ${n}편`;
+      else if (dateOn) cnt.textContent = `${dateFilterLabel(f)} · ${n}편`;
+      else if (terms.length) cnt.textContent = `검색 ${n}편 / 전체 ${EPISODES.length}편`;
+      else cnt.textContent = `전체 ${EPISODES.length}편`;
+    }
+    syncDateSelectStyles();
   }
   (function bindStationSearch() {
     const box = $("mpStationSearch");
+    const rerun = () => populateSelect(box ? box.value : "");
+    if (yearSel) yearSel.addEventListener("change", () => { buildMonthOptions(); rerun(); });
+    if (monthSel) monthSel.addEventListener("change", () => { syncDateSelectStyles(); rerun(); });
+    if (dateResetBtn) dateResetBtn.addEventListener("click", () => {
+      if (yearSel) yearSel.value = "";
+      buildMonthOptions();
+      if (monthSel) monthSel.value = "";
+      syncDateSelectStyles();
+      rerun();
+    });
     if (!box) return;
     let tmr = 0;
     box.addEventListener("input", () => {
@@ -910,6 +1009,8 @@
   };
 
   setupMediaSession();
+  buildYearOptions();
+  buildMonthOptions();
   populateSelect("");
   refreshUI();
   updateVolumeUI();

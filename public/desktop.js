@@ -2923,27 +2923,122 @@ window.addEventListener("message", (e) => {
   }
 });
 
-/* ---------- 내 컴퓨터 ▸ 예전 라디오 목록 (.avi 목록 보기) ---------- */
+/* ---------- 내 컴퓨터 ▸ 예전 라디오 목록 (.avi 목록 보기) ----------
+   v5.8: WMP와 같은 window.WMPDate 파서로 연도·월 <select> 필터를 겁니다(검색어와 AND). */
+const radioYearSel = () => $("mpcRadioYear");
+const radioMonthSel = () => $("mpcRadioMonth");
+const radioDateResetBtn = () => $("mpcRadioDateReset");
+function radioDateApi() { return window.WMPDate || null; }
+function radioDateFilterState() {
+  const ys = radioYearSel(), ms = radioMonthSel();
+  const yv = ys ? ys.value : "";
+  const mv = ms ? ms.value : "";
+  return { year: yv, month: yv === "none" ? "" : mv };
+}
+function radioDateActive(f) { return !!(f.year || f.month); }
+function radioDateLabel(f) {
+  const D = radioDateApi();
+  if (D) return D.filterLabel(f.year, f.month);
+  return [f.year && f.year + "년", f.month && f.month + "월"].filter(Boolean).join(" ");
+}
+function syncRadioDateStyles() {
+  const f = radioDateFilterState();
+  const ys = radioYearSel(), ms = radioMonthSel(), rb = radioDateResetBtn();
+  if (ys) ys.classList.toggle("mp-date-on", !!f.year);
+  if (ms) ms.classList.toggle("mp-date-on", !!f.month);
+  if (rb) rb.hidden = !radioDateActive(f);
+}
+function buildRadioYearOptions() {
+  const ys = radioYearSel();
+  const D = radioDateApi();
+  const eps = window.WMP_EPISODES || [];
+  if (!ys || !D) return;
+  const prev = ys.value;
+  const rows = D.yearCounts(eps);
+  ys.innerHTML = "";
+  const all = document.createElement("option");
+  all.value = ""; all.textContent = "전체 연도";
+  ys.appendChild(all);
+  rows.forEach((r) => {
+    const o = document.createElement("option");
+    o.value = r.value;
+    o.textContent = `${r.label} (${r.count})`;
+    ys.appendChild(o);
+  });
+  ys.value = rows.some((r) => r.value === prev) ? prev : "";
+  syncRadioDateStyles();
+}
+function buildRadioMonthOptions() {
+  const ms = radioMonthSel();
+  const D = radioDateApi();
+  const eps = window.WMP_EPISODES || [];
+  if (!ms || !D) return;
+  const f = radioDateFilterState();
+  const prev = ms.value;
+  ms.innerHTML = "";
+  if (f.year === "none") {
+    const o = document.createElement("option");
+    o.value = ""; o.textContent = "날짜 미상";
+    ms.appendChild(o);
+    ms.disabled = true;
+    ms.value = "";
+    syncRadioDateStyles();
+    return;
+  }
+  const counts = D.monthCounts(eps, f.year);
+  const all = document.createElement("option");
+  all.value = ""; all.textContent = "전체 월";
+  ms.appendChild(all);
+  for (let m = 1; m <= 12; m++) {
+    const o = document.createElement("option");
+    o.value = String(m);
+    o.textContent = counts[m] ? `${m}월 (${counts[m]})` : `${m}월`;
+    if (!counts[m]) o.disabled = true;
+    ms.appendChild(o);
+  }
+  ms.disabled = false;
+  ms.value = (prev && counts[parseInt(prev, 10)]) ? prev : "";
+  syncRadioDateStyles();
+}
+function initRadioDateFilters() {
+  const ys = radioYearSel();
+  if (!ys || ys.options.length) { syncRadioDateStyles(); return; }
+  buildRadioYearOptions();
+  buildRadioMonthOptions();
+}
+
 function buildRadioList(query) {
   const list = $("mpcRadioList");
   if (!list) return;
   const eps = (window.WMP_EPISODES || []);
+  const D = radioDateApi();
+  const f = radioDateFilterState();
+  const dateOn = radioDateActive(f) && !!D;
   const terms = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = [];
+  let shown = [];
   eps.forEach((ep, i) => {
-    if (!terms.length) { shown.push(i); return; }
-    const hay = (ep.title + " " + (ep.g || "") + " " + (ep.dur || "")).toLowerCase();
-    if (terms.every((t) => hay.includes(t))) shown.push(i);
+    if (dateOn && !D.matchesFilter(ep, f.year, f.month)) return;
+    if (terms.length) {
+      const hay = (ep.title + " " + (ep.g || "") + " " + (ep.dur || "")).toLowerCase();
+      if (!terms.every((t) => hay.includes(t) || D.matchTerm(ep, t))) return;
+    }
+    shown.push(i);
   });
+  if (dateOn) shown = D.sortIndices(shown, eps);
   list.innerHTML = "";
   const count = $("mpcRadioCount");
-  if (count) count.textContent = terms.length ? `(검색 ${shown.length}개 / 전체 ${eps.length}개 파일)` : `(${eps.length}개 파일)`;
+  if (count) {
+    const tag = [];
+    if (dateOn) tag.push(radioDateLabel(f));
+    if (terms.length) tag.push("검색");
+    count.textContent = tag.length ? `(${tag.join(" · ")} ${shown.length}개 / 전체 ${eps.length}개 파일)` : `(${eps.length}개 파일)`;
+  }
   if (!eps.length) {
     list.innerHTML = '<div class="mpc-radio-empty">라디오 목록을 불러오지 못했습니다.</div>';
     return;
   }
   if (!shown.length) {
-    list.innerHTML = '<div class="mpc-radio-empty">검색어와 맞는 옛 라디오 방송이 없습니다.</div>';
+    list.innerHTML = `<div class="mpc-radio-empty">${terms.length ? "검색어" : "선택한 날짜"}와 맞는 옛 라디오 방송이 없습니다.</div>`;
     return;
   }
   const frag = document.createDocumentFragment();
@@ -2961,12 +3056,15 @@ function buildRadioList(query) {
     nm.textContent = ep.title;
     const dt = document.createElement("span");
     dt.className = "mpc-radio-date";
-    const m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(ep.title || "");
-    const m6 = /^\[(\d{4})(\d{2})\]/.exec(ep.title || "");
-    const m4 = /^\[(\d{4})\]/.exec(ep.title || "");
-    if (m) dt.textContent = `${m[1]}.${m[2]}.${m[3]}`;
-    else if (m6) dt.textContent = `${m6[1].slice(2)}.${m6[2]}`;
-    else if (m4) dt.textContent = m4[1];
+    if (D) dt.textContent = D.short(D.parseTitle(ep.title));
+    else {
+      const m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(ep.title || "");
+      const m6 = /^\[(\d{4})(\d{2})\]/.exec(ep.title || "");
+      const m4 = /^\[(\d{4})\]/.exec(ep.title || "");
+      if (m) dt.textContent = `${m[1]}.${m[2]}.${m[3]}`;
+      else if (m6) dt.textContent = `${m6[1].slice(2)}.${m6[2]}`;
+      else if (m4) dt.textContent = `${m4[1].slice(2)}`;
+    }
     b.append(img, nm, dt);
     if (ep.dur) {
       const du = document.createElement("span");
@@ -2983,11 +3081,13 @@ function buildRadioList(query) {
     frag.appendChild(b);
   });
   list.appendChild(frag);
+  syncRadioDateStyles();
 }
 function showRadioFolder(show) {
   const home = $("myPcHome"), view = $("myPcRadioView");
   if (!home || !view) return;
   if (show) {
+    initRadioDateFilters();
     buildRadioList(($("mpcRadioSearch") || {}).value || "");
     home.hidden = true; home.style.display = "none";
     view.hidden = false; view.style.display = "flex";
@@ -3007,11 +3107,22 @@ function showRadioFolder(show) {
   const up = $("mpcRadioUpBtn");
   if (up) up.addEventListener("click", () => showRadioFolder(false));
   const box = $("mpcRadioSearch");
+  const rerun = () => buildRadioList(box ? box.value : "");
   if (box) {
     let tmr = 0;
-    box.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(() => buildRadioList(box.value), 120); });
-    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { box.value = ""; buildRadioList(""); } });
+    box.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(rerun, 120); });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { box.value = ""; rerun(); } });
   }
+  const ys = radioYearSel(), ms = radioMonthSel(), rb = radioDateResetBtn();
+  if (ys) ys.addEventListener("change", () => { buildRadioMonthOptions(); rerun(); });
+  if (ms) ms.addEventListener("change", () => { syncRadioDateStyles(); rerun(); });
+  if (rb) rb.addEventListener("click", () => {
+    if (ys) ys.value = "";
+    buildRadioMonthOptions();
+    if (ms) ms.value = "";
+    syncRadioDateStyles();
+    rerun();
+  });
 })();
 
 /* ===== 모든 .win-window 창 두 손가락 핀치 리사이즈 (0.6x ~ 1.4x, 화면 안으로 제한) =====
