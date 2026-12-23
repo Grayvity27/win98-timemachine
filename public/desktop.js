@@ -268,7 +268,7 @@ document.addEventListener("click", (e) => {
   }
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #pichonkunWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -503,6 +503,62 @@ function closeSaimaeulWindow() {
   unmountSaimaeulFrame();
 }
 window.openSaimaeul = openSaimaeul;
+/* ---------- 피촌쿤 액션: 바탕화면 내장 Win98 창 (iframe) ----------
+   - 최소화(_)는 창만 숨기고 iframe은 그대로 둔다 → 게임 상태·소리 유지
+   - 닫기(✕)·시스템 종료는 iframe을 about:blank로 비워 게임 소리를 바로 끊는다 */
+const PICHONKUN_EMBED_SRC = "/games/pichonkun/index.html";
+function mountPichonkunFrame() {
+  const f = $("pichonkunFrame"); if (!f) return;
+  if (f.dataset.loaded === "1" && f.getAttribute("src") === PICHONKUN_EMBED_SRC) return;
+  f.dataset.loaded = "1";
+  f.src = PICHONKUN_EMBED_SRC;
+}
+function unmountPichonkunFrame() {
+  const f = $("pichonkunFrame"); if (!f) return;
+  delete f.dataset.loaded;
+  try { f.src = "about:blank"; } catch {}
+}
+function openPichonkun() {
+  const w = $("pichonkunWindow"); if (!w) return;
+  mountPichonkunFrame();
+  w.classList.add("open");
+  w.classList.remove("hidden-win", "minimized");
+  document.body.classList.add("pichonkun-window-open");
+  const tb = $("taskPichonkunBtn");
+  if (tb) { tb.classList.remove("hidden"); tb.classList.add("pressed"); }
+  bringToFront(w);
+}
+function minimizePichonkunWindow() {
+  const w = $("pichonkunWindow"); if (!w) return;
+  w.classList.remove("open");
+  /* display:none 대신 visibility:hidden(.minimized)으로 숨겨 iframe을 계속 살려 둔다 → 게임 상태·소리 유지 */
+  w.classList.add("minimized");
+  document.body.classList.remove("pichonkun-window-open");
+  try { const f = $("pichonkunFrame"); if (f && f.contentWindow) f.contentWindow.blur(); } catch {}
+  const tb = $("taskPichonkunBtn"); if (tb) tb.classList.remove("pressed");
+}
+function toggleMaximizePichonkunWindow() {
+  const w = $("pichonkunWindow"); if (!w) return;
+  w.classList.toggle("maximized");
+  bringToFront(w);
+}
+function closePichonkunWindow() {
+  const w = $("pichonkunWindow"); if (!w) return;
+  w.classList.remove("open", "maximized", "minimized");
+  document.body.classList.remove("pichonkun-window-open");
+  const tb = $("taskPichonkunBtn");
+  if (tb) { tb.classList.add("hidden"); tb.classList.remove("pressed"); }
+  unmountPichonkunFrame();
+}
+window.openPichonkun = openPichonkun;
+window.Pichonkun = {
+  open: openPichonkun,
+  close: closePichonkunWindow,
+  minimize: minimizePichonkunWindow,
+  toggleMaximize: toggleMaximizePichonkunWindow,
+  isOpen: () => { const w = $("pichonkunWindow"); return !!(w && w.classList.contains("open")); },
+  isMounted: () => { const f = $("pichonkunFrame"); return !!(f && f.dataset.loaded === "1"); },
+};
 function openMyPcWindow() {
   const w = $("myPcWindow"); if (!w) return;
   w.classList.add("open"); w.classList.remove("hidden-win");
@@ -524,6 +580,7 @@ function handleOpen(name) {
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "gostop") { if (window.Gostop) window.Gostop.open(); }
   else if (name === "archery") { if (window.Archery) window.Archery.open(); }
+  else if (name === "pichonkun") openPichonkun();
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
   else if (name === "trash") { openRecycleWindow(); }
   else if (name === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
@@ -1189,6 +1246,7 @@ function resetDesktopForShutdown() {
   /* 기본 창들 */
   if ($("myPcWindow")) closeMyPcWindow();
   try { closeSaimaeulWindow(); } catch {}
+  try { closePichonkunWindow(); } catch {}
   try { closeRecycleWindow(); } catch {}
   try { closeNotepadWindow(); } catch {}
   try { closeDisplayWindow(); } catch {}
@@ -2550,6 +2608,18 @@ if ($("saimaeulWindow")) {
   };
   $("saimaeulTitleBar").addEventListener("dblclick", toggleMaximizeSaimaeulWindow);
   makeDraggable($("saimaeulWindow"), $("saimaeulTitleBar"));
+}
+/* 피촌쿤 액션 내장 창 controls */
+if ($("pichonkunWindow")) {
+  $("pichonkunMinBtn").onclick = minimizePichonkunWindow;
+  $("pichonkunMaxBtn").onclick = toggleMaximizePichonkunWindow;
+  $("pichonkunCloseBtn").onclick = closePichonkunWindow;
+  $("taskPichonkunBtn").onclick = () => {
+    if ($("pichonkunWindow").classList.contains("open")) minimizePichonkunWindow();
+    else openPichonkun();
+  };
+  $("pichonkunTitleBar").addEventListener("dblclick", toggleMaximizePichonkunWindow);
+  makeDraggable($("pichonkunWindow"), $("pichonkunTitleBar"));
 }
 window.addEventListener("message", (e) => {
   if (e.origin !== window.location.origin) return;
