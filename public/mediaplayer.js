@@ -1,8 +1,11 @@
 /* ===== Windows Media Player 6.4 (미디어 플레이어) — 예전 라디오 @yesguide =====
-   1995~2002년 옛날 한국 라디오 방송 30편(YouTube @yesguide)을 재생합니다.
+   1992~2004년 옛날 한국 라디오 방송 1,002편(YouTube @yesguide 전체 목록)을 재생합니다.
+   목록 데이터는 mediaplayer-episodes.js(window.WMP_EPISODES) 한 곳에 있습니다.
    YouTube IFrame Player API를 WMP의 검은 화면 안에 그대로 띄우고,
-   재생/일시정지/정지, ⏮⏭ 이전·다음 편, 에피소드 목록, 되감기/빨리 감기(±10초),
-   음량/음소거, 진행 막대, 절전 모드에서도 계속 재생(isPlaying/isActive)을 지원합니다. */
+   재생/일시정지/정지, ⏮⏭ 이전·다음 편, 프로그램별 에피소드 목록·검색, 되감기/빨리 감기(±10초),
+   음량/음소거, 진행 막대, 절전 모드에서도 계속 재생(isPlaying/isActive)을 지원합니다.
+   v5.7: 최소화(_)해도 iframe을 없애지 않고 화면 밖(visibility:hidden)으로만 숨겨 계속 재생,
+   MediaSession 메타데이터·잠금 화면 조작, 탭 전환 시 자동 일시정지를 막는 visibilitychange 처리를 더했습니다. */
 (function () {
   const win = document.getElementById("mpWindow");
   if (!win) return;
@@ -13,40 +16,12 @@
   const ctx = canvas ? canvas.getContext("2d") : null;
   const ytFrame = $("mpYtFrame");
 
-  /* @yesguide — 1995~2002 옛날 라디오 방송 목록 (정확한 제목 · YouTube ID) */
-  const EPISODES = [
-    { vid: "fUwIfoak6Wo", title: "[961125] 별이 빛나는 밤에 10000회 기념 특집방송 1회.avi" },
-    { vid: "tX43wAqicb0", title: "[960927] 박소현의 FM데이트 추석특집.avi" },
-    { vid: "q1UMPc018BI", title: "[020105] 김원희의 정오의 희망곡 - 지오디.avi" },
-    { vid: "ry_EF38GpEo", title: "[010507] 정성화,박희진의 별이 빛나는 밤에 - 양파, 유희열.avi" },
-    { vid: "SjV8TcIeLi4", title: "[950304] 이문세의 별이 빛나는 밤에 - 신승훈.avi" },
-    { vid: "uz3HzFnhn0U", title: "[950225] 이문세의 별이 빛나는 밤에 - 신승훈.avi" },
-    { vid: "JmrFWjkOf5U", title: "[010531] 홍경민의 자유선언 - 김건모, 유희열.avi" },
-    { vid: "K2j5haKs02I", title: "[010616] 이소라의 FM음악도시 - 유희열.avi" },
-    { vid: "2Er05qnBPYM", title: "[010623] 이소라의 FM음악도시 - 유희열.avi" },
-    { vid: "n9NcD7T3II4", title: "[000509] 유희열의 FM음악도시 - 윤종신.avi" },
-    { vid: "OdNWq_WsPL8", title: "[000508] 유희열의 FM음악도시 - 봄여름가을겨울.avi" },
-    { vid: "Lp-A2WhOCRk", title: "[960110] 박소현의 FM데이트 - GIRL.avi" },
-    { vid: "Yh9qV2cp_nQ", title: "[010630] 이소라의 FM음악도시 - 유희열.avi" },
-    { vid: "dxVvy2kz0ac", title: "[990806] 오미희의 가요응접실 - 유희열.avi" },
-    { vid: "r3bUy0fNBrI", title: "[990806] 꿈과 음악사이에 - 유희열.avi" },
-    { vid: "A7dpilfd2EI", title: "[990401] 유희열의 FM음악도시.avi" },
-    { vid: "yXRwNHNXLAA", title: "[000724] 유희열의 FM음악도시 - 이승환.avi" },
-    { vid: "phdjAAPwN7I", title: "[960426] 박소현의 FM데이트 - 터보, 손지창.avi" },
-    { vid: "e9DINX0PsGw", title: "[960427] 김현철의 디스크쇼 공개방송.avi" },
-    { vid: "LpFdAgjZXQI", title: "[960427] 신해철의 FM음악도시.avi" },
-    { vid: "U4hi5LV6LA4", title: "[991017] 윤종신의 자유지대 마지막 방송 - 장호일.avi" },
-    { vid: "HndplNv2H9w", title: "[960812] 이문세의 별이 빛나는 밤에 - 신승훈.avi" },
-    { vid: "5FiZa871SZs", title: "[990129] 유희열의 FM음악도시 공개방송.avi" },
-    { vid: "J_m-jIbQxP4", title: "[001001] 유희열의 FM음악도시 3주년 특집 - 김장훈.avi" },
-    { vid: "4u3WEPZXCKs", title: "[990927] 유희열의 FM음악도시 - 이재훈.avi" },
-    { vid: "xr27FVcVTkY", title: "[000725] 유희열의 FM음악도시 - 윤종신.avi" },
-    { vid: "BX4qqMZjExM", title: "[001031] 유희열의 FM음악도시 - 한동준, 장필순.avi" },
-    { vid: "hgZbLsy79QQ", title: "[001018] 유희열의 FM음악도시 - 이적, 구성애.avi" },
-    { vid: "5z81lhHeGB8", title: "[990823] 유희열의 FM음악도시 - 남희석.avi" },
-    { vid: "8FRxQVCk6UM", title: "[960330] 박소현의 FM데이트 - 김원준.avi" },
-  ];
+  /* @yesguide — 1992~2004 옛날 라디오 방송 전체 목록 (mediaplayer-episodes.js 가 단일 원본) */
+  const EPISODES = Array.isArray(window.WMP_EPISODES) ? window.WMP_EPISODES : [];
   window.WMP_EPISODES = EPISODES;
+
+  /* 배경 재생 진단용 상태 (탭 숨김·복귀 횟수, 재개 시도 횟수) */
+  const BG = { hiddenCount: 0, lastHiddenAt: 0, lastVisibleAt: 0, resumeNudges: 0, pagehideCount: 0, mediaSessionUpdates: 0 };
 
   const STORE_VOL = "win98_mp_vol";
   const STORE_MUTE = "win98_mp_mute";
@@ -73,6 +48,7 @@
     dur: 0,
     lastPoll: 0,
     timeText: "00:00 / 00:00",
+    wantPlay: false, /* 사용자가 듣고 싶어 하는 상태인지 (배경에서 OS가 멈춰도 이 의도는 유지) */
   };
 
   try {
@@ -90,12 +66,21 @@
     const t = String(title || "");
     let date = "";
     let rest = t.replace(/\.avi$/i, "");
+    /* [YYMMDD] 날짜 · [YYYYMM] (예: 199408) · [YYYY] 연도만 있는 제목까지 읽는다 */
     const m = /^\[(\d{2})(\d{2})(\d{2})\]\s*(.*)$/.exec(rest);
-    if (m) {
+    const m6 = /^\[(\d{4})(\d{2})\]\s*(.*)$/.exec(rest);
+    const m4 = /^\[(\d{4})\]\s*(.*)$/.exec(rest);
+    if (m && parseInt(m[2], 10) >= 1 && parseInt(m[2], 10) <= 12 && parseInt(m[3], 10) >= 1 && parseInt(m[3], 10) <= 31) {
       const yy = parseInt(m[1], 10);
       const year = yy >= 90 ? 1900 + yy : 2000 + yy;
       date = `${year}.${m[2]}.${m[3]}`;
       rest = m[4];
+    } else if (m6 && parseInt(m6[2], 10) >= 1 && parseInt(m6[2], 10) <= 12) {
+      date = `${m6[1]}.${m6[2]}`;
+      rest = m6[3];
+    } else if (m4) {
+      date = m4[1];
+      rest = m4[2];
     }
     const parts = rest.split(/\s+-\s+/);
     return {
@@ -145,6 +130,7 @@
     $("mpMuteBtn")?.classList.toggle("muted", mp.muted);
     updateVolumeUI();
     updateSeekUI();
+    updateMediaSession();
   }
 
   function setNotice(text) { setText("mpMetaNotice", text); }
@@ -291,6 +277,7 @@
     if (st === 1) {
       mp.started = true;
       mp.pendingPlay = false;
+      mp.wantPlay = true;
       setState("playing");
       setNotice(`${parseTitle(EPISODES[mp.idx].title).clean} — 재생 중`);
       ensureVisualLoop();
@@ -298,7 +285,11 @@
     } else if (st === 3) {
       if (mp.state === "playing" || mp.state === "connecting") setState("connecting");
     } else if (st === 2) {
+      /* 탭이 숨겨진 동안 OS·브라우저가 iframe 을 잠시 멈춘 것은 '사용자 일시정지'가 아니다.
+         듣고 싶은 상태(wantPlay)를 그대로 두고, 탭으로 돌아오면 이어서 다시 재생한다. */
+      if (document.hidden && mp.wantPlay) return;
       if (mp.state === "playing" || mp.state === "connecting") {
+        mp.wantPlay = false;
         setState("paused");
         setNotice("일시정지됨 — ▶ 를 누르면 이어서 재생됩니다.");
       }
@@ -348,6 +339,7 @@
   function playEpisode(i) {
     const idx = ((i % EPISODES.length) + EPISODES.length) % EPISODES.length;
     mp.idx = idx;
+    mp.wantPlay = true;
     try { localStorage.setItem(STORE_EP, String(idx)); } catch {}
     if (sel) sel.value = String(idx);
     mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
@@ -369,10 +361,12 @@
 
   function togglePlayPause() {
     if (mp.state === "playing") {
+      mp.wantPlay = false;
       if (mp.yt && mp.ytReady) { try { mp.yt.pauseVideo(); } catch {} }
       setState("paused");
       setNotice("일시정지됨 — ▶ 를 누르면 이어서 재생됩니다.");
     } else if (mp.state === "paused") {
+      mp.wantPlay = true;
       if (mp.yt && mp.ytReady) {
         setState("connecting");
         try { mp.yt.playVideo(); } catch { setState("error"); }
@@ -383,6 +377,7 @@
   }
 
   function stopPlayback() {
+    mp.wantPlay = false;
     if (mp.yt && mp.ytReady) { try { mp.yt.stopVideo(); } catch {} }
     mp.started = false;
     mp.curTime = 0; mp.dur = 0; mp.timeText = "00:00 / 00:00";
@@ -425,17 +420,68 @@
     } catch {}
   }
 
-  function populateSelect() {
-    if (!sel) return;
-    sel.innerHTML = "";
+  /* 프로그램별 optgroup + 검색어로 거른 목록.
+     option.value 는 EPISODES 안의 원래 번호(전역 인덱스)라서 고르면 그 방송이 바로 재생됩니다. */
+  function filterIndices(query) {
+    const terms = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return null;
+    const out = [];
     EPISODES.forEach((ep, i) => {
-      const o = document.createElement("option");
-      o.value = String(i);
-      o.textContent = ep.title;
-      sel.appendChild(o);
+      const hay = (ep.title + " " + (ep.g || "") + " " + (ep.dur || "")).toLowerCase();
+      if (terms.every((t) => hay.includes(t))) out.push(i);
     });
-    sel.value = String(mp.idx);
+    return out;
   }
+  function populateSelect(query) {
+    if (!sel) return;
+    const filtered = filterIndices(query);
+    const indices = filtered === null ? EPISODES.map((_, i) => i) : filtered;
+    sel.innerHTML = "";
+    const groups = new Map();
+    indices.forEach((i) => {
+      const g = EPISODES[i].g || "옛 라디오 방송";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(i);
+    });
+    /* 검색 중인데 지금 듣는 방송이 결과에 없으면 맨 위에 '지금 듣는 방송'으로 남겨 둔다 */
+    if (filtered !== null && indices.length && !indices.includes(mp.idx)) {
+      const cur = document.createElement("optgroup");
+      cur.label = "지금 듣는 방송";
+      const o = document.createElement("option");
+      o.value = String(mp.idx);
+      o.textContent = EPISODES[mp.idx].title;
+      cur.appendChild(o);
+      sel.appendChild(cur);
+    }
+    const frag = document.createDocumentFragment();
+    groups.forEach((arr, g) => {
+      const og = document.createElement("optgroup");
+      og.label = `${g} (${arr.length})`;
+      arr.forEach((i) => {
+        const o = document.createElement("option");
+        o.value = String(i);
+        o.textContent = EPISODES[i].title;
+        if (EPISODES[i].dur) o.title = EPISODES[i].dur;
+        og.appendChild(o);
+      });
+      frag.appendChild(og);
+    });
+    sel.appendChild(frag);
+    if (indices.includes(mp.idx)) sel.value = String(mp.idx);
+    else if (sel.options.length) sel.value = sel.options[0].value;
+    const cnt = $("mpStationCount");
+    if (cnt) cnt.textContent = filtered === null ? `전체 ${EPISODES.length}편` : `검색 ${indices.length}편 / 전체 ${EPISODES.length}편`;
+  }
+  (function bindStationSearch() {
+    const box = $("mpStationSearch");
+    if (!box) return;
+    let tmr = 0;
+    box.addEventListener("input", () => {
+      clearTimeout(tmr);
+      tmr = setTimeout(() => populateSelect(box.value), 120);
+    });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { box.value = ""; populateSelect(""); } });
+  })();
 
   /* ---------- canvas visualizer (idle / connecting background) ---------- */
   function sizeCanvas() {
@@ -533,7 +579,7 @@
     const autoplay = !(opts && opts.autoplay === false);
     mp.open = true;
     win.classList.add("open");
-    win.classList.remove("hidden-win");
+    win.classList.remove("hidden-win", "minimized");
     taskBtn.classList.remove("hidden");
     taskBtn.classList.add("pressed");
     if (window.bringToFront) window.bringToFront(win);
@@ -554,14 +600,20 @@
     if (window.playClickSfx) window.playClickSfx(true);
   }
   function minimize() {
+    /* v5.7: 최소화해도 iframe을 지우거나 display:none 으로 감추지 않는다.
+       .mp-window.minimized 는 visibility:hidden + pointer-events:none 이라 화면에서만 사라지고
+       YouTube 플레이어는 살아 있어서 음악이 계속 나옵니다. */
     mp.open = false;
     win.classList.remove("open");
+    win.classList.add("minimized");
     taskBtn.classList.remove("pressed");
     if (mp.raf) { cancelAnimationFrame(mp.raf); mp.raf = 0; }
   }
   function close() {
+    /* X(닫기)는 Win98 답게 재생을 멈추고 창을 완전히 닫는다. */
+    mp.wantPlay = false;
     mp.open = false;
-    win.classList.remove("open", "maximized", "mp-showvideo", "mp-playing", "mp-error");
+    win.classList.remove("open", "maximized", "minimized", "mp-showvideo", "mp-playing", "mp-error");
     taskBtn.classList.add("hidden");
     taskBtn.classList.remove("pressed");
     if (mp.raf) { cancelAnimationFrame(mp.raf); mp.raf = 0; }
@@ -701,6 +753,75 @@
     if (Date.now() < mp.suppressClickUntil) { try { e.stopPropagation(); e.preventDefault(); } catch {} }
   }, true);
 
+  /* ---------- MediaSession (iOS 잠금 화면 · 안드로이드 알림 · PC 미디어 키) ----------
+     지금 듣는 방송의 제목·프로그램을 OS 에 알려 주고, 잠금 화면의 ▶/❚❚/⏮/⏭ 버튼을 연결합니다.
+     (YouTube iframe 자체 오디오는 iOS Safari 가 화면 잠금·다른 앱 전환 때 멈출 수 있어요 —
+      그래서 이 페이지는 탭이 숨겨져도 절대 pauseVideo() 를 부르지 않고,
+      탭으로 돌아오면 플레이어가 임의로 멈춘 경우에만 이어 재생을 다시 요청합니다.) */
+  function setupMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch {} };
+    set("play", () => {
+      if (mp.state === "paused") togglePlayPause();
+      else if (mp.state !== "playing" && mp.state !== "connecting") playEpisode(mp.idx);
+      else if (mp.yt && mp.ytReady) { try { mp.yt.playVideo(); } catch {} }
+    });
+    set("pause", () => { if (mp.state === "playing") togglePlayPause(); else if (mp.yt && mp.ytReady) { try { mp.yt.pauseVideo(); } catch {} } });
+    set("stop", () => stopPlayback());
+    set("previoustrack", () => stepEpisode(-1, true));
+    set("nexttrack", () => stepEpisode(1, true));
+    set("seekbackward", (d) => seekBy(-((d && d.seekOffset) || 10)));
+    set("seekforward", (d) => seekBy((d && d.seekOffset) || 10));
+    set("seekto", (d) => {
+      if (d && typeof d.seekTime === "number" && mp.yt && mp.ytReady) {
+        try { mp.yt.seekTo(d.seekTime, true); } catch {}
+      }
+    });
+  }
+  function updateMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      const ep = EPISODES[mp.idx];
+      const info = parseTitle(ep ? ep.title : "");
+      if (typeof window.MediaMetadata === "function") {
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: info.clean || "예전 라디오",
+          artist: "예전 라디오 (@yesguide)",
+          album: "윈도우 98 웹 타임머신",
+          artwork: [{ src: "/icons/mediaplayer.png", sizes: "128x128", type: "image/png" }]
+        });
+      }
+      navigator.mediaSession.playbackState = mp.state === "playing" ? "playing" : (mp.state === "paused" ? "paused" : "none");
+      BG.mediaSessionUpdates++;
+    } catch {}
+  }
+  /* 탭에 돌아왔을 때: 듣고 있던 상태(playing)인데 브라우저가 iframe 을 멈춰 두었으면 이어서 재생 */
+  function nudgeResumeIfNeeded(reason) {
+    if (!mp.wantPlay || !mp.yt || !mp.ytReady) { updateMediaSession(); return; }
+    try {
+      const st = mp.yt.getPlayerState();
+      if (st === 2 || st === 5 || st === -1) {
+        BG.resumeNudges++;
+        BG.lastNudgeReason = reason;
+        if (mp.state === "paused") setState("connecting");
+        mp.yt.playVideo();
+      }
+    } catch {}
+    updateMediaSession();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      BG.hiddenCount++;
+      BG.lastHiddenAt = Date.now();
+      /* 중요: 여기서 pauseVideo() 를 부르지 않는다 (배경으로 가도 계속 재생) */
+      return;
+    }
+    BG.lastVisibleAt = Date.now();
+    nudgeResumeIfNeeded("visibilitychange");
+  });
+  window.addEventListener("pagehide", () => { BG.pagehideCount++; BG.lastPagehideAt = Date.now(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) nudgeResumeIfNeeded("pageshow"); });
+
   /* ---------- events ---------- */
   $("mpMinBtn").onclick = minimize;
   $("mpCloseBtn").onclick = close;
@@ -731,7 +852,7 @@
     setNotice(mp.muted ? "음소거됨 — 다시 누르면 소리가 켜집니다." : `음량 ${Math.round(mp.vol * 100)}%`);
   };
   $("mpWebEventBtn").onclick = () => {
-    setNotice(`예전 라디오 ${EPISODES.length}편 — YouTube @yesguide (1995~2002 한국 라디오 방송)`);
+    setNotice(`예전 라디오 ${EPISODES.length}편 — YouTube @yesguide (1992~2004 한국 라디오 방송 전체 목록)`);
   };
   sel.addEventListener("change", () => {
     const idx = parseInt(sel.value, 10) || 0;
@@ -756,7 +877,9 @@
     close,
     isPlaying: () => mp.state === "playing",
     isActive: () => mp.state === "playing" || mp.state === "connecting",
-    refresh: () => {},
+    isMinimized: () => win.classList.contains("minimized"),
+    isMounted: () => !!document.querySelector("#mpYtHost iframe"),
+    refresh: () => populateSelect(($("mpStationSearch") || {}).value || ""),
     scale: () => mp.scale,
     setScale: (s) => { mp.scale = Number(s) || 1; clampMpTransform(); try { localStorage.setItem(STORE_SCALE, String(mp.scale)); } catch {} },
     episodes: EPISODES,
@@ -769,11 +892,28 @@
       playEpisode(idx);
     },
     playEpisode,
+    debug: () => ({
+      state: mp.state,
+      open: mp.open,
+      minimized: win.classList.contains("minimized"),
+      mounted: !!document.querySelector("#mpYtHost iframe"),
+      iframeSrc: (() => { const f = document.querySelector("#mpYtHost iframe"); return f ? f.src : ""; })(),
+      ytState: (() => { try { return (mp.yt && mp.ytReady) ? mp.yt.getPlayerState() : null; } catch { return null; } })(),
+      idx: mp.idx,
+      total: EPISODES.length,
+      mediaSession: ("mediaSession" in navigator),
+      metadata: !!(("mediaSession" in navigator) && navigator.mediaSession.metadata),
+      metadataTitle: (("mediaSession" in navigator) && navigator.mediaSession.metadata) ? navigator.mediaSession.metadata.title : "",
+      playbackState: (("mediaSession" in navigator) && navigator.mediaSession.playbackState) || "",
+      bg: Object.assign({}, BG),
+    }),
   };
 
-  populateSelect();
+  setupMediaSession();
+  populateSelect("");
   refreshUI();
   updateVolumeUI();
+  { const box = $("mpStationSearch"); if (box) box.placeholder = `예전 라디오 ${EPISODES.length}편 검색 · 프로그램·날짜·게스트`; }
   /* YouTube IFrame API를 미리 불러 플레이어를 대기시켜 둡니다 (탭 즉시 재생). */
   createYt();
 })();

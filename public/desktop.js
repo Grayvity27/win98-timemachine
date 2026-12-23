@@ -2924,23 +2924,36 @@ window.addEventListener("message", (e) => {
 });
 
 /* ---------- 내 컴퓨터 ▸ 예전 라디오 목록 (.avi 목록 보기) ---------- */
-function buildRadioList() {
+function buildRadioList(query) {
   const list = $("mpcRadioList");
   if (!list) return;
   const eps = (window.WMP_EPISODES || []);
+  const terms = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = [];
+  eps.forEach((ep, i) => {
+    if (!terms.length) { shown.push(i); return; }
+    const hay = (ep.title + " " + (ep.g || "") + " " + (ep.dur || "")).toLowerCase();
+    if (terms.every((t) => hay.includes(t))) shown.push(i);
+  });
   list.innerHTML = "";
   const count = $("mpcRadioCount");
-  if (count) count.textContent = `(${eps.length}개 파일)`;
+  if (count) count.textContent = terms.length ? `(검색 ${shown.length}개 / 전체 ${eps.length}개 파일)` : `(${eps.length}개 파일)`;
   if (!eps.length) {
     list.innerHTML = '<div class="mpc-radio-empty">라디오 목록을 불러오지 못했습니다.</div>';
     return;
   }
-  eps.forEach((ep, i) => {
+  if (!shown.length) {
+    list.innerHTML = '<div class="mpc-radio-empty">검색어와 맞는 옛 라디오 방송이 없습니다.</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  shown.forEach((i) => {
+    const ep = eps[i];
     const b = document.createElement("button");
     b.type = "button";
     b.className = "mpc-radio-item";
     b.dataset.radioIdx = String(i);
-    b.title = ep.title;
+    b.title = ep.dur ? `${ep.title} (${ep.dur})` : ep.title;
     const img = document.createElement("img");
     img.src = "/icons/avi-16.png"; img.width = 16; img.height = 16; img.alt = "";
     const nm = document.createElement("span");
@@ -2949,22 +2962,33 @@ function buildRadioList() {
     const dt = document.createElement("span");
     dt.className = "mpc-radio-date";
     const m = /^\[(\d{2})(\d{2})(\d{2})\]/.exec(ep.title || "");
+    const m6 = /^\[(\d{4})(\d{2})\]/.exec(ep.title || "");
+    const m4 = /^\[(\d{4})\]/.exec(ep.title || "");
     if (m) dt.textContent = `${m[1]}.${m[2]}.${m[3]}`;
+    else if (m6) dt.textContent = `${m6[1].slice(2)}.${m6[2]}`;
+    else if (m4) dt.textContent = m4[1];
     b.append(img, nm, dt);
+    if (ep.dur) {
+      const du = document.createElement("span");
+      du.className = "mpc-radio-dur";
+      du.textContent = ep.dur;
+      b.append(du);
+    }
     b.addEventListener("click", () => {
       try {
         if (window.MediaPlayer && window.MediaPlayer.openEpisode) window.MediaPlayer.openEpisode(i);
       } catch {}
       if (window.playClickSfx) window.playClickSfx(true);
     });
-    list.appendChild(b);
+    frag.appendChild(b);
   });
+  list.appendChild(frag);
 }
 function showRadioFolder(show) {
   const home = $("myPcHome"), view = $("myPcRadioView");
   if (!home || !view) return;
   if (show) {
-    buildRadioList();
+    buildRadioList(($("mpcRadioSearch") || {}).value || "");
     home.hidden = true; home.style.display = "none";
     view.hidden = false; view.style.display = "flex";
     const list = $("mpcRadioList"); if (list) list.scrollTop = 0;
@@ -2982,6 +3006,12 @@ function showRadioFolder(show) {
   }
   const up = $("mpcRadioUpBtn");
   if (up) up.addEventListener("click", () => showRadioFolder(false));
+  const box = $("mpcRadioSearch");
+  if (box) {
+    let tmr = 0;
+    box.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(() => buildRadioList(box.value), 120); });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { box.value = ""; buildRadioList(""); } });
+  }
 })();
 
 /* ===== 모든 .win-window 창 두 손가락 핀치 리사이즈 (0.6x ~ 1.4x, 화면 안으로 제한) =====
