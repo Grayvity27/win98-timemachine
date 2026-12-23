@@ -1,4 +1,4 @@
-/* ===== 🦊 v6.2 레서판다 도우미 (자율 배회 · 16프레임 픽셀 스프라이트) =====
+/* ===== 🦊 v6.5 레서판다 도우미 (자율 배회 · 16프레임 픽셀 스프라이트 · 목덜미 집기 물리) =====
    - 사용자가 보내 준 4×4 레서판다 스프라이트 시트(public/images/redpanda-sheet.png)를
      작업표시줄 바로 위를 따라 좌우로 뽈뽈 돌아다니며 표정 풍부하게 논다.
    - 프레임(0~15): 0 잠(zzz) · 1 웅크림 · 2 하품 · 3 앉아있기 · 4 눈감기(깜박)
@@ -6,7 +6,11 @@
                     12 나비 향해 손 뻗기 · 13 나비 쫓아 점프 · 14 궁금한 듯 위 보기 · 15 졸린 한숨
    - 소리: Wikimedia Commons "Red panda twittering.ogg" (Public Domain) 실제 녹음만
      고역 통과·저역 통과 필터로 주변 소음을 걷어 낸 public/sfx/redpanda-chirp.mp3 · redpanda-happy.mp3
-     (자율 배회 중에는 소리를 내지 않고, 탭·깨우기·메뉴 항목을 누를 때만 재생)
+     (자율 배회 중에는 소리를 내지 않고, 탭·깨우기·메뉴 항목·집기 시작 때만 재생)
+   - v6.5 목덜미 집기: 짧게 탭하면 기존처럼 메뉴, 8px 넘게 끌면 목덜미를 잡아 축늘어진 자세
+     (public/images/redpanda-dangle.png)로 매달려 흔들림(진자 스프링) → 놓으면 중력 낙하 → 착지
+     바운스(스쿼시) → 놀람(9)→앉기(3) 회복 → 새 x 위치에서 자율 배회 재개.
+     锚은 목덜미(transform-origin: 50% 14%) — 커서/손가락이 목덜미를 잡고 몸이 아래로 매달린다.
 */
 (function initRedPandaHelper() {
   const helper = document.getElementById("officeHelper");
@@ -164,6 +168,32 @@
   let iconCheckAt = 0;
   let rafId = 0;
 
+  /* ---------- v6.5 목덜미 집기·출렁임·낙하 물리 ---------- */
+  const GRAB_THRESHOLD = 8;      /* 이만큼 움직이면 탭이 아니라 집기 */
+  const GRAB_TAP_MAX_MS = 700;
+  const ANCHOR_X = 0.5, ANCHOR_Y = 0.14; /* 목덜미(스프라이트 상단 중앙) — transform-origin과 같은 지점 */
+  const ANG_MAX = 28;            /* 최대 기울기(도) */
+  const PEND_K = 140, PEND_C = 12; /* 진자 스프링 상수·감쇠 (언더댐핑이라 잠시 출렁) */
+  const PEND_GAIN = 0.03;        /* 좌우 속도(px/s) → 기울기(도) */
+  const GRAVITY = 2400;          /* px/s² */
+  let liftY = 0;                 /* 지면(작업표시줄 위)에서 들어 올린 높이(px) */
+  let angle = 0, angleVel = 0;   /* 진자 기울기(도)와 각속도 */
+  let grabVx = 0;                /* 끌고 다닐 때의 좌우 속도(px/s, 평활) */
+  let fall = null;               /* 낙하 중 { vy, vx } */
+  let landT0 = 0, landAmp = 0;   /* 착지 스쿼시-스트레치 */
+  let squashX = 1, squashY = 1;
+
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function clampAngle(v) { return clamp(v, -ANG_MAX, ANG_MAX); }
+  function pandaH() { return helper.offsetHeight || pandaSize(); }
+  function anchorOffsetY() { return pandaH() * ANCHOR_Y; }
+  function stageBottomPx() { return parseFloat(helper.style.bottom) || (33 + envSafeBottom()); }
+  function envSafeBottom() { return 0; }
+  /* 지면에 있을 때 .office-helper 상자 상단의 화면 y 좌표 */
+  function groundBoxTop() { return window.innerHeight - stageBottomPx() - pandaH(); }
+  function maxLift() { return Math.max(0, groundBoxTop() - 4); }
+  function clampLift(v) { return clamp(v, 0, maxLift()); }
+
   function pandaSize() { return helper.offsetWidth || PANDA_FALLBACK; }
   function minX() { return 2; }
   function maxX() { return Math.max(2, window.innerWidth - pandaSize() - 2); }
@@ -171,7 +201,19 @@
   function startX() { return clampX(window.innerWidth - pandaSize() - 10); }
 
   function applyFlip() { pandaEl.style.setProperty("--flip", dir > 0 ? "-1" : "1"); }
-  function applyX() { helper.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`; }
+  function applyX() { helper.style.transform = `translate3d(${x.toFixed(2)}px, ${(-liftY).toFixed(2)}px, 0)`; }
+  function applyPendulum() {
+    if (!wrap) return;
+    wrap.style.transform = `rotate(${angle.toFixed(2)}deg) scale(${squashX.toFixed(4)}, ${squashY.toFixed(4)})`;
+  }
+  function setDangle(on) {
+    helper.classList.toggle("dangling", !!on);
+    if (on) {
+      frame = -1;               /* 시트로 돌아갈 때 프레임을 다시 칠하도록 */
+      pandaEl.style.setProperty("--flip", "1");
+      if (wrap) wrap.style.transformOrigin = "50% 14%";
+    }
+  }
 
   function syncStageBottom() {
     const tb = document.querySelector(".taskbar");
@@ -341,11 +383,60 @@
     }
   }
 
+  function stepGrabbed(dt) {
+    /* 손이 멈추면 좌우 속도가 잦아들어 몸이 스스로 0도로 돌아온다 */
+    grabVx *= Math.exp(-dt * 7);
+    const target = clampAngle(grabVx * PEND_GAIN);
+    angleVel += (PEND_K * (target - angle) - PEND_C * angleVel) * dt;
+    angle = clampAngle(angle + angleVel * dt);
+    helper.dataset.angle = angle.toFixed(1);
+    applyPendulum();
+  }
+
+  function stepFalling(dt, now) {
+    const f = fall || (fall = { vy: 0, vx: grabVx });
+    f.vy += GRAVITY * dt;
+    liftY -= f.vy * dt;
+    x = clampX(x + f.vx * dt);
+    f.vx *= Math.exp(-dt * 2.2);
+    /* 떨어지는 동안에도 몸이 살짝 흔들리며 0도로 돌아온다 */
+    angleVel += (PEND_K * (0 - angle) - PEND_C * angleVel) * dt;
+    angle = clampAngle(angle + angleVel * dt);
+    helper.dataset.angle = angle.toFixed(1);
+    if (liftY <= 0) {
+      liftY = 0;
+      landPanda(now);
+      return;
+    }
+    applyX();
+    applyPendulum();
+  }
+
+  /* 착지 후 스쿼시-스트레치(scaleY .88 / scaleX 1.12 → 1) 감쇠 */
+  function stepSquash(now) {
+    if (!landAmp) return;
+    const t = (now - landT0) / 1000;
+    const k = landAmp * Math.exp(-t / 0.11) * Math.cos(t * 22);
+    squashY = 1 - 0.12 * k;
+    squashX = 1 + 0.12 * k;
+    if (Math.abs(k) < 0.02) {
+      landAmp = 0; squashX = 1; squashY = 1;
+      if (wrap) { wrap.style.transform = ""; wrap.style.transformOrigin = ""; }
+      helper.style.removeProperty("--squash");
+    } else {
+      applyPendulum();
+    }
+  }
+
   function tick(now) {
     rafId = requestAnimationFrame(tick);
     const dt = Math.min(0.06, Math.max(0, (now - lastNow) / 1000));
     lastNow = now;
     if (hidden || bootShowing() || document.hidden) return;
+    stepSquash(now);
+
+    if (state === "grabbed") { stepGrabbed(dt); return; }
+    if (state === "falling") { stepFalling(dt, now); return; }
 
     if (state === "sleep") {
       const ph = (now - sleepT0) % 3800;
@@ -553,23 +644,135 @@
   }
   closeBtn.addEventListener("click", (e) => { e.stopPropagation(); hideHelper(); });
 
-  /* ---------- panda tap ---------- */
-  let ptr = null;
+  /* ---------- v6.5 목덜미 잡기 · 진자 출렁임 · 중력 낙하 ---------- */
+  function moveGrabTo(px, py) {
+    /* 목덜미(50% 14%)를 커서/손가락 바로 아래에 매단다 */
+    x = clampX(px - pandaSize() * ANCHOR_X);
+    liftY = clampLift(groundBoxTop() + anchorOffsetY() - py);
+    applyX();
+  }
+  function beginGrab(px, py) {
+    const now = performance.now();
+    lastInteract = now;
+    if (bubbleOpen) closeBubble();
+    bubbleOpen = false;
+    if (sleeping) wake(true);
+    hidden = false;
+    steps = null; stepsDone = null;
+    if (wrap) wrap.classList.remove("hop");
+    helper.classList.remove("bubble-open", "bubble-pop", "sleeping", "excited");
+    helper.classList.add("grabbed");
+    document.body.classList.add("helper-dragging");
+    dogBtn.setAttribute("aria-label", "레서판다 도우미를 목덜미에 매달아 옮기는 중 — 놓으면 내려와요");
+    state = "grabbed";
+    fall = null; landAmp = 0; squashX = 1; squashY = 1;
+    angle = 0; angleVel = 0; grabVx = 0;
+    if (wrap) { wrap.style.transformOrigin = "50% 14%"; }
+    setDangle(true);
+    applyPendulum();
+    moveGrabTo(px, py);
+    helper.dataset.mode = state;
+    playPandaSound("chirp");
+  }
+  function releaseGrab() {
+    if (state !== "grabbed") return;
+    state = "falling";
+    helper.classList.remove("grabbed");
+    helper.classList.add("falling");
+    document.body.classList.remove("helper-dragging");
+    dogBtn.setAttribute("aria-label", "레서판다 도우미와 대화하기");
+    fall = { vy: 0, vx: clamp(grabVx, -900, 900) * 0.5 };
+    angleVel = clamp(angleVel, -260, 260);
+    helper.dataset.mode = state;
+  }
+  function landPanda(now) {
+    helper.classList.remove("falling");
+    setDangle(false);
+    document.body.classList.remove("helper-dragging");
+    fall = null; grabVx = 0;
+    angle = 0; angleVel = 0;
+    /* 착지 순간 scaleY .88 / scaleX 1.12 → 스프링처럼 1로 돌아온다 */
+    landT0 = now; landAmp = 1;
+    squashX = 1.12; squashY = 0.88;
+    if (wrap) wrap.style.transformOrigin = "50% 100%";
+    applyFlip();
+    applyPendulum();
+    runSteps([{ f: FRAME.SURPRISE, ms: 210 }, { f: FRAME.SIT, ms: 260 }], resumeAfterLanding);
+    state = "steps";
+    helper.dataset.mode = state;
+    helper.dataset.landed = "1";
+    setTimeout(() => helper.removeAttribute("data-landed"), 600);
+  }
+  function resumeAfterLanding(now) {
+    landAmp = 0; squashX = 1; squashY = 1;
+    if (wrap) { wrap.style.transform = ""; wrap.style.transformOrigin = ""; }
+    if (hidden) return;
+    if (bubbleOpen) { settleIdle(now, 1e9); return; }
+    lastInteract = now;
+    /* 아이콘 위에 떨어졌으면 아이콘을 건드리지 않고 빈 쪽으로 살살 걸어 나간다 */
+    if (blocksIcon(clampX(x))) {
+      const rFree = !blocksIcon(clampX(x + 26));
+      const lFree = !blocksIcon(clampX(x - 26));
+      if (rFree && !lFree) dir = 1;
+      else if (lFree && !rFree) dir = -1;
+    }
+    startWalk(now);
+  }
+
+  /* ---------- panda tap / grab ---------- */
+  let pointer = null;
   dogBtn.addEventListener("pointerdown", (e) => {
     if (e.button !== undefined && e.button !== 0) return;
-    ptr = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() };
-    lastInteract = performance.now();
+    if (e.isPrimary === false) return;
+    e.stopPropagation();
+    const now = performance.now();
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, t: now, lastX: e.clientX, lastT: now, vx: 0, grabbed: false };
+    lastInteract = now;
+    try { dogBtn.setPointerCapture(e.pointerId); } catch {}
   });
-  function endPointer(e, cancelled) {
-    if (!ptr || (e && e.pointerId !== undefined && e.pointerId !== ptr.id)) return;
-    const moved = e && typeof e.clientX === "number" ? Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) : 0;
-    const quick = performance.now() - ptr.t < 700;
-    ptr = null;
-    if (cancelled || moved > 14 || !quick) return;
+  dogBtn.addEventListener("pointermove", (e) => {
+    if (!pointer || e.pointerId !== pointer.id) return;
+    const now = performance.now();
+    const px = e.clientX, py = e.clientY;
+    if (!pointer.grabbed) {
+      if (Math.hypot(px - pointer.x, py - pointer.y) < GRAB_THRESHOLD) return;
+      pointer.grabbed = true;
+      pointer.lastX = px; pointer.lastT = now; pointer.vx = 0;
+      e.preventDefault();
+      beginGrab(px, py);
+    }
+    e.preventDefault();
+    const dt = Math.max(0.004, (now - pointer.lastT) / 1000);
+    const inst = (px - pointer.lastX) / dt;
+    pointer.vx = pointer.vx * 0.55 + clamp(inst, -1600, 1600) * 0.45;
+    pointer.lastX = px; pointer.lastT = now;
+    lastInteract = now;
+    if (state === "grabbed") {
+      grabVx = pointer.vx;
+      moveGrabTo(px, py);
+    }
+  });
+  function endDogPointer(e, cancelled) {
+    if (!pointer || (e && e.pointerId !== undefined && e.pointerId !== pointer.id)) return;
+    const p = pointer;
+    pointer = null;
+    try { if (dogBtn.hasPointerCapture && dogBtn.hasPointerCapture(p.id)) dogBtn.releasePointerCapture(p.id); } catch {}
+    if (p.grabbed) {
+      if (e && e.preventDefault) e.preventDefault();
+      releaseGrab();
+      return;
+    }
+    const moved = e && typeof e.clientX === "number" ? Math.hypot(e.clientX - p.x, e.clientY - p.y) : 0;
+    const quick = performance.now() - p.t < GRAB_TAP_MAX_MS;
+    if (cancelled || moved >= GRAB_THRESHOLD || !quick) return;
     handlePandaTap();
   }
-  dogBtn.addEventListener("pointerup", (e) => endPointer(e, false));
-  dogBtn.addEventListener("pointercancel", (e) => endPointer(e, true));
+  dogBtn.addEventListener("pointerup", (e) => endDogPointer(e, false));
+  dogBtn.addEventListener("pointercancel", (e) => endDogPointer(e, true));
+  dogBtn.addEventListener("lostpointercapture", (e) => {
+    /* 캡처를 뺏겨도 공중에 멈춰 있지 않게 그대로 떨어뜨린다 */
+    if (pointer && pointer.id === e.pointerId && pointer.grabbed) { pointer = null; releaseGrab(); }
+  });
   dogBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
   dogBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -628,17 +831,21 @@
 
   window.addEventListener("resize", () => {
     syncStageBottom();
-    x = clampX(x); applyX();
+    x = clampX(x); liftY = clampLift(liftY); applyX();
     positionBubble();
   });
-  window.addEventListener("orientationchange", () => setTimeout(() => { syncStageBottom(); x = clampX(x); applyX(); positionBubble(); }, 180));
+  window.addEventListener("orientationchange", () => setTimeout(() => { syncStageBottom(); x = clampX(x); liftY = clampLift(liftY); applyX(); positionBubble(); }, 180));
 
   /* ---------- reset (shutdown/restart) ---------- */
   function reset() {
     bubbleOpen = false; hidden = false; sleeping = false;
-    steps = null; stepsDone = null; ptr = null;
-    helper.classList.remove("bubble-open", "bubble-pop", "sleeping", "excited", "helper-hidden", "dismissing", "appearing", "poofing");
-    if (wrap) wrap.classList.remove("hop");
+    steps = null; stepsDone = null; pointer = null;
+    liftY = 0; angle = 0; angleVel = 0; grabVx = 0; fall = null; landAmp = 0; squashX = 1; squashY = 1;
+    helper.classList.remove("bubble-open", "bubble-pop", "sleeping", "excited", "helper-hidden", "dismissing", "appearing", "poofing", "grabbed", "falling", "dangling");
+    document.body.classList.remove("helper-dragging");
+    if (wrap) { wrap.classList.remove("hop"); wrap.style.transform = ""; wrap.style.transformOrigin = ""; }
+    helper.removeAttribute("data-landed");
+    helper.dataset.mode = "pose";
     dogBtn.setAttribute("aria-label", "레서판다 도우미와 대화하기");
     bubble.style.left = "0px";
     renderView("home");
@@ -671,11 +878,17 @@
     reset,
     positionBubble,
     state: () => ({
-      mode: state, sleeping, hidden, bubbleOpen, x: Math.round(x), dir, frame,
-      lastSound, lastSoundUrl, sleepingClass: helper.classList.contains("sleeping"),
+      mode: state, sleeping, hidden, bubbleOpen, x: Math.round(x), y: Math.round(liftY), angle: Number(angle.toFixed(2)),
+      dir, frame, lastSound, lastSoundUrl,
+      dangling: helper.classList.contains("dangling"), grabbed: helper.classList.contains("grabbed"),
+      falling: helper.classList.contains("falling"),
+      dangleImage: helper.classList.contains("dangling") ? getComputedStyle(pandaEl).backgroundImage : "",
+      sleepingClass: helper.classList.contains("sleeping"),
       hiddenClass: helper.classList.contains("helper-hidden")
     })
   };
+  window.OfficeHelper.grabAt = (px, py) => { beginGrab(px, py); };
+  window.OfficeHelper.release = () => releaseGrab();
   window.OfficeHelper.lastSound = () => lastSound;
 
   renderView("home");

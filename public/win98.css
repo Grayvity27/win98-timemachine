@@ -1071,12 +1071,13 @@ body.pichonkun-window-open .office-helper { display: none !important; }
 .helper-back:hover { color: #c00000; }
 
 /* 레서판다 (16프레임 스프라이트 시트 · 프레임은 JS가 background-position으로 고른다) */
-.helper-dog-wrap { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; }
+.helper-dog-wrap { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
 .helper-dog-wrap.hop { animation: helperHop .62s cubic-bezier(.3,.7,.4,1); }
 .helper-dog {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   padding: 0; margin: 0; background: none; border: 0; border-radius: 0; cursor: pointer;
-  pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .helper-dog:focus-visible { outline: 1px dotted #000; outline-offset: 2px; }
 .helper-panda {
@@ -1091,6 +1092,18 @@ body.pichonkun-window-open .office-helper { display: none !important; }
   image-rendering: auto;
 }
 .office-helper.excited .helper-panda { filter: drop-shadow(0 0 4px rgba(255,205,90,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+/* v6.5 목덜미 집기 — 매달려 축 늘어진 프레임(redpanda-dangle.png · 160×160). 붙잡은 지점은 목덜미(50% 14%) */
+.office-helper.grabbed, .office-helper.falling { z-index: 92; }
+.office-helper.dangling .helper-panda {
+  background-image: url("/images/redpanda-dangle.png");
+  background-size: 100% 100%;
+  background-position: 50% 50%;
+  transform: none;
+  transform-origin: 50% 14%;
+}
+.office-helper.grabbed .helper-dog { cursor: grabbing; }
+.office-helper.dangling .helper-dog-wrap { transform-origin: 50% 14%; will-change: transform; }
+body.helper-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .helper-puff { position: absolute; right: 4px; bottom: 2px; width: 64px; height: 30px; pointer-events: none; z-index: 3; opacity: 0; }
 .helper-puff i {
   position: absolute; bottom: 0; width: 16px; height: 16px; border-radius: 50% !important;
