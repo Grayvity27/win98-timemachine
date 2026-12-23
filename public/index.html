@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=61">
+<link rel="stylesheet" href="/win98.css?v=62">
 <link rel="stylesheet" href="/dongnae.css?v=59">
 <link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
@@ -175,6 +175,7 @@
     <button type="button" class="start-item" id="stShare"><span class="start-label">공유하기(F)</span></button>
     <button type="button" class="start-item" id="stBgToggle"><span class="start-label" id="stBgLabel">디스플레이 설정(배경화면)...</span></button>
     <button type="button" class="start-item" id="stIconArrange"><span class="start-label">아이콘 기본 정렬</span></button>
+    <button type="button" class="start-item" id="stNewFolder"><span class="start-label"><img class="icon" src="/icons/folder-16.png" width="16" height="16" alt="">새 폴더 만들기</span></button>
     <button type="button" class="start-item" id="stHelper" title="오피스 길잡이 부르기 (Win+H)"><span class="start-label"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt="">도움말(H) — 길잡이</span></button>
     <div class="start-sep"></div>
     <button type="button" class="start-item" id="stHome"><span class="start-label">홈으로(H)</span></button>
@@ -616,15 +617,34 @@
         </div>
       </div>
     </fieldset>
-    <div class="display-tip">💡 빈 바탕화면을 두 번 톡톡(더블클릭)하면 이 창이 열려요. 아이콘은 꾹 누른 채 끌어서 내 마음대로 옮길 수 있고, <b>한 손가락을 대고 다른 손가락으로 톡!</b> 하면 아이콘이 기본 자리로 싹 정렬돼요. (되돌리기: 시작 메뉴 &gt; 아이콘 기본 정렬 · 아래 <b>아이콘 정렬</b> 버튼)</div>
+    <div class="display-tip">💡 빈 바탕화면을 <b>두 번 톡톡(더블탭)</b>하면 새(bird) 폴더가 생겨요! <b>길게 누르면(0.55초)</b> 이 디스플레이 등록 정보 창이 열리고, <b>한 손가락을 대고 다른 손가락으로 톡!</b> 하면 아이콘이 기본 자리로 싹 정렬돼요. 폴더에는 바탕화면 아이콘을 끌어다 놓을 수 있어요.</div>
     <div class="display-msg" id="displayMsg" role="status"></div>
     <div class="display-buttons">
-      <button type="button" class="win-btn" id="wpIconArrangeBtn" style="margin-right:auto;">아이콘 정렬</button>
+      <button type="button" class="win-btn" id="wpNewFolderBtn" style="margin-right:auto;">새 폴더 만들기</button>
+      <button type="button" class="win-btn" id="wpIconArrangeBtn">아이콘 정렬</button>
       <button type="button" class="win-btn" id="wpApplyBtn">적용</button>
       <button type="button" class="win-btn" id="wpOkBtn">확인</button>
       <button type="button" class="win-btn" id="wpResetBtn">기본값 복원</button>
     </div>
   </div>
+</div>
+
+<!-- Bird Folder window (v6.1) -->
+<div class="win-window folder-window" id="folderWindow" role="dialog" aria-labelledby="folderWinTitle">
+  <div class="title-bar" id="folderTitleBar">
+    <span class="title-text"><img class="icon" id="folderWinIcon" src="/icons/folder-open-16.png" width="16" height="16" alt=""><span id="folderWinTitle">새 폴더</span></span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="folderCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="folder-toolbar">
+    <label class="folder-name-label" for="folderNameInput">이름</label>
+    <input type="text" id="folderNameInput" class="folder-name-input" maxlength="24" autocomplete="off" aria-label="폴더 이름">
+    <button type="button" class="win-btn folder-btn" id="folderRenameBtn">이름 변경</button>
+    <button type="button" class="win-btn folder-btn folder-del-btn" id="folderDeleteBtn">폴더 삭제</button>
+  </div>
+  <div class="folder-grid" id="folderGrid"></div>
+  <div class="folder-status" id="folderStatus" role="status"></div>
 </div>
 
 <!-- Date/Time Properties (opened from the tray clock) -->
@@ -1211,7 +1231,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=63"></script>
+<script src="/desktop.js?v=64"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>

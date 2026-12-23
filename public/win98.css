@@ -1396,3 +1396,46 @@ body.pichonkun-window-open .office-helper { display: none !important; }
     height: min(470px, calc(100dvh - 46px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   }
 }
+
+/* ===== 🐦 v6.1: 새(Bird) 폴더 + 폴더 창 ===== */
+#desktopIcons .desk-icon.folder-icon .icon-wrap { transition: transform .14s ease; }
+#desktopIcons .desk-icon.folder-drop-target .icon-wrap { transform: scale(1.16); filter: drop-shadow(0 0 4px #ffe14d) drop-shadow(0 0 2px #fff); }
+#desktopIcons .desk-icon.folder-drop-target .desk-label { background: #000080; outline: 1px dotted #fff; outline-offset: -1px; color: #fff; }
+#desktopIcons .desk-icon.folder-created .icon-wrap { animation: folderPop .42s cubic-bezier(.2,1.35,.5,1) both; }
+@keyframes folderPop {
+  0% { transform: scale(.72); }
+  58% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+.folder-window {
+  left: calc(50% - 176px); top: calc(56px + env(safe-area-inset-top, 0px));
+  width: 352px; max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+}
+.folder-window .title-bar { touch-action: none; }
+.folder-toolbar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px 4px 5px; background: var(--win-face); border-bottom: 1px solid #9a9aa6; flex-shrink: 0; }
+.folder-name-label { font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.folder-name-input { flex: 1 1 84px; min-width: 70px; font-family: var(--font-ui); font-size: 11px; padding: 2px 5px; border: 1px solid #7a7a8a; border-radius: 4px; box-shadow: inset 1px 1px 2px rgba(0,0,0,.18); background: #fff; color: #000; }
+.folder-btn { min-height: 22px; padding: 1px 6px; font-size: 10px; white-space: nowrap; }
+.folder-del-btn { color: #800000; }
+.folder-grid { flex: 1 1 auto; min-height: 104px; overflow-y: auto; padding: 8px 6px; margin: 5px; background: #fff; border: 1px solid #8b8b98; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 8px 4px; align-content: flex-start; box-shadow: inset 1px 1px 2px rgba(0,0,0,.14); }
+.folder-item { width: 78px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.folder-item-open { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 5px 3px 4px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-family: var(--font-ui); color: #000; cursor: pointer; }
+.folder-item-open:hover { background: #e8f0ff; border-color: #9bb3e8; }
+.folder-item-open:active { background: #000080; color: #fff; }
+.folder-item-open .icon-wrap { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.folder-item-open .icon { width: 32px; height: 32px; }
+.folder-item-label { font-size: 10.5px; line-height: 1.2; text-align: center; word-break: keep-all; }
+.folder-item-out { font-family: var(--font-ui); font-size: 9.5px; padding: 1px 5px; min-height: 19px; border: 1px solid #9a9aa6; border-radius: 4px; background: linear-gradient(180deg, #f5f5fa, #dfe0ea); color: #000; cursor: pointer; white-space: nowrap; }
+.folder-item-out:hover { background: #fff; }
+.folder-item-out:active { background: #c9cbd6; }
+.folder-empty { width: 100%; text-align: center; color: #666; font-size: 11px; padding: 24px 10px; line-height: 1.65; }
+.folder-status { font-size: 10px; color: #000080; padding: 0 7px 5px; min-height: 15px; line-height: 1.35; }
+@media (max-width: 560px) {
+  .folder-window {
+    left: calc(4px + env(safe-area-inset-left, 0px)); right: calc(4px + env(safe-area-inset-right, 0px));
+    top: calc(46px + env(safe-area-inset-top, 0px)); width: auto; max-width: none;
+    max-height: calc(100dvh - 86px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+}

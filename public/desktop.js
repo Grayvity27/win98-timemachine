@@ -66,6 +66,91 @@ function playTone(freqs, dur, type) {
 window.playClickSfx = playClickSfx;
 window.playTone = playTone;
 
+/* ---------- 🐦 v6.1: 실제 녹음 CC0 새 울음소리 (합성 아님) ----------
+   public/sfx/bird-*.mp3 — Freesound CC0 1.0 실제 녹음 (상세 출처는 updates.json·보고서 참고) */
+const BIRD_FOLDER_NAMES = ["직박구리", "부엉이", "참새", "까치", "제비", "딱따구리", "뻐꾸기", "비둘기"];
+const BIRD_SFX = {
+  "직박구리": "/sfx/bird-bulbul.mp3",
+  "부엉이": "/sfx/bird-owl.mp3",
+  "참새": "/sfx/bird-sparrow.mp3",
+  "까치": "/sfx/bird-magpie.mp3",
+  "제비": "/sfx/bird-swallow.mp3",
+  "딱따구리": "/sfx/bird-woodpecker.mp3",
+  "뻐꾸기": "/sfx/bird-cuckoo.mp3",
+  "비둘기": "/sfx/bird-pigeon.mp3"
+};
+let lastBirdSfx = null;
+const birdRawBuf = {}, birdDecoded = {}, birdLoading = {};
+function birdKeyForName(name) {
+  const s = String(name == null ? "" : name);
+  let best = null, bestLen = 0;
+  Object.keys(BIRD_SFX).forEach((k) => {
+    if (s.indexOf(k) !== -1 && k.length > bestLen) { best = k; bestLen = k.length; }
+  });
+  return best;
+}
+function prefetchBirdSfx() {
+  Object.keys(BIRD_SFX).forEach((k) => {
+    if (birdRawBuf[k]) return;
+    birdRawBuf[k] = fetch(BIRD_SFX[k]).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  });
+}
+function decodeBirdBuffer(ctx, key) {
+  if (birdDecoded[key]) return Promise.resolve(birdDecoded[key]);
+  if (birdLoading[key]) return birdLoading[key];
+  const rawP = birdRawBuf[key] || (birdRawBuf[key] = fetch(BIRD_SFX[key]).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  birdLoading[key] = rawP.then((ab) => {
+    if (!ab) return null;
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = (buf) => { if (!done) { done = true; birdDecoded[key] = buf || null; resolve(buf || null); } };
+      try {
+        const p = ctx.decodeAudioData(ab.slice(0), fin, () => fin(null));
+        if (p && typeof p.then === "function") p.then(fin, () => fin(null));
+      } catch { fin(null); }
+    });
+  }).catch(() => null);
+  return birdLoading[key];
+}
+function playBirdSfx(key) {
+  const url = BIRD_SFX[key];
+  if (!url) return false;
+  const muted = !sfxOn || !!window.__win98Muted || (typeof window.isSfxOn === "function" && !window.isSfxOn());
+  lastBirdSfx = { key: key, url: url, time: Date.now(), muted: muted };
+  window.__lastBirdSfx = lastBirdSfx;
+  if (muted) return false;
+  const ctx = ensureAudio();
+  const viaAudioEl = () => {
+    try {
+      const a = new Audio(url);
+      a.volume = 0.9;
+      const p = a.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {}
+  };
+  if (!ctx) { viaAudioEl(); return true; }
+  const go = (buf) => {
+    if (!buf) { viaAudioEl(); return; }
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.value = 0.9;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+    } catch { viaAudioEl(); }
+  };
+  const resumeAndPlay = (buf) => {
+    if (ctx.state === "suspended") ctx.resume().then(() => go(buf)).catch(viaAudioEl);
+    else go(buf);
+  };
+  if (birdDecoded[key]) { resumeAndPlay(birdDecoded[key]); return true; }
+  decodeBirdBuffer(ctx, key).then((buf) => resumeAndPlay(buf));
+  return true;
+}
+window.playBirdSfx = playBirdSfx;
+window.birdKeyForName = birdKeyForName;
+
 /* BIOS POST 사운드: public/sfx/bios-drive.mp3 (Wikimedia Commons "Floppy drive sounds.ogg" by AlepouTheFox, CC0 1.0, 15.38–16.60초 구간을 다듬어 사용) + public/sfx/bios-beep.mp3 (1kHz PC 스피커 POST 비프 합성) */
 const BIOS_BEEP_URL = "/sfx/bios-beep.mp3", BIOS_DRIVE_URL = "/sfx/bios-drive.mp3";
 let biosRawPromise = null, biosDecoded = null;
@@ -280,16 +365,21 @@ document.addEventListener("click", (e) => {
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
 
-/* ---------- desktop icons (mouse) ---------- */
-document.querySelectorAll(".desk-icon").forEach(ic => {
-  ic.addEventListener("click", () => {
-    if (lastPointerType !== "touch") {
-      document.querySelectorAll(".desk-icon").forEach(x => x.classList.remove("selected"));
-      ic.classList.add("selected");
-      playClickSfx(true);
-    }
-  });
-  ic.addEventListener("dblclick", (e) => { if (clickSuppressed()) return; e.preventDefault(); handleOpen(ic.dataset.open); });
+/* ---------- desktop icons (mouse) — 위임 처리(폴더 아이콘·되돌린 아이콘도 동일 동작) ---------- */
+document.addEventListener("click", (e) => {
+  if (lastPointerType === "touch") return;
+  const ic = e.target.closest("#desktopIcons > .desk-icon");
+  if (!ic) return;
+  document.querySelectorAll("#desktopIcons > .desk-icon.selected").forEach(x => x.classList.remove("selected"));
+  ic.classList.add("selected");
+  playClickSfx(true);
+});
+document.addEventListener("dblclick", (e) => {
+  if (clickSuppressed()) return;
+  const ic = e.target.closest("#desktopIcons > .desk-icon");
+  if (!ic) return;
+  e.preventDefault();
+  handleOpen(ic.dataset.open);
 });
 
 /* ---------- free desktop icon drag & drop + persistence ---------- */
@@ -575,12 +665,16 @@ function arrangeDesktopIconsNow() {
     const p = clampIconPos(iconDrag.el, iconDrag.baseLeft + dx, iconDrag.baseTop + dy);
     iconDrag.lastLeft = p.left; iconDrag.lastTop = p.top;
     iconDrag.el.style.transform = `translate(${p.left - iconDrag.home.left}px, ${p.top - iconDrag.home.top}px)`;
+    if (!iconDrag.el.classList.contains("folder-icon")) {
+      setFolderDropHighlight(folderIconAtPoint(e.clientX, e.clientY, iconDrag.el));
+    }
   });
 
   const endDrag = (e, cancelled) => {
     if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
     const d = iconDrag; iconDrag = null;
     d.el.classList.remove("dragging");
+    clearFolderDropHighlight();
     try { d.el.releasePointerCapture(e.pointerId); } catch {}
     if (!d.moved) return; /* 이동 없음 → 기존 탭/클릭 흐름 그대로 */
     suppressClicksBriefly(400);
@@ -590,6 +684,15 @@ function arrangeDesktopIconsNow() {
       else { d.el.style.transform = ""; d.el.classList.remove("free-pos"); }
       d.el.classList.remove("selected");
       return;
+    }
+    /* 폴더 아이콘 위에 떨어뜨리면 그 폴더 안으로 쏙! (v6.1) */
+    if (!d.el.classList.contains("folder-icon")) {
+      const targetFolder = folderIconAtPoint(e.clientX, e.clientY, d.el);
+      if (targetFolder && targetFolder.dataset.folderId) {
+        d.el.classList.remove("selected");
+        moveIconToFolder(d.el.id, targetFolder.dataset.folderId);
+        return;
+      }
     }
     let pos = clampIconPos(d.el, d.lastLeft, d.lastTop);
     /* 다른 아이콘이나 길잡이 강아지와 크게 겹치면 → 가장 가까운 빈 자리로 깔끔하게 비켜 놓는다
@@ -625,6 +728,357 @@ function arrangeDesktopIconsNow() {
     if (dog) new MutationObserver(kick).observe(dog, { attributes: true, attributeFilter: ["class", "style"] });
   } catch {}
 })();
+
+/* ---------- 🐦 v6.1: 새(Bird) 폴더 ----------
+   - 바탕화면 빈 곳 더블탭 / 시작 메뉴 / 디스플레이 등록 정보 → 새 폴더(이름은 새 이름 순서대로)
+   - 앱 아이콘을 폴더 위로 끌어다 놓으면 폴더 안으로 (localStorage["win98_folders_v1"])
+   - 폴더 아이콘 탭 → Win98 폴더 창(아이콘 그리드·이름 변경·밖으로 빼기·폴더 삭제) */
+const FOLDERS_KEY = "win98_folders_v1";
+const DESK_ICON_INFO = {};
+let folderState = { seq: 0, folders: [] };
+let openFolderId = null;
+let folderDropTargetEl = null;
+
+function loadFolders() {
+  try {
+    const j = JSON.parse(localStorage.getItem(FOLDERS_KEY) || "null");
+    if (j && Array.isArray(j.folders)) {
+      const seenIds = new Set();
+      folderState = {
+        seq: Number(j.seq) || 0,
+        folders: j.folders.filter((f) => f && typeof f.id === "string" && typeof f.name === "string" && !seenIds.has(f.id) && (seenIds.add(f.id), true)).map((f) => ({
+          id: f.id,
+          name: String(f.name).slice(0, 24),
+          items: Array.isArray(f.items) ? f.items.filter((x) => typeof x === "string") : []
+        }))
+      };
+    }
+  } catch { folderState = { seq: 0, folders: [] }; }
+}
+function saveFolders() { try { localStorage.setItem(FOLDERS_KEY, JSON.stringify(folderState)); } catch {} }
+
+function nextBirdFolderName() {
+  const used = new Set(folderState.folders.map((f) => f.name));
+  for (let i = 0; i < BIRD_FOLDER_NAMES.length; i++) if (!used.has(BIRD_FOLDER_NAMES[i])) return BIRD_FOLDER_NAMES[i];
+  for (let n = 2; n < 1000; n++) {
+    for (let i = 0; i < BIRD_FOLDER_NAMES.length; i++) {
+      const cand = BIRD_FOLDER_NAMES[i] + " " + n;
+      if (!used.has(cand)) return cand;
+    }
+  }
+  return "새 " + Date.now();
+}
+
+function makeFolderIconEl(folder) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "desk-icon folder-icon";
+  b.id = "folderIcon-" + folder.id;
+  b.dataset.open = "folder:" + folder.id;
+  b.dataset.folderId = folder.id;
+  const wrap = document.createElement("span"); wrap.className = "icon-wrap";
+  const img = document.createElement("img");
+  img.className = "icon hi-res"; img.src = "/icons/folder.png"; img.width = 32; img.height = 32; img.alt = "";
+  wrap.appendChild(img);
+  const label = document.createElement("span"); label.className = "desk-label"; label.textContent = folder.name;
+  b.append(wrap, label);
+  return b;
+}
+function folderIconElById(id) { return document.getElementById("folderIcon-" + id); }
+function updateFolderIconLabel(folder) {
+  const el = folderIconElById(folder.id);
+  if (el) { const lb = el.querySelector(".desk-label"); if (lb) lb.textContent = folder.name; }
+}
+
+function restoreDesktopIcon(iconId) {
+  const info = DESK_ICON_INFO[iconId];
+  const root = $("desktopIcons");
+  if (!info || !root) return null;
+  let el = document.getElementById(iconId);
+  if (el && el.parentElement === root) return el;
+  el = document.createElement("button");
+  el.type = "button";
+  el.className = info.className || "desk-icon";
+  el.id = info.id;
+  if (info.open) el.dataset.open = info.open;
+  el.innerHTML = info.innerHTML;
+  root.appendChild(el);
+  delete iconPositions[iconId];
+  saveIconPositions();
+  return el;
+}
+
+function moveIconToFolder(iconId, folderId) {
+  const info = DESK_ICON_INFO[iconId];
+  const f = folderState.folders.find((x) => x.id === folderId);
+  if (!info || !f) return false;
+  folderState.folders.forEach((x) => { if (x !== f) x.items = x.items.filter((i) => i !== iconId); });
+  if (f.items.indexOf(iconId) === -1) f.items.push(iconId);
+  const el = document.getElementById(iconId);
+  if (el && el.parentElement === $("desktopIcons")) el.remove();
+  delete iconPositions[iconId];
+  saveIconPositions();
+  saveFolders();
+  if (openFolderId === folderId) renderFolderWindow();
+  ensureDesktopIconsVisible(true);
+  showDesktopToast(`'${info.label || "아이콘"}'을(를) '${f.name}' 폴더에 넣었어요.`);
+  playClickSfx(true);
+  return true;
+}
+function moveIconOutOfFolder(iconId, folderId) {
+  const f = folderState.folders.find((x) => x.id === folderId);
+  if (!f) return false;
+  f.items = f.items.filter((x) => x !== iconId);
+  saveFolders();
+  restoreDesktopIcon(iconId);
+  if (openFolderId === folderId) renderFolderWindow();
+  ensureDesktopIconsVisible(true);
+  const info = DESK_ICON_INFO[iconId];
+  showDesktopToast(`'${info ? info.label : "아이콘"}'을(를) 바탕화면으로 꺼냈어요.`);
+  playClickSfx(true);
+  return true;
+}
+
+function createBirdFolder(opts) {
+  opts = opts || {};
+  const name = nextBirdFolderName();
+  folderState.seq = (Number(folderState.seq) || 0) + 1;
+  let id = "f" + folderState.seq;
+  while (folderState.folders.some((f) => f.id === id)) { folderState.seq++; id = "f" + folderState.seq; }
+  const folder = { id: id, name: name, items: [] };
+  folderState.folders.push(folder);
+  saveFolders();
+  const root = $("desktopIcons");
+  const icon = makeFolderIconEl(folder);
+  if (root) root.appendChild(icon);
+  icon.classList.add("folder-created");
+  setTimeout(() => icon.classList.remove("folder-created"), 520);
+  if (root) {
+    if (Number.isFinite(opts.x) && Number.isFinite(opts.y)) {
+      const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
+      const target = clampIconPos(icon, opts.x - w / 2, opts.y - h / 2);
+      const spot = findNearestFreeIconSpot(icon, target.left, target.top);
+      iconPositions[icon.id] = { left: spot.left, top: spot.top };
+      saveIconPositions();
+      placeIconAt(icon, spot.left, spot.top);
+    }
+    ensureDesktopIconsVisible(true);
+  }
+  const key = birdKeyForName(name);
+  if (key) playBirdSfx(key);
+  showDesktopToast(`🐦 새 폴더 '${name}'을(를) 만들었어요!`);
+  return folder;
+}
+
+function deleteFolderById(id) {
+  const idx = folderState.folders.findIndex((f) => f.id === id);
+  if (idx < 0) return false;
+  const f = folderState.folders[idx];
+  const moved = f.items.slice();
+  moved.forEach((iconId) => restoreDesktopIcon(iconId));
+  folderState.folders.splice(idx, 1);
+  saveFolders();
+  const ficon = folderIconElById(id);
+  if (ficon) ficon.remove();
+  delete iconPositions["folderIcon-" + id];
+  saveIconPositions();
+  if (openFolderId === id) closeFolderWindow();
+  refreshStoredIconPositions();
+  ensureDesktopIconsVisible(true);
+  showDesktopToast(moved.length
+    ? `'${f.name}' 폴더를 삭제하고 아이콘 ${moved.length}개를 바탕화면으로 꺼냈어요.`
+    : `'${f.name}' 폴더를 삭제했어요.`);
+  playClickSfx(true);
+  return true;
+}
+
+function renameFolderById(id, raw) {
+  const f = folderState.folders.find((x) => x.id === id);
+  if (!f) return false;
+  const name = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim().slice(0, 24);
+  const setStatus = (msg) => { const el = $("folderStatus"); if (el) el.textContent = msg; };
+  if (!name) { setStatus("폴더 이름을 입력해 주세요."); return false; }
+  if (name === f.name) { setStatus("현재 이름과 같아요. 새 이름을 입력한 뒤 [이름 변경]을 눌러 주세요."); return false; }
+  const oldKey = birdKeyForName(f.name);
+  f.name = name;
+  saveFolders();
+  updateFolderIconLabel(f);
+  if (openFolderId === id) {
+    const t = $("folderWinTitle"); if (t) t.textContent = name;
+    const inp = $("folderNameInput"); if (inp) inp.value = name;
+  }
+  const newKey = birdKeyForName(name);
+  if (newKey && newKey !== oldKey) playBirdSfx(newKey);
+  setStatus(`이름을 '${name}'(으)로 바꿨어요.` + (newKey && newKey !== oldKey ? ` ${newKey} 울음소리!` : ""));
+  showDesktopToast(`폴더 이름을 '${name}'(으)로 바꿨어요.`);
+  playClickSfx(true);
+  return true;
+}
+
+function folderIconAtPoint(x, y, exclude) {
+  const root = $("desktopIcons");
+  if (!root) return null;
+  const list = root.querySelectorAll(":scope > .folder-icon");
+  for (let i = 0; i < list.length; i++) {
+    const el = list[i];
+    if (el === exclude) continue;
+    const r = el.getBoundingClientRect();
+    if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6) return el;
+  }
+  return null;
+}
+function setFolderDropHighlight(el) {
+  if (folderDropTargetEl === el) return;
+  if (folderDropTargetEl) folderDropTargetEl.classList.remove("folder-drop-target");
+  folderDropTargetEl = el || null;
+  if (folderDropTargetEl) folderDropTargetEl.classList.add("folder-drop-target");
+}
+function clearFolderDropHighlight() { setFolderDropHighlight(null); }
+
+function renderFolderWindow() {
+  const f = folderState.folders.find((x) => x.id === openFolderId);
+  if (!f) { closeFolderWindow(); return; }
+  const title = $("folderWinTitle"); if (title) title.textContent = f.name;
+  const iconEl = $("folderWinIcon"); if (iconEl) iconEl.src = "/icons/folder-open-16.png";
+  const grid = $("folderGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  if (!f.items.length) {
+    const empty = document.createElement("div");
+    empty.className = "folder-empty";
+    empty.textContent = "🐦 빈 폴더예요. 바탕화면 아이콘을 이 폴더 위로 끌어다 놓으면 여기에 담겨요.";
+    grid.appendChild(empty);
+  } else {
+    f.items.forEach((iconId) => {
+      const info = DESK_ICON_INFO[iconId];
+      if (!info) return;
+      const item = document.createElement("div");
+      item.className = "folder-item";
+      item.dataset.iconId = iconId;
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "folder-item-open";
+      openBtn.dataset.open = info.open;
+      const wrap = document.createElement("span"); wrap.className = "icon-wrap";
+      const img = document.createElement("img");
+      img.className = info.iconClass || "icon hi-res";
+      img.src = info.iconSrc || "/icons/folder.png";
+      img.width = 32; img.height = 32; img.alt = "";
+      wrap.appendChild(img);
+      const lb = document.createElement("span"); lb.className = "folder-item-label"; lb.textContent = info.label || "";
+      openBtn.append(wrap, lb);
+      const outBtn = document.createElement("button");
+      outBtn.type = "button";
+      outBtn.className = "folder-item-out";
+      outBtn.dataset.out = iconId;
+      outBtn.textContent = "밖으로 빼기";
+      outBtn.title = "바탕화면으로 꺼내기";
+      item.append(openBtn, outBtn);
+      grid.appendChild(item);
+    });
+  }
+  const st = $("folderStatus");
+  if (st) st.textContent = f.items.length ? `${f.items.length}개 항목 · 아이콘을 누르면 열려요.` : "바탕화면에서 아이콘을 끌어다 놓아 보세요.";
+}
+
+function openFolderWindow(id) {
+  const f = folderState.folders.find((x) => x.id === id);
+  const fw = $("folderWindow");
+  if (!f || !fw) return;
+  openFolderId = id;
+  const inp = $("folderNameInput"); if (inp) inp.value = f.name;
+  renderFolderWindow();
+  fw.classList.add("open");
+  fw.classList.remove("hidden-win", "minimized");
+  bringToFront(fw);
+  const key = birdKeyForName(f.name);
+  if (key) playBirdSfx(key);
+}
+function closeFolderWindow() {
+  const fw = $("folderWindow");
+  if (fw) fw.classList.remove("open");
+  openFolderId = null;
+}
+
+function bindFolderWindow() {
+  const fw = $("folderWindow");
+  if (!fw) return;
+  const closeBtn = $("folderCloseBtn"); if (closeBtn) closeBtn.onclick = () => { closeFolderWindow(); playClickSfx(true); };
+  const renameBtn = $("folderRenameBtn");
+  if (renameBtn) renameBtn.onclick = () => { if (openFolderId) renameFolderById(openFolderId, $("folderNameInput").value); };
+  const input = $("folderNameInput");
+  if (input) input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (renameBtn) renameBtn.click(); } });
+  const delBtn = $("folderDeleteBtn");
+  if (delBtn) delBtn.onclick = () => { if (openFolderId) deleteFolderById(openFolderId); };
+  const grid = $("folderGrid");
+  if (grid) grid.addEventListener("click", (e) => {
+    const outBtn = e.target.closest(".folder-item-out");
+    if (outBtn) { if (openFolderId) moveIconOutOfFolder(outBtn.dataset.out, openFolderId); return; }
+    const openBtn = e.target.closest(".folder-item-open");
+    if (openBtn) { const name = openBtn.dataset.open; closeFolderWindow(); handleOpen(name); }
+  });
+  makeDraggable(fw, $("folderTitleBar"));
+}
+
+(function initBirdFolders() {
+  const root = $("desktopIcons");
+  if (!root) return;
+  root.querySelectorAll(":scope > .desk-icon").forEach((ic) => {
+    if (!ic.id || ic.classList.contains("folder-icon")) return;
+    const img = ic.querySelector("img.icon");
+    const lb = ic.querySelector(".desk-label");
+    DESK_ICON_INFO[ic.id] = {
+      id: ic.id,
+      open: ic.dataset.open || "",
+      label: lb ? lb.textContent : "",
+      innerHTML: ic.innerHTML,
+      className: ic.className,
+      iconSrc: img ? img.getAttribute("src") || "" : "",
+      iconClass: img ? img.className : "icon hi-res"
+    };
+  });
+  loadFolders();
+  /* 알 수 없거나 중복된 아이콘 항목 정리 */
+  const seen = new Set();
+  folderState.folders.forEach((f) => {
+    f.items = f.items.filter((iconId) => {
+      if (!DESK_ICON_INFO[iconId] || seen.has(iconId)) return false;
+      seen.add(iconId);
+      return true;
+    });
+  });
+  /* 폴더 안에 들어 있는 앱 아이콘은 바탕화면에서 치운다 */
+  seen.forEach((iconId) => {
+    const el = document.getElementById(iconId);
+    if (el && el.parentElement === root) el.remove();
+    delete iconPositions[iconId];
+  });
+  /* 저장된 폴더 아이콘 복원 */
+  folderState.folders.forEach((f) => {
+    if (!folderIconElById(f.id)) root.appendChild(makeFolderIconEl(f));
+  });
+  saveFolders();
+  saveIconPositions();
+  ensureDesktopIconsVisible(true);
+  bindFolderWindow();
+  prefetchBirdSfx();
+})();
+window.BirdFolders = {
+  state: () => folderState,
+  create: createBirdFolder,
+  open: openFolderWindow,
+  close: closeFolderWindow,
+  rename: renameFolderById,
+  remove: deleteFolderById,
+  moveIn: moveIconToFolder,
+  moveOut: moveIconOutOfFolder,
+  nextName: nextBirdFolderName,
+  keyForName: birdKeyForName,
+  playSound: playBirdSfx,
+  lastSound: () => lastBirdSfx,
+  BIRD_NAMES: BIRD_FOLDER_NAMES,
+  BIRD_SFX: BIRD_SFX
+};
 
 /* ---------- window open/close helpers ---------- */
 function openIeWindow() {
@@ -760,6 +1214,7 @@ function closeMyPcWindow() { $("myPcWindow").classList.remove("open"); $("taskMy
 
 function handleOpen(name) {
   closeStartAll();
+  if (typeof name === "string" && name.indexOf("folder:") === 0) { openFolderWindow(name.slice(7)); return; }
   if (name === "myPc") { openMyPcWindow(); }
   else if (name === "ie") { openIeWindow(); }
   else if (name === "saimaeul") openSaimaeul();
@@ -2168,6 +2623,13 @@ if ($("stIconArrange")) {
     arrangeDesktopIconsNow();
   };
 }
+if ($("stNewFolder")) {
+  $("stNewFolder").onclick = (e) => {
+    e.stopPropagation();
+    closeStartAll();
+    createBirdFolder({ source: "start-menu" });
+  };
+}
 if ($("displayWindow")) {
   $("displayCloseBtn").onclick = closeDisplayWindow;
   makeDraggable($("displayWindow"), $("displayTitleBar"));
@@ -2213,6 +2675,12 @@ if ($("displayWindow")) {
     applyWallpaper();
     setDisplayMsg("기본값(초원 배경 · 채우기 · 위치 50% 50%)으로 복원했습니다.");
   };
+  if ($("wpNewFolderBtn")) {
+    $("wpNewFolderBtn").onclick = () => {
+      const f = createBirdFolder({ source: "display-window" });
+      if (f) setDisplayMsg(`🐦 새 폴더 '${f.name}'를 바탕화면에 만들었습니다.`);
+    };
+  }
   if ($("wpIconArrangeBtn")) {
     $("wpIconArrangeBtn").onclick = () => {
       arrangeDesktopIconsNow();
@@ -2221,7 +2689,7 @@ if ($("displayWindow")) {
   }
 }
 
-/* empty desktop: right-click / long-press / double-tap → display properties */
+/* empty desktop: right-click → display properties / double-tap → new bird folder / long-press (550ms) → display properties */
 function isEmptyDesktopTarget(t) {
   if (!t || !(t instanceof Element)) return false;
   if (t.closest(".win-window, .start-menu, .sub-flyout, .taskbar, .desk-icon, .winamp-win, .boot-overlay, #touchCursor, .office-helper, #officeHelper, .saver-overlay, #saverOverlay")) return false;
@@ -2230,46 +2698,55 @@ function isEmptyDesktopTarget(t) {
 function clearIconSelection() {
   document.querySelectorAll(".desk-icon.selected").forEach(x => x.classList.remove("selected"));
 }
-function handleEmptyDesktopDoubleActivate() {
+function openDisplayFromEmptyDesktop() {
   closeStartAll();
   clearIconSelection();
   openDisplayWindow();
   playClickSfx(true);
 }
+function createBirdFolderFromEmptyDesktop(x, y) {
+  closeStartAll();
+  clearIconSelection();
+  createBirdFolder({ x: x, y: y, source: "desktop-double-tap" });
+}
 document.addEventListener("contextmenu", (e) => {
   if (!isEmptyDesktopTarget(e.target)) return;
   e.preventDefault();
-  handleEmptyDesktopDoubleActivate();
+  openDisplayFromEmptyDesktop();
 });
-/* 마우스 더블클릭 */
+/* 마우스 더블클릭 → 새 폴더 만들기 (터치 더블탭은 위 pointerup 처리에서 한 번만) */
 document.addEventListener("dblclick", (e) => {
+  if (lastPointerType === "touch" || lastPointerType === "pen") return;
+  if (clickSuppressed()) return;
   if (!isEmptyDesktopTarget(e.target)) return;
   e.preventDefault();
-  handleEmptyDesktopDoubleActivate();
+  createBirdFolderFromEmptyDesktop(e.clientX, e.clientY);
 }, true);
 /* 빈 바탕화면 한 번 탭: 시작 메뉴 닫기(기존 closeStartAll) + 아이콘 선택 해제 */
 document.addEventListener("click", (e) => {
   if (isEmptyDesktopTarget(e.target)) clearIconSelection();
 }, true);
 
+const EMPTY_LONGPRESS_MS = 550;
 let lpTimer = null, lpStart = null, lastEmptyTapUp = null;
 document.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
   if (!isEmptyDesktopTarget(e.target)) return;
   lpStart = { x: e.clientX, y: e.clientY };
   clearTimeout(lpTimer);
-  lpTimer = setTimeout(() => { lpTimer = null; lastEmptyTapUp = null; suppressClicksBriefly(450); handleEmptyDesktopDoubleActivate(); }, 600);
+  lpTimer = setTimeout(() => { lpTimer = null; lastEmptyTapUp = null; suppressClicksBriefly(450); openDisplayFromEmptyDesktop(); }, EMPTY_LONGPRESS_MS);
 }, { passive: true, capture: true });
 document.addEventListener("pointermove", (e) => {
   if (lpTimer && lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) { clearTimeout(lpTimer); lpTimer = null; }
 }, { passive: true, capture: true });
 ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; }, { passive: true, capture: true }));
 
-/* 터치 더블탭(350ms·30px 이내) → 디스플레이 등록 정보 */
+/* 터치 더블탭(350ms·30px 이내) → 새(bird) 폴더 만들기 */
 const EMPTY_DBL_TAP_MS = 350, EMPTY_DBL_TAP_DIST = 30;
 document.addEventListener("pointerup", (e) => {
   if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
   if (iconDrag) { lastEmptyTapUp = null; return; }
+  if (clickSuppressed()) { lastEmptyTapUp = null; return; }
   if (!isEmptyDesktopTarget(e.target)) { lastEmptyTapUp = null; return; }
   const now = performance.now();
   if (lastEmptyTapUp && now - lastEmptyTapUp.t <= EMPTY_DBL_TAP_MS &&
@@ -2278,7 +2755,8 @@ document.addEventListener("pointerup", (e) => {
     closeStartAll();
     clearIconSelection();
     suppressClicksBriefly(450);
-    setTimeout(handleEmptyDesktopDoubleActivate, 30);
+    const tx = e.clientX, ty = e.clientY;
+    setTimeout(() => createBirdFolderFromEmptyDesktop(tx, ty), 30);
     return;
   }
   lastEmptyTapUp = { t: now, x: e.clientX, y: e.clientY };
