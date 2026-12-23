@@ -19,6 +19,7 @@ let audioCtx = null, sfxOn = true, startupPlayed = false;
 const BOOTED_KEY = "win98_booted"; /* 이번 탭 세션에서 이미 부팅을 마쳤는지 (부팅 화면 재생 방지) */
 /* 절전 모드 화면보호기 영상이 작업표시줄 '소리/꺼짐' 상태를 따를 수 있게 공개 */
 window.isSfxOn = () => sfxOn;
+window.__win98Muted = false;
 function ensureAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -766,6 +767,7 @@ function handleOpen(name) {
   else if (name === "media") { if (window.MediaPlayer) window.MediaPlayer.open(); }
   else if (name === "real") { if (window.RealPlayer) window.RealPlayer.open(); }
   else if (name === "dongnae") { if (window.Dongnae) window.Dongnae.open(); }
+  else if (name === "nsn") { if (window.NSN) window.NSN.open(); }
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "gostop") { if (window.Gostop) window.Gostop.open(); }
@@ -1477,6 +1479,7 @@ function resetDesktopForShutdown() {
   try { if (window.RealPlayer) window.RealPlayer.close(); } catch {}
   try { if (window.Dongnae) window.Dongnae.close(); } catch {}
   try { if (window.PodoShop) window.PodoShop.close(); } catch {}
+  try { if (window.NSN) window.NSN.close(); } catch {}
   /* 길잡이 말풍선 닫고 초기 상태로 */
   try {
     const oh = $("officeHelper");
@@ -2559,7 +2562,7 @@ $("bootOverlay").addEventListener("click", () => {
     }
   } catch {}
 })();
-$("sfxBtn").onclick = (e) => { e.stopPropagation(); sfxOn = !sfxOn; $("sfxBtn").textContent = sfxOn ? "소리" : "꺼짐"; if (sfxOn) playClickSfx(); };
+$("sfxBtn").onclick = (e) => { e.stopPropagation(); sfxOn = !sfxOn; window.__win98Muted = !sfxOn; $("sfxBtn").textContent = sfxOn ? "소리" : "꺼짐"; if (sfxOn) playClickSfx(); };
 document.addEventListener("pointerdown", (e) => {
   const ov = $("bootOverlay");
   const onBiosScreen = ov && !ov.classList.contains("hidden") && !ov.classList.contains("booting") && !ov.classList.contains("fading");

@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=60">
+<link rel="stylesheet" href="/win98.css?v=61">
 <link rel="stylesheet" href="/dongnae.css?v=59">
+<link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
 </head>
 <body>
@@ -94,6 +95,7 @@
     <button type="button" class="desk-icon" id="iconArchery" data-open="archery"><span class="icon-wrap"><img class="icon hi-res" src="/icons/archery.png" width="32" height="32" alt=""></span><span class="desk-label">활쏘기</span></button>
     <button type="button" class="desk-icon" id="iconPichonkun" data-open="pichonkun"><span class="icon-wrap"><img class="icon hi-res" src="/icons/pichonkun.png" width="32" height="32" alt=""></span><span class="desk-label">피촌쿤 액션</span></button>
     <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><img class="icon hi-res" src="/icons/random.png" width="32" height="32" alt=""></span><span class="desk-label">타임워프</span></button>
+    <button type="button" class="desk-icon" id="iconNsn" data-open="nsn"><span class="icon-wrap"><img class="icon hi-res" src="/icons/nsn.png" width="32" height="32" alt=""></span><span class="desk-label">NSN</span></button>
     <button type="button" class="desk-icon" id="iconTrash" data-open="trash"><span class="icon-wrap"><img class="icon hi-res" src="/icons/recycle-bin.png" width="32" height="32" alt=""></span><span class="desk-label">휴지통</span></button>
   </div>
 
@@ -185,6 +187,7 @@
   <div class="flyout-section">인터넷</div>
   <button type="button" class="start-item" data-open="ie"><span class="start-label"><img class="icon hi-res" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</span></button>
   <button type="button" class="start-item" data-open="saimaeul"><span class="start-label"><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">AzIT</span></button>
+  <button type="button" class="start-item" data-open="nsn"><span class="start-label"><img class="icon hi-res" src="/icons/nsn-16.png" width="16" height="16" alt="">NSN Messenger</span></button>
   <div class="flyout-section">게임</div>
   <button type="button" class="start-item" data-open="minesweeper"><span class="start-label"><img class="icon hi-res" src="/icons/minesweeper-16.png" width="16" height="16" alt="">지뢰 찾기</span></button>
   <button type="button" class="start-item" data-open="freecell"><span class="start-label"><img class="icon hi-res" src="/icons/freecell-16.png" width="16" height="16" alt="">프리셀</span></button>
@@ -947,12 +950,205 @@
   </div>
 </div>
 
+<!-- NSN Messenger v6.0 (main buddy list window) -->
+<div class="win-window nsn-window" id="nsnWindow" role="dialog" aria-label="NSN Messenger">
+  <div class="title-bar nsn-titlebar" id="nsnTitleBar">
+    <span class="title-text"><img src="/icons/nsn-16.png" width="16" height="16" alt=""><span>NSN Messenger</span></span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="nsnMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="nsnCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="nsn-menu-bar" role="menubar" aria-label="NSN 메뉴">
+    <button type="button" class="nsn-menu-btn" data-nsn-menu="file" aria-haspopup="true">파일(F)</button>
+    <button type="button" class="nsn-menu-btn" data-nsn-menu="action" aria-haspopup="true">동작(A)</button>
+    <button type="button" class="nsn-menu-btn" data-nsn-menu="tools" aria-haspopup="true">도구(T)</button>
+    <button type="button" class="nsn-menu-btn" data-nsn-menu="help" aria-haspopup="true">도움말(H)</button>
+  </div>
+  <div class="nsn-menupop" id="nsnMenuPop" role="menu" hidden></div>
+  <div class="nsn-profile">
+    <div class="nsn-avatar-me" id="nsnAvatarMe" aria-hidden="true"></div>
+    <div class="nsn-profile-main">
+      <div class="nsn-profile-statusline">
+        <span>내 상태는...</span>
+        <select id="nsnStatusSel" class="nsn-status-sel" aria-label="내 상태 선택">
+          <option value="online">온라인</option>
+          <option value="away">자리 비움</option>
+          <option value="busy">다른 용무 중</option>
+          <option value="dnd">바쁨</option>
+          <option value="brb">곧 돌아옴</option>
+          <option value="offline">오프라인으로 표시</option>
+        </select>
+      </div>
+      <div class="nsn-profile-name-row">
+        <input id="nsnNickInput" class="nsn-nick-input" type="text" maxlength="24" aria-label="내 표시 이름" value="한니발" spellcheck="false" autocomplete="off">
+        <span class="nsn-profile-state" id="nsnMyStateLabel">(온라인)</span>
+      </div>
+      <input id="nsnMyMsgInput" class="nsn-mymsg-input" type="text" maxlength="60" aria-label="내 상태 메시지" placeholder="내 상태 메시지를 입력하세요" spellcheck="false" autocomplete="off">
+    </div>
+  </div>
+  <div class="nsn-body">
+    <nav class="nsn-sidebar" aria-label="NSN 사이드 메뉴">
+      <button type="button" class="nsn-tab active" data-nsn-tab="friends" title="친구 목록" aria-label="친구 목록" aria-pressed="true">
+        <svg viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="4" fill="#2f6fd6"/><rect x="1" y="1" width="24" height="3" fill="#5f9bf0"/><circle cx="17" cy="12" r="6.5" fill="#1c3f86"/><circle cx="17" cy="12" r="5" fill="#4a8ae8"/><circle cx="15.3" cy="11" r="1.2" fill="#fff"/><circle cx="18.7" cy="11" r="1.2" fill="#fff"/><circle cx="15.4" cy="11.2" r="0.6" fill="#10233f"/><circle cx="18.8" cy="11.2" r="0.6" fill="#10233f"/><path d="M15 14 Q17 15.6 19 14" stroke="#10233f" stroke-width="0.9" fill="none"/><circle cx="10" cy="14" r="7" fill="#1c5c31"/><circle cx="10" cy="14" r="5.5" fill="#5ccf72"/><circle cx="8" cy="13" r="1.4" fill="#fff"/><circle cx="12" cy="13" r="1.4" fill="#fff"/><circle cx="8.2" cy="13.2" r="0.7" fill="#10233f"/><circle cx="12.2" cy="13.2" r="0.7" fill="#10233f"/><path d="M8 16 Q10 17.8 12 16" stroke="#10233f" stroke-width="1" fill="none"/></svg>
+      </button>
+      <button type="button" class="nsn-tab" data-nsn-tab="notes" title="쪽지함" aria-label="쪽지함" aria-pressed="false">
+        <svg viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="4" fill="#2f6fd6"/><rect x="2" y="7" width="22" height="14" rx="1" fill="#fff3c4" stroke="#8a6a12"/><path d="M2 8 L13 15 L24 8" fill="none" stroke="#c99a1a" stroke-width="1.4"/><rect x="4" y="17" width="8" height="1.6" fill="#c9a46a"/><rect x="17" y="5" width="6" height="6" rx="3" fill="#e1372b"/><rect x="19" y="7" width="2" height="2" fill="#fff"/></svg>
+        <b class="nsn-badge hidden" id="nsnNoteBadge">0</b>
+      </button>
+      <button type="button" class="nsn-tab" data-nsn-tab="sound" title="알림·소리 설정" aria-label="알림·소리 설정" aria-pressed="false">
+        <svg viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="4" fill="#2f6fd6"/><rect x="1" y="1" width="24" height="3" fill="#5f9bf0"/><path d="M8 10 H11 L16 6 V20 L11 16 H8 Z" fill="#ffd84a" stroke="#7a5600" stroke-width="1"/><rect x="18" y="10" width="2" height="6" rx="1" fill="#fff"/><rect x="21" y="8" width="2" height="10" rx="1" fill="#fff"/></svg>
+      </button>
+      <button type="button" class="nsn-tab" data-nsn-tab="info" title="정보" aria-label="정보" aria-pressed="false">
+        <svg viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="4" fill="#2f6fd6"/><rect x="1" y="1" width="24" height="3" fill="#5f9bf0"/><circle cx="13" cy="13" r="8.5" fill="#ffd84a"/><circle cx="13" cy="13" r="6.5" fill="#1c4fa8"/><rect x="12" y="10" width="2.2" height="2.2" fill="#fff"/><rect x="12" y="13.5" width="2.2" height="6" fill="#fff"/></svg>
+      </button>
+    </nav>
+    <section class="nsn-main">
+      <div class="nsn-panel" id="nsnPanelFriends">
+        <div class="nsn-contact-list" id="nsnContactList"></div>
+        <div class="nsn-fav-menu">
+          <div class="nsn-fav-head"><span>즐겨쓰는 메뉴</span><span class="nsn-fav-chev">⌃</span></div>
+          <div class="nsn-fav-items">
+            <button type="button" class="nsn-fav-btn" id="nsnAddContactBtn"><span class="plus">＋</span>대화 상대 추가</button>
+            <button type="button" class="nsn-fav-btn" id="nsnManageGroupsBtn"><span class="plus">＋</span>그룹 관리<span class="nsn-fav-edit">이름 변경 · 추가</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="nsn-panel hidden" id="nsnPanelNotes">
+        <div class="nsn-panel-scroll">
+          <div class="nsn-panel-title"><span>쪽지함</span><span id="nsnNotesSummary" style="font-size:9.5px;font-weight:600;color:#607596;"></span></div>
+          <div class="nsn-note-tabs" role="tablist">
+            <button type="button" class="nsn-note-tab active" id="nsnNotesInTab" data-nsn-notes="in">받은 쪽지</button>
+            <button type="button" class="nsn-note-tab" id="nsnNotesOutTab" data-nsn-notes="out">보낸 쪽지</button>
+          </div>
+          <div class="nsn-note-list" id="nsnNoteList"></div>
+        </div>
+      </div>
+      <div class="nsn-panel hidden" id="nsnPanelSound">
+        <div class="nsn-panel-scroll">
+          <div class="nsn-panel-title"><span>알림 · 소리 설정</span></div>
+          <div class="nsn-set-row"><label><input type="checkbox" id="nsnSetSounds"> NSN 알림 소리</label><span style="font-size:9px;color:#7b8ca8;">작업표시줄 소리와 함께</span></div>
+          <div class="nsn-set-row"><label><input type="checkbox" id="nsnSetNudge"> 창 흔들기 소리</label><span style="font-size:9px;color:#7b8ca8;">실제 노크 녹음</span></div>
+          <div class="nsn-set-row"><label><input type="checkbox" id="nsnSetAutoReply"> 자동 답장</label><span style="font-size:9px;color:#7b8ca8;">친구들이 대신 대답해요</span></div>
+          <div class="nsn-sfx-list" id="nsnSfxList">
+            <div class="nsn-sfx-item"><div><b>로그인 · 접속</b><small>nsn-online.mp3 · 작은 종소리</small></div><button type="button" class="nsn-play-btn" data-nsn-sfx="online">▶ 듣기</button></div>
+            <div class="nsn-sfx-item"><div><b>새 메시지</b><small>nsn-msg.mp3 · 두 번 울리는 종</small></div><button type="button" class="nsn-play-btn" data-nsn-sfx="msg">▶ 듣기</button></div>
+            <div class="nsn-sfx-item"><div><b>창 흔들기</b><small>nsn-nudge.mp3 · 나무 문 노크</small></div><button type="button" class="nsn-play-btn" data-nsn-sfx="nudge">▶ 듣기</button></div>
+            <div class="nsn-sfx-item"><div><b>쪽지 도착</b><small>nsn-note.mp3 · 가는 종 울림</small></div><button type="button" class="nsn-play-btn" data-nsn-sfx="note">▶ 듣기</button></div>
+          </div>
+          <div class="nsn-credit">효과음은 합성음이 아닌 실제 녹음 소리를 씁니다 · Freesound CC0 1.0 (상업적 무료, 출처 표시 불필요)<br>Little bell — NikoletB · Soft-Notifications - Bell - Ding-Dong — LegitCheese · Knock on the door — HunteR4708 · Thin bell ding 1 — Khrinx</div>
+        </div>
+      </div>
+      <div class="nsn-panel hidden" id="nsnPanelInfo">
+        <div class="nsn-panel-scroll">
+          <div class="nsn-info-hero"><img src="/icons/nsn.png" width="40" height="40" alt=""><div><b>NSN Messenger 6.0</b><span>추억의 2000년대 초 메신저 감성, 오리지널 리메이크</span></div></div>
+          <ul class="nsn-info-list">
+            <li>친구 목록 · 온라인 상태 · 상태 메시지 · 그룹 접기</li>
+            <li>1:1 대화 · 이모티콘 · 창 흔들기 · 쪽지 보내기</li>
+            <li>쪽지함 · 알림/소리 설정 · 대화 내용 .txt 저장</li>
+            <li>대화 상대 추가 · 편집 · 삭제, 그룹 추가 · 이름 변경</li>
+            <li>실제 녹음 CC0 효과음 4종 (로그인 · 새 메시지 · 창 흔들기 · 쪽지)</li>
+          </ul>
+          <div class="nsn-info-note">지금은 이 브라우저에만 저장돼요(localStorage <b>nsn_state_v1</b>). 다음 단계에서 실시간 서버 연동을 붙이면 친구 검색과 메시지가 실제로 오가게 됩니다. <b>window.NSN_ADAPTER</b> 자리를 미리 만들어 두었어요.</div>
+          <div class="nsn-credit" style="margin-top:6px;">NSN Messenger v6.0 · 2026-12-24 · 오리지널 디자인과 아이콘으로 만든 팬메이드 추억 앱</div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <button type="button" class="nsn-banner" id="nsnBanner" title="바로가기">
+    <span class="nsn-banner-art" id="nsnBannerArt" aria-hidden="true"></span>
+    <span class="nsn-banner-txt" id="nsnBannerTxt"></span>
+    <span class="nsn-banner-tag" id="nsnBannerTag">바로가기 ▸</span>
+  </button>
+
+  <!-- 대화 상대 추가/편집 대화상자 -->
+  <div class="nsn-dialog" id="nsnContactDialog" hidden role="dialog" aria-label="대화 상대 추가">
+    <div class="nsn-dialog-box">
+      <div class="nsn-dialog-title"><span id="nsnContactDialogTitle">대화 상대 추가</span><button type="button" class="nsn-dialog-close" id="nsnContactDialogX" aria-label="닫기">✕</button></div>
+      <form id="nsnContactForm" novalidate>
+        <div class="nsn-field"><label for="nsnCfName">표시 이름 *</label><input id="nsnCfName" type="text" maxlength="28" placeholder="예: 수학여행 단짝" autocomplete="off" spellcheck="false"></div>
+        <div class="nsn-field"><label for="nsnCfEmail">아이디 / 이메일</label><input id="nsnCfEmail" type="text" maxlength="40" placeholder="예: friend@nsn.co.kr" autocomplete="off" spellcheck="false"></div>
+        <div class="nsn-field"><label for="nsnCfGroup">그룹</label><select id="nsnCfGroup"></select></div>
+        <div class="nsn-field"><label for="nsnCfStatus">상태</label><select id="nsnCfStatus"><option value="online">온라인</option><option value="away">자리 비움</option><option value="busy">다른 용무 중</option><option value="dnd">바쁨</option><option value="brb">곧 돌아옴</option><option value="offline">오프라인</option></select></div>
+        <div class="nsn-field"><label for="nsnCfMsg">상태 메시지</label><input id="nsnCfMsg" type="text" maxlength="60" placeholder="예: 오늘도 수학여행 갈 준비 중" autocomplete="off" spellcheck="false"></div>
+        <div class="nsn-form-error" id="nsnCfError"></div>
+        <div class="nsn-dialog-actions">
+          <button type="button" class="win-btn nsn-danger" id="nsnCfDeleteBtn" hidden>삭제</button>
+          <span class="spacer"></span>
+          <button type="button" class="win-btn" id="nsnCfCancelBtn">취소</button>
+          <button type="submit" class="win-btn nsn-primary" id="nsnCfSaveBtn">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 그룹 관리 대화상자 -->
+  <div class="nsn-dialog" id="nsnGroupDialog" hidden role="dialog" aria-label="그룹 관리">
+    <div class="nsn-dialog-box">
+      <div class="nsn-dialog-title"><span>그룹 관리</span><button type="button" class="nsn-dialog-close" id="nsnGroupDialogX" aria-label="닫기">✕</button></div>
+      <div class="nsn-panel-sub" style="padding:0 8px;">그룹 이름을 바꾸거나 새 그룹을 더할 수 있어요. 대화 상대가 들어 있는 그룹은 삭제할 수 없어요.</div>
+      <div id="nsnGroupRows"></div>
+      <div class="nsn-group-row" style="border-top:1px solid #c3d2e8; margin-top:3px;">
+        <input id="nsnNewGroupName" type="text" maxlength="18" placeholder="새 그룹 이름" aria-label="새 그룹 이름" autocomplete="off">
+        <button type="button" class="win-btn nsn-primary" id="nsnAddGroupBtn">추가</button>
+      </div>
+      <div class="nsn-form-error" id="nsnGroupError"></div>
+      <div class="nsn-dialog-actions"><button type="button" class="win-btn" id="nsnGroupDoneBtn">닫기</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- NSN Messenger v6.0 (1:1 chat window) -->
+<div class="win-window nsn-chat-window" id="nsnChatWindow" role="dialog" aria-label="NSN 대화">
+  <div class="title-bar nsn-titlebar" id="nsnChatTitleBar">
+    <span class="title-text"><img id="nsnChatIcon" src="/icons/nsn-16.png" width="16" height="16" alt=""><span id="nsnChatTitle">대화</span></span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="nsnChatEditBtn" title="대화 상대 편집">✎</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="nsnChatMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="nsnChatCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="nsn-chat-head">
+    <div class="nsn-chat-peer"><span id="nsnChatPeerIcon" class="nsn-row-ico" style="width:18px;height:18px;flex-basis:18px;"></span><span class="nsn-chat-peer-status" id="nsnChatPeerStatus">(온라인)</span><span class="nsn-chat-peer-msg" id="nsnChatPeerMsg"></span></div>
+    <div class="nsn-chat-actions">
+      <button type="button" class="nsn-chip-btn" id="nsnChatNudgeBtn" title="창 흔들기">흔들기</button>
+      <button type="button" class="nsn-chip-btn" id="nsnChatNoteBtn" title="쪽지 보내기">쪽지</button>
+      <button type="button" class="nsn-chip-btn" id="nsnChatSaveBtn" title="대화 내용 저장">저장</button>
+    </div>
+  </div>
+  <div class="nsn-chat-log" id="nsnChatLog" role="log" aria-live="polite"></div>
+  <div class="nsn-chat-typing" id="nsnChatTyping" hidden>상대방이 메시지를 입력하고 있습니다<span class="dots"></span></div>
+  <div class="nsn-chat-compose">
+    <div class="nsn-emoji-pop" id="nsnEmojiPop" hidden></div>
+    <button type="button" class="nsn-compose-btn" id="nsnEmojiBtn" title="이모티콘" aria-label="이모티콘">☺</button>
+    <input id="nsnChatInput" class="nsn-chat-input" type="text" maxlength="300" placeholder="메시지를 입력하세요" autocomplete="off" spellcheck="false" aria-label="메시지 입력">
+    <button type="button" class="nsn-send-btn" id="nsnChatSendBtn">보내기</button>
+  </div>
+  <div class="nsn-chat-foot"><span id="nsnChatFootState">NSN Messenger 6.0 · 이 기기에 저장</span><span id="nsnChatFootCount"></span></div>
+
+  <!-- 쪽지 보내기 시트 -->
+  <div class="nsn-note-sheet" id="nsnNoteSheet" hidden role="dialog" aria-label="쪽지 보내기">
+    <div class="nsn-dialog-box">
+      <div class="nsn-dialog-title"><span id="nsnNoteSheetTitle">쪽지 보내기</span><button type="button" class="nsn-dialog-close" id="nsnNoteCancelX" aria-label="닫기">✕</button></div>
+      <div class="nsn-field"><label for="nsnNoteText">쪽지 내용</label><textarea id="nsnNoteText" maxlength="500" placeholder="쪽지에 남길 내용을 적어 주세요"></textarea></div>
+      <div class="nsn-form-error" id="nsnNoteError"></div>
+      <div class="nsn-dialog-actions">
+        <button type="button" class="win-btn" id="nsnNoteCancelBtn">취소</button>
+        <button type="button" class="win-btn nsn-primary" id="nsnNoteSendBtn">쪽지 보내기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nsn-toast" id="nsnToast" role="status" aria-live="polite"><img src="/icons/nsn-16.png" width="22" height="22" alt=""><span class="nsn-toast-txt" id="nsnToastTxt"></span></div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
   <button type="button" class="win-btn task-btn hidden" id="taskMyPcBtn"><img class="icon hi-res" src="/icons/my-computer-16.png" width="16" height="16" alt="">내 컴퓨터</button>
   <button type="button" class="win-btn task-btn hidden" id="taskIeBtn"><img class="icon hi-res" src="/icons/ie-16.png" width="16" height="16" alt="">Internet Explorer</button>
   <button type="button" class="win-btn task-btn hidden" id="taskSaimaeulBtn"><img class="icon" src="/icons/saimaeul-16.png" width="16" height="16" alt="">AzIT</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskNsnBtn"><img class="icon hi-res" src="/icons/nsn-16.png" width="16" height="16" alt="">NSN</button>
   <button type="button" class="win-btn task-btn hidden" id="taskWaBtn"><img class="icon" src="/icons/winamp-16.png" width="16" height="16" alt="">Winamp</button>
   <button type="button" class="win-btn task-btn hidden" id="taskMediaBtn"><img class="icon" src="/icons/mediaplayer-16.png" width="16" height="16" alt="">미디어 플레이어</button>
   <button type="button" class="win-btn task-btn hidden" id="taskRealBtn"><img class="icon" src="/icons/realplayer-16.png" width="16" height="16" alt="">리얼플레이어</button>
@@ -1015,7 +1211,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=62"></script>
+<script src="/desktop.js?v=63"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>
@@ -1026,6 +1222,7 @@
 <script src="/dongnae-videos.js?v=59"></script>
 <script src="/dongnae.js?v=59"></script>
 <script src="/podoshop.js"></script>
+<script src="/nsn.js?v=1"></script>
 <script src="/helper.js"></script>
 </body>
 </html>
