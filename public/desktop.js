@@ -354,7 +354,7 @@ document.addEventListener("click", (e) => {
   }
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #pichonkunWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #pichonkunWindow, #ttWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -1431,6 +1431,7 @@ function handleOpen(name) {
   else if (name === "minesweeper") { if (window.Minesweeper) window.Minesweeper.open(); }
   else if (name === "freecell") { if (window.FreeCell) window.FreeCell.open(); }
   else if (name === "gostop") { if (window.Gostop) window.Gostop.open(); }
+  else if (name === "traveltown") { if (window.TravelTown) window.TravelTown.open(); }
   else if (name === "archery") { if (window.Archery) window.Archery.open(); }
   else if (name === "pichonkun") openPichonkun();
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
@@ -2134,6 +2135,7 @@ function resetDesktopForShutdown() {
   try { if (window.Minesweeper) { if (window.Minesweeper.reset) window.Minesweeper.reset(); else window.Minesweeper.close(); } } catch {}
   try { if (window.FreeCell) { if (window.FreeCell.reset) window.FreeCell.reset(); else window.FreeCell.close(); } } catch {}
   try { if (window.Gostop) { if (window.Gostop.reset) window.Gostop.reset(); else window.Gostop.close(); } } catch {}
+  try { if (window.TravelTown) { if (window.TravelTown.reset) window.TravelTown.reset(); else window.TravelTown.close(); } } catch {}
   try { if (window.Archery) { if (window.Archery.reset) window.Archery.reset(); else window.Archery.close(); } } catch {}
   try { if (window.MediaPlayer) window.MediaPlayer.close(); } catch {}
   try { if (window.RealPlayer) window.RealPlayer.close(); } catch {}
@@ -3086,9 +3088,23 @@ function finishBootToDesktop(instant) {
   if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
   closeIeWindow();
   showHome();
+  maybeOpenTravelTownFromQuery();
   if (instant) { ov.classList.add("hidden"); ov.classList.remove("posting", "booting", "fading"); return; }
   ov.classList.add("fading");
   setTimeout(() => { ov.classList.add("hidden"); ov.classList.remove("posting", "booting", "fading"); }, 430);
+}
+/* ?game=traveltown&room=CODE 로 들어오면 부팅 뒤 트래블타운 창을 바로 열고 방에 입장 */
+function maybeOpenTravelTownFromQuery() {
+  try {
+    const sp = new URLSearchParams(location.search);
+    if (sp.get("game") !== "traveltown") return;
+    const room = (sp.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (window.TravelTown) { clearInterval(timer); window.TravelTown.open(room ? { room: room } : undefined); }
+      else if (++tries > 40) clearInterval(timer);
+    }, 80);
+  } catch {}
 }
 /* BIOS POST 화면을 '전원 켜기' 직전 상태(헤더 + 프로세서 + 깜빡이는 커서)로 되돌림 */
 function resetBiosLines() {
@@ -3237,6 +3253,7 @@ $("bootOverlay").addEventListener("click", () => {
   if (window.Win98Saver && window.Win98Saver.isActive()) window.Win98Saver.wake();
   closeIeWindow();
   showHome();
+  maybeOpenTravelTownFromQuery();
   try {
     const sp = new URLSearchParams(location.search);
     if (sp.has("skipboot")) {
