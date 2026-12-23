@@ -432,9 +432,11 @@ function iconDragBounds(icon) {
   const tbTop = tb ? tb.getBoundingClientRect().top : window.innerHeight - 34;
   return { minLeft: 4, minTop: 4, maxLeft: Math.max(4, window.innerWidth - w - 4), maxTop: Math.max(4, tbTop - h - 4) };
 }
-/* 화면에 실제로 보이는 길잡이 강아지의 상자.
+/* 화면에 실제로 보이는 레서판다 도우미(#helperDog)의 상자.
    - helper-hidden 이거나 display:none(예: AzIT·피촌쿤 창이 열려 있는 동안)이면 null
-   - 잠들면 숨쉬는 애니메이션(scale 1.16·오른쪽 아래 기준)으로 보이는 몸집이 상자보다 커지므로 그만큼 키워 잡는다 */
+   - v6.2: 레서판다는 작업표시줄 위를 스스로 걸어 다니므로, 이 상자로 아이콘을 밀어내거나
+     충돌 검사에 쓰지 않는다(아이콘을 영구히 가리지 않고, 아이콘을 끌어다 놓으면 판다가 알아서 비켜 간다).
+     디버깅·검증용으로만 남겨 둔다. */
 function helperDogRect() {
   const helper = $("officeHelper"), dog = $("helperDog");
   if (!helper || !dog || helper.classList.contains("helper-hidden")) return null;
@@ -442,13 +444,7 @@ function helperDogRect() {
   if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return null;
   const r = dog.getBoundingClientRect();
   if (r.width < 4 || r.height < 4) return null;
-  let left = r.left, top = r.top;
-  const right = r.right, bottom = r.bottom;
-  if (helper.classList.contains("sleeping")) {
-    left = right - r.width * 1.16;
-    top = bottom - r.height * 1.16;
-  }
-  return { left: left - 2, top: top - 2, right: right + 2, bottom: bottom + 2 };
+  return { left: r.left - 2, top: r.top - 2, right: r.right + 2, bottom: r.bottom + 2 };
 }
 function iconBoxAt(icon, left, top) {
   const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
@@ -469,18 +465,7 @@ function clampIconPos(icon, left, top) {
   const b = iconDragBounds(icon);
   let l = Math.max(b.minLeft, Math.min(b.maxLeft, Math.round(left)));
   let t = Math.max(b.minTop, Math.min(b.maxTop, Math.round(top)));
-  /* 오른쪽 아래 길잡이 강아지에 가리지 않도록 살짝 비켜 놓는다 (잠든 강아지의 커진 몸집까지 포함) */
-  const dog = helperDogRect();
-  if (dog) {
-    const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
-    if (l + w > dog.left && l < dog.right && t + h > dog.top && t < dog.bottom) {
-      const leftOfDog = Math.round(dog.left - w - 4), aboveDog = Math.round(dog.top - h - 4);
-      const moveLeft = Math.abs(l - leftOfDog), moveUp = Math.abs(t - aboveDog);
-      if (moveLeft <= moveUp && leftOfDog >= b.minLeft) l = leftOfDog;
-      else if (aboveDog >= b.minTop) t = aboveDog;
-      else if (leftOfDog >= b.minLeft) l = leftOfDog;
-    }
-  }
+  /* v6.2: 돌아다니는 레서판다는 아이콘을 막지 않는다 — 끌어다 놓은 자리에 그대로 둔다 */
   return { left: l, top: t };
 }
 function placeIconAt(icon, left, top) {
@@ -490,11 +475,9 @@ function placeIconAt(icon, left, top) {
   icon.classList.add("free-pos");
 }
 
-/* 이 아이콘 상자가 다른 아이콘·길잡이 강아지와 '크게' 겹치는가 */
+/* 이 아이콘 상자가 다른 아이콘과 '크게' 겹치는가 (v6.2: 돌아다니는 레서판다는 제외) */
 function iconCollides(icon, left, top) {
   const box = iconBoxAt(icon, left, top);
-  const dog = helperDogRect();
-  if (dog && rectOverlapRatio(box, dog) > ICON_COLLIDE_RATIO) return true;
   const list = desktopIconEls();
   for (let i = 0; i < list.length; i++) {
     const ic = list[i];
@@ -515,16 +498,14 @@ function iconObstacleRects(exceptIcon) {
   });
   return out;
 }
-/* 가장 가까운 '겹치지 않는 빈 자리' 찾기 — 화면 안(작업표시줄 위)을 벗어나지 않고, 다른 아이콘·강아지와 떨어진 자리 */
+/* 가장 가까운 '겹치지 않는 빈 자리' 찾기 — 화면 안(작업표시줄 위)을 벗어나지 않고, 다른 아이콘과 떨어진 자리 */
 function findNearestFreeIconSpot(icon, left, top, obstacles) {
   const b = iconDragBounds(icon);
   const start = clampIconPos(icon, left, top);
-  const dog = helperDogRect();
   const obs = obstacles || iconObstacleRects(icon);
   const freeAt = (l, t) => {
     if (l < b.minLeft || l > b.maxLeft || t < b.minTop || t > b.maxTop) return false;
     const cand = iconBoxAt(icon, l, t);
-    if (dog && rectsTouch(cand, dog, ICON_FREE_PAD)) return false;
     for (let i = 0; i < obs.length; i++) if (rectsTouch(cand, obs[i], ICON_FREE_PAD)) return false;
     return true;
   };
@@ -547,17 +528,16 @@ function findNearestFreeIconSpot(icon, left, top, obstacles) {
   }
   return start;
 }
-/* 저장된 위치를 모두 붙인 뒤, 다른 아이콘이나 강아지 밑에 파묻힌 아이콘이 있으면 가장 가까운 빈 자리로 꺼내 준다.
+/* 저장된 위치를 모두 붙인 뒤, 다른 아이콘 밑에 파묻힌 아이콘이 있으면 가장 가까운 빈 자리로 꺼내 준다.
    - 기본 자리(끌지 않은) 아이콘을 먼저 자리 잡게 해서, 남이 끌어다 놓은 아이콘 때문에 밀려나지 않게 한다
-   - 고친 위치는 저장해서 다음에 열 때도 그대로 보이게 한다 */
+   - 고친 위치는 저장해서 다음에 열 때도 그대로 보이게 한다
+   - v6.2: 돌아다니는 레서판다는 여기서 제외 — 판다가 움직일 때마다 아이콘을 밀어내지 않는다 */
 function ensureDesktopIconsVisible(save) {
   if (iconDrag) return;
   const icons = desktopIconEls();
   if (!icons.length) return;
-  const dog = helperDogRect();
   const accepted = [];
   const collidesAccepted = (box) => {
-    if (dog && rectOverlapRatio(box, dog) > ICON_COLLIDE_RATIO) return true;
     for (let i = 0; i < accepted.length; i++) if (rectOverlapRatio(box, accepted[i]) > ICON_COLLIDE_RATIO) return true;
     return false;
   };
@@ -695,7 +675,7 @@ function arrangeDesktopIconsNow() {
       }
     }
     let pos = clampIconPos(d.el, d.lastLeft, d.lastTop);
-    /* 다른 아이콘이나 길잡이 강아지와 크게 겹치면 → 가장 가까운 빈 자리로 깔끔하게 비켜 놓는다
+    /* 다른 아이콘과 크게 겹치면 → 가장 가까운 빈 자리로 깔끔하게 비켜 놓는다
        (휴지통 같은 아이콘이 다른 아이콘 밑에 파묻히는 일 방지) */
     if (iconCollides(d.el, pos.left, pos.top)) pos = findNearestFreeIconSpot(d.el, pos.left, pos.top);
     iconPositions[d.el.id] = pos;
@@ -710,22 +690,21 @@ function arrangeDesktopIconsNow() {
   window.addEventListener("load", refreshStoredIconPositions);
 })();
 
-/* 길잡이 강아지가 다시 나타나면(z-index 88) 그 밑에 깔려 안 보이던 아이콘을 꺼내 준다.
-   강아지는 helper-hidden·AzIT/피촌쿤 창(display:none) 상태일 때 사라졌다가 돌아오므로 class 변화를 지켜본다. */
+/* 레서판다 도우미가 나타나거나 숨을 때 class 변화만 지켜본다.
+   v6.2: 판다는 혼자 걸어 다니므로 style 변화는 감시하지 않는다(자율 배회 중 아이콘 재정렬 스팸 방지).
+   ensureDesktopIconsVisible 은 판다를 무시하므로 아이콘은 판다 때문에 밀려나지 않는다. */
 (function watchHelperDogForBuriedIcons() {
-  const helper = $("officeHelper"), dog = $("helperDog");
+  const helper = $("officeHelper");
   if (!helper || typeof MutationObserver === "undefined") return;
   const kick = () => {
-    clearTimeout(iconFixTimer1); clearTimeout(iconFixTimer2);
+    clearTimeout(iconFixTimer1);
     if (iconDrag) return;
-    /* 나타나는 애니메이션(0.34초·scale) 중에는 상자가 작아 보이므로 조금 뒤 한 번 더 확인 */
-    iconFixTimer1 = setTimeout(() => { if (!iconDrag) ensureDesktopIconsVisible(true); }, 90);
-    iconFixTimer2 = setTimeout(() => { if (!iconDrag) ensureDesktopIconsVisible(true); }, 520);
+    if (helper.classList.contains("helper-hidden")) return; /* 숨는 중에는 확인하지 않는다 */
+    iconFixTimer1 = setTimeout(() => { if (!iconDrag) ensureDesktopIconsVisible(true); }, 150);
   };
   try {
-    new MutationObserver(kick).observe(helper, { attributes: true, attributeFilter: ["class", "style"] });
+    new MutationObserver(kick).observe(helper, { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(kick).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    if (dog) new MutationObserver(kick).observe(dog, { attributes: true, attributeFilter: ["class", "style"] });
   } catch {}
 })();
 
@@ -1935,10 +1914,11 @@ function resetDesktopForShutdown() {
   try { if (window.Dongnae) window.Dongnae.close(); } catch {}
   try { if (window.PodoShop) window.PodoShop.close(); } catch {}
   try { if (window.NSN) window.NSN.close(); } catch {}
-  /* 길잡이 말풍선 닫고 초기 상태로 */
+  /* 레서판다 도우미 말풍선 닫고 초기 상태로 */
   try {
     const oh = $("officeHelper");
     if (oh) oh.classList.remove("bubble-open", "bubble-pop", "sleeping", "excited");
+    if (window.OfficeHelper && window.OfficeHelper.reset) window.OfficeHelper.reset();
   } catch {}
   /* 작업표시줄 버튼·남은 창 흔적 싹 정리 */
   document.querySelectorAll(".task-btn").forEach(b => { b.classList.add("hidden"); b.classList.remove("pressed"); });

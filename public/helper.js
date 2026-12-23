@@ -1,68 +1,84 @@
-/* ===== Office Assistant style helper (도우미) ===== */
-(function initOfficeHelper() {
+/* ===== 🦊 v6.2 레서판다 도우미 (자율 배회 · 16프레임 픽셀 스프라이트) =====
+   - 사용자가 보내 준 4×4 레서판다 스프라이트 시트(public/images/redpanda-sheet.png)를
+     작업표시줄 바로 위를 따라 좌우로 뽈뽈 돌아다니며 표정 풍부하게 논다.
+   - 프레임(0~15): 0 잠(zzz) · 1 웅크림 · 2 하품 · 3 앉아있기 · 4 눈감기(깜박)
+                    5~8 걷기 4프레임 · 9 놀람(!!) · 10 손 흔들기 · 11 신남(양손 만세)
+                    12 나비 향해 손 뻗기 · 13 나비 쫓아 점프 · 14 궁금한 듯 위 보기 · 15 졸린 한숨
+   - 소리: Wikimedia Commons "Red panda twittering.ogg" (Public Domain) 실제 녹음만
+     고역 통과·저역 통과 필터로 주변 소음을 걷어 낸 public/sfx/redpanda-chirp.mp3 · redpanda-happy.mp3
+     (자율 배회 중에는 소리를 내지 않고, 탭·깨우기·메뉴 항목을 누를 때만 재생)
+*/
+(function initRedPandaHelper() {
   const helper = document.getElementById("officeHelper");
   const bubble = document.getElementById("helperBubble");
   const content = document.getElementById("helperContent");
   const dogBtn = document.getElementById("helperDog");
+  const pandaEl = document.getElementById("helperPanda");
   const closeBtn = document.getElementById("helperCloseBtn");
   const bootOverlay = document.getElementById("bootOverlay");
-  const zoomControls = document.getElementById("zoomControls");
   const stHelper = document.getElementById("stHelper");
   const trayHelperBtn = document.getElementById("trayHelperBtn");
-  if (!helper || !bubble || !content || !dogBtn) return;
+  if (!helper || !bubble || !content || !dogBtn || !pandaEl) return;
+  const wrap = helper.querySelector(".helper-dog-wrap");
+  const tail = bubble.querySelector(".helper-tail");
 
-  const SLEEP_DELAY = 11000; /* 10~12초 동안 건드리지 않으면 웅크리고 잠들어요 */
-  let bubbleOpen = false;
-  let sleeping = false;
-  let hidden = false;
-  let dragging = false;
-  let idleTimer = null;
-  let excitedTimer = null;
-  let offsetX = 0, offsetY = 0;
+  /* ---------- sprite frames ---------- */
+  const FRAME = { SLEEP_Z: 0, SLEEP: 1, YAWN: 2, SIT: 3, BLINK: 4, WALK: [5, 6, 7, 8], SURPRISE: 9, WAVE: 10, HAPPY: 11, REACH: 12, JUMP: 13, CURIOUS: 14, SIGH: 15 };
+  const SHEET_POS = [];
+  for (let i = 0; i < 16; i++) {
+    const col = i % 4, row = Math.floor(i / 4);
+    SHEET_POS.push(`${(col * 100) / 3}% ${(row * 100) / 3}%`);
+  }
+  let frame = -1;
+  function setFrame(i) {
+    if (i === frame) return;
+    frame = i;
+    pandaEl.style.backgroundPosition = SHEET_POS[i];
+    dogBtn.dataset.frame = String(i);
+  }
 
-  const ORB = '<span class="helper-orb" aria-hidden="true"></span>';
-
-  /* ---------- real dog sounds (CC0 recordings, Freesound) ----------
-     dog-whine.mp3 : "dog crying.wav" by jocelynlopez (freesound.org/s/635114) — CC0
-                     large-dog low whimper, 0.0~1.0초 구간만 트림·페이드 (끼잉~)
-     dog-pant.mp3  : "Dog Panting" by nataliabm09 (freesound.org/s/533369) — CC0 */
-  const DOG_WHINE_URL = "/helper/dog-whine.mp3";
-  const DOG_PANT_URL = "/helper/dog-pant.mp3";
-  let whineAudio = null, pantAudio = null, lastSoundKind = "";
-  function dogSoundEnabled() {
+  /* ---------- real red panda sounds (Public Domain recording) ----------
+     원본: Wikimedia Commons "File:Red panda twittering.ogg" — uploaded by Mizunoryu (2008-01-11), Public domain (PD-self)
+     가공: highpass 1600Hz(24dB/oct) ×2 + lowpass 6500Hz → 0.24~1.80s twitter 구간(redpanda-chirp)
+           0.24~1.80s 中 twitter / 6.40~7.22s 구간(redpanda-happy), 페이드·음량 정규화 */
+  const SOUND_URL = { chirp: "/sfx/redpanda-chirp.mp3", happy: "/sfx/redpanda-happy.mp3" };
+  const audioPool = {};
+  let lastSound = "", lastSoundUrl = "";
+  function soundEnabled() {
+    try { if (window.__win98Muted) return false; } catch {}
     try { if (typeof sfxOn !== "undefined") return !!sfxOn; } catch {}
     const b = document.getElementById("sfxBtn");
     return !b || b.textContent !== "꺼짐";
   }
-  function playDogSound(kind) {
-    if (!dogSoundEnabled()) return;
+  function playPandaSound(kind) {
+    const key = kind === "happy" ? "happy" : "chirp";
+    const url = SOUND_URL[key];
+    lastSound = key; lastSoundUrl = url;
+    const enabled = soundEnabled();
+    helper.dataset.lastSound = key;
+    try { window.__lastRedPandaSfx = { kind: key, url, at: Date.now(), muted: !enabled }; } catch {}
+    if (!enabled) return;
     try {
-      let a;
-      if (kind === "pant") {
-        if (!pantAudio) { pantAudio = new Audio(DOG_PANT_URL); pantAudio.preload = "auto"; }
-        a = pantAudio;
-      } else {
-        if (!whineAudio) { whineAudio = new Audio(DOG_WHINE_URL); whineAudio.preload = "auto"; }
-        a = whineAudio;
-      }
+      let a = audioPool[key];
+      if (!a) { a = new Audio(url); a.preload = "auto"; audioPool[key] = a; }
       try { a.pause(); a.currentTime = 0; } catch {}
       const p = a.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
-      lastSoundKind = kind === "pant" ? "pant" : "whine";
-      helper.dataset.lastSound = lastSoundKind;
     } catch {}
   }
 
   /* ---------- bubble views ---------- */
+  const ORB = '<span class="helper-orb" aria-hidden="true"></span>';
+
   function greetingHtml() {
     return `
       <div class="helper-title">안녕하세요?</div>
-      <p class="helper-text">웹 타임머신 길잡이입니다. 이 타임머신을 사용하는 여러분을 돕는 게 제 일이죠.</p>
+      <p class="helper-text">웹 타임머신 <b>레서판다 도우미</b>예요. 바탕화면 아래를 뽈뽈 돌아다니며 길을 안내해 드릴게요.</p>
       <div class="helper-actions">
         <button type="button" class="helper-action" data-ha="guide">${ORB}<span>타임머신 사용법 알려줘</span></button>
         <button type="button" class="helper-action" data-ha="recommend">${ORB}<span>추억의 사이트 추천해줘</span></button>
         <button type="button" class="helper-action" data-ha="hidden">${ORB}<span>숨은 기능 뭐 있어?</span></button>
-        <button type="button" class="helper-action" data-ha="hide">${ORB}<span>길잡이 잠시 숨기기</span></button>
+        <button type="button" class="helper-action" data-ha="hide">${ORB}<span>레서판다 잠시 숨기기</span></button>
       </div>`;
   }
 
@@ -127,62 +143,259 @@
     content.scrollTop = 0;
   }
 
-  /* ---------- animations ---------- */
+  /* ---------- roaming engine ---------- */
+  const WALK_SPEED = 26;        /* px/s — 폰 화면(390px)을 ~13초에 천천히 가로지르는 속도 */
+  const WALK_FPS = 8;           /* 걷기 4프레임 순환 속도 */
+  const SLEEP_DELAY = 15000;    /* 15초 동안 아무도 건드리지 않으면 웅크려 잠들어요 */
+  const PANDA_FALLBACK = 80;
+
+  let x = 12;                   /* .office-helper 의 왼쪽 좌표(px) */
+  let dir = -1;                 /* -1 = 왼쪽, +1 = 오른쪽 (스프라이트 원본은 왼쪽을 봄) */
+  let state = "walk";           /* walk | pose | steps | sleep */
+  let pose = { name: "idle", end: 0 };
+  let walkUntil = 0;
+  let walkFrameAcc = 0, walkFrameIdx = 0;
+  let steps = null, stepIdx = 0, stepEnd = 0, stepsDone = null;
+  let sleepT0 = 0;
+  let blinkOn = false, blinkNext = 0;
+  let lastInteract = performance.now();
+  let bubbleOpen = false, hidden = false, sleeping = false;
+  let lastNow = performance.now();
+  let iconCheckAt = 0;
+  let rafId = 0;
+
+  function pandaSize() { return helper.offsetWidth || PANDA_FALLBACK; }
+  function minX() { return 2; }
+  function maxX() { return Math.max(2, window.innerWidth - pandaSize() - 2); }
+  function clampX(v) { return Math.min(maxX(), Math.max(minX(), v)); }
+  function startX() { return clampX(window.innerWidth - pandaSize() - 10); }
+
+  function applyFlip() { pandaEl.style.setProperty("--flip", dir > 0 ? "-1" : "1"); }
+  function applyX() { helper.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`; }
+
+  function syncStageBottom() {
+    const tb = document.querySelector(".taskbar");
+    const r = tb ? tb.getBoundingClientRect() : null;
+    const top = r && r.height > 0 ? r.top : window.innerHeight - 33;
+    helper.style.bottom = Math.max(0, Math.round(window.innerHeight - top)) + "px";
+  }
+
+  function bootShowing() {
+    return !!(bootOverlay && !bootOverlay.classList.contains("hidden") && !bootOverlay.classList.contains("fading"));
+  }
+
   function retrigger(el, cls) {
+    if (!el) return;
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
   }
-  function celebrate() {
-    retrigger(helper, "excited");
-    retrigger(dogBtn, "hop");
-    clearTimeout(excitedTimer);
-    excitedTimer = setTimeout(() => {
-      helper.classList.remove("excited");
-      dogBtn.classList.remove("hop");
-    }, 1150);
+
+  /* ---------- icon safety: 아이콘 위로 걸어가지 않고 부드럽게 되돌아서요 ---------- */
+  function pandaBoxAt(nx) {
+    const w = pandaSize();
+    const r = dogBtn.getBoundingClientRect();
+    const h = r.height || w;
+    const dx = nx - x;
+    return { left: r.left + dx + w * 0.08, right: r.right + dx - w * 0.08, top: r.top + h * 0.10, bottom: r.bottom - 2 };
   }
-  function poof() {
-    retrigger(helper, "poofing");
-    setTimeout(() => helper.classList.remove("poofing"), 560);
+  function overlapRatio(a, b) {
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (w <= 0 || h <= 0) return 0;
+    const area = Math.max(1, (a.right - a.left) * (a.bottom - a.top));
+    return (w * h) / area;
+  }
+  function blocksIcon(nx) {
+    const box = pandaBoxAt(nx);
+    if (box.bottom <= 0 || box.top >= window.innerHeight) return false;
+    const icons = document.querySelectorAll("#desktopIcons .desk-icon, .desk-icon");
+    for (let i = 0; i < icons.length; i++) {
+      const ic = icons[i];
+      if (ic.offsetParent === null) continue;
+      const r = ic.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (overlapRatio(box, { left: r.left, top: r.top, right: r.right, bottom: r.bottom }) > 0.24) return true;
+    }
+    return false;
   }
 
-  /* ---------- idle / sleep ---------- */
-  function clearIdle() {
-    clearTimeout(idleTimer);
-    idleTimer = null;
+  /* ---------- sequences & poses ---------- */
+  function beginStep(now) {
+    const s = steps[stepIdx];
+    setFrame(s.f);
+    if (s.hop) { retrigger(wrap, "hop"); }
+    else if (wrap) wrap.classList.remove("hop");
+    stepEnd = now + s.ms;
   }
-  function scheduleIdle() {
-    clearIdle();
-    if (hidden || sleeping || bubbleOpen || dragging) return;
-    idleTimer = setTimeout(sleepHelper, SLEEP_DELAY);
+  function runSteps(list, done) {
+    steps = list; stepIdx = 0; stepsDone = done || null;
+    beginStep(performance.now());
+    state = "steps";
   }
-  function sleepHelper() {
-    if (hidden || sleeping || bubbleOpen || dragging) return;
-    clearIdle();
-    sleeping = true;
-    helper.classList.remove("excited");
-    dogBtn.classList.remove("hop");
+  function startPose(name, end, now) {
+    state = "pose";
+    pose = { name, end };
+    blinkOn = false;
+    if (name === "idle" || name === "blink") { blinkNext = now + 650 + Math.random() * 700; setFrame(FRAME.SIT); }
+    else if (name === "curious") setFrame(FRAME.CURIOUS);
+    else if (name === "yawn") setFrame(FRAME.YAWN);
+    else if (name === "sigh") setFrame(FRAME.SIGH);
+  }
+  function settleIdle(now, holdMs) {
+    steps = null; stepsDone = null;
+    if (wrap) wrap.classList.remove("hop");
+    startPose("idle", now + (holdMs || 0), now);
+  }
+  function updateIdleBlink(now) {
+    if (now >= blinkNext) {
+      if (!blinkOn) { blinkOn = true; setFrame(FRAME.BLINK); blinkNext = now + 170; }
+      else { blinkOn = false; setFrame(FRAME.SIT); blinkNext = now + 1500 + Math.random() * 1700; }
+    }
+  }
+  function startSleep(now) {
+    if (hidden || bubbleOpen) return;
+    steps = null; stepsDone = null;
+    if (wrap) wrap.classList.remove("hop");
+    state = "sleep"; sleeping = true; sleepT0 = now;
     helper.classList.add("sleeping");
-    dogBtn.setAttribute("aria-label", "자고 있는 웹 타임머신 길잡이 — 누르면 깨워요");
+    dogBtn.setAttribute("aria-label", "자고 있는 레서판다 도우미 — 누르면 깨워요");
+    setFrame(FRAME.SLEEP_Z);
   }
-  function wakeHelper(openAfter) {
+  function wake(openAfter) {
     const wasSleeping = sleeping;
     if (sleeping) {
       sleeping = false;
       helper.classList.remove("sleeping");
-      dogBtn.setAttribute("aria-label", "웹 타임머신 길잡이와 대화하기");
+      dogBtn.setAttribute("aria-label", "레서판다 도우미와 대화하기");
     }
-    if (wasSleeping) {
-      celebrate();
-      poof();
-    }
-    if (openAfter) openBubble("home");
-    else scheduleIdle();
     return wasSleeping;
   }
 
-  /* ---------- bubble open / close ---------- */
+  function startWalk(now) {
+    let nd = dir;
+    if (x <= minX() + 2) nd = 1;
+    else if (x >= maxX() - 2) nd = -1;
+    else if (Math.random() < 0.34) nd = -dir;
+    dir = nd;
+    let dist = 70 + Math.random() * 150;
+    let target = clampX(x + dir * dist);
+    if (Math.abs(target - x) < 24) {
+      dir = -dir; applyFlip();
+      target = clampX(x + dir * dist);
+    }
+    if (blocksIcon(target) || blocksIcon(clampX(x + dir * 26))) {
+      dir = -dir; applyFlip();
+      target = clampX(x + dir * dist);
+    }
+    applyFlip();
+    state = "walk";
+    walkFrameAcc = 0; walkFrameIdx = 0;
+    setFrame(FRAME.WALK[0]);
+    walkUntil = now + Math.max(450, (Math.abs(target - x) / WALK_SPEED) * 1000);
+    iconCheckAt = now + 220;
+  }
+
+  function decideNext(now) {
+    if (bubbleOpen || hidden) return;
+    if (now - lastInteract > SLEEP_DELAY) { startSleep(now); return; }
+    const r = Math.random();
+    if (r < 0.36) { startWalk(now); }
+    else if (r < 0.52) { startPose("idle", now + 1300 + Math.random() * 1300, now); }
+    else if (r < 0.62) { startPose("curious", now + 1150 + Math.random() * 650, now); }
+    else if (r < 0.71) { startPose("yawn", now + 1050 + Math.random() * 450, now); }
+    else if (r < 0.80) { startPose("sigh", now + 1250 + Math.random() * 450, now); }
+    else if (r < 0.90) { runSteps([{ f: FRAME.REACH, ms: 620 }, { f: FRAME.JUMP, ms: 760, hop: true }, { f: FRAME.HAPPY, ms: 720 }], null); }
+    else if (r < 0.95) { runSteps([{ f: FRAME.WAVE, ms: 760 }], null); }
+    else { runSteps([{ f: FRAME.HAPPY, ms: 780, hop: true }], null); }
+  }
+
+  function stepWalk(dt, now) {
+    let nx = x + dir * WALK_SPEED * dt;
+    if (nx <= minX() || nx >= maxX()) { nx = clampX(nx); }
+    if (now >= iconCheckAt) {
+      iconCheckAt = now + 240;
+      if (blocksIcon(clampX(x + dir * 22))) {
+        const back = clampX(x - dir * 22);
+        if (!blocksIcon(back)) {
+          dir = -dir; applyFlip();
+          walkUntil = now + 600 + Math.random() * 900;
+        } else {
+          walkUntil = now; /* 양쪽 다 막히면 멈춰서 다음 행동으로 */
+        }
+      }
+    }
+    x = nx; applyX();
+    walkFrameAcc += dt;
+    const step = 1 / WALK_FPS;
+    while (walkFrameAcc >= step) {
+      walkFrameAcc -= step;
+      walkFrameIdx = (walkFrameIdx + 1) % FRAME.WALK.length;
+      setFrame(FRAME.WALK[walkFrameIdx]);
+    }
+    if (now >= walkUntil || x <= minX() + 0.5 || x >= maxX() - 0.5) {
+      if (x >= maxX() - 0.5) dir = -1;
+      else if (x <= minX() + 0.5) dir = 1;
+      applyFlip();
+      decideNext(now);
+    }
+  }
+
+  function tick(now) {
+    rafId = requestAnimationFrame(tick);
+    const dt = Math.min(0.06, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+    if (hidden || bootShowing() || document.hidden) return;
+
+    if (state === "sleep") {
+      const ph = (now - sleepT0) % 3800;
+      setFrame(ph < 3000 ? FRAME.SLEEP_Z : FRAME.SLEEP);
+      return;
+    }
+    if (steps) {
+      if (now >= stepEnd) {
+        stepIdx++;
+        if (stepIdx < steps.length) beginStep(now);
+        else {
+          const d = stepsDone;
+          steps = null; stepsDone = null;
+          if (wrap) wrap.classList.remove("hop");
+          if (typeof d === "function") d(now);
+          else if (bubbleOpen) settleIdle(now, 1e9);
+          else decideNext(now);
+        }
+      }
+      return;
+    }
+    if (bubbleOpen) {
+      if (state !== "pose" || pose.name !== "idle") settleIdle(now, 1e9);
+      updateIdleBlink(now);
+      return;
+    }
+    if (state === "walk") { stepWalk(dt, now); return; }
+    if (state === "pose") {
+      if (pose.name === "idle") updateIdleBlink(now);
+      if (now >= pose.end) decideNext(now);
+    }
+  }
+
+  /* ---------- bubble open / close (판다 옆에 붙어서 따라와요) ---------- */
+  function positionBubble() {
+    if (!bubbleOpen) return;
+    const bw = bubble.offsetWidth || 238;
+    const w = pandaSize();
+    const center = x + w / 2;
+    let viewLeft = Math.round(center - bw / 2);
+    viewLeft = Math.max(8, Math.min(window.innerWidth - bw - 8, viewLeft));
+    bubble.style.left = (viewLeft - x) + "px";
+    bubble.style.right = "auto";
+    if (tail) {
+      let tleft = Math.round(center - viewLeft - 6);
+      tleft = Math.max(14, Math.min(bw - 28, tleft));
+      tail.style.left = tleft + "px";
+      tail.style.right = "auto";
+    }
+  }
   function openBubble(view) {
     bubbleOpen = true;
     hidden = false;
@@ -190,29 +403,36 @@
     renderView(view || "home");
     void helper.offsetWidth;
     helper.classList.add("bubble-open");
-    clearIdle();
+    positionBubble();
+    requestAnimationFrame(positionBubble);
+    lastInteract = performance.now();
+    if (state === "sleep") { wake(true); startPose("idle", performance.now() + 1e9, performance.now()); }
   }
   function closeBubble() {
     bubbleOpen = false;
     helper.classList.remove("bubble-open", "bubble-pop");
-    scheduleIdle();
+    const now = performance.now();
+    lastInteract = now;
+    if (state !== "sleep" && !steps) settleIdle(now, 320);
   }
   function switchView(view) {
     renderView(view);
     retrigger(helper, "bubble-pop");
     setTimeout(() => helper.classList.remove("bubble-pop"), 220);
-    clearIdle();
+    positionBubble();
+    lastInteract = performance.now();
   }
 
   /* ---------- hide / show / summon ---------- */
   function hideHelper() {
-    clearIdle();
     bubbleOpen = false;
-    sleeping = false;
     hidden = true;
+    steps = null; stepsDone = null;
+    if (wrap) wrap.classList.remove("hop");
+    sleeping = false;
     helper.classList.remove("bubble-open", "sleeping", "excited");
-    dogBtn.classList.remove("hop");
-    dogBtn.setAttribute("aria-label", "웹 타임머신 길잡이와 대화하기");
+    dogBtn.setAttribute("aria-label", "레서판다 도우미와 대화하기");
+    bubble.style.left = "0px";
     retrigger(helper, "dismissing");
     setTimeout(() => {
       if (!hidden) return;
@@ -221,32 +441,49 @@
     }, 270);
   }
   function showHelper(openAfter) {
-    clearTimeout(excitedTimer);
+    lastInteract = performance.now();
+    const now = performance.now();
     if (hidden) {
       hidden = false;
       helper.classList.remove("helper-hidden", "dismissing");
       retrigger(helper, "appearing");
-      setTimeout(() => helper.classList.remove("appearing"), 400);
-      poof();
+      setTimeout(() => helper.classList.remove("appearing"), 420);
+      retrigger(helper, "poofing");
+      setTimeout(() => helper.classList.remove("poofing"), 500);
       sleeping = false;
       helper.classList.remove("sleeping");
-      dogBtn.setAttribute("aria-label", "웹 타임머신 길잡이와 대화하기");
-      celebrate();
-    } else if (sleeping) {
-      wakeHelper(openAfter !== false);
+      dogBtn.setAttribute("aria-label", "레서판다 도우미와 대화하기");
+      x = clampX(x); applyX();
+      runSteps([{ f: FRAME.SURPRISE, ms: 300 }, { f: FRAME.WAVE, ms: 700 }], () => {
+        if (!bubbleOpen) settleIdle(performance.now(), 380);
+      });
+      playPandaSound("chirp");
+      if (openAfter !== false) openBubble("home");
       return;
-    } else {
-      celebrate();
     }
+    if (sleeping) {
+      wake(true);
+      runSteps([{ f: FRAME.SURPRISE, ms: 300 }, { f: FRAME.HAPPY, ms: 780, hop: true }], () => {
+        if (bubbleOpen) settleIdle(performance.now(), 1e9);
+      });
+      playPandaSound("chirp");
+      if (openAfter !== false) openBubble("home");
+      else settleIdle(now, 500);
+      return;
+    }
+    playPandaSound("chirp");
+    runSteps([{ f: FRAME.HAPPY, ms: 820, hop: true }], () => {
+      if (bubbleOpen) settleIdle(performance.now(), 1e9);
+    });
     if (openAfter !== false) openBubble("home");
-    else scheduleIdle();
   }
   function summonHelper() { showHelper(true); }
   function toggleFromTray() {
+    lastInteract = performance.now();
     if (hidden) { showHelper(true); return; }
-    if (sleeping) { wakeHelper(true); return; }
-    if (bubbleOpen) closeBubble();
-    else { openBubble("home"); celebrate(); }
+    if (sleeping) { showHelper(true); return; }
+    if (bubbleOpen) { closeBubble(); return; }
+    showHelper(true);
   }
 
   /* ---------- actions ---------- */
@@ -280,104 +517,87 @@
     else if (act === "hide") { hideHelper(); }
     else if (act === "site") {
       const ok = openRecommendedSite(btn.dataset.site);
-      if (ok) { closeBubble(); celebrate(); }
+      if (ok) { closeBubble(); cheer(); }
       else switchView("recommend");
     }
     else if (act === "random") {
       if (typeof handleOpen === "function") handleOpen("random");
-      closeBubble(); celebrate();
+      closeBubble(); cheer();
     }
     else if (act === "open") {
       const kind = btn.dataset.open;
       runOpenAction(kind);
-      if (kind !== "saimaeul") { closeBubble(); celebrate(); }
+      if (kind !== "saimaeul") { closeBubble(); cheer(); }
     }
   });
-  content.addEventListener("pointerdown", () => { clearIdle(); });
-  /* 물음/도움말 항목을 누르면 "헥헥" — 실제 사용자 제스처 안에서 바로 재생되도록 pointerup에서 처리 (iOS 오디오 잠금 해제) */
+  content.addEventListener("pointerdown", () => { lastInteract = performance.now(); });
+  /* 메뉴 항목을 누르면 짧은 "짹짹" (실제 레서판다 소리) — 실제 사용자 제스처 안에서 재생 (iOS 오디오 잠금 해제) */
   content.addEventListener("pointerup", (e) => {
     const btn = e.target.closest("[data-ha]");
     if (!btn || btn.dataset.ha === "hide") return;
-    playDogSound("pant");
+    playPandaSound("happy");
+    cheer();
   });
-  /* 키보드(Enter/스페이스)로 항목을 골라도 "헥헥" */
   content.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const btn = e.target.closest("[data-ha]");
     if (!btn || btn.dataset.ha === "hide") return;
-    playDogSound("pant");
+    playPandaSound("happy");
   });
+  function cheer() {
+    lastInteract = performance.now();
+    retrigger(helper, "excited");
+    retrigger(wrap, "hop");
+    clearTimeout(cheer.timer);
+    cheer.timer = setTimeout(() => { helper.classList.remove("excited"); if (wrap) wrap.classList.remove("hop"); }, 760);
+  }
   closeBtn.addEventListener("click", (e) => { e.stopPropagation(); hideHelper(); });
 
-  /* ---------- dog tap + drag ---------- */
-  function clampOffset(nx, ny) {
-    const cs = getComputedStyle(helper);
-    const baseRight = parseFloat(cs.right) || 8;
-    const baseBottom = parseFloat(cs.bottom) || 36;
-    const w = helper.offsetWidth, h = helper.offsetHeight;
-    const baseLeft = window.innerWidth - baseRight - w;
-    const baseTop = window.innerHeight - baseBottom - h;
-    const minX = 4 - baseLeft;
-    const maxX = window.innerWidth - 4 - w - baseLeft;
-    const minY = 4 - baseTop;
-    const maxY = window.innerHeight - 40 - h - baseTop;
-    return [Math.min(Math.max(nx, Math.min(minX, maxX)), Math.max(minX, maxX)),
-            Math.min(Math.max(ny, minY), Math.max(minY, maxY))];
-  }
-  function applyOffset(nx, ny) {
-    const c = clampOffset(nx, ny);
-    offsetX = c[0]; offsetY = c[1];
-    helper.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-  }
-  let down = null;
+  /* ---------- panda tap ---------- */
+  let ptr = null;
   dogBtn.addEventListener("pointerdown", (e) => {
     if (e.button !== undefined && e.button !== 0) return;
-    down = { x: e.clientX, y: e.clientY, ox: offsetX, oy: offsetY, moved: false, id: e.pointerId };
-    clearIdle();
-    try { dogBtn.setPointerCapture(e.pointerId); } catch {}
+    ptr = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() };
+    lastInteract = performance.now();
   });
-  dogBtn.addEventListener("pointermove", (e) => {
-    if (!down || e.pointerId !== down.id) return;
-    const dx = e.clientX - down.x, dy = e.clientY - down.y;
-    if (!down.moved && Math.hypot(dx, dy) < 7) return;
-    if (!down.moved) {
-      down.moved = true;
-      dragging = true;
-      helper.style.transition = "none";
-      clearIdle();
-    }
-    e.preventDefault();
-    applyOffset(down.ox + dx, down.oy + dy);
-  });
-  function endDogPointer(e) {
-    if (!down || (e && e.pointerId !== down.id)) return;
-    const moved = down.moved;
-    down = null;
-    dragging = false;
-    helper.style.transition = "";
-    if (e && e.type === "pointercancel") { scheduleIdle(); return; }
-    if (moved) { scheduleIdle(); return; }
-    handleDogTap();
+  function endPointer(e, cancelled) {
+    if (!ptr || (e && e.pointerId !== undefined && e.pointerId !== ptr.id)) return;
+    const moved = e && typeof e.clientX === "number" ? Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) : 0;
+    const quick = performance.now() - ptr.t < 700;
+    ptr = null;
+    if (cancelled || moved > 14 || !quick) return;
+    handlePandaTap();
   }
-  dogBtn.addEventListener("pointerup", endDogPointer);
-  dogBtn.addEventListener("pointercancel", endDogPointer);
+  dogBtn.addEventListener("pointerup", (e) => endPointer(e, false));
+  dogBtn.addEventListener("pointercancel", (e) => endPointer(e, true));
   dogBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
   dogBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  function handleDogTap() {
-    clearIdle();
-    playDogSound("whine");
-    if (sleeping) { wakeHelper(true); return; }
-    if (bubbleOpen) { closeBubble(); celebrateSmall(); }
-    else { openBubble("home"); celebrate(); }
-  }
-  function celebrateSmall() {
-    retrigger(helper, "excited");
-    clearTimeout(excitedTimer);
-    excitedTimer = setTimeout(() => helper.classList.remove("excited"), 800);
+  function handlePandaTap() {
+    const now = performance.now();
+    lastInteract = now;
+    playPandaSound("chirp");
+    if (sleeping) {
+      wake(true);
+      runSteps([{ f: FRAME.SURPRISE, ms: 320 }, { f: FRAME.HAPPY, ms: 820, hop: true }], () => {
+        if (bubbleOpen) settleIdle(performance.now(), 1e9);
+      });
+      openBubble("home");
+      return;
+    }
+    if (bubbleOpen) {
+      closeBubble();
+      runSteps([{ f: FRAME.WAVE, ms: 720 }], null);
+      return;
+    }
+    /* 놀람(!!) → 손 흔들기 → 신남(만세) → 메뉴 열기 */
+    runSteps([{ f: FRAME.SURPRISE, ms: 340 }, { f: FRAME.WAVE, ms: 420 }, { f: FRAME.HAPPY, ms: 820, hop: true }], () => {
+      if (bubbleOpen) settleIdle(performance.now(), 1e9);
+    });
+    openBubble("home");
   }
 
-  /* ---------- triggers: start menu, tray, keyboard, boot ---------- */
+  /* ---------- triggers: start menu, tray, keyboard ---------- */
   if (stHelper) {
     stHelper.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -406,48 +626,57 @@
     }
   });
 
-  if (bootOverlay) {
-    const onBootChange = () => {
-      if (bootOverlay.classList.contains("hidden")) {
-        if (sleeping) wakeHelper(false); else scheduleIdle();
-      } else {
-        clearIdle();
-        if (sleeping) { sleeping = false; helper.classList.remove("sleeping"); }
-        if (bubbleOpen) { bubbleOpen = false; helper.classList.remove("bubble-open"); }
-      }
-    };
-    new MutationObserver(onBootChange).observe(bootOverlay, { attributes: true, attributeFilter: ["class"] });
-    onBootChange();
-  } else {
-    scheduleIdle();
-  }
-
-  if (zoomControls) {
-    const ieWindow = document.getElementById("ieWindow");
-    const syncZoom = () => {
-      const active = zoomControls.classList.contains("show") && !!ieWindow && ieWindow.classList.contains("open");
-      document.body.classList.toggle("zoom-open", active);
-    };
-    new MutationObserver(syncZoom).observe(zoomControls, { attributes: true, attributeFilter: ["class", "style"] });
-    if (ieWindow) new MutationObserver(syncZoom).observe(ieWindow, { attributes: true, attributeFilter: ["class", "style"] });
-    syncZoom();
-  }
-
   window.addEventListener("resize", () => {
-    if (offsetX || offsetY) applyOffset(offsetX, offsetY);
+    syncStageBottom();
+    x = clampX(x); applyX();
+    positionBubble();
   });
+  window.addEventListener("orientationchange", () => setTimeout(() => { syncStageBottom(); x = clampX(x); applyX(); positionBubble(); }, 180));
+
+  /* ---------- reset (shutdown/restart) ---------- */
+  function reset() {
+    bubbleOpen = false; hidden = false; sleeping = false;
+    steps = null; stepsDone = null; ptr = null;
+    helper.classList.remove("bubble-open", "bubble-pop", "sleeping", "excited", "helper-hidden", "dismissing", "appearing", "poofing");
+    if (wrap) wrap.classList.remove("hop");
+    dogBtn.setAttribute("aria-label", "레서판다 도우미와 대화하기");
+    bubble.style.left = "0px";
+    renderView("home");
+    x = startX(); dir = -1; applyFlip(); applyX();
+    lastInteract = performance.now();
+    startPose("idle", performance.now() + 500, performance.now());
+  }
+
+  /* ---------- boot ---------- */
+  syncStageBottom();
+  x = startX(); dir = -1;
+  applyFlip(); applyX();
+  startPose("idle", performance.now() + 700, performance.now());
+  if (bootOverlay) {
+    new MutationObserver(() => {
+      if (!bootShowing()) { lastInteract = performance.now(); syncStageBottom(); x = clampX(x); applyX(); }
+    }).observe(bootOverlay, { attributes: true, attributeFilter: ["class"] });
+  }
+  lastNow = performance.now();
+  rafId = requestAnimationFrame(tick);
 
   /* expose small API for debugging / verification */
   window.OfficeHelper = {
     summon: summonHelper,
     hide: hideHelper,
-    sleep: sleepHelper,
-    wake: () => wakeHelper(true),
+    sleep: () => startSleep(performance.now()),
+    wake: () => { wake(true); openBubble("home"); },
     toggleTray: toggleFromTray,
-    playSound: playDogSound,
-    state: () => ({ bubbleOpen, sleeping, hidden, dragging, offsetX, offsetY, lastSound: lastSoundKind })
+    playSound: playPandaSound,
+    reset,
+    positionBubble,
+    state: () => ({
+      mode: state, sleeping, hidden, bubbleOpen, x: Math.round(x), dir, frame,
+      lastSound, lastSoundUrl, sleepingClass: helper.classList.contains("sleeping"),
+      hiddenClass: helper.classList.contains("helper-hidden")
+    })
   };
-  window.OfficeHelper.lastSound = () => lastSoundKind;
+  window.OfficeHelper.lastSound = () => lastSound;
 
   renderView("home");
 })();

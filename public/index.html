@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=62">
+<link rel="stylesheet" href="/win98.css?v=63">
 <link rel="stylesheet" href="/dongnae.css?v=59">
 <link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
@@ -176,7 +176,7 @@
     <button type="button" class="start-item" id="stBgToggle"><span class="start-label" id="stBgLabel">디스플레이 설정(배경화면)...</span></button>
     <button type="button" class="start-item" id="stIconArrange"><span class="start-label">아이콘 기본 정렬</span></button>
     <button type="button" class="start-item" id="stNewFolder"><span class="start-label"><img class="icon" src="/icons/folder-16.png" width="16" height="16" alt="">새 폴더 만들기</span></button>
-    <button type="button" class="start-item" id="stHelper" title="오피스 길잡이 부르기 (Win+H)"><span class="start-label"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt="">도움말(H) — 길잡이</span></button>
+    <button type="button" class="start-item" id="stHelper" title="레서판다 도우미 부르기 (Win+H)"><span class="start-label"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt="">도움말(H) — 레서판다 도우미</span></button>
     <div class="start-sep"></div>
     <button type="button" class="start-item" id="stHome"><span class="start-label">홈으로(H)</span></button>
     <button type="button" class="start-item" id="stSleep"><span class="start-label">🌙 절전 모드(S)...</span></button>
@@ -1182,7 +1182,7 @@
   <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon hi-res" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
   <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
   <div class="tray-box">
-    <button type="button" class="tray-helper-btn" id="trayHelperBtn" title="오피스 길잡이 부르기 (Win+H)" aria-label="오피스 길잡이 부르기"><img class="icon" src="/helper/helper-16.png" width="16" height="16" alt=""></button>
+    <button type="button" class="tray-helper-btn" id="trayHelperBtn" title="레서판다 도우미 부르기 (Win+H)" aria-label="레서판다 도우미 부르기"><img class="icon" src="/icons/redpanda-tray.png" width="16" height="16" alt=""></button>
     <span class="tray-ico"><svg class="icon" width="16" height="16"><use href="#ic-speaker"/></svg></span>
     <button type="button" class="win-btn" id="sfxBtn" style="min-height:18px;padding:0 4px;font-size:9px;">소리</button>
     <button type="button" id="trayClock" class="tray-clock" title="날짜 및 시간 등록 정보">오전 12:00</button>
@@ -1190,26 +1190,16 @@
   <span id="statusText" style="display:none;">준비됨</span>
 </div>
 
-<!-- Office Assistant style helper (도우미) above the tray clock -->
+<!-- 🦊 v6.2 레서판다 도우미 (자율 배회 · 16프레임 픽셀 스프라이트 · 실제 레서판다 소리) -->
 <div class="office-helper" id="officeHelper" aria-live="off">
-  <div class="helper-bubble" id="helperBubble" role="dialog" aria-label="웹 타임머신 길잡이">
+  <div class="helper-bubble" id="helperBubble" role="dialog" aria-label="레서판다 도우미">
     <button type="button" class="helper-close" id="helperCloseBtn" title="도우미 숨기기" aria-label="도우미 숨기기">✕</button>
     <div class="helper-content" id="helperContent"></div>
     <span class="helper-tail" aria-hidden="true"></span>
   </div>
   <div class="helper-dog-wrap">
-    <div class="helper-zzz" id="helperZzz" aria-hidden="true"><span class="z z1">Z</span><span class="z z2">z</span><span class="z z3">z</span></div>
-    <button type="button" class="helper-dog" id="helperDog" aria-label="웹 타임머신 길잡이와 대화하기">
-      <span class="dog-sit" id="dogSit" aria-hidden="true">
-        <img class="dog-layer dog-tail" src="/helper/dog-tail.png" alt="" draggable="false">
-        <img class="dog-layer dog-body" src="/helper/dog-body.png" alt="" draggable="false">
-        <span class="dog-head-group">
-          <img class="dog-layer dog-head" src="/helper/dog-head.png" alt="" draggable="false">
-          <img class="dog-layer dog-ear" src="/helper/dog-ear.png" alt="" draggable="false">
-          <img class="dog-layer dog-eye" src="/helper/dog-eye.png" alt="" draggable="false">
-        </span>
-      </span>
-      <img class="dog-sleep" src="/helper/dog-sleep.png" alt="" aria-hidden="true" draggable="false">
+    <button type="button" class="helper-dog" id="helperDog" aria-label="레서판다 도우미와 대화하기">
+      <span class="helper-panda" id="helperPanda" aria-hidden="true"></span>
     </button>
     <span class="helper-puff" id="helperPuff" aria-hidden="true"><i></i><i></i><i></i></span>
   </div>
@@ -1231,7 +1221,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=64"></script>
+<script src="/desktop.js?v=65"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>
@@ -1243,6 +1233,6 @@
 <script src="/dongnae.js?v=59"></script>
 <script src="/podoshop.js"></script>
 <script src="/nsn.js?v=1"></script>
-<script src="/helper.js"></script>
+<script src="/helper.js?v=63"></script>
 </body>
 </html>

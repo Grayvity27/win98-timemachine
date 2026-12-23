@@ -984,7 +984,7 @@ body.loading, body.loading * { cursor: url('/cursors/wait.png') 6 10, wait !impo
   body.loading, body.loading * { cursor: auto !important; }
 }
 
-/* ===== Office Assistant style helper (도우미) ===== */
+/* ===== 🦊 v6.2 레서판다 도우미 (Office Assistant style helper) ===== */
 .tray-helper-btn {
   background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 0; margin: 0;
   width: 21px; height: 19px; min-height: 0; display: inline-flex; align-items: center; justify-content: center;
@@ -994,39 +994,39 @@ body.loading, body.loading * { cursor: url('/cursors/wait.png') 6 10, wait !impo
 .tray-helper-btn:active { background: rgba(0,0,0,.09); border-color: rgba(70,70,85,.5); }
 .tray-helper-btn img, #stHelper img { width: 16px; height: 16px; image-rendering: auto; }
 
+/* 무대: 화면 아래 작업표시줄 바로 위. JS가 translate3d(x)로 좌우 자율 배회시킨다 */
 .office-helper {
   position: fixed;
-  right: calc(8px + env(safe-area-inset-right, 0px));
-  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  bottom: calc(33px + env(safe-area-inset-bottom, 0px));
+  width: 80px; height: 80px;
   z-index: 88;
-  display: flex; flex-direction: column; align-items: flex-end;
   pointer-events: none; user-select: none; -webkit-user-select: none;
-  transition: right .22s ease;
   font-family: "Gulim", "Malgun Gothic", Tahoma, sans-serif;
+  will-change: transform;
 }
-body.zoom-open .office-helper { right: calc(118px + env(safe-area-inset-right, 0px)); }
-/* AzIT 창이 열려 있는 동안에는 길잡이 강아지가 창 버튼을 가리지 않도록 숨긴다 */
+/* AzIT·피촌쿤 창이 열려 있는 동안에는 레서판다가 창 버튼을 가리지 않도록 숨긴다 */
 body.saimaeul-window-open .office-helper { display: none !important; }
 body.pichonkun-window-open .office-helper { display: none !important; }
 .office-helper.helper-hidden { display: none; }
-.office-helper.dismissing { animation: helperDismiss .26s steps(4, end) forwards; transform-origin: 85% 100%; }
-.office-helper.appearing { animation: helperAppear .34s cubic-bezier(.2,1.35,.5,1) both; transform-origin: 85% 100%; }
+.office-helper.dismissing .helper-dog-wrap { animation: helperDismiss .26s steps(4, end) forwards; }
+.office-helper.appearing .helper-dog-wrap { animation: helperAppear .34s cubic-bezier(.2,1.35,.5,1) both; }
 
 .helper-bubble {
-  display: none; position: relative;
+  display: none; position: absolute; left: 0; bottom: calc(100% + 4px);
   width: 238px; max-width: calc(100vw - 16px);
-  margin-bottom: 7px; padding: 8px 11px 9px 11px;
+  margin: 0; padding: 8px 11px 9px 11px;
   background: #ffffd8; color: #111;
   border: 1px solid #55555f;
   border-radius: 12px !important;
   pointer-events: auto;
-  transform-origin: 82% 100%;
+  transform-origin: 22% 100%;
   box-shadow: 0 8px 22px rgba(0,0,0,.24), 0 1px 3px rgba(0,0,0,.16);
 }
 .office-helper.bubble-open .helper-bubble { display: block; animation: helperBubbleIn .2s ease-out; }
 .office-helper.bubble-pop .helper-bubble { animation: helperBubblePop .16s steps(2, end); }
 .helper-tail {
-  position: absolute; bottom: -7px; right: 38px; width: 12px; height: 12px;
+  position: absolute; bottom: -7px; left: 38px; width: 12px; height: 12px;
   background: #ffffcc; border-right: 1px solid #000; border-bottom: 1px solid #000;
   transform: rotate(45deg); z-index: 1;
 }
@@ -1042,6 +1042,7 @@ body.pichonkun-window-open .office-helper { display: none !important; }
   letter-spacing: -0.3px; word-break: keep-all;
 }
 .helper-text { margin: 0 0 5px; font-size: 11px; line-height: 1.45; color: #111; word-break: keep-all; overflow-wrap: anywhere; }
+.helper-text b { color: #a8431e; }
 .helper-actions { display: flex; flex-direction: column; gap: 1px; }
 .helper-action, .helper-line {
   display: flex; align-items: flex-start; gap: 6px; font-size: 11px; line-height: 1.42; color: #111;
@@ -1069,48 +1070,31 @@ body.pichonkun-window-open .office-helper { display: none !important; }
 }
 .helper-back:hover { color: #c00000; }
 
-/* dog */
-.helper-dog-wrap { position: relative; width: 68px; height: 91px; pointer-events: none; }
+/* 레서판다 (16프레임 스프라이트 시트 · 프레임은 JS가 background-position으로 고른다) */
+.helper-dog-wrap { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; }
+.helper-dog-wrap.hop { animation: helperHop .62s cubic-bezier(.3,.7,.4,1); }
 .helper-dog {
-  position: relative; display: block; width: 68px; height: 91px; padding: 0; margin: 0;
-  background: transparent; border: none; cursor: pointer; pointer-events: auto;
-  touch-action: none; -webkit-tap-highlight-color: transparent; outline: none;
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  padding: 0; margin: 0; background: none; border: 0; border-radius: 0; cursor: pointer;
+  pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .helper-dog:focus-visible { outline: 1px dotted #000; outline-offset: 2px; }
-.dog-sit { position: absolute; inset: 0; display: block; }
-.dog-layer {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-  image-rendering: auto; pointer-events: none; -webkit-user-drag: none;
+.helper-panda {
+  position: absolute; inset: 0; display: block; pointer-events: none;
+  background-image: url("/images/redpanda-sheet.png");
+  background-repeat: no-repeat;
+  background-size: 400% 400%;
+  background-position: 0% 0%;
+  transform: scaleX(var(--flip, 1));
+  transform-origin: 50% 88%;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.2));
+  image-rendering: auto;
 }
-.dog-tail { z-index: 1; transform-origin: 84% 93%; animation: helperTailWag .52s steps(1, end) infinite; }
-.dog-body { z-index: 2; transform-origin: 50% 100%; animation: helperBreathe 3.4s ease-in-out infinite; }
-.dog-head-group { position: absolute; inset: 0; z-index: 3; display: block; transform-origin: 50% 55%; animation: helperHeadBob 3.4s ease-in-out infinite; }
-.dog-head-group .dog-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dog-ear { transform-origin: 60% 9%; animation: helperEarTwitch 5.2s steps(1, end) infinite; }
-.dog-eye { transform-origin: 42% 22%; animation: helperBlink 4.3s steps(1, end) infinite; }
-.dog-sleep {
-  display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-  image-rendering: auto; pointer-events: none; -webkit-user-drag: none;
-}
-.office-helper.sleeping .dog-sit { display: none; }
-.office-helper.sleeping .dog-sleep { display: block; transform-origin: 100% 100%; animation: helperSleepBreath 3.8s ease-in-out infinite; }
-
-.helper-zzz { position: absolute; left: 10px; bottom: 46px; width: 42px; height: 58px; display: none; pointer-events: none; z-index: 4; }
-.office-helper.sleeping .helper-zzz { display: block; }
-.helper-zzz .z {
-  position: absolute; font-family: "Galmuri9", "Gulim", "Courier New", monospace; font-weight: 900;
-  color: #000080; line-height: 1; opacity: 0;
-  text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
-  animation: helperZFloat 2.7s steps(7, end) infinite;
-}
-.helper-zzz .z1 { font-size: 17px; left: 0; bottom: 0; animation-delay: 0s; }
-.helper-zzz .z2 { font-size: 13px; left: 15px; bottom: 9px; animation-delay: .28s; }
-.helper-zzz .z3 { font-size: 10px; left: 28px; bottom: 17px; animation-delay: .56s; }
-
-.helper-puff { position: absolute; right: 2px; bottom: 0; width: 64px; height: 30px; pointer-events: none; z-index: 0; opacity: 0; }
+.office-helper.excited .helper-panda { filter: drop-shadow(0 0 4px rgba(255,205,90,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+.helper-puff { position: absolute; right: 4px; bottom: 2px; width: 64px; height: 30px; pointer-events: none; z-index: 3; opacity: 0; }
 .helper-puff i {
-  position: absolute; bottom: 2px; width: 10px; height: 10px; opacity: 0;
-  background: #fffbe0; border: 1px solid #5d5330; border-radius: 50% !important;
+  position: absolute; bottom: 0; width: 16px; height: 16px; border-radius: 50% !important;
+  background: #fff; border: 1px solid #bbb; opacity: 0;
 }
 .helper-puff i:nth-child(1) { left: 4px; }
 .helper-puff i:nth-child(2) { left: 24px; width: 12px; height: 12px; }
@@ -1120,43 +1104,13 @@ body.pichonkun-window-open .office-helper { display: none !important; }
 .office-helper.poofing .helper-puff i:nth-child(2) { animation-delay: .04s; }
 .office-helper.poofing .helper-puff i:nth-child(3) { animation-delay: .08s; }
 
-.helper-dog.hop { animation: helperHop .58s cubic-bezier(.3,.7,.4,1); }
-.office-helper.excited .dog-tail { animation: helperTailWag .18s steps(1, end) infinite; }
-.office-helper.excited .dog-head-group { animation: helperHeadHappy .34s steps(1, end) 3; }
-.office-helper.excited .dog-eye { animation: none; transform: scaleY(1.25) scaleX(1.1); }
-.office-helper.excited .dog-ear { animation: none; transform: rotate(-9deg); }
-
-@keyframes helperTailWag {
-  0%, 100% { transform: rotate(-12deg); }
-  50% { transform: rotate(13deg); }
-}
-@keyframes helperBreathe {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(1.022); }
-}
-@keyframes helperHeadBob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-0.7px) rotate(-1.2deg); }
-}
-@keyframes helperEarTwitch {
-  0%, 62%, 70%, 100% { transform: rotate(0deg); }
-  64%, 68% { transform: rotate(-9deg); }
-}
-@keyframes helperBlink {
-  0%, 88%, 100% { transform: scaleY(1); }
-  91%, 96% { transform: scaleY(0.12); }
-}
-@keyframes helperHeadHappy {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  50% { transform: rotate(-4deg) translateY(-1.5px); }
-}
 @keyframes helperHop {
-  0% { transform: translateY(0) scale(1, 1); }
-  18% { transform: translateY(3px) scale(1.05, .93); }
-  44% { transform: translateY(-14px) scale(.97, 1.04); }
-  64% { transform: translateY(0) scale(1.04, .95); }
-  78% { transform: translateY(-4px) scale(1, 1); }
-  100% { transform: translateY(0) scale(1, 1); }
+  0% { transform: translateY(0); }
+  18% { transform: translateY(2px) scaleY(.96); }
+  44% { transform: translateY(-15px); }
+  66% { transform: translateY(0) scaleY(.97); }
+  80% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
 }
 @keyframes helperBubbleIn {
   0% { transform: scale(.72) translateY(10px); opacity: 0; }
@@ -1168,22 +1122,12 @@ body.pichonkun-window-open .office-helper { display: none !important; }
   50% { transform: scale(1.02); }
   100% { transform: scale(1); }
 }
-@keyframes helperSleepBreath {
-  0%, 100% { transform: scale(1.16) scaleY(1); }
-  50% { transform: scale(1.16) scaleY(1.04); }
-}
-@keyframes helperZFloat {
-  0% { opacity: 0; transform: translate(0, 8px) scale(.7); }
-  15% { opacity: 1; transform: translate(1px, 0) scale(1); }
-  70% { opacity: 1; transform: translate(5px, -18px) scale(1); }
-  100% { opacity: 0; transform: translate(9px, -28px) scale(.85); }
-}
 @keyframes helperDismiss {
   0% { transform: translateY(0) scale(1); opacity: 1; }
-  100% { transform: translateY(20px) scale(.2); opacity: 0; }
+  100% { transform: translateY(16px) scale(.35); opacity: 0; }
 }
 @keyframes helperAppear {
-  0% { transform: translateY(18px) scale(.25); opacity: 0; }
+  0% { transform: translateY(16px) scale(.3); opacity: 0; }
   70% { transform: translateY(-2px) scale(1.06); opacity: 1; }
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
@@ -1193,11 +1137,8 @@ body.pichonkun-window-open .office-helper { display: none !important; }
 }
 
 @media (max-width: 640px) {
-  .office-helper { right: calc(6px + env(safe-area-inset-right, 0px)); bottom: calc(35px + env(safe-area-inset-bottom, 0px)); }
-  body.zoom-open .office-helper { right: calc(116px + env(safe-area-inset-right, 0px)); }
+  .office-helper { bottom: calc(33px + env(safe-area-inset-bottom, 0px)); }
   .helper-bubble { width: 228px; padding: 6px 9px 7px 9px; }
-  .helper-dog-wrap, .helper-dog { width: 64px; height: 86px; }
-  .helper-tail { right: 34px; }
 }
 
 /* ===== 🎴 화투 카드 공통 (Wikimedia Commons "SVG Hwatu" 48장 세트, CC BY-SA 4.0) ===== */
