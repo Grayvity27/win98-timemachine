@@ -1,17 +1,15 @@
-/* ===== 🏹 활쏘기 (양궁) v4.9 — 클래식 하계올림픽 양궁 감성 업그레이드 =====
+/* ===== 🏹 활쏘기 (양궁) v5.1 — 진짜 손맛 조준 물리 + 16비트 도트 궁수 스프라이트 =====
    공식 컨셉 아트(public/archery/board.webp, 1504×840)를 실제 게임 화면으로 사용합니다.
-   - v4.9 애니메이션 궁수: 배경에서 궁수를 지우고(인페인팅) 관절 리깅으로 다시 그립니다 —
-     활 내림(대기) → 활 올림 → 시위 당겨 얼굴까지(전신 장력) → 발사 반동(시위 진동) → 다시 내림
-   - v4.9 클래식 검은 링 조준선: 흰 테두리 헤일로 + 얇은 검정 이중 링 + 작은 중심점 (과녁 색 위에서도 또렷)
-   - v4.9 손끝 조준: 화면 어디를 눌러 끌어도 조준선이 손끝에 거의 바로 붙습니다(AIM_TAU 0.012).
-     가까운 과녁 안을 직접 누르면 그 자리에서 조준이 시작되고, 그대로 끌어 미세 조정 후 놓으면 발사.
-   - v4.9 자동 흔들림은 v4.6의 약 0.44배 속도·0.35배 진폭으로 아주 느리고 잔잔한 호흡만 남겼고,
-     바람 밀림도 아주 약하게(최대 약 0.04R) 줄여 과녁 한가운데로 가는 길을 방해하지 않습니다.
-   - v4.9 화살이 꽂힌 모습: 발사한 화살은 꽂힌 좌표에 기울어진 자루·깃털·그림자와 함께 박혀
-     다음 3발 라운드가 시작될 때까지 유지됩니다. 왼쪽 미니 과녁과 라운드 상자에도 탄착점이 찍힙니다.
-   - v4.9 3발 × 3라운드 = 9발 토너먼트: 왼쪽 1: 2: 3: 은 지금 라운드 화살 3발의 점수, TOT 는 총점,
-     ROUND 1/2/3 상자는 라운드별 합계와 화살 점수(현재 라운드 강조).
-   - 신호등: 초록 = 조준 가능(깜빡임), 주황 = 활을 당기는 중(한도가 가까워지면 빠르게 깜빡임)
+   - v5.1 도트 궁수 스프라이트 3종: 배경과 같은 16비트 화풍으로 만든 archer-idle.webp(활 내림),
+     archer-draw.webp(활 올려 만장·겨냥), archer-release.webp(발사 반동)를 같은 발/골반 기준점에
+     겹쳐 그립니다. 대기 호흡·당김 떨림·발사 반동은 좌표 흔들림으로 살립니다.
+   - v5.1 진짜 양궁 조준: 매 발 조준선은 과녁 중심에서 벗어난 곳(반지름 0.42R~0.68R)에서 무작위로
+     시작합니다(손끝으로 순간이동하지 않음). 끄는 손가락 이동량에 비례해 상대적으로 움직입니다(1.2배).
+   - v5.1 호흡 흔들림: 활을 당기면 주기 약 5초의 느린 호흡·8자 드리프트가 장력에 따라 커져
+     만장 시 진폭 약 0.24R — 가만히 있으면 노란 10점 링을 벗어나 흔들립니다. 유지 한도가
+     가까워질수록 잔떨림이 커지고, 바람 밀림은 최대 약 0.04R로 약하지만 실제로 화살을 밀어냅니다.
+   - v4.9 클래식 검은 링 조준선(흰 헤일로 + 검정 이중 링 + 중심점), 꽂힌 화살·미니 과녁 탄착점,
+     3발×3라운드 9발 토너먼트·점수 음성(Aoede)·신호등·합성 효과음(twang/thud)은 그대로입니다.
    - 과녁은 아트 픽셀 기준 중심 (771.5, 211) · 반지름 152 → 10등분 링과 판정 100% 일치
    - 점수 음성 안내: 여성 목소리 Aoede (/sfx/archery/score-10.mp3 … score-1.mp3, score-miss.mp3)
      + 시위 튕김(twang)·과녁 명중(thud) 소리(WebAudio 합성, 소리 끄기 토글 존중) */
@@ -29,21 +27,28 @@
   const SET_SIZE = [3, 3, 3];
   const FONT = "Tahoma, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
 
-  /* ---- tuning: 손끝은 빠르게, 자동 흔들림은 아주 느리게 (v4.9) ----
-     - 플레이어가 끄는 손가락/마우스 추적: AIM_TAU 0.012초 (거의 바로 붙는다)
-     - 자동 호흡 흔들림: v4.6 대비 주파수 약 0.44배, 진폭 약 0.35배 (아주 느리고 잔잔하게)
-       v4.6 X: [1.10@0.45, 0.55@0.81, 0.28@1.26] → v4.9: [0.68@0.20, 0.32@0.36, 0.17@0.57]
-       v4.6 Y: [1.00@0.38, 0.50@0.945, 0.26@1.455] → v4.9: [0.62@0.17, 0.30@0.42, 0.16@0.65] */
+  /* ---- tuning v5.1: 진짜 손맛 조준 물리 ----
+     - 매 발 조준선은 과녁 중심에서 벗어난 곳(반지름 AIM_START_MIN~AIM_START_MAX R)에서 무작위로 시작.
+       누른 자리로 순간이동하지 않고, 끄는 상대 이동량(STEER_GAIN 1.2배)만큼만 움직인다.
+     - 손가락/마우스 추적: AIM_TAU 0.012초 — 끄는 만큼 부드럽게 따라온다.
+     - 호흡·8자 드리프트: 주기 약 5초(가로 1.26 rad/s, 세로 2.52 rad/s), 진폭 0.07R(장력 0) → 0.24R(만장). */
   const DRAW_TIME = 1.15;   /* 최대 장력까지 당기는 시간(초) */
   const HOLD_LIMIT = 8.0;   /* 최대 장력 유지 한도(초) — 여유롭게 8초, 넘으면 자동 발사 */
-  const STRAIN_RATE = 0.05; /* 최대 장력 이후 버틸수록 떨림이 커지는 속도 (천천히) */
+  const STRAIN_RATE = 0.05; /* 최대 장력 이후 버틸수록 흔들림이 커지는 속도 */
   const STRAIN_MAX = 1.25;
   const STRAIN_RED = 5.5;   /* 조준링이 빨갛게 달아오르는 버팀 시간(초) */
-  const AIM_TAU = 0.012;    /* 손가락 추적 시정수(초) — 손끝에 거의 바로 따라온다 */
+  const AIM_TAU = 0.012;    /* 끄는 손가락 추적 시정수(초) */
+  const STEER_GAIN = 1.2;   /* 상대 드래그 이동 배율 (손가락 이동량의 1.2배) */
+  const AIM_START_MIN = 0.42; /* 매 발 시작 반지름 최소(R) — 노란 10점 링 밖 */
+  const AIM_START_MAX = 0.68; /* 매 발 시작 반지름 최대(R) */
   const WIND_CURVE = 1.5;
-  const WIND_PUSH = 0.042;  /* 바람 밀림 계수(R 단위) — 최대 약 0.04R, 아주 약하게 */
-  const SWAY_X = [[0.68, 0.20, 0.5], [0.32, 0.36, 1.9], [0.17, 0.57, 0.2]];
-  const SWAY_Y = [[0.62, 0.17, 1.2], [0.30, 0.42, 0.4], [0.16, 0.65, 1.4]];
+  const WIND_PUSH = 0.042;  /* 바람 밀림 계수(R 단위) — 최대 약 0.04R */
+  /* 8자(figure-8) 드리프트: 가로는 주기 약 5.0초(1.26 rad/s), 세로는 그 절반(2.52 rad/s)이라
+     어느 순간에 잡아도 멈추지 않고 계속 흐른다 — [가중치, 각속도 rad/s, 위상] */
+  const SWAY_X = [[0.85, 1.26, 0.4], [0.15, 0.58, 1.1]];
+  const SWAY_Y = [[0.78, 2.52, 1.0], [0.22, 1.31, 2.3]];
+  const SWAY_BASE = 0.07;   /* 장력 0일 때 드리프트 진폭(R) */
+  const SWAY_RANGE = 0.17;  /* 장력 1일 때 더해지는 진폭(R) → 만장 합 0.24R */
   const ROUND_LEN = 3;
 
   /* ---- board artwork coordinates (board.webp: 1504×840) ---- */
@@ -52,7 +57,7 @@
   const TGT = { x: 771.5, y: 211, R: 152 };   /* scene-local target centre + face radius (px) */
   const LIGHT_G = { x: 766, y: 604 };          /* scene-local bulb centres */
   const LIGHT_A = { x: 854, y: 604 };
-  const BOW_PT = { x: 348, y: 356 };           /* scene-local arrow release point (drawn bow front, full draw) */
+  const BOW_PT = { x: 385, y: 381 };           /* scene-local arrow release point (archer-draw.webp 활 앞, 만장) */
   const BEZEL_TILE = { x: 580, y: 722, w: 64, h: 64 };
   const MINI_TGT = { cx: 335.5, cy: 103, R: 70 }; /* mini scoreboard target inside board coords (crop 265,33,141,141) */
 
@@ -153,6 +158,21 @@
   };
   IMG.onerror = () => { imgReady = false; A.imgReady = false; };
   IMG.src = "/archery/board.webp";
+
+  /* v5.1: 16비트 도트 궁수 스프라이트 3종 — 장면(scene) 좌표 기준으로 같은 발/골반 위치에 맞춰져 있다.
+     idle = 활 내림 대기 / draw = 활 올려 만장 / release = 발사 반동 */
+  const SPR = {
+    idle:    { src: "/archery/archer-idle.webp",    x: 41,    y: 270,   img: new Image(), ok: false },
+    draw:    { src: "/archery/archer-draw.webp",    x: -2.6,  y: 165.5, img: new Image(), ok: false },
+    release: { src: "/archery/archer-release.webp", x: -10.5, y: 171.5, img: new Image(), ok: false }
+  };
+  Object.keys(SPR).forEach((k) => {
+    const s = SPR[k];
+    s.img.onload = () => { s.ok = true; if (A.open) resize(); };
+    s.img.onerror = () => { s.ok = false; };
+    s.img.src = s.src;
+  });
+  function sprReady() { return SPR.idle.ok && SPR.draw.ok && SPR.release.ok; }
 
   function getBezelPattern() {
     if (A.pattern) return A.pattern;
@@ -322,10 +342,12 @@
 
   /* ================= aiming: R-unit coords ================= */
   function resetAim() {
-    /* 과녁 바로 옆(흰 링 근처)에서 시작해 손으로 쉽게 끌어올 수 있게 */
-    const side = Math.random() < 0.5 ? -1 : 1;
-    A.aim.x = A.aimTarget.x = side * (0.52 + Math.random() * 0.28);
-    A.aim.y = A.aimTarget.y = 0.46 + Math.random() * 0.30;
+    /* v5.1: 매 발마다 조준선이 과녁 중심에서 벗어난 곳(반지름 0.42R~0.68R)에서 무작위로 시작한다.
+       노란 10점 링 위에서 시작하는 일은 없고, 손끝으로 순간이동하지도 않는다. */
+    const ang = Math.random() * Math.PI * 2;
+    const rad = AIM_START_MIN + Math.random() * (AIM_START_MAX - AIM_START_MIN);
+    A.aim.x = A.aimTarget.x = Math.cos(ang) * rad;
+    A.aim.y = A.aimTarget.y = Math.sin(ang) * rad;
     A.drag = null;
     A.pointerId = null;
     clampAim();
@@ -344,17 +366,25 @@
   }
   function clampAim() { clampPoint(A.aimTarget); clampPoint(A.aim); }
 
-  /* 시위 장력(power)에 따른 아주 느린 호흡 흔들림 + 약한 바람 밀림 (단위: R) */
+  /* v5.1: 장력(power)에 따른 느린 호흡·8자 드리프트 + 유지 한도 끝자락의 잔떨림 + 약한 바람 밀림 (단위: R) */
   function swayAt(now, power) {
     if (!(power > 0)) return { x: 0, y: 0 };
     const t = now - A.t0;
     const over = A.drawing ? Math.max(0, now - A.drawStart - DRAW_TIME) : 0;
+    const held = A.drawing ? Math.max(0, now - A.drawStart) : 0;
     const strain = 1 + Math.min(STRAIN_MAX, over * STRAIN_RATE);
-    const amp = (0.013 + power * 0.052) * strain;
+    const amp = (SWAY_BASE + SWAY_RANGE * Math.pow(power, 0.9)) * strain;
     let x = 0, y = 0;
     for (const [w, f, ph] of SWAY_X) x += w * Math.sin(t * f + ph);
     for (const [w, f, ph] of SWAY_Y) y += w * Math.sin(t * f + ph);
     x *= amp; y *= amp;
+    /* 유지 한도의 끝자락(마지막 약 2.4초)에 가까워질수록 잔떨림이 서서히 커진다 — 놓을 때각을 재는 긴장감 */
+    const near = Math.max(0, Math.min(1, (held - (HOLD_LIMIT - 2.4)) / 2.4));
+    if (near > 0) {
+      const tr = 0.006 + 0.030 * near * near;
+      x += (Math.sin(t * 9.3 + 1.1) + 0.5 * Math.sin(t * 13.7)) * tr;
+      y += (Math.cos(t * 8.1 + 0.4) + 0.5 * Math.sin(t * 12.3 + 2.1)) * tr;
+    }
     const wx = A.wind * WIND_PUSH * (0.35 + 0.65 * Math.pow(power, WIND_CURVE));
     return { x: x + wx, y };
   }
@@ -409,7 +439,7 @@
     A.phase = "aim";
     hideSheet();
     updateHud();
-    setStatus("과녁을 누르거나 끌어 조준! — 꾹 누를수록 활이 당겨지고, 놓으면 발사");
+    setStatus("화면을 누른 채 끌어 조준선을 한가운데로! — 힘이 찬 순간 놓으면 발사");
   }
 
   function updateHud() {
@@ -445,27 +475,17 @@
     if (A.phase !== "aim" || A.drawing || window.__win98Pinching) return;
     if (!inScene(e)) return;
     e.preventDefault();
-    const L = A.layout;
-    if (!L) return;
+    if (!A.layout) return;
     A.drawing = true;
     A.drawStart = performance.now() / 1000;
     A.shotStart = A.drawStart;
     A.power = 0;
     A.pointerId = e.pointerId;
-    /* 바로 가까운 과녁을 누르면(반지름 1.35R 안) 조준선이 누른 자리로 바로 이동하고,
-       그 자리에서 출발해 끄는 만큼 미세 조정된다. 바깥을 누르면 현재 조준선에서 상대 이동. */
-    const p = scenePoint(e);
-    const rx = (p.x - L.tgt.x) / L.tgt.R;
-    const ry = (p.y - L.tgt.y) / L.tgt.R;
-    if (Math.hypot(rx, ry) <= 1.35) {
-      A.aimTarget.x = rx; A.aimTarget.y = ry;
-      clampAim();
-      A.aim.x = A.aimTarget.x; A.aim.y = A.aimTarget.y;
-    }
+    /* v5.1: 누른 자리로 조준선을 순간이동시키지 않는다. 조준선은 이번 발에 무작위로 정해진
+       시작 위치(과녁 중심에서 0.42~0.68R)에 있고, 여기서 끄는 상대 이동량만큼만 움직인다. */
     A.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ax0: A.aim.x, ay0: A.aim.y };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
-    if (Math.abs(rx) < 3 && Math.abs(ry) < 3) setStatus("활을 당기는 중 — 손가락으로 미세 조정하고 힘이 찬 순간 놓으세요!");
-    else setStatus("활을 당기는 중 — 과녁을 누르거나 끌어 조준선을 한가운데에!");
+    setStatus("활을 당기는 중 — 조준선을 끌어 과녁 한가운데로 옮기고, 힘이 찬 순간 놓으세요!");
   }
   function onMove(e) {
     if (!A.drawing || !A.drag || e.pointerId !== A.drag.id) return;
@@ -477,8 +497,8 @@
     const k = A.w / Math.max(1, r.width);
     const px = (e.clientX - A.drag.sx) * k;
     const py = (e.clientY - A.drag.sy) * k;
-    A.aimTarget.x = A.drag.ax0 + px / L.tgt.R;
-    A.aimTarget.y = A.drag.ay0 + py / L.tgt.R;
+    A.aimTarget.x = A.drag.ax0 + (px / L.tgt.R) * STEER_GAIN;
+    A.aimTarget.y = A.drag.ay0 + (py / L.tgt.R) * STEER_GAIN;
     clampAim();
   }
   function cancelDraw() {
@@ -487,7 +507,7 @@
     A.power = 0;
     A.drag = null;
     A.pointerId = null;
-    setStatus("과녁을 누르거나 끌어 조준! — 꾹 누를수록 활이 당겨지고, 놓으면 발사");
+    setStatus("화면을 누른 채 끌어 조준선을 한가운데로! — 힘이 찬 순간 놓으면 발사");
   }
   function onUp(e) {
     if (!A.drawing) return;
@@ -590,9 +610,9 @@
       /* 새 3발 라운드 시작 — 지난 라운드에 꽂힌 화살들을 정리하고 라운드 배너 표시 */
       A.holes = [];
       A.roundBanner = { t0: performance.now() / 1000, round: round + 1 };
-      setStatus("ROUND " + (round + 1) + " 시작! — 화살 3발, 과녁을 눌러 조준하세요");
+      setStatus("ROUND " + (round + 1) + " 시작! — 화살 3발, 누른 채 끌어 조준하세요");
     } else {
-      setStatus("과녁을 누르거나 끌어 조준! — 꾹 누를수록 활이 당겨지고, 놓으면 발사");
+      setStatus("화면을 누른 채 끌어 조준선을 한가운데로! — 힘이 찬 순간 놓으면 발사");
     }
     A.phase = "aim";
     A.drawing = false;
@@ -756,8 +776,11 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(IMG, 0, 0, BOARD.W, BOARD.H);
-    /* animated archer is drawn in board (= scene-local offset) coordinates */
+    /* pixel-art archer is drawn in board (= scene-local offset) coordinates, clipped to the scene */
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(SCENE.x, SCENE.y, SCENE.w, SCENE.h);
+    ctx.clip();
     ctx.translate(SCENE.x, SCENE.y);
     drawArcherBody(now);
     ctx.restore();
@@ -888,7 +911,7 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(IMG, SCENE.x, SCENE.y, SCENE.w, SCENE.h, L.scene.x, L.scene.y, L.scene.w, L.scene.h);
-    /* v4.9 animated archer (rig drawn in scene-local board pixels) */
+    /* v5.1 pixel-art archer sprites (scene-local board pixels, clipped to the scene) */
     drawArcher(now, L);
     /* bezel background for the panel area */
     const pat = getBezelPattern();
@@ -902,283 +925,66 @@
     drawConsoleNarrow(now, L);
   }
 
-  /* ================= v4.9 animated archer rig (scene-local px) =================
-     board.webp 에서 궁수를 안페이트해 지우고, 관절 IK 리깅으로 매 프레임 그립니다.
-     raise r: 0=활 내림(대기) → 1=활 올림 | draw d: 0=시위 느슴 → 1=얼굴까지 당김 */
-  const ARC = {
-    shFar: { x: 168, y: 400 },
-    shNear: { x: 156, y: 410 },
-    gripIdle: { x: 244, y: 530 },
-    gripRaise: { x: 312, y: 390 },
-    handIdle: { x: 228, y: 512 },
-    handDraw: { x: 186, y: 366 },
-    tiltIdle: 52 * Math.PI / 180,
-    bowHalf: 104,
-    armFar: 76,
-    armNear: 70
-  };
-  const PAL = {
-    skin: "#d9a169", skinSh: "#b87c4a", skinOut: "#5c3a1c",
-    shirt: "#2ea333", shirtSh: "#1c7c26", shirtHi: "#5bce52", shirtOut: "#0c4514",
-    pants: "#e2413f", pantsSh: "#b62c34", pantsHi: "#f4665f", pantsOut: "#5a131a",
-    hair: "#1b1f28", hairHi: "#3e4557",
-    bow: "#b87c3c", bowHi: "#e0a25c", bowOut: "#4a2c12",
-    str: "#f5efd8",
-    quiver: "#23262f", quiverHi: "#454c5c",
-    feather: "#e53935", feather2: "#f4efe2"
-  };
-  function lerpN(a, b, t) { return a + (b - a) * t; }
-  function lerpP(a, b, t) { return { x: lerpN(a.x, b.x, t), y: lerpN(a.y, b.y, t) }; }
+  /* ================= v5.1 pixel-art archer (16-bit sprite poses) =================
+     배경과 같은 화풍의 도트 스프라이트 3장을 같은 발/골반 기준점(장면 좌표)에 겹쳐 그립니다.
+     프레임마다 새로 그리지 않고, 아주 약한 호흡·떨림·반동만 좌표에 더합니다. */
   function sstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-  function ik2(s, tg, l1, l2, pickLower) {
-    let dx = tg.x - s.x, dy = tg.y - s.y;
-    let d = Math.hypot(dx, dy);
-    const maxD = l1 + l2 - 0.5, minD = Math.abs(l1 - l2) + 0.5;
-    if (d > maxD) { dx *= maxD / d; dy *= maxD / d; d = maxD; }
-    if (d < minD) { d = minD; }
-    const h = { x: s.x + dx, y: s.y + dy };
-    const ux = dx / d, uy = dy / d;
-    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
-    const hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-    const mx = s.x + ux * a, my = s.y + uy * a;
-    const e1 = { x: mx - uy * hh, y: my + ux * hh };
-    const e2 = { x: mx + uy * hh, y: my - ux * hh };
-    const e = pickLower ? (e1.y >= e2.y ? e1 : e2) : (e1.x <= e2.x ? e1 : e2);
-    return { e, h };
-  }
-  function archerPose(now) {
-    let r = 0, d = 0, vib = 0, kick = 0;
-    const breath = Math.sin(now * 1.05) * 1.6;
+  function archerState(now) {
     if (A.drawing) {
       const p = Math.max(0, Math.min(1, A.power));
-      r = sstep(0, 0.42, p);
-      d = sstep(0.28, 0.98, p);
-    } else if (A.release) {
+      if (p < 0.22) {
+        /* 활을 막 들기 시작한 순간: 대기 자세에서 아주 살짝 들썩인다 */
+        return { key: "idle", dx: 0, dy: Math.sin(now * 27) * 1.1 * p };
+      }
+      /* 당김 자세: 0.22~0.58 구간에서 자세가 완전히 올라오며 12px 정도 떠오른다 */
+      const rise = 1 - sstep(0.22, 0.58, p);
+      const over = Math.max(0, now - A.drawStart - DRAW_TIME);
+      const jit = Math.min(1, over / 2.4);
+      const shake = 0.45 + 2.6 * jit * jit;
+      const sx = Math.sin(now * 39.0) * shake + Math.sin(now * 23.0) * shake * 0.4;
+      const sy = Math.cos(now * 34.0) * shake * 0.7;
+      return { key: "draw", dx: sx, dy: rise * 12 + sy };
+    }
+    if (A.release) {
       const tau = now - A.release.t0;
       if (A.phase === "flight" || A.phase === "wait" || A.phase === "done") {
-        r = 1 - sstep(0.16, 0.62, tau);
-        d = 0;
-        vib = tau < 0.30 ? Math.sin(tau * 85) * Math.exp(-tau * 14) : 0;
-        kick = tau < 0.16 ? Math.sin(Math.min(1, tau / 0.16) * Math.PI) : 0;
+        if (tau < 0.42) {
+          /* 발사 반동: 뒤로 살짝 젖혀졌다가 잔진동이 가라앉는다 */
+          const kick = tau < 0.16 ? Math.sin(Math.min(1, tau / 0.16) * Math.PI) : 0;
+          const decay = Math.exp(-tau * 11);
+          return {
+            key: "release",
+            dx: -kick * 4 + Math.sin(tau * 72) * 2.2 * decay,
+            dy: -kick * 1.5 + Math.cos(tau * 58) * 1.8 * decay
+          };
+        }
+        A.release = null; /* 반동 끝 → 대기 자세 */
       } else {
         A.release = null;
       }
     }
-    return { r, d, vib, kick, breath };
+    return { key: "idle", dx: 0, dy: Math.sin(now * 1.55) * 1.6 };
   }
   function drawArcher(now, L) {
     if (!L) return;
     const sc = L.scene.sc;
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(L.scene.x, L.scene.y, L.scene.w, L.scene.h);
+    ctx.clip();
     ctx.translate(L.scene.x, L.scene.y);
     ctx.scale(sc, sc);
     drawArcherBody(now);
     ctx.restore();
   }
   function drawArcherBody(now) {
-    const pose = archerPose(now);
-    const er = sstep(0, 1, pose.r);
+    const st = archerState(now);
+    const s = SPR[st.key] || SPR.idle;
+    if (!s || !s.ok) return;
     ctx.save();
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-
-    /* ---- geometry ---- */
-    const tilt = ARC.tiltIdle * (1 - er);
-    const ax = Math.sin(tilt), ay = -Math.cos(tilt);   /* grip -> upper limb */
-    const fx = Math.cos(tilt), fy = Math.sin(tilt);    /* bow forward */
-    let gx = lerpN(ARC.gripIdle.x, ARC.gripRaise.x, er);
-    let gy = lerpN(ARC.gripIdle.y, ARC.gripRaise.y, er) + pose.breath * 0.5;
-    gx += pose.kick * 6 * fx; gy += pose.kick * 6 * fy;
-    /* long-hold tremble when the string is at full draw */
-    const over = A.drawing ? Math.max(0, now - A.drawStart - DRAW_TIME) : 0;
-    const tr = (A.drawing && A.power >= 0.999) ? Math.min(1, over / 1.6) : 0;
-    const trx = tr ? Math.sin(now * 41) * 1.8 * tr : 0;
-    const try_ = tr ? Math.cos(now * 37) * 1.3 * tr : 0;
-
-    const far = ik2(ARC.shFar, { x: gx + trx, y: gy + try_ }, ARC.armFar, ARC.armFar, true);
-    const grip = far.h;
-    const handIdleP = { x: ARC.handIdle.x, y: ARC.handIdle.y + pose.breath * 0.5 };
-    const handRaise = { x: grip.x - 20, y: grip.y - 1 };
-    const handTarget = lerpP(lerpP(handIdleP, handRaise, er), ARC.handDraw, pose.d);
-    handTarget.x += trx; handTarget.y += try_;
-    const near = ik2(ARC.shNear, handTarget, ARC.armNear, ARC.armNear, false);
-    const handP = near.h;
-
-    const Lb = ARC.bowHalf, rc = 10;
-    const T_up = { x: grip.x + ax * Lb + fx * rc, y: grip.y + ay * Lb + fy * rc };
-    const T_lo = { x: grip.x - ax * Lb + fx * rc, y: grip.y - ay * Lb + fy * rc };
-    const brace = { x: grip.x - fx * 15, y: grip.y - fy * 15 };
-    const apex = lerpP(brace, handP, pose.d);
-    apex.x += ax * pose.vib * 13; apex.y += ay * pose.vib * 13;
-
-    const seg = (a, b, w, col) => {
-      ctx.strokeStyle = col; ctx.lineWidth = w;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    };
-    const limb = (a, e, b, wOut, wIn, outCol, fillCol) => {
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(e.x, e.y); ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = outCol; ctx.lineWidth = wOut; ctx.stroke();
-      ctx.strokeStyle = fillCol; ctx.lineWidth = wIn; ctx.stroke();
-    };
-
-    /* 1. quiver on the back */
-    const qA = { x: 64, y: 640 }, qB = { x: 142, y: 588 };
-    seg(qA, qB, 37, "#14161c");
-    seg(qA, qB, 30, PAL.quiver);
-    seg({ x: qA.x - 4, y: qA.y - 4 }, { x: qB.x - 4, y: qB.y - 4 }, 5, PAL.quiverHi);
-    const qArrows = [
-      [{ x: 136, y: 592 }, { x: 190, y: 550 }],
-      [{ x: 126, y: 586 }, { x: 176, y: 536 }],
-      [{ x: 114, y: 582 }, { x: 158, y: 532 }]
-    ];
-    for (const [s0, s1] of qArrows) {
-      seg(s0, s1, 5, "#3a2410"); seg(s0, s1, 2.6, "#d8c7a0");
-      const ang = Math.atan2(s1.y - s0.y, s1.x - s0.x);
-      const nx = -Math.sin(ang), ny = Math.cos(ang);
-      ctx.fillStyle = PAL.feather;
-      ctx.beginPath();
-      ctx.moveTo(s1.x, s1.y);
-      ctx.lineTo(s1.x - Math.cos(ang) * 20 + nx * 8, s1.y - Math.sin(ang) * 20 + ny * 8);
-      ctx.lineTo(s1.x - Math.cos(ang) * 4, s1.y - Math.sin(ang) * 4);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = PAL.feather2;
-      ctx.beginPath();
-      ctx.moveTo(s1.x, s1.y);
-      ctx.lineTo(s1.x - Math.cos(ang) * 20 - nx * 8, s1.y - Math.sin(ang) * 20 - ny * 8);
-      ctx.lineTo(s1.x - Math.cos(ang) * 4, s1.y - Math.sin(ang) * 4);
-      ctx.closePath(); ctx.fill();
-    }
-
-    /* 2. far (bow) arm behind the torso */
-    limb(ARC.shFar, far.e, grip, 29, 23, PAL.skinOut, PAL.skin);
-    seg(ARC.shFar, lerpP(ARC.shFar, far.e, 0.55), 36, PAL.shirtOut);
-    seg(ARC.shFar, lerpP(ARC.shFar, far.e, 0.55), 30, PAL.shirt);
-    ctx.beginPath(); ctx.arc(grip.x, grip.y, 12.5, 0, Math.PI * 2);
-    ctx.fillStyle = PAL.skin; ctx.fill(); ctx.strokeStyle = PAL.skinOut; ctx.lineWidth = 3; ctx.stroke();
-
-    /* 3. legs / pants */
-    ctx.fillStyle = PAL.pantsSh;
-    ctx.beginPath(); ctx.moveTo(108, 536); ctx.lineTo(166, 536); ctx.lineTo(162, 663); ctx.lineTo(94, 663); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = PAL.pants;
-    ctx.beginPath(); ctx.moveTo(150, 536); ctx.lineTo(206, 536); ctx.lineTo(218, 663); ctx.lineTo(152, 663); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = PAL.pantsHi; ctx.fillRect(174, 566, 11, 86);
-    ctx.strokeStyle = "rgba(80,10,14,0.55)"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(158, 618); ctx.lineTo(166, 663); ctx.stroke();
-    ctx.strokeStyle = PAL.pantsOut; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(108, 538); ctx.lineTo(94, 663); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(206, 538); ctx.lineTo(218, 663); ctx.stroke();
-    /* belt */
-    ctx.fillStyle = "#2b2b35"; ctx.fillRect(106, 534, 102, 16);
-    ctx.fillStyle = "#4a4a58"; ctx.fillRect(112, 537, 90, 4);
-
-    /* 4. torso (green shirt) */
-    const torsoPath = () => {
-      ctx.beginPath();
-      ctx.moveTo(124, 388);
-      ctx.quadraticCurveTo(102, 420, 104, 468);
-      ctx.lineTo(105, 540);
-      ctx.lineTo(198, 540);
-      ctx.lineTo(203, 476);
-      ctx.quadraticCurveTo(212, 428, 196, 394);
-      ctx.quadraticCurveTo(166, 374, 124, 388);
-      ctx.closePath();
-    };
-    torsoPath(); ctx.fillStyle = PAL.shirt; ctx.fill();
-    ctx.save(); torsoPath(); ctx.clip();
-    ctx.fillStyle = PAL.shirtSh;
-    ctx.beginPath(); ctx.moveTo(96, 380); ctx.lineTo(132, 380); ctx.lineTo(126, 545); ctx.lineTo(96, 545); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = PAL.shirtHi;
-    ctx.beginPath(); ctx.moveTo(184, 398); ctx.lineTo(210, 420); ctx.lineTo(204, 480); ctx.lineTo(186, 470); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(0,60,10,0.25)"; ctx.fillRect(100, 512, 110, 30);
-    ctx.restore();
-    torsoPath(); ctx.strokeStyle = PAL.shirtOut; ctx.lineWidth = 3.5; ctx.stroke();
-    /* quiver strap */
-    seg({ x: 190, y: 398 }, { x: 124, y: 536 }, 11, "#1e2129");
-    seg({ x: 190, y: 398 }, { x: 124, y: 536 }, 5, "#3b4150");
-
-    /* 5. neck + head */
-    ctx.fillStyle = PAL.skinSh; ctx.fillRect(150, 348, 36, 46);
-    ctx.fillStyle = PAL.skin; ctx.fillRect(160, 348, 24, 46);
-    /* collar */
-    ctx.beginPath(); ctx.moveTo(138, 390); ctx.lineTo(168, 374); ctx.lineTo(198, 392); ctx.lineTo(192, 404); ctx.lineTo(166, 388); ctx.lineTo(138, 400); ctx.closePath();
-    ctx.fillStyle = PAL.shirtHi; ctx.fill(); ctx.strokeStyle = PAL.shirtOut; ctx.lineWidth = 2.5; ctx.stroke();
-    /* skull + jaw */
-    ctx.beginPath(); ctx.ellipse(164, 318, 34, 38, 0, 0, Math.PI * 2); ctx.fillStyle = PAL.skin; ctx.fill(); ctx.strokeStyle = PAL.skinOut; ctx.lineWidth = 3; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(184, 338, 23, 21, 0, 0, Math.PI * 2); ctx.fillStyle = PAL.skin; ctx.fill();
-    /* nose */
-    ctx.beginPath(); ctx.moveTo(195, 308); ctx.lineTo(211, 322); ctx.lineTo(195, 331); ctx.closePath(); ctx.fillStyle = PAL.skin; ctx.fill(); ctx.strokeStyle = PAL.skinOut; ctx.lineWidth = 2.5; ctx.stroke();
-    /* cheek shade */
-    ctx.fillStyle = "rgba(150,95,50,0.35)"; ctx.beginPath(); ctx.ellipse(172, 342, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
-    /* ear */
-    ctx.beginPath(); ctx.arc(146, 322, 9, 0, Math.PI * 2); ctx.fillStyle = PAL.skinSh; ctx.fill(); ctx.strokeStyle = PAL.skinOut; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(146, 322, 3.5, 0, Math.PI * 2); ctx.fillStyle = "#8f5f35"; ctx.fill();
-    /* eye, brow, mouth */
-    ctx.fillStyle = "#241710"; ctx.beginPath(); ctx.arc(189, 314, 3.1, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = PAL.hair; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(180, 303); ctx.lineTo(197, 307); ctx.stroke();
-    ctx.strokeStyle = "#7d4b28"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(190, 341); ctx.lineTo(201, 342); ctx.stroke();
-    /* hair cap */
-    ctx.beginPath();
-    ctx.moveTo(124, 338);
-    ctx.bezierCurveTo(114, 290, 140, 265, 168, 265);
-    ctx.bezierCurveTo(192, 265, 203, 282, 200, 301);
-    ctx.bezierCurveTo(190, 296, 176, 300, 170, 310);
-    ctx.bezierCurveTo(158, 312, 152, 323, 150, 339);
-    ctx.lineTo(140, 343);
-    ctx.lineTo(132, 335);
-    ctx.closePath(); ctx.fillStyle = PAL.hair; ctx.fill(); ctx.strokeStyle = "#0b0d12"; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.strokeStyle = PAL.hairHi; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(138, 302); ctx.quadraticCurveTo(152, 280, 176, 281); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(133, 320); ctx.quadraticCurveTo(143, 301, 158, 292); ctx.stroke();
-
-    /* 6. bow, string, nocked arrow */
-    const bowPts = [];
-    for (let i = 0; i <= 24; i++) {
-      const t = -1 + i / 12;
-      const u = t * Lb;
-      const w = rc * Math.pow(Math.abs(t), 2.2);
-      bowPts.push({ x: grip.x + ax * u + fx * w, y: grip.y + ay * u + fy * w });
-    }
-    const traceBow = () => { ctx.beginPath(); bowPts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); };
-    traceBow(); ctx.strokeStyle = PAL.bowOut; ctx.lineWidth = 12.5; ctx.stroke();
-    traceBow(); ctx.strokeStyle = PAL.bow; ctx.lineWidth = 8.5; ctx.stroke();
-    traceBow(); ctx.strokeStyle = "rgba(224,162,92,0.55)"; ctx.lineWidth = 2.6; ctx.stroke();
-    /* grip wrap */
-    seg({ x: grip.x - ax * 15, y: grip.y - ay * 15 }, { x: grip.x + ax * 15, y: grip.y + ay * 15 }, 14, "#3b2a1a");
-    /* string */
-    ctx.strokeStyle = "rgba(30,22,8,0.55)"; ctx.lineWidth = 3.8;
-    ctx.beginPath(); ctx.moveTo(T_up.x, T_up.y); ctx.lineTo(apex.x, apex.y); ctx.lineTo(T_lo.x, T_lo.y); ctx.stroke();
-    ctx.strokeStyle = PAL.str; ctx.lineWidth = 2.1;
-    ctx.beginPath(); ctx.moveTo(T_up.x, T_up.y); ctx.lineTo(apex.x, apex.y); ctx.lineTo(T_lo.x, T_lo.y); ctx.stroke();
-    /* nocked arrow while drawing */
-    if (pose.d > 0.04) {
-      const tipX = Math.max(apex.x + 60, grip.x + 46);
-      const tail = { x: apex.x - 6, y: apex.y }, tip = { x: tipX, y: apex.y };
-      seg(tail, tip, 5.5, "#3a2410"); seg(tail, tip, 2.8, "#dcb26a");
-      ctx.beginPath(); ctx.moveTo(tip.x + 15, tip.y); ctx.lineTo(tip.x - 2, tip.y - 7.5); ctx.lineTo(tip.x - 2, tip.y + 7.5); ctx.closePath();
-      ctx.fillStyle = "#e9edf3"; ctx.fill(); ctx.strokeStyle = "#444a55"; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = PAL.feather;
-      ctx.beginPath(); ctx.moveTo(tail.x + 8, tail.y - 1); ctx.lineTo(tail.x + 28, tail.y - 10); ctx.lineTo(tail.x + 32, tail.y - 2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = PAL.feather2;
-      ctx.beginPath(); ctx.moveTo(tail.x + 8, tail.y + 1); ctx.lineTo(tail.x + 28, tail.y + 10); ctx.lineTo(tail.x + 32, tail.y + 2); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(40,20,10,0.55)"; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(tail.x + 8, tail.y - 1); ctx.lineTo(tail.x + 28, tail.y - 10); ctx.lineTo(tail.x + 32, tail.y - 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tail.x + 8, tail.y + 1); ctx.lineTo(tail.x + 28, tail.y + 10); ctx.lineTo(tail.x + 32, tail.y + 2); ctx.stroke();
-    }
-
-    /* 7. near (draw) arm on top */
-    limb(ARC.shNear, near.e, handP, 31, 24.5, PAL.skinOut, PAL.skin);
-    /* elbow crease */
-    ctx.fillStyle = "rgba(150,95,50,0.45)"; ctx.beginPath(); ctx.arc(near.e.x, near.e.y, 8.5, 0, Math.PI * 2); ctx.fill();
-    /* sleeve */
-    const sle = lerpP(ARC.shNear, near.e, 0.55);
-    seg(ARC.shNear, sle, 37, PAL.shirtOut);
-    seg(ARC.shNear, sle, 31, PAL.shirt);
-    ctx.beginPath(); ctx.arc(ARC.shNear.x, ARC.shNear.y, 17, 0, Math.PI * 2); ctx.fillStyle = PAL.shirt; ctx.fill(); ctx.strokeStyle = PAL.shirtOut; ctx.lineWidth = 3; ctx.stroke();
-    /* hand */
-    ctx.beginPath(); ctx.arc(handP.x, handP.y, 12.5, 0, Math.PI * 2); ctx.fillStyle = PAL.skin; ctx.fill(); ctx.strokeStyle = PAL.skinOut; ctx.lineWidth = 3; ctx.stroke();
-    ctx.strokeStyle = PAL.skinSh; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(handP.x - 1, handP.y + 1, 7, -0.9, 1.6); ctx.stroke();
-
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(s.img, s.x + st.dx, s.y + st.dy);
     ctx.restore();
   }
 
@@ -1584,12 +1390,12 @@
       A.needAimReset = true;
       loadBest();
       updateHud();
-      setStatus("🏹 활쏘기 — 과녁을 누르거나 끌어 조준하고, 힘이 찬 순간 놓으세요");
+      setStatus("🏹 활쏘기 — 화면을 누른 채 끌어 조준선을 옮기고, 힘이 찬 순간 놓으세요");
     }
   };
   window.Archery = Api;
   window.Archery._state = () => A;
-  window.Archery._assetsReady = () => imgReady;
+  window.Archery._assetsReady = () => imgReady && sprReady();
   window.Archery._reticle = (now, powerOverride) => reticlePos(now === undefined ? performance.now() / 1000 : now, powerOverride);
   window.Archery._target = () => {
     const L = A.layout;
@@ -1597,6 +1403,8 @@
     return { cx: L.tgt.x, cy: L.tgt.y, R: L.tgt.R, w: A.w, h: A.h, mode: L.mode, scene: { x: L.scene.x, y: L.scene.y, w: L.scene.w, h: L.scene.h } };
   };
   window.Archery._layout = () => A.layout;
+  window.Archery._sprite = () => archerState(performance.now() / 1000);
+  window.Archery._spritesReady = () => ({ idle: SPR.idle.ok, draw: SPR.draw.ok, release: SPR.release.ok });
   window.Archery._voices = () => ({ unlocked: voicesUnlocked, last: A.lastVoice, keys: VOICE_KEYS.slice() });
   if (window.makeWin98Draggable) window.makeWin98Draggable(win, win.querySelector(".title-bar"));
   loadBest();
