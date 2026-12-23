@@ -632,6 +632,9 @@ function openIeWindow() {
   $("taskIeBtn").classList.remove("hidden");
   $("taskIeBtn").classList.add("pressed");
   bringToFront(ieWindow);
+  /* v5.6: IE를 열면 즐겨찾기 사이드바가 기본으로 펼쳐진 상태 */
+  ensureFavPanelOpen();
+  rescaleFrameSoon();
 }
 function minimizeIeWindow() {
   ieWindow.classList.remove("open");
@@ -1291,14 +1294,26 @@ Promise.all([
   renderFavorites();
 });
 
-favToggleBtn.onclick = () => {
-  const isOpen = favSidebar.classList.toggle("open");
-  favToggleBtn.classList.toggle("active", isOpen);
-  $("favOpenTab").style.display = isOpen ? "none" : "inline-flex";
-  if (frameScroller.style.display === "block") setTimeout(() => applyScale(getFitScale()), 20);
-};
-$("favCollapseBtn").onclick = () => { favSidebar.classList.remove("open"); favToggleBtn.classList.remove("active"); $("favOpenTab").style.display = "inline-flex"; setTimeout(() => { if (frameScroller.style.display === "block") applyScale(getFitScale()); }, 20); };
-$("favOpenTab").onclick = () => { favSidebar.classList.add("open"); favToggleBtn.classList.add("active"); $("favOpenTab").style.display = "none"; };
+/* v5.6: 즐겨찾기 사이드바 열림/닫힘 상태를 한 곳에서 관리 (기본 열림) */
+function rescaleFrameSoon() {
+  setTimeout(() => { if (frameScroller.style.display === "block") applyScale(getFitScale()); }, 20);
+}
+function setFavPanelOpen(open) {
+  favSidebar.classList.toggle("open", open);
+  favToggleBtn.classList.toggle("active", open);
+  favToggleBtn.setAttribute("aria-pressed", open ? "true" : "false");
+  const tab = $("favOpenTab");
+  if (tab) tab.style.display = open ? "none" : "inline-flex";
+  rescaleFrameSoon();
+}
+function ensureFavPanelOpen() {
+  if (!favSidebar.classList.contains("open") || !favToggleBtn.classList.contains("active")) setFavPanelOpen(true);
+}
+favToggleBtn.onclick = () => setFavPanelOpen(!favSidebar.classList.contains("open"));
+$("favCollapseBtn").onclick = () => setFavPanelOpen(false);
+$("favOpenTab").onclick = () => setFavPanelOpen(true);
+/* 첫 로드부터 열림 상태 (HTML 기본값과 동기화) */
+setFavPanelOpen(true);
 
 /* ---------- search form ---------- */
 async function runSearch(url, dateVal) {
@@ -1352,7 +1367,7 @@ $("stProgToggle").onclick = () => {
 };
 $("stFavOpen").onclick = () => {
   closeStartAll(); openIeWindow();
-  if (!favSidebar.classList.contains("open")) favToggleBtn.click();
+  ensureFavPanelOpen();
 };
 $("subIe");
 document.querySelectorAll("[data-open]").forEach(el => {

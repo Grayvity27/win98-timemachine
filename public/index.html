@@ -109,7 +109,7 @@
     <div class="menu-bar">
       <button type="button" class="menu-btn" id="navBackBtn" disabled>뒤로</button>
       <button type="button" class="menu-btn" id="navHomeBtn">홈</button>
-      <button type="button" class="menu-btn fav-btn" id="favToggleBtn">즐겨찾기</button>
+      <button type="button" class="menu-btn fav-btn active" id="favToggleBtn" aria-pressed="true" aria-controls="favSidebar">즐겨찾기</button>
       <button type="button" class="menu-btn" id="winampTopBtn" style="margin-left:auto;">Winamp</button>
     </div>
     <form class="address-bar" id="searchForm">
@@ -151,11 +151,11 @@
           <button type="button" class="win-btn zoom-btn" id="zoomInBtn">+</button>
         </div>
       </div>
-      <aside class="fav-sidebar" id="favSidebar">
-        <div class="fav-side-head"><span>즐겨찾기</span><button type="button" class="win-btn fav-collapse-btn" id="favCollapseBtn" title="패널 접기">▶</button></div>
+      <aside class="fav-sidebar open" id="favSidebar" aria-label="즐겨찾기">
+        <div class="fav-side-head"><span>즐겨찾기</span><button type="button" class="win-btn fav-collapse-btn" id="favCollapseBtn" title="패널 접기" aria-controls="favSidebar">▶</button></div>
         <div class="fav-tree-root" id="favMenu"></div>
       </aside>
-      <button type="button" class="win-btn" id="favOpenTab" style="display:none;">◀</button>
+      <button type="button" class="win-btn" id="favOpenTab" style="display:none;" title="즐겨찾기 패널 열기" aria-controls="favSidebar">◀</button>
     </div>
   </div>
 </div>
@@ -938,7 +938,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=58"></script>
+<script src="/desktop.js?v=59"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>
