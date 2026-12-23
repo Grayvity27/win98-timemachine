@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css">
+<link rel="stylesheet" href="/win98.css?v=57">
 <link rel="stylesheet" href="/podoshop.css">
 </head>
 <body>
@@ -602,9 +602,10 @@
         </div>
       </div>
     </fieldset>
-    <div class="display-tip">💡 빈 바탕화면을 두 번 톡톡(더블클릭)하면 이 창이 열려요. 아이콘은 꾹 누른 채 끌어서 내 마음대로 옮길 수 있어요. (되돌리기: 시작 메뉴 &gt; 아이콘 기본 정렬)</div>
+    <div class="display-tip">💡 빈 바탕화면을 두 번 톡톡(더블클릭)하면 이 창이 열려요. 아이콘은 꾹 누른 채 끌어서 내 마음대로 옮길 수 있고, <b>한 손가락을 대고 다른 손가락으로 톡!</b> 하면 아이콘이 기본 자리로 싹 정렬돼요. (되돌리기: 시작 메뉴 &gt; 아이콘 기본 정렬 · 아래 <b>아이콘 정렬</b> 버튼)</div>
     <div class="display-msg" id="displayMsg" role="status"></div>
     <div class="display-buttons">
+      <button type="button" class="win-btn" id="wpIconArrangeBtn" style="margin-right:auto;">아이콘 정렬</button>
       <button type="button" class="win-btn" id="wpApplyBtn">적용</button>
       <button type="button" class="win-btn" id="wpOkBtn">확인</button>
       <button type="button" class="win-btn" id="wpResetBtn">기본값 복원</button>
@@ -929,6 +930,7 @@
 </div>
 
 <!-- Touch mouse cursor (authentic Windows 98 pointer bitmap, 34px box → arrow ≈20px) -->
+<div class="desktop-toast" id="desktopToast" role="status" aria-live="polite"></div>
 <div id="touchCursor" aria-hidden="true">
   <svg width="34" height="34" viewBox="0 0 32 32" shape-rendering="crispEdges">
     <use id="cursorUse" href="#ic-cursor"/>
@@ -936,7 +938,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js"></script>
+<script src="/desktop.js?v=57"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>

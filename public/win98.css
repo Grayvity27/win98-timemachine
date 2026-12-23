@@ -101,10 +101,31 @@ body.bg-teal .desktop { background: var(--bg-desktop); }
 #desktopIcons .desk-icon img { -webkit-user-drag: none; user-drag: none; }
 #desktopIcons .desk-icon .icon-wrap { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.45)); }
 #desktopIcons .desk-icon .desk-label { text-shadow: 1px 1px 0 #000, -1px 0 0 rgba(0,0,0,.8), 1px 0 0 rgba(0,0,0,.8), 0 1px 0 rgba(0,0,0,.8), 0 -1px 0 rgba(0,0,0,.8); }
+#desktopIcons .desk-icon { z-index: 6; }
 #desktopIcons .desk-icon.free-pos { z-index: 6; }
 #desktopIcons .desk-icon.dragging { z-index: 30; opacity: .9; cursor: url('/cursors/hand.png') 5 0, grabbing; }
 #desktopIcons .desk-icon.dragging .icon-wrap { filter: drop-shadow(2px 3px 2px rgba(0,0,0,.45)); }
 #desktopIcons .desk-icon.dragging .desk-label { background: #000080; outline: 1px dotted #fff; outline-offset: -1px; color: #fff; }
+/* v5.5: 아이콘 자동 정렬(한 손가락 대고 다른 손가락 톡!) — 다가가듯 정리 + 살짝 튀는 확인 애니메이션 */
+#desktopIcons.arranging .desk-icon { transition: transform .34s cubic-bezier(.2,.85,.25,1); }
+#desktopIcons.arranging .desk-icon .icon-wrap { animation: deskIconPop .42s cubic-bezier(.2,1.35,.5,1) both; }
+@keyframes deskIconPop {
+  0% { transform: scale(.88); }
+  55% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+/* v5.5: 아이콘 정렬 확인 토스트 */
+.desktop-toast {
+  position: fixed; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 10px); opacity: 0; pointer-events: none; z-index: 96;
+  background: rgba(0, 0, 128, .93); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .7); border-radius: 9px;
+  padding: 7px 14px; font-family: var(--font-ui); font-size: 11.5px; font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .4); white-space: nowrap; max-width: calc(100vw - 24px);
+  overflow: hidden; text-overflow: ellipsis;
+  transition: opacity .16s ease, transform .24s cubic-bezier(.2,1.3,.5,1);
+}
+.desktop-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ===== Generic Win98 window (v4.5 soft rounded frame) ===== */
 .win-window {

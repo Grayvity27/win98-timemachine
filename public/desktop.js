@@ -297,6 +297,13 @@ const ICON_DRAG_START = 8;
 let iconPositions = {};
 let iconDrag = null;
 let suppressClickUntil = 0;
+let iconArrangeTimer = null;
+let iconFixTimer1 = null, iconFixTimer2 = null;
+
+/* 겹침 판정 규칙: 아이콘 면적의 18% 넘게 겹치면 '가려졌다'고 보고 비켜 놓는다.
+   기본 격자 배치(사이 간격 2~3px)는 겹침이 0%라 그대로 둔다. */
+const ICON_COLLIDE_RATIO = 0.18;
+const ICON_FREE_PAD = 2; /* 비켜 놓을 빈 자리를 고를 때 다른 아이콘과 최소 이만큼은 띄운다 */
 
 function clickSuppressed() { return Date.now() < suppressClickUntil; }
 function suppressClicksBriefly(ms) { suppressClickUntil = Date.now() + (ms || 350); }
@@ -334,18 +341,49 @@ function iconDragBounds(icon) {
   const tbTop = tb ? tb.getBoundingClientRect().top : window.innerHeight - 34;
   return { minLeft: 4, minTop: 4, maxLeft: Math.max(4, window.innerWidth - w - 4), maxTop: Math.max(4, tbTop - h - 4) };
 }
+/* 화면에 실제로 보이는 길잡이 강아지의 상자.
+   - helper-hidden 이거나 display:none(예: AzIT·피촌쿤 창이 열려 있는 동안)이면 null
+   - 잠들면 숨쉬는 애니메이션(scale 1.16·오른쪽 아래 기준)으로 보이는 몸집이 상자보다 커지므로 그만큼 키워 잡는다 */
+function helperDogRect() {
+  const helper = $("officeHelper"), dog = $("helperDog");
+  if (!helper || !dog || helper.classList.contains("helper-hidden")) return null;
+  const cs = getComputedStyle(helper);
+  if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return null;
+  const r = dog.getBoundingClientRect();
+  if (r.width < 4 || r.height < 4) return null;
+  let left = r.left, top = r.top;
+  const right = r.right, bottom = r.bottom;
+  if (helper.classList.contains("sleeping")) {
+    left = right - r.width * 1.16;
+    top = bottom - r.height * 1.16;
+  }
+  return { left: left - 2, top: top - 2, right: right + 2, bottom: bottom + 2 };
+}
+function iconBoxAt(icon, left, top) {
+  const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
+  return { left, top, right: left + w, bottom: top + h, width: w, height: h };
+}
+function rectOverlapRatio(box, other) {
+  const w = Math.min(box.right, other.right) - Math.max(box.left, other.left);
+  const h = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
+  if (w <= 0 || h <= 0) return 0;
+  const area = (box.right - box.left) * (box.bottom - box.top);
+  return area > 0 ? (w * h) / area : 0;
+}
+function rectsTouch(a, b, pad) {
+  const p = pad || 0;
+  return a.left < b.right + p && a.right > b.left - p && a.top < b.bottom + p && a.bottom > b.top - p;
+}
 function clampIconPos(icon, left, top) {
   const b = iconDragBounds(icon);
   let l = Math.max(b.minLeft, Math.min(b.maxLeft, Math.round(left)));
   let t = Math.max(b.minTop, Math.min(b.maxTop, Math.round(top)));
-  /* 오른쪽 아래 길잡이 강아지에 완전히 가리지 않도록 살짝 비켜 놓는다 */
-  const dog = $("helperDog");
-  const helper = $("officeHelper");
-  if (dog && helper && !helper.classList.contains("helper-hidden")) {
-    const hr = dog.getBoundingClientRect();
+  /* 오른쪽 아래 길잡이 강아지에 가리지 않도록 살짝 비켜 놓는다 (잠든 강아지의 커진 몸집까지 포함) */
+  const dog = helperDogRect();
+  if (dog) {
     const w = icon.offsetWidth || 64, h = icon.offsetHeight || 60;
-    if (hr.width > 0 && hr.height > 0 && l + w > hr.left - 2 && l < hr.right + 2 && t + h > hr.top - 2 && t < hr.bottom + 2) {
-      const leftOfDog = Math.round(hr.left - w - 4), aboveDog = Math.round(hr.top - h - 4);
+    if (l + w > dog.left && l < dog.right && t + h > dog.top && t < dog.bottom) {
+      const leftOfDog = Math.round(dog.left - w - 4), aboveDog = Math.round(dog.top - h - 4);
       const moveLeft = Math.abs(l - leftOfDog), moveUp = Math.abs(t - aboveDog);
       if (moveLeft <= moveUp && leftOfDog >= b.minLeft) l = leftOfDog;
       else if (aboveDog >= b.minTop) t = aboveDog;
@@ -360,18 +398,144 @@ function placeIconAt(icon, left, top) {
   icon.style.transform = `translate(${p.left - home.left}px, ${p.top - home.top}px)`;
   icon.classList.add("free-pos");
 }
+
+/* 이 아이콘 상자가 다른 아이콘·길잡이 강아지와 '크게' 겹치는가 */
+function iconCollides(icon, left, top) {
+  const box = iconBoxAt(icon, left, top);
+  const dog = helperDogRect();
+  if (dog && rectOverlapRatio(box, dog) > ICON_COLLIDE_RATIO) return true;
+  const list = desktopIconEls();
+  for (let i = 0; i < list.length; i++) {
+    const ic = list[i];
+    if (ic === icon) continue;
+    const r = ic.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    if (rectOverlapRatio(box, r) > ICON_COLLIDE_RATIO) return true;
+  }
+  return false;
+}
+/* 지금 화면에 놓인 다른 아이콘들의 상자 목록 */
+function iconObstacleRects(exceptIcon) {
+  const out = [];
+  desktopIconEls().forEach(ic => {
+    if (ic === exceptIcon) return;
+    const r = ic.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  });
+  return out;
+}
+/* 가장 가까운 '겹치지 않는 빈 자리' 찾기 — 화면 안(작업표시줄 위)을 벗어나지 않고, 다른 아이콘·강아지와 떨어진 자리 */
+function findNearestFreeIconSpot(icon, left, top, obstacles) {
+  const b = iconDragBounds(icon);
+  const start = clampIconPos(icon, left, top);
+  const dog = helperDogRect();
+  const obs = obstacles || iconObstacleRects(icon);
+  const freeAt = (l, t) => {
+    if (l < b.minLeft || l > b.maxLeft || t < b.minTop || t > b.maxTop) return false;
+    const cand = iconBoxAt(icon, l, t);
+    if (dog && rectsTouch(cand, dog, ICON_FREE_PAD)) return false;
+    for (let i = 0; i < obs.length; i++) if (rectsTouch(cand, obs[i], ICON_FREE_PAD)) return false;
+    return true;
+  };
+  if (freeAt(start.left, start.top)) return start;
+  const STEP = 4;
+  for (let R = 64; R <= 560; R += 64) {
+    let best = null, bestD = Infinity;
+    for (let dy = -R; dy <= R; dy += STEP) {
+      const ty = start.top + dy;
+      if (ty < b.minTop || ty > b.maxTop) continue;
+      for (let dx = -R; dx <= R; dx += STEP) {
+        const d = dx * dx + dy * dy;
+        if (d >= bestD) continue;
+        const lx = start.left + dx;
+        if (lx < b.minLeft || lx > b.maxLeft) continue;
+        if (freeAt(lx, ty)) { best = { left: lx, top: ty }; bestD = d; }
+      }
+    }
+    if (best) return best;
+  }
+  return start;
+}
+/* 저장된 위치를 모두 붙인 뒤, 다른 아이콘이나 강아지 밑에 파묻힌 아이콘이 있으면 가장 가까운 빈 자리로 꺼내 준다.
+   - 기본 자리(끌지 않은) 아이콘을 먼저 자리 잡게 해서, 남이 끌어다 놓은 아이콘 때문에 밀려나지 않게 한다
+   - 고친 위치는 저장해서 다음에 열 때도 그대로 보이게 한다 */
+function ensureDesktopIconsVisible(save) {
+  if (iconDrag) return;
+  const icons = desktopIconEls();
+  if (!icons.length) return;
+  const dog = helperDogRect();
+  const accepted = [];
+  const collidesAccepted = (box) => {
+    if (dog && rectOverlapRatio(box, dog) > ICON_COLLIDE_RATIO) return true;
+    for (let i = 0; i < accepted.length; i++) if (rectOverlapRatio(box, accepted[i]) > ICON_COLLIDE_RATIO) return true;
+    return false;
+  };
+  const accept = (ic) => {
+    const r = ic.getBoundingClientRect();
+    accepted.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  };
+  let changed = false;
+  const ordered = icons.filter(ic => !ic.classList.contains("free-pos"))
+    .concat(icons.filter(ic => ic.classList.contains("free-pos")));
+  ordered.forEach(ic => {
+    const r = ic.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+    if (!collidesAccepted(box)) { accept(ic); return; }
+    const spot = findNearestFreeIconSpot(ic, Math.round(r.left), Math.round(r.top), iconObstacleRects(ic));
+    placeIconAt(ic, spot.left, spot.top);
+    iconPositions[ic.id] = { left: spot.left, top: spot.top };
+    changed = true;
+    accept(ic);
+  });
+  if (changed && save) saveIconPositions();
+}
 function refreshStoredIconPositions() {
   desktopIconEls().forEach(ic => {
     const p = iconPositions[ic.id];
     if (p) placeIconAt(ic, p.left, p.top);
     else { ic.style.transform = ""; ic.classList.remove("free-pos"); }
   });
+  ensureDesktopIconsVisible(true);
+}
+/* 바탕 화면 아이콘 정렬 결과를 잠깐 띄우는 토스트 */
+let desktopToastTimer = null;
+function showDesktopToast(msg) {
+  let el = $("desktopToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "desktopToast";
+    el.className = "desktop-toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  clearTimeout(desktopToastTimer);
+  desktopToastTimer = setTimeout(() => el.classList.remove("show"), 1900);
 }
 function resetDesktopIconPositions(announce) {
   iconPositions = {};
   try { localStorage.removeItem(ICON_POS_KEY); } catch {}
   desktopIconEls().forEach(ic => { ic.style.transform = ""; ic.classList.remove("free-pos", "dragging", "selected"); });
+  clearTimeout(iconFixTimer1); clearTimeout(iconFixTimer2);
   if (announce && statusText) statusText.textContent = "바탕 화면 아이콘을 기본 위치로 정렬했습니다.";
+}
+/* 아이콘을 기본 자리로 되돌리며 미끄러지듯 정리 + 살짝 튀는 확인 애니메이션 + 토스트 (제스처·시작메뉴·디스플레이 창 공용) */
+function arrangeDesktopIconsNow() {
+  const root = $("desktopIcons");
+  if (root) {
+    root.classList.add("arranging");
+    void root.offsetWidth;
+    clearTimeout(iconArrangeTimer);
+    iconArrangeTimer = setTimeout(() => root.classList.remove("arranging"), 480);
+  }
+  resetDesktopIconPositions(true);
+  showDesktopToast("바탕 화면 아이콘을 기본 위치로 정렬했습니다.");
+  playClickSfx(true);
 }
 
 (function initDesktopIconPlacement() {
@@ -426,7 +590,10 @@ function resetDesktopIconPositions(announce) {
       d.el.classList.remove("selected");
       return;
     }
-    const pos = clampIconPos(d.el, d.lastLeft, d.lastTop);
+    let pos = clampIconPos(d.el, d.lastLeft, d.lastTop);
+    /* 다른 아이콘이나 길잡이 강아지와 크게 겹치면 → 가장 가까운 빈 자리로 깔끔하게 비켜 놓는다
+       (휴지통 같은 아이콘이 다른 아이콘 밑에 파묻히는 일 방지) */
+    if (iconCollides(d.el, pos.left, pos.top)) pos = findNearestFreeIconSpot(d.el, pos.left, pos.top);
     iconPositions[d.el.id] = pos;
     saveIconPositions();
     placeIconAt(d.el, pos.left, pos.top);
@@ -437,6 +604,25 @@ function resetDesktopIconPositions(announce) {
   window.addEventListener("resize", refreshStoredIconPositions);
   window.addEventListener("orientationchange", () => setTimeout(refreshStoredIconPositions, 160));
   window.addEventListener("load", refreshStoredIconPositions);
+})();
+
+/* 길잡이 강아지가 다시 나타나면(z-index 88) 그 밑에 깔려 안 보이던 아이콘을 꺼내 준다.
+   강아지는 helper-hidden·AzIT/피촌쿤 창(display:none) 상태일 때 사라졌다가 돌아오므로 class 변화를 지켜본다. */
+(function watchHelperDogForBuriedIcons() {
+  const helper = $("officeHelper"), dog = $("helperDog");
+  if (!helper || typeof MutationObserver === "undefined") return;
+  const kick = () => {
+    clearTimeout(iconFixTimer1); clearTimeout(iconFixTimer2);
+    if (iconDrag) return;
+    /* 나타나는 애니메이션(0.34초·scale) 중에는 상자가 작아 보이므로 조금 뒤 한 번 더 확인 */
+    iconFixTimer1 = setTimeout(() => { if (!iconDrag) ensureDesktopIconsVisible(true); }, 90);
+    iconFixTimer2 = setTimeout(() => { if (!iconDrag) ensureDesktopIconsVisible(true); }, 520);
+  };
+  try {
+    new MutationObserver(kick).observe(helper, { attributes: true, attributeFilter: ["class", "style"] });
+    new MutationObserver(kick).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    if (dog) new MutationObserver(kick).observe(dog, { attributes: true, attributeFilter: ["class", "style"] });
+  } catch {}
 })();
 
 /* ---------- window open/close helpers ---------- */
@@ -1953,8 +2139,7 @@ if ($("stIconArrange")) {
   $("stIconArrange").onclick = (e) => {
     e.stopPropagation();
     closeStartAll();
-    resetDesktopIconPositions(true);
-    playClickSfx(true);
+    arrangeDesktopIconsNow();
   };
 }
 if ($("displayWindow")) {
@@ -2002,6 +2187,12 @@ if ($("displayWindow")) {
     applyWallpaper();
     setDisplayMsg("기본값(초원 배경 · 채우기 · 위치 50% 50%)으로 복원했습니다.");
   };
+  if ($("wpIconArrangeBtn")) {
+    $("wpIconArrangeBtn").onclick = () => {
+      arrangeDesktopIconsNow();
+      setDisplayMsg("바탕 화면 아이콘을 기본 위치로 정렬했습니다.");
+    };
+  }
 }
 
 /* empty desktop: right-click / long-press / double-tap → display properties */
@@ -2068,6 +2259,89 @@ document.addEventListener("pointerup", (e) => {
 }, { passive: true, capture: true });
 document.addEventListener("pointercancel", (e) => {
   if (e.pointerType === "touch" || e.pointerType === "pen") lastEmptyTapUp = null;
+}, { passive: true, capture: true });
+
+/* ---------- 한 손가락을 대고 있는 상태에서 다른 손가락으로 톡 → 바탕화면 아이콘 자동 정렬 (v5.5) ---------- */
+const ARRANGE_HOLD_MIN_MS = 60;   /* 1번 손가락이 먼저 닿아 있어야 하는 최소 시간 (거의 동시에 닿는 핀치·두 손가락 탭 제외) */
+const ARRANGE_TAP_MAX_MS = 350;   /* 2번 손가락은 이 안(350ms)에 떼야 '톡'으로 인정 */
+const ARRANGE_TAP_MAX_PX = 14;    /* 2번 손가락이 이보다 많이 움직이면 취소 */
+const ARRANGE_HOLD_MAX_PX = 18;   /* 1번 손가락은 '대고 있는' 상태 — 이보다 많이 움직이면 취소 */
+const desktopHoldFingers = new Map(); /* pointerId -> { x, y, t, moved } : 빈 바탕화면에 닿아 있는 손가락 */
+let arrangeTap = null;            /* 2번 손가락 후보 { id, x, y, t, moved, holdId } */
+let arrangeGestureAt = 0;
+
+function cancelArrangeTap() { arrangeTap = null; }
+function firstHeldFinger() {
+  let best = null;
+  desktopHoldFingers.forEach((v, id) => { if (!best || v.t < best.t) best = { id, x: v.x, y: v.y, t: v.t, moved: v.moved }; });
+  return best;
+}
+
+document.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  const now = performance.now();
+  const onEmpty = isEmptyDesktopTarget(e.target);
+  if (desktopHoldFingers.size > 0) {
+    /* 두 번째 손가락 */
+    cancelArrangeTap();
+    if (!onEmpty) return;                        /* 창·아이콘·작업표시줄 위는 제외 */
+    if (iconDrag && iconDrag.moved) return;      /* 아이콘을 끄는 중이면 무시 */
+    if (window.__win98Pinching) return;          /* 창 핀치 중이면 무시 */
+    const hold = firstHeldFinger();
+    if (!hold || hold.moved) return;
+    if (now - hold.t < ARRANGE_HOLD_MIN_MS) return;
+    /* 600ms 길게 누르기(디스플레이 창)가 먼저 터지지 않게 멈춘다 */
+    clearTimeout(lpTimer); lpTimer = null; lpStart = null;
+    arrangeTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: now, moved: false, holdId: hold.id };
+    return;
+  }
+  if (!onEmpty) return;
+  if (iconDrag) return; /* 아이콘을 끄는 중이면 새 손가락은 무시 */
+  desktopHoldFingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now, moved: false });
+}, { capture: true, passive: true });
+
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  const hold = desktopHoldFingers.get(e.pointerId);
+  if (hold) {
+    if (!hold.moved && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > ARRANGE_HOLD_MAX_PX) {
+      hold.moved = true;
+      if (arrangeTap && arrangeTap.holdId === e.pointerId) cancelArrangeTap();
+    }
+    return;
+  }
+  if (arrangeTap && e.pointerId === arrangeTap.id && !arrangeTap.moved) {
+    if (Math.hypot(e.clientX - arrangeTap.x, e.clientY - arrangeTap.y) > ARRANGE_TAP_MAX_PX) arrangeTap.moved = true;
+  }
+}, { capture: true, passive: true });
+
+document.addEventListener("pointerup", (e) => {
+  if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  const cand = arrangeTap;
+  if (cand && e.pointerId === cand.id) {
+    arrangeTap = null;
+    const hold = desktopHoldFingers.get(cand.holdId);
+    const quick = performance.now() - cand.t <= ARRANGE_TAP_MAX_MS;
+    if (!cand.moved && quick && hold && !hold.moved && !(iconDrag && iconDrag.moved) && !window.__win98Pinching) {
+      arrangeGestureAt = performance.now();
+      clearTimeout(lpTimer); lpTimer = null; lpStart = null;
+      lastEmptyTapUp = null;                  /* 뒤따르는 빈 바탕화면 더블탭(디스플레이 창) 방지 */
+      suppressClicksBriefly(600);
+      arrangeDesktopIconsNow();
+    }
+    return;
+  }
+  if (desktopHoldFingers.has(e.pointerId)) {
+    desktopHoldFingers.delete(e.pointerId);
+    if (arrangeTap && arrangeTap.holdId === e.pointerId) cancelArrangeTap();
+    if (performance.now() - arrangeGestureAt < 700) lastEmptyTapUp = null;
+  }
+}, { capture: true, passive: true });
+
+document.addEventListener("pointercancel", (e) => {
+  if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  if (arrangeTap && e.pointerId === arrangeTap.id) arrangeTap = null;
+  desktopHoldFingers.delete(e.pointerId);
 }, { passive: true, capture: true });
 
 /* ---------- 부팅 시퀀스: 1) BIOS POST (메모리 카운트업·드라이브 탐지·띡! 비프) → 2) Win98 부팅 스플래시 GIF(~3초, 탭하면 건너뛰기) → 바탕화면 ---------- */
