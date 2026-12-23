@@ -351,7 +351,7 @@
 
   /* v5.2: 10점 명중 화면 흔들림(임팩트 펀치) — 화살이 꽂히는 순간 시작해 0.30~0.35초 동안
      좌우·위아래로 ±5~6px 줄어드는 감쇠 진동. 장면을 아주 살짝 확대해 가장자리가 드러나지 않게 한다. */
-  const SHAKE_Y_RATIO = 0.82; /* 세로 흔들림은 가로의 82% */
+  const SHAKE_Y_RATIO = 0.90; /* 세로 흔들림은 가로의 90% */
   function shakeAt(now) {
     const s = A.shake;
     if (!s) return { x: 0, y: 0, k: 0, ax: 0, ay: 0 };
@@ -599,8 +599,8 @@
     A.lastShot = shot;
     const badge = badgeFor(f.score, f.x10);
     A.flash = f.score >= 10 ? { x: f.ox, y: f.oy, t0: now, big: f.x10 } : null;
-    /* v5.2: 10점 명중 순간의 화면 흔들림 — X10은 0.35초·±6.2px, 10점은 0.30초·±5.4px. 9점 이하는 흔들지 않는다. */
-    A.shake = f.score >= 10 ? { t0: now, dur: f.x10 ? 0.35 : 0.30, amp: f.x10 ? 6.2 : 5.4, score: f.score, x10: f.x10 } : null;
+    /* v5.2: 10점 명중 순간의 화면 흔들림 — X10은 0.35초·±6.4px, 10점은 0.30초·±5.6px. 9점 이하는 흔들지 않는다. */
+    A.shake = f.score >= 10 ? { t0: now, dur: f.x10 ? 0.35 : 0.30, amp: f.x10 ? 6.4 : 5.6, score: f.score, x10: f.x10 } : null;
     A.popups.push({ text: badge.text, x: f.ox, y: f.oy, t0: now, score: f.score, x10: f.x10 });
     playThud(f.score);
     playVoice(f.score);
