@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=63">
+<link rel="stylesheet" href="/win98.css?v=64">
 <link rel="stylesheet" href="/dongnae.css?v=60">
 <link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
@@ -1172,6 +1172,31 @@
 
 <div class="nsn-toast" id="nsnToast" role="status" aria-live="polite"><img src="/icons/nsn-16.png" width="22" height="22" alt=""><span class="nsn-toast-txt" id="nsnToastTxt"></span></div>
 
+<!-- 🐦 v6.4: 폴더 이름 바꾸기 대화 상자 (바탕화면 폴더 아이콘을 ~0.5초 길게 누르면 열림 · .desktop 바깥에 두어 빈 바탕화면 제스처와 겹치지 않게 함) -->
+<div class="folder-rename-overlay" id="folderRenameOverlay" aria-hidden="true">
+  <div class="win-window folder-rename-window" id="folderRenameWindow" role="dialog" aria-modal="true" aria-labelledby="folderRenameTitle">
+    <div class="title-bar" id="folderRenameTitleBar">
+      <span class="title-text"><img class="icon" src="/icons/folder-open-16.png" width="16" height="16" alt=""><span id="folderRenameTitle">폴더 이름 바꾸기</span></span>
+      <div class="title-btns">
+        <button type="button" class="win-btn win-ctrl-btn" id="folderRenameCloseBtn" title="닫기">✕</button>
+      </div>
+    </div>
+    <div class="folder-rename-body">
+      <img class="folder-rename-icon" src="/icons/folder.png" width="32" height="32" alt="">
+      <div class="folder-rename-field">
+        <label class="folder-rename-label" for="folderRenameInput">새 폴더 이름</label>
+        <input type="text" id="folderRenameInput" class="folder-rename-input" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="새 폴더 이름">
+        <div class="folder-rename-now">지금 이름: <b id="folderRenameCurrent"></b></div>
+      </div>
+    </div>
+    <div class="folder-rename-status" id="folderRenameStatus" role="status" aria-live="polite"></div>
+    <div class="folder-rename-actions">
+      <button type="button" class="win-btn folder-rename-btn" id="folderRenameOkBtn">확인</button>
+      <button type="button" class="win-btn folder-rename-btn" id="folderRenameCancelBtn">취소</button>
+    </div>
+  </div>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
@@ -1231,7 +1256,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=65"></script>
+<script src="/desktop.js?v=66"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>

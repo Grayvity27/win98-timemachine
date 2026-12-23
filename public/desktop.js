@@ -368,6 +368,7 @@ document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: fals
 /* ---------- desktop icons (mouse) — 위임 처리(폴더 아이콘·되돌린 아이콘도 동일 동작) ---------- */
 document.addEventListener("click", (e) => {
   if (lastPointerType === "touch") return;
+  if (clickSuppressed()) return; /* v6.4: 길게 누르기 이름 바꾸기 뒤 따라오는 클릭 무시 */
   const ic = e.target.closest("#desktopIcons > .desk-icon");
   if (!ic) return;
   document.querySelectorAll("#desktopIcons > .desk-icon.selected").forEach(x => x.classList.remove("selected"));
@@ -628,6 +629,9 @@ function arrangeDesktopIconsNow() {
       lastLeft: rect.left, lastTop: rect.top
     };
     try { ic.setPointerCapture(e.pointerId); } catch {}
+    /* v6.4: 폴더 아이콘은 길게 누르면(~500ms, 8px 이내) 이름 바꾸기 대화 상자가 열린다 */
+    if (ic.classList.contains("folder-icon")) startFolderIconLongPress(ic, e.pointerId);
+    else cancelFolderIconLongPress();
   });
 
   root.addEventListener("pointermove", (e) => {
@@ -636,6 +640,7 @@ function arrangeDesktopIconsNow() {
     if (!iconDrag.moved) {
       if (Math.hypot(dx, dy) < ICON_DRAG_START) return; /* 8px 미만 = 평소 탭/클릭 */
       iconDrag.moved = true;
+      cancelFolderIconLongPress(); /* v6.4: 끌기 시작 → 길게 누르기 이름 바꾸기 취소 */
       iconDrag.el.classList.add("dragging", "selected");
       document.querySelectorAll(".desk-icon.selected").forEach(x => { if (x !== iconDrag.el) x.classList.remove("selected"); });
       closeStartAll();
@@ -652,6 +657,7 @@ function arrangeDesktopIconsNow() {
 
   const endDrag = (e, cancelled) => {
     if (!iconDrag || e.pointerId !== iconDrag.pointerId) return;
+    cancelFolderIconLongPress(); /* v6.4: 손을 떼면 길게 누르기 타이머 정리 */
     const d = iconDrag; iconDrag = null;
     d.el.classList.remove("dragging");
     clearFolderDropHighlight();
@@ -871,13 +877,15 @@ function deleteFolderById(id) {
   return true;
 }
 
-function renameFolderById(id, raw) {
+/* v6.4: 이름 바꾸기 공통 처리 — 폴더 창의 [이름 변경]과 바탕화면 길게 누르기 대화 상자가 함께 쓴다.
+   빈 이름 · 같은 이름 · 중복 이름 검사 → 저장(localStorage) · 아이콘 라벨 · 새 울음소리까지 동일하게 처리 */
+function performFolderRename(id, raw) {
   const f = folderState.folders.find((x) => x.id === id);
-  if (!f) return false;
+  if (!f) return { ok: false, msg: "폴더를 찾을 수 없어요." };
   const name = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim().slice(0, 24);
-  const setStatus = (msg) => { const el = $("folderStatus"); if (el) el.textContent = msg; };
-  if (!name) { setStatus("폴더 이름을 입력해 주세요."); return false; }
-  if (name === f.name) { setStatus("현재 이름과 같아요. 새 이름을 입력한 뒤 [이름 변경]을 눌러 주세요."); return false; }
+  if (!name) return { ok: false, msg: "폴더 이름을 입력해 주세요." };
+  if (name === f.name) return { ok: false, same: true, msg: "현재 이름과 같아요. 새 이름을 입력한 뒤 [이름 변경]을 눌러 주세요." };
+  if (folderState.folders.some((x) => x !== f && x.name === name)) return { ok: false, msg: `'${name}' 폴더가 이미 있어요. 다른 이름을 입력해 주세요.` };
   const oldKey = birdKeyForName(f.name);
   f.name = name;
   saveFolders();
@@ -888,10 +896,15 @@ function renameFolderById(id, raw) {
   }
   const newKey = birdKeyForName(name);
   if (newKey && newKey !== oldKey) playBirdSfx(newKey);
-  setStatus(`이름을 '${name}'(으)로 바꿨어요.` + (newKey && newKey !== oldKey ? ` ${newKey} 울음소리!` : ""));
+  const msg = `이름을 '${name}'(으)로 바꿨어요.` + (newKey && newKey !== oldKey ? ` ${newKey} 울음소리!` : "");
   showDesktopToast(`폴더 이름을 '${name}'(으)로 바꿨어요.`);
   playClickSfx(true);
-  return true;
+  return { ok: true, name: name, msg: msg };
+}
+function renameFolderById(id, raw) {
+  const r = performFolderRename(id, raw);
+  const el = $("folderStatus"); if (el) el.textContent = r.msg;
+  return r.ok;
 }
 
 function folderIconAtPoint(x, y, exclude) {
@@ -999,6 +1012,156 @@ function bindFolderWindow() {
   makeDraggable(fw, $("folderTitleBar"));
 }
 
+/* ---------- 🐦 v6.4: 바탕화면 폴더 아이콘 길게 누르기(~500ms) → 폴더 이름 바꾸기 대화 상자 ----------
+   - 터치(아이폰 사파리)와 마우스 모두: 폴더 아이콘을 500ms 동안 8px 이내로 누르고 있으면 열림
+   - 8px 넘게 움직이면(끌기) 취소, 손을 떼면 취소, 두 번째 손가락이 닿으면 취소
+   - 길게 누르기가 터지면 따라오는 클릭/탭을 막아 폴더 창이 곧바로 열리지 않게 한다
+   - 빈 바탕화면 길게 누르기(디스플레이 등록 정보)는 .desk-icon 제외 규칙으로 그대로 유지 */
+const FOLDER_RENAME_LONGPRESS_MS = 500;
+let folderLp = null; /* { timer, icon, pointerId, folderId } — 대기 중인 폴더 아이콘 길게 누르기 */
+let folderRenameState = { folderId: null, openedAt: 0, guardUntil: 0, holdGuard: false, holdPointerId: null };
+
+function cancelFolderIconLongPress() {
+  if (folderLp) {
+    if (folderLp.timer) clearTimeout(folderLp.timer);
+    folderLp = null;
+  }
+}
+function startFolderIconLongPress(icon, pointerId) {
+  cancelFolderIconLongPress();
+  const folderId = icon.dataset.folderId;
+  if (!folderId) return;
+  const lp = { timer: 0, icon: icon, pointerId: pointerId, folderId: folderId };
+  lp.timer = setTimeout(() => {
+    if (folderLp !== lp) return;
+    lp.timer = 0;
+    folderLp = null;
+    if (!icon.isConnected || iconDrag === null || iconDrag.el !== icon || iconDrag.moved) return;
+    fireFolderIconLongPress(icon, folderId, lp.pointerId);
+  }, FOLDER_RENAME_LONGPRESS_MS);
+  folderLp = lp;
+}
+function fireFolderIconLongPress(icon, folderId, pointerId) {
+  /* 이번 포인터의 끌기 상태를 정리해, 손을 떼기 전에 움직여도 아이콘이 끌려가지 않게 한다 */
+  if (iconDrag && iconDrag.el === icon) {
+    try { icon.releasePointerCapture(iconDrag.pointerId); } catch {}
+    icon.classList.remove("dragging");
+    iconDrag = null;
+  }
+  suppressClicksBriefly(650);  /* 손을 뗄 때 따라오는 클릭/탭 → 폴더 창 열림 방지 */
+  lastEmptyTapUp = null;       /* 빈 바탕화면 더블탭으로 오인되지 않게 */
+  closeStartAll();
+  /* 시각·촉각 피드백: 아이콘이 톡 튀는 펄스 + 라벨 강조 + 짧은 진동 */
+  icon.classList.remove("folder-rename-fire");
+  void icon.offsetWidth;
+  icon.classList.add("folder-rename-fire");
+  setTimeout(() => icon.classList.remove("folder-rename-fire"), 600);
+  try { if (typeof navigator.vibrate === "function") navigator.vibrate(12); } catch {}
+  playClickSfx(true);
+  openFolderRenameDialog(folderId, { holdGuard: true, holdPointerId: pointerId });
+}
+/* 대기 중에 다른 손가락이 닿으면(핀치 등) 길게 누르기 취소 */
+document.addEventListener("pointerdown", (e) => {
+  if (folderLp && e.pointerId !== folderLp.pointerId) cancelFolderIconLongPress();
+}, { capture: true, passive: true });
+document.addEventListener("pointercancel", (e) => {
+  if (folderLp && e.pointerId === folderLp.pointerId) cancelFolderIconLongPress();
+}, { capture: true, passive: true });
+/* 길게 누르고 있던 손가락을 떼기 전까지는 대화 상자 클릭을 막는다(손을 떼며 생기는 클릭으로 취소·확인·배경 닫힘이 눌리지 않게) */
+["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (!folderRenameState.holdGuard) return;
+  if (folderRenameState.holdPointerId != null && e.pointerId !== folderRenameState.holdPointerId) return;
+  folderRenameState.holdGuard = false;
+  folderRenameState.holdPointerId = null;
+  folderRenameState.guardUntil = performance.now() + 220;
+  suppressClicksBriefly(450);
+}, { capture: true, passive: true }));
+
+function folderRenameGuarded() {
+  return performance.now() < folderRenameState.guardUntil;
+}
+function setFolderRenameStatus(msg, warn) {
+  const st = $("folderRenameStatus");
+  if (!st) return;
+  st.textContent = msg || "";
+  st.classList.toggle("warn", !!warn);
+}
+function openFolderRenameDialog(folderId, opts) {
+  opts = opts || {};
+  const f = folderState.folders.find((x) => x.id === folderId);
+  const ov = $("folderRenameOverlay"), inp = $("folderRenameInput");
+  if (!f || !ov || !inp) return false;
+  folderRenameState.folderId = folderId;
+  folderRenameState.openedAt = performance.now();
+  folderRenameState.holdGuard = !!opts.holdGuard;
+  folderRenameState.holdPointerId = opts.holdPointerId != null ? opts.holdPointerId : null;
+  folderRenameState.guardUntil = folderRenameState.holdGuard ? Infinity : folderRenameState.openedAt + (opts.guardMs != null ? opts.guardMs : 0);
+  const cur = $("folderRenameCurrent"); if (cur) cur.textContent = f.name;
+  inp.value = f.name;
+  setFolderRenameStatus("", false);
+  ov.classList.add("open");
+  ov.setAttribute("aria-hidden", "false");
+  const focusDelay = opts.focusDelay != null ? opts.focusDelay : 30;
+  setTimeout(() => {
+    if (folderRenameState.folderId !== folderId) return;
+    try {
+      inp.focus({ preventScroll: true });
+      inp.setSelectionRange(0, inp.value.length);
+    } catch {}
+  }, focusDelay);
+  return true;
+}
+function closeFolderRenameDialog() {
+  const ov = $("folderRenameOverlay"), inp = $("folderRenameInput");
+  if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+  if (inp) { try { inp.blur(); } catch {} }
+  folderRenameState.folderId = null;
+  folderRenameState.holdGuard = false;
+  folderRenameState.holdPointerId = null;
+  folderRenameState.guardUntil = 0;
+}
+function submitFolderRenameDialog() {
+  if (folderRenameGuarded()) return;
+  const id = folderRenameState.folderId;
+  const f = folderState.folders.find((x) => x.id === id);
+  const inp = $("folderRenameInput");
+  if (!f || !inp) { closeFolderRenameDialog(); return; }
+  const clean = String(inp.value == null ? "" : inp.value).replace(/\s+/g, " ").trim().slice(0, 24);
+  if (!clean) {
+    setFolderRenameStatus("폴더 이름을 입력해 주세요.", true);
+    try { inp.focus({ preventScroll: true }); } catch {}
+    return;
+  }
+  if (clean === f.name) { closeFolderRenameDialog(); return; } /* 이름을 그대로 두고 확인 → 그냥 닫기 */
+  const r = performFolderRename(id, inp.value);
+  if (!r.ok) {
+    setFolderRenameStatus(r.msg, true);
+    try { inp.focus({ preventScroll: true }); inp.setSelectionRange(0, inp.value.length); } catch {}
+    return;
+  }
+  const fs = $("folderStatus"); if (fs) fs.textContent = r.msg;
+  closeFolderRenameDialog();
+}
+function bindFolderRenameDialog() {
+  const ov = $("folderRenameOverlay");
+  if (!ov) return;
+  const okBtn = $("folderRenameOkBtn"), cancelBtn = $("folderRenameCancelBtn"), closeBtn = $("folderRenameCloseBtn"), inp = $("folderRenameInput");
+  if (okBtn) okBtn.addEventListener("click", () => submitFolderRenameDialog());
+  if (cancelBtn) cancelBtn.addEventListener("click", () => { if (folderRenameGuarded()) return; playClickSfx(true); closeFolderRenameDialog(); });
+  if (closeBtn) closeBtn.addEventListener("click", () => { if (folderRenameGuarded()) return; playClickSfx(true); closeFolderRenameDialog(); });
+  ov.addEventListener("click", (e) => { if (e.target === ov && !folderRenameGuarded()) closeFolderRenameDialog(); });
+  if (inp) {
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitFolderRenameDialog(); }
+      else if (e.key === "Escape") { e.preventDefault(); closeFolderRenameDialog(); }
+    });
+    inp.addEventListener("input", () => setFolderRenameStatus("", false));
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && folderRenameState.folderId) closeFolderRenameDialog();
+  });
+}
+
 (function initBirdFolders() {
   const root = $("desktopIcons");
   if (!root) return;
@@ -1040,6 +1203,9 @@ function bindFolderWindow() {
   saveIconPositions();
   ensureDesktopIconsVisible(true);
   bindFolderWindow();
+  bindFolderRenameDialog();
+  /* v6.4: 폴더 아이콘 길게 누르기 중에 브라우저 기본 메뉴(콜아웃·컨텍스트 메뉴)가 뜨지 않게 */
+  root.addEventListener("contextmenu", (e) => { if (e.target.closest(".folder-icon")) e.preventDefault(); });
   prefetchBirdSfx();
 })();
 window.BirdFolders = {
@@ -1048,6 +1214,8 @@ window.BirdFolders = {
   open: openFolderWindow,
   close: closeFolderWindow,
   rename: renameFolderById,
+  renameDialog: openFolderRenameDialog,
+  closeRenameDialog: closeFolderRenameDialog,
   remove: deleteFolderById,
   moveIn: moveIconToFolder,
   moveOut: moveIconOutOfFolder,
