@@ -4,6 +4,8 @@
      0.012초→0.07초로 늘려 툭툭 튀지 않고 묵직하게 따라옵니다. 자동 호흡 흔들림은 약 3배 느리게
      (가로 주기 약 15초·세로 약 10초, 만장 진폭 약 0.17R) — 가만히 1.5초에 약 0.10R, 3.5초면
      노란 10점 링을 벗어나 빨강·파랑으로 흘러갑니다. 끝자락 잔떨림도 느리고 잔잔하게 낮췄습니다.
+   - v5.2 10점 명중 화면 흔들림: 화살이 노란 10점 링에 꽂히는 순간 장면이 좌우·위아래로 ±5~6px
+     줄어드는 임팩트 펀치(0.30초, X10은 0.35초)가 울리고, 9점 이하에서는 흔들리지 않습니다.
    - v5.1 도트 궁수 스프라이트 3종: 배경과 같은 16비트 화풍으로 만든 archer-idle.webp(활 내림),
      archer-draw.webp(활 올려 만장·겨냥), archer-release.webp(발사 반동)를 같은 발/골반 기준점에
      겹쳐 그립니다. 대기 호흡·당김 떨림·발사 반동은 좌표 흔들림으로 살립니다.
@@ -96,6 +98,7 @@
     arrowsLeft: TOTAL_ARROWS, score: 0, best: 0, bestBefore: 0,
     shots: [], shotLog: [], holes: [], popups: [], flash: null, flight: null,
     shotStart: 0, shotTime: 0, release: null, roundBanner: null,
+    shake: null, /* v5.2: 10점 명중 순간의 화면 흔들림(임팩트 펀치) */
     timers: [], lastVoice: null, lastShot: null
   };
   window.Archery = window.Archery || {};
@@ -346,6 +349,22 @@
     } catch {}
   }
 
+  /* v5.2: 10점 명중 화면 흔들림(임팩트 펀치) — 화살이 꽂히는 순간 시작해 0.30~0.35초 동안
+     좌우·위아래로 ±5~6px 줄어드는 감쇠 진동. 장면을 아주 살짝 확대해 가장자리가 드러나지 않게 한다. */
+  const SHAKE_Y_RATIO = 0.82; /* 세로 흔들림은 가로의 82% */
+  function shakeAt(now) {
+    const s = A.shake;
+    if (!s) return { x: 0, y: 0, k: 0, ax: 0, ay: 0 };
+    const age = now - s.t0;
+    if (age < 0) return { x: 0, y: 0, k: 0, ax: 0, ay: 0 };
+    if (age >= s.dur) { A.shake = null; return { x: 0, y: 0, k: 0, ax: 0, ay: 0 }; }
+    const k = Math.pow(1 - age / s.dur, 2); /* 처음엔 세게, 부드럽게 가라앉는 감쇠 */
+    const ax = s.amp, ay = s.amp * SHAKE_Y_RATIO;
+    const x = (Math.sin(age * 92 + 0.4) * 0.7 + Math.sin(age * 131 + 1.0) * 0.3) * ax * k;
+    const y = (Math.sin(age * 73 + 1.9) * 0.75 + Math.sin(age * 109 + 0.3) * 0.25) * ay * k;
+    return { x, y, k, ax, ay };
+  }
+
   /* ================= aiming: R-unit coords ================= */
   function resetAim() {
     /* v5.1: 매 발마다 조준선이 과녁 중심에서 벗어난 곳(반지름 0.42R~0.68R)에서 무작위로 시작한다.
@@ -433,6 +452,7 @@
     A.flash = null;
     A.flight = null;
     A.release = null;
+    A.shake = null;
     A.roundBanner = { t0: performance.now() / 1000, round: 1 };
     A.lastShot = null;
     A.drawing = false;
@@ -579,6 +599,8 @@
     A.lastShot = shot;
     const badge = badgeFor(f.score, f.x10);
     A.flash = f.score >= 10 ? { x: f.ox, y: f.oy, t0: now, big: f.x10 } : null;
+    /* v5.2: 10점 명중 순간의 화면 흔들림 — X10은 0.35초·±6.2px, 10점은 0.30초·±5.4px. 9점 이하는 흔들지 않는다. */
+    A.shake = f.score >= 10 ? { t0: now, dur: f.x10 ? 0.35 : 0.30, amp: f.x10 ? 6.2 : 5.4, score: f.score, x10: f.x10 } : null;
     A.popups.push({ text: badge.text, x: f.ox, y: f.oy, t0: now, score: f.score, x10: f.x10 });
     playThud(f.score);
     playVoice(f.score);
@@ -913,13 +935,16 @@
     text("Best " + A.best, cx[3], y, 12, "#ffe9a6", "center", "#0a2414");
   }
 
-  function drawNarrow(now, L) {
+  /* v5.2: 좁은 화면을 장면(과녁)과 하단 패널로 나눠 그린다 — 화면 흔들림은 장면에만 적용된다 */
+  function drawNarrowScene(now, L) {
     /* scene */
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(IMG, SCENE.x, SCENE.y, SCENE.w, SCENE.h, L.scene.x, L.scene.y, L.scene.w, L.scene.h);
     /* v5.1 pixel-art archer sprites (scene-local board pixels, clipped to the scene) */
     drawArcher(now, L);
+  }
+  function drawNarrowPanel(now, L) {
     /* bezel background for the panel area */
     const pat = getBezelPattern();
     if (pat) { ctx.fillStyle = pat; ctx.fillRect(0, L.scene.h, L.Wc, L.Hc - L.scene.h); }
@@ -1283,14 +1308,30 @@
       text("불러오는 중…", A.w / 2, A.h / 2, 13, "#ffe9a6", "center", "#082412");
       return;
     }
+    if (L.mode !== "wide") drawNarrowPanel(now, L);
+    /* v5.2: 10점 명중 화면 흔들림 — 장면(좁은 화면) 또는 보드 전체(넓은 화면)를 흔들며 그린다.
+       가장자리가 드러나지 않도록 흔들림 크기에 맞춰 아주 살짝 확대(펀치 줌)한다. */
+    const sh = shakeAt(now);
+    let shaken = false;
+    if (sh.k > 0) {
+      const clip = L.mode === "wide" ? { x: 0, y: 0, w: A.w, h: A.h } : { x: L.scene.x, y: L.scene.y, w: L.scene.w, h: L.scene.h };
+      const z = 1 + Math.max(2 * sh.ax / clip.w, 2 * sh.ay / clip.h) * sh.k * 1.2;
+      const cx = clip.x + clip.w / 2, cy = clip.y + clip.h / 2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(clip.x, clip.y, clip.w, clip.h); ctx.clip();
+      ctx.translate(sh.x, sh.y);
+      ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-cx, -cy);
+      shaken = true;
+    }
     if (L.mode === "wide") drawWide(now, L);
-    else drawNarrow(now, L);
+    else drawNarrowScene(now, L);
     drawLights(now, L);
     drawHoles(now, L);
     drawFlash(now, L);
     drawFlight(now, L);
     drawReticle(now, L);
     drawPopups(now, L);
+    if (shaken) ctx.restore();
   }
 
   function update(now) {
@@ -1388,6 +1429,7 @@
       A.flash = null;
       A.flight = null;
       A.release = null;
+      A.shake = null;
       A.roundBanner = null;
       A.lastShot = null;
       A.lastVoice = null;
@@ -1404,6 +1446,7 @@
   window.Archery._state = () => A;
   window.Archery._assetsReady = () => imgReady && sprReady();
   window.Archery._reticle = (now, powerOverride) => reticlePos(now === undefined ? performance.now() / 1000 : now, powerOverride);
+  window.Archery._shake = (now) => shakeAt(now === undefined ? performance.now() / 1000 : now);
   window.Archery._target = () => {
     const L = A.layout;
     if (!L) return null;
