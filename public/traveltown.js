@@ -15,7 +15,7 @@
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
    - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
-   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=83, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
+   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=84, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
    - v7.8: 🚀 대기실 로비 리뉴얼(목업 965F09D2 — 히어로 배너·황금 방 코드 바[4칸 XZPY·복사/공유]·왕관 방장 좌석·캐릭터 상세 보기·양피지 방 설정·AI봇/게임시작/방나가기 버튼·산토리니 푸터) + 영화급 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝(보라 워프 GIF 30fps 보간 영상 + 캔버스 별 광선 스트릭 + 터빈→스냅 붐→섬광 WebAudio + 타이틀 펀치인 + BGM 더킹, 건너뛰기·reduced-motion 지원)
 */
 (function () {
@@ -26,7 +26,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.3";
+  const VERSION = "8.4";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -556,7 +556,7 @@
      window.__win98Muted 이면 재생하지 않고 log 에만 남깁니다. (BGM 음소거와 무관)
   ============================================================ */
   const PlaneAudio = (function () {
-    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=83", land: "/traveltown/sfx/plane-tire-land.mp3?v=83" };
+    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=84", land: "/traveltown/sfx/plane-tire-land.mp3?v=84" };
     const VOL = { fly: 0.82, land: 0.95 };
     const cache = {};
     const log = [];
@@ -721,7 +721,7 @@
       const pill = document.createElement("div"); pill.className = "tt-flight-pill";
       pill.style.setProperty("--pc", c.color);
       pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
-      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=83" alt="" draggable="false">`;
+      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=84" alt="" draggable="false">`;
       L.append(shadow, trail, plane, pill);
 
       const tok = tokenOf(f.pid);
@@ -894,8 +894,8 @@
        · 전역 소리 끔(window.__win98Muted)이면 잠시 멈추고, 풀리면 사용자의 BGM 설정대로 재개
        · 캐릭터 음성(CharacterVoicePlayer)·주사위 실녹음(DiceAudio)·SFX·'뽁' 소리와 완전 독립!
   ============================================================ */
-  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=83";
-  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=83";
+  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=84";
+  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=84";
   const BGM_TRACKS = { theme: BGM_SRC, ingame: BGM_INGAME_SRC };
   const BGM_DEFAULT_VOL = 0.45;
   const BGM_XFADE_MS = 900; /* v7.9 — 랜딩/로비(theme) ↔ 본판(ingame) 크로스페이드 */
@@ -1189,51 +1189,81 @@
   }
 
   /* ============================================================
-     🚀 v7.8 — 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝
-       · 0.00–0.45s  대기: 보랏빛 고리 주위로 별이 거의 멈춰 반짝이고, 터빈 소리가 고조
-       · 0.45s SNAP!  모든 별이 흰색·아이스블루·보랏빛 광선 스트릭으로 화면 밖으로 질주
-                      + 카메라 흔들림 + 깊은 베이스 WHOOSH/BOOM
-       · 1.15–2.00s  «트래블타운 · 세계여행 출발!» 타이틀이 터널을 뚫고 앞으로 날아옴
-       · 2.00–2.40s  블루-화이트 섬광과 함께 세계지도 보드로 선명하게 전환
-       · 베이스: 사용자 제공 보라 워프 GIF(warp-intro.gif)를 30fps로 보간한 영상(webm/mp4, GIF 폴백)
-       · window.__win98Muted 존중 · prefers-reduced-motion 이면 짧은 페이드만 · BGM은 잠깐 더킹
+     🚀 v8.4 — 단일 소실점(1-Point Perspective) 일체형 하이퍼스페이스 워프 오프닝
+       · v7.8 의 컨셉아트 GIF/영상 + 별도 빛줄기 오버레이 이중 구조를 완전히 제거하고,
+         풀스크린 <canvas> 하나(DPR 반영·60fps)에서 화면 정중앙 소실점 (cx = w/2, cy = h/2)으로
+         모든 별이 하나의 3D z-깊이 수식으로 일제히 방사형 스트릭이 된다.
+       · 0.00–0.40s  깊은 우주 정지 대기 — 작은 별빛 반짝임 · 중심 소실점 미세 맥동
+       · 0.40–1.55s  스냅 가속 — 모든 별이 같은 소실점에서 굵고 날카로운 광선으로 뻗음
+       · 1.55–2.35s  워프 터널 절정 — «트래블타운 · 세계여행 출발!» 타이틀 펀치인
+       · 2.35–2.75s  중앙에서 퍼지는 보라-화이트 플래시 → 세계지도 보드로 매끄럽게 전환
+       · 색감: 컨셉아트(204C3C75)의 깊은 우주 남색 → 보라/마젠타 → 시안/파랑 → 눈부신 흰색 코어
+       · window.__win98Muted 존중 · prefers-reduced-motion 이면 정지 타이틀만 · BGM 더킹
   ============================================================ */
-  const WARP_MS = 2280;
-  const WARP_SNAP_T = 450;      /* 별이 광선으로 터지는 순간 */
-  const WARP_TITLE_T = 1150;    /* 타이틀 펀치인 */
-  const WARP_FLASH_T = 1880;    /* 섬광 시작 */
-  const WARP_EXIT_T = 2060;     /* 보드로 빠져나오기 시작 */
-  const WARP_SKIP_AT = 600;     /* 건너뛰기 버튼 표시 시점 */
-  const WARP_SRC = "/traveltown/warp/";
+  const WARP_MS = 2750;
+  const WARP_SNAP_T = 400;      /* 모든 별이 소실점에서 광선으로 터지는 순간 */
+  const WARP_TITLE_T = 1550;    /* 타이틀 펀치인 */
+  const WARP_FLASH_T = 2350;    /* 중앙 보라-화이트 플래시 시작 */
+  const WARP_SKIP_AT = 650;     /* 건너뛰기 버튼 표시 시점 */
   const Warp = (function () {
     let active = false, startedAt = 0, raf = 0, hideTimer = 0, skipTimer = 0, restoreTimer = 0, endTimer = 0;
     let reduced = false, skipped = false, phase = "idle", frames = 0;
     let canvas = null, ctx = null, W = 0, H = 0, dpr = 1, inited = false;
-    let stars = [], lastT = 0, flashVal = 0, zoom = 1.02;
+    let stars = [], lastNow = 0, lastT = 0, flashVal = 0, vpX = 0, vpY = 0, focal = 1, maxR = 1;
     let ac = null, audioMaster = null;
     const log = [], audioLog = [];
     let lastAudio = null;
+    const STAR_N = 400;
 
     function note(ev, extra) {
       const e = Object.assign({ ev: ev, at: Date.now(), t: active ? Math.round(performance.now() - startedAt) : -1 }, extra || {});
-      log.push(e); if (log.length > 120) log.shift();
+      log.push(e); if (log.length > 160) log.shift();
       return e;
     }
     const el = (id) => document.getElementById(id);
+    const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+    const smooth = (p) => { p = clamp01(p); return p * p * (3 - 2 * p); };
 
+    /* 하나의 3D z-깊이 여행 거리 함수 — 모든 별의 속도·굵기·색이 이 식에서 나온다.
+       tau(초) 동안 카메라가 소실점을 향해 나아간 로그-깊이 이동량 U(tau). */
+    const WARP_V0 = 1.55, WARP_K = 1.86;
+    function travelU(tau) {
+      if (tau <= 0) return 0;
+      return (WARP_V0 / WARP_K) * (Math.exp(WARP_K * Math.min(tau, 3.2)) - 1);
+    }
+
+    function seedStar(s, fresh) {
+      s.ang = Math.random() * Math.PI * 2;
+      s.z0 = 1.65 + Math.random() * 1.95;           /* 새로 태어난 별: 먼 깊이에서 */
+      s.z = s.z0;
+      s.vj = 0.82 + Math.random() * 0.42;           /* 깊이 이동 속도 미세 편차 */
+      s.w0 = 0.62 + Math.random() * 0.9;            /* 세계 두께 → 광선 굵기 */
+      s.hue = Math.random();                        /* 색 온도 편차 */
+      s.tw = Math.random() * 6.283;
+      const rStart = (0.012 + Math.pow(Math.random(), 1.35) * 0.20) * maxR;
+      s.rho = (rStart * s.z0) / focal;              /* 화면 반지름에서 출발 */
+      if (fresh) {
+        /* 첫 대기 화면: 화면 전체에 고르게 퍼진 작은 별빛 (면적 균등 분포) */
+        const zz = 0.72 + Math.random() * 1.85;
+        const rr = Math.sqrt(Math.random()) * maxR * 0.98;
+        s.z0 = zz; s.z = zz;
+        s.rho = (rr * zz) / focal;
+      }
+    }
     function initStars() {
       stars = [];
-      for (let i = 0; i < 300; i++) {
-        const hueRoll = Math.random();
-        const color = hueRoll < 0.50 ? "255,255,255" : hueRoll < 0.76 ? "168,224,255" : hueRoll < 0.92 ? "190,160,255" : "255,232,176";
-        stars.push({
-          ang: Math.random() * Math.PI * 2,
-          r0: 0.05 + Math.pow(Math.random(), 0.7) * 0.86,
-          r: 0, prev: 0, v0: 0.40 + Math.random() * 0.62,
-          size: 0.7 + Math.random() * 1.9, w: 0.7 + Math.random() * 1.15,
-          color, tw: Math.random() * 6.283, launched: false, age: 0,
-        });
+      for (let i = 0; i < STAR_N; i++) {
+        const s = {};
+        seedStar(s, true);
+        s.big = Math.random() < 0.16;
+        stars.push(s);
       }
+    }
+    function applyViewport() {
+      const cw = W / dpr, ch = H / dpr;
+      vpX = cw / 2; vpY = ch / 2;                   /* 정확히 하나의 중앙 소실점 */
+      focal = Math.hypot(cw, ch) * 0.52;
+      maxR = Math.hypot(cw, ch) * 0.5 + 30;
     }
     function resize() {
       if (!canvas) return;
@@ -1242,9 +1272,10 @@
       W = Math.max(1, Math.round((r.width || 360) * dpr));
       H = Math.max(1, Math.round((r.height || 600) * dpr));
       canvas.width = W; canvas.height = H;
+      applyViewport();
     }
 
-    /* ---------- 오디오: 터빈 고조 → 스냅붐·초저역·노이즈 스트릭 → 플래시 차임 ---------- */
+    /* ---------- 오디오: 터빈 고조 → 스냅붐·초저역·노이즈 스트릭 → 타이틀 → 플래시 차임 ---------- */
     function ensureAC() {
       if (ac) return ac;
       try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ac = new AC(); } catch { ac = null; }
@@ -1260,13 +1291,15 @@
       try {
         const now = a.currentTime + 0.015;
         const sr = a.sampleRate;
-        const S = (reduced ? 0.18 : WARP_SNAP_T / 1000);
-        const stopAt = now + (reduced ? 0.9 : 2.55);
+        const S = reduced ? 0.18 : WARP_SNAP_T / 1000;
+        const TT = reduced ? 0.2 : WARP_TITLE_T / 1000;
+        const FT = reduced ? 0.5 : WARP_FLASH_T / 1000;
+        const stopAt = now + (reduced ? 0.9 : 2.95);
         const master = a.createGain(); master.gain.value = 0.62; master.connect(a.destination);
         audioMaster = master;
 
         /* 노이즈 버퍼 (핑크빛) */
-        const nlen = Math.floor(sr * 2.8);
+        const nlen = Math.floor(sr * 3.1);
         const nbuf = a.createBuffer(1, nlen, sr);
         const nd = nbuf.getChannelData(0);
         let b0 = 0, b1 = 0, b2 = 0;
@@ -1278,44 +1311,44 @@
         const mkNoise = () => { const n = a.createBufferSource(); n.buffer = nbuf; n.loop = true; n.start(now); n.stop(stopAt); return n; };
 
         if (!reduced) {
-          /* 1) 터빈 고조 (0 → 0.45s): 낮은 톱니 2개가 같이 상승 + 필터 열림 */
+          /* 1) 터빈 고조 (0 → 0.40s): 낮은 톱니 2개가 같이 상승 + 필터 열림 */
           const hum1 = a.createOscillator(), hum2 = a.createOscillator(), humF = a.createBiquadFilter(), humG = a.createGain();
-          hum1.type = "sawtooth"; hum1.frequency.setValueAtTime(44, now); hum1.frequency.exponentialRampToValueAtTime(96, now + S);
-          hum2.type = "triangle"; hum2.frequency.setValueAtTime(66, now); hum2.frequency.exponentialRampToValueAtTime(144, now + S);
-          humF.type = "lowpass"; humF.frequency.setValueAtTime(200, now); humF.frequency.exponentialRampToValueAtTime(1500, now + S); humF.Q.value = 1.1;
+          hum1.type = "sawtooth"; hum1.frequency.setValueAtTime(42, now); hum1.frequency.exponentialRampToValueAtTime(98, now + S);
+          hum2.type = "triangle"; hum2.frequency.setValueAtTime(64, now); hum2.frequency.exponentialRampToValueAtTime(148, now + S);
+          humF.type = "lowpass"; humF.frequency.setValueAtTime(190, now); humF.frequency.exponentialRampToValueAtTime(1600, now + S); humF.Q.value = 1.1;
           humG.gain.setValueAtTime(0.0001, now); humG.gain.exponentialRampToValueAtTime(0.17, now + S - 0.02);
           humG.gain.exponentialRampToValueAtTime(0.0001, now + S + 0.05);
           hum1.connect(humF); hum2.connect(humF); humF.connect(humG); humG.connect(master);
           hum1.start(now); hum2.start(now); hum1.stop(stopAt); hum2.stop(stopAt);
           const whine = a.createOscillator(), whG = a.createGain();
-          whine.type = "sine"; whine.frequency.setValueAtTime(520, now); whine.frequency.exponentialRampToValueAtTime(2300, now + S);
+          whine.type = "sine"; whine.frequency.setValueAtTime(500, now); whine.frequency.exponentialRampToValueAtTime(2400, now + S);
           whG.gain.setValueAtTime(0.0001, now); whG.gain.exponentialRampToValueAtTime(0.035, now + S); whG.gain.exponentialRampToValueAtTime(0.0001, now + S + 0.06);
           whine.connect(whG); whG.connect(master); whine.start(now); whine.stop(stopAt);
 
-          /* 2) SNAP 직후 하이퍼스페이스 노이즈 스트릭 (0.45 → 2.1s) */
+          /* 2) SNAP 직후 하이퍼스페이스 노이즈 스트릭 (0.40 → 2.55s) */
           const ns1 = mkNoise();
           const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.8;
           bp.frequency.setValueAtTime(340, now + S);
           bp.frequency.exponentialRampToValueAtTime(5200, now + S + 0.40);
-          bp.frequency.setValueAtTime(5200, now + 1.72);
-          bp.frequency.exponentialRampToValueAtTime(1600, now + 2.08);
+          bp.frequency.setValueAtTime(5200, now + FT);
+          bp.frequency.exponentialRampToValueAtTime(1500, now + FT + 0.30);
           const bpG = a.createGain();
           bpG.gain.setValueAtTime(0.0001, now + S - 0.02);
           bpG.gain.exponentialRampToValueAtTime(0.52, now + S + 0.06);
           bpG.gain.exponentialRampToValueAtTime(0.26, now + S + 0.58);
-          bpG.gain.linearRampToValueAtTime(0.44, now + 1.84);
-          bpG.gain.exponentialRampToValueAtTime(0.0001, now + 2.14);
+          bpG.gain.linearRampToValueAtTime(0.46, now + FT + 0.02);
+          bpG.gain.exponentialRampToValueAtTime(0.0001, now + FT + 0.34);
           ns1.connect(bp); bp.connect(bpG); bpG.connect(master);
 
           /* 저역 럼블 */
           const ns2 = mkNoise();
           const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.7;
-          lp.frequency.setValueAtTime(260, now + S); lp.frequency.exponentialRampToValueAtTime(110, now + 2.05);
+          lp.frequency.setValueAtTime(260, now + S); lp.frequency.exponentialRampToValueAtTime(110, now + FT + 0.2);
           const lpG = a.createGain();
           lpG.gain.setValueAtTime(0.0001, now + S - 0.02);
           lpG.gain.exponentialRampToValueAtTime(0.5, now + S + 0.08);
-          lpG.gain.linearRampToValueAtTime(0.32, now + 1.9);
-          lpG.gain.exponentialRampToValueAtTime(0.0001, now + 2.22);
+          lpG.gain.linearRampToValueAtTime(0.34, now + FT + 0.05);
+          lpG.gain.exponentialRampToValueAtTime(0.0001, now + FT + 0.38);
           ns2.connect(lp); lp.connect(lpG); lpG.connect(master);
 
           /* 스냅 크랙 (아주 짧은 고역 틱) */
@@ -1327,25 +1360,25 @@
           hpG.gain.exponentialRampToValueAtTime(0.0001, now + S + 0.13);
           ns3.connect(hp); hp.connect(hpG); hpG.connect(master);
 
-          /* 타이틀 펀치인 "쉬익" (1.15s) */
+          /* 타이틀 펀치인 "쉬익" (1.55s) */
           const ns4 = mkNoise();
           const sw = a.createBiquadFilter(); sw.type = "bandpass"; sw.Q.value = 1.15;
-          sw.frequency.setValueAtTime(1050, now + 1.12); sw.frequency.exponentialRampToValueAtTime(3900, now + 1.46);
+          sw.frequency.setValueAtTime(1050, now + TT - 0.04); sw.frequency.exponentialRampToValueAtTime(3900, now + TT + 0.30);
           const swG = a.createGain();
-          swG.gain.setValueAtTime(0.0001, now + 1.11); swG.gain.exponentialRampToValueAtTime(0.22, now + 1.2); swG.gain.exponentialRampToValueAtTime(0.0001, now + 1.62);
+          swG.gain.setValueAtTime(0.0001, now + TT - 0.05); swG.gain.exponentialRampToValueAtTime(0.22, now + TT + 0.04); swG.gain.exponentialRampToValueAtTime(0.0001, now + TT + 0.46);
           ns4.connect(sw); sw.connect(swG); swG.connect(master);
 
-          /* 3) 플래시 섬광 (2.0s): 고역 반짝임 + 도착 차임 */
+          /* 3) 플래시 섬광 (2.35s): 고역 반짝임 + 도착 차임 */
           const ns5 = mkNoise();
           const sh = a.createBiquadFilter(); sh.type = "highpass"; sh.frequency.value = 3800;
           const shG = a.createGain();
-          shG.gain.setValueAtTime(0.0001, now + 1.9); shG.gain.exponentialRampToValueAtTime(0.32, now + 1.99); shG.gain.exponentialRampToValueAtTime(0.0001, now + 2.42);
+          shG.gain.setValueAtTime(0.0001, now + FT - 0.02); shG.gain.exponentialRampToValueAtTime(0.34, now + FT + 0.07); shG.gain.exponentialRampToValueAtTime(0.0001, now + FT + 0.50);
           ns5.connect(sh); sh.connect(shG); shG.connect(master);
           [880, 1318.5, 1760].forEach((fq, i) => {
             const o = a.createOscillator(), g = a.createGain();
             o.type = "sine"; o.frequency.value = fq;
-            g.gain.setValueAtTime(0.0001, now + 1.99); g.gain.exponentialRampToValueAtTime(0.10 - i * 0.02, now + 2.03); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.42);
-            o.connect(g); g.connect(master); o.start(now + 1.99); o.stop(now + 2.46);
+            g.gain.setValueAtTime(0.0001, now + FT + 0.05); g.gain.exponentialRampToValueAtTime(0.10 - i * 0.02, now + FT + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, now + FT + 0.48);
+            o.connect(g); g.connect(master); o.start(now + FT + 0.05); o.stop(now + FT + 0.52);
           });
           rec.events.push("turbine", "snap", "streaks", "title-swoosh", "flash-chime");
         }
@@ -1360,7 +1393,7 @@
           o.connect(f); f.connect(g); g.connect(master); o.start(now + t0); o.stop(now + t0 + dur + 0.05);
         };
         boom(S, reduced ? 90 : 150, 40, reduced ? 0.55 : 0.85, 0.95);
-        if (!reduced) boom(1.95, 110, 32, 0.5, 0.6);
+        if (!reduced) boom(FT + 0.06, 110, 32, 0.5, 0.6);
         rec.events.push("boom");
         rec.played = true;
         rec.ctxState = a.state;
@@ -1383,107 +1416,202 @@
       setTimeout(() => { try { g.disconnect(); } catch {} }, 520);
     }
 
-    /* ---------- 캔버스 하이퍼스페이스 스타필드 ---------- */
+    /* ---------- 캔버스: 단일 소실점 방사형 워프 ---------- */
+    function starColor(z, hue) {
+      /* z-깊이 하나로 색이 정해진다: 먼 쪽 시안/파랑 → 보라/마젠타 → 가까워질수록 흰색 코어 */
+      const t = clamp01((2.6 - z) / 2.35);
+      let r, g, b;
+      if (t < 0.52) {
+        const k = t / 0.52;
+        r = 96 + (196 - 96) * k; g = 205 + (132 - 205) * k; b = 255;
+      } else {
+        const k = (t - 0.52) / 0.48;
+        r = 196 + (255 - 196) * k; g = 132 + (228 - 132) * k; b = 255 - (255 - 245) * k;
+      }
+      /* 별마다 시안·블루 ↔ 마젠타·핑크 색 가족 편차 (컨셉아트 팔레트) */
+      const mix = (a, b, k) => a + (b - a) * k;
+      if (hue < 0.30) {
+        const k = 0.55;
+        r = mix(r, 96, k); g = mix(g, 226, k); b = mix(b, 255, k);
+      } else if (hue > 0.72) {
+        const k = 0.58;
+        r = mix(r, 255, k); g = mix(g, 118, k); b = mix(b, 246, k);
+      }
+      return [Math.round(r), Math.round(g), Math.round(b)];
+    }
+
     function drawScene(t, now) {
       if (!ctx) return;
       const cw = W / dpr, ch = H / dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cw, ch);
-      const cx = cw / 2, cy = ch * 0.48;
-      const maxR = Math.hypot(cw / 2, ch / 2) + 24;
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
 
+      /* 1) 깊은 우주 배경 — 남색 → 보라/마젠타 성운 */
+      ctx.fillStyle = "#040118";
+      ctx.fillRect(0, 0, cw, ch);
+      const bgR = Math.max(cw, ch) * 0.85;
+      const bg = ctx.createRadialGradient(vpX, vpY, 0, vpX, vpY, bgR);
+      bg.addColorStop(0, "rgba(52,22,128,.62)");
+      bg.addColorStop(0.40, "rgba(31,12,86,.46)");
+      bg.addColorStop(0.78, "rgba(10,6,42,.24)");
+      bg.addColorStop(1, "rgba(3,1,16,0)");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+      /* 좌하단 시안-인디고 · 우측 마젠타 성운 (컨셉아트 색감) */
+      const neb1 = ctx.createRadialGradient(cw * 0.10, ch * 0.92, 0, cw * 0.10, ch * 0.92, Math.max(cw, ch) * 0.52);
+      neb1.addColorStop(0, "rgba(64,104,220,.26)"); neb1.addColorStop(0.5, "rgba(44,52,170,.12)"); neb1.addColorStop(1, "rgba(20,20,90,0)");
+      ctx.fillStyle = neb1; ctx.fillRect(0, 0, cw, ch);
+      const neb2 = ctx.createRadialGradient(cw * 0.96, ch * 0.30, 0, cw * 0.96, ch * 0.30, Math.max(cw, ch) * 0.56);
+      neb2.addColorStop(0, "rgba(168,64,236,.26)"); neb2.addColorStop(0.5, "rgba(98,40,180,.13)"); neb2.addColorStop(1, "rgba(40,16,90,0)");
+      ctx.fillStyle = neb2; ctx.fillRect(0, 0, cw, ch);
+
+      const tau = (t - WARP_SNAP_T) / 1000;
+
+      /* 2) 대기(0 ~ 0.40s): 작은 별빛 정지 + 중심 소실점 미세 맥동 */
       if (t < WARP_SNAP_T) {
-        /* 대기: 고리 주위에 별이 거의 멈춰 반짝임 */
-        const k = Math.max(0, Math.min(1, t / WARP_SNAP_T));
-        const ringR = Math.min(cw, ch) * (0.16 + 0.035 * k);
+        const k = clamp01(t / WARP_SNAP_T);
+        ctx.globalCompositeOperation = "lighter";
         for (const s of stars) {
-          /* 고리 바깥 별들은 살짝 흡인되듯 모이고, 나머지는 고정 */
-          const rr = Math.max(s.r0 * maxR, ringR + 6 + (s.r0 * 0.86) * maxR * 0.55);
-          const x = cx + Math.cos(s.ang) * rr;
-          const y = cy + Math.sin(s.ang) * rr * 0.92;
-          if (x < -4 || x > cw + 4 || y < -4 || y > ch + 4) continue;
-          const tw = 0.55 + 0.45 * Math.sin(t * 0.011 * (0.6 + s.v0) + s.tw);
-          const a = (0.34 + 0.5 * k) * tw;
-          const rad = s.size * (0.62 + 0.3 * k);
-          ctx.fillStyle = "rgba(" + s.color + "," + a.toFixed(3) + ")";
-          ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283); ctx.fill();
-          if (s.size > 1.55) {
-            ctx.strokeStyle = "rgba(" + s.color + "," + (a * 0.5).toFixed(3) + ")"; ctx.lineWidth = 0.7;
-            ctx.beginPath(); ctx.moveTo(x - rad * 2.8, y); ctx.lineTo(x + rad * 2.8, y); ctx.moveTo(x, y - rad * 2.8); ctx.lineTo(x, y + rad * 2.8); ctx.stroke();
+          const R = (focal * s.rho) / s.z;
+          if (R > maxR * 1.15) continue;
+          const x = vpX + Math.cos(s.ang) * R, y = vpY + Math.sin(s.ang) * R;
+          if (x < -3 || x > cw + 3 || y < -3 || y > ch + 3) continue;
+          const tw = 0.55 + 0.45 * Math.sin(t * 0.011 * (0.6 + s.vj) + s.tw);
+          const a = (0.30 + 0.42 * k) * tw * (s.big ? 1 : 0.78);
+          const col = starColor(s.z, s.hue);
+          ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(3) + ")";
+          ctx.beginPath(); ctx.arc(x, y, s.big ? 1.5 : 0.85, 0, 6.283); ctx.fill();
+          if (s.big) {
+            ctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (a * 0.42).toFixed(3) + ")";
+            ctx.lineWidth = 0.7;
+            ctx.beginPath(); ctx.moveTo(x - 4.4, y); ctx.lineTo(x + 4.4, y); ctx.moveTo(x, y - 4.4); ctx.lineTo(x, y + 4.4); ctx.stroke();
           }
-          s.r = rr / maxR; s.prev = s.r; s.launched = false; s.age = 0;
         }
+        /* 중심 소실점 — 보랏빛 고리 미세 맥동 */
+        const pulse = 0.5 + 0.5 * Math.sin((t / 1000) * Math.PI * 2 * 1.45);
+        const ringR = Math.min(cw, ch) * 0.050 * (1 + 0.11 * pulse) * (0.8 + 0.2 * k);
+        const gl = ctx.createRadialGradient(vpX, vpY, 0, vpX, vpY, ringR * 5.4);
+        gl.addColorStop(0, "rgba(255,235,255," + (0.55 + 0.25 * pulse).toFixed(3) + ")");
+        gl.addColorStop(0.16, "rgba(210,120,255," + (0.50 + 0.20 * pulse).toFixed(3) + ")");
+        gl.addColorStop(0.42, "rgba(128,60,235," + (0.26 + 0.12 * pulse).toFixed(3) + ")");
+        gl.addColorStop(1, "rgba(70,30,160,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(vpX, vpY, ringR * 5.4, 0, 6.283); ctx.fill();
         ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = "rgba(206,128,255,.96)"; ctx.lineWidth = 2.1;
+        ctx.beginPath(); ctx.arc(vpX, vpY, ringR, 0, 6.283); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,240,255,.9)"; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.arc(vpX, vpY, ringR * 0.74, 0, 6.283); ctx.stroke();
         return;
       }
 
-      /* SNAP 이후: 초광속 스트릭 */
-      const tau = (t - WARP_SNAP_T) / 1000;
-      const dt = Math.max(0.001, Math.min(0.05, (t - lastT) / 1000));
-      const accel = Math.exp(1.95 * tau);
-      const fadeExit = t > WARP_EXIT_T - 80 ? Math.max(0, 1 - (t - (WARP_EXIT_T - 80)) / 260) : 1;
+      /* 3) SNAP 이후 — 3D z-깊이 하나로 일제히 방사형 스트릭 */
+      const dt = clamp01((now - lastNow) / 1000) * 1; /* 초 */
+      const dtEff = Math.max(0.004, Math.min(0.034, dt || 0.016));
+      const dU = travelU(tau) - travelU(tau - dtEff);
+      const speedK = smooth(clamp01(tau / 0.5));
+      const flashRamp = smooth(clamp01((t - (WARP_FLASH_T - 190)) / 320));
+      const fadeExit = 1 - flashRamp * 0.92;
+
+      ctx.globalCompositeOperation = "lighter";
       for (const s of stars) {
-        if (!s.launched) { s.launched = true; if (!s.r) s.r = s.r0; s.prev = s.r; s.age = 0; }
-        const v = s.v0 * accel;                       /* 화면 반지름 대비 /초 */
-        s.age = Math.min(1.5, (s.age || 0) + dt);
-        /* 꼬리는 별이 바깥으로 나아갈수록 길어지고, 안쪽에서 새로 출발한 별은 짧게 시작해 중앙에 뭉치지 않는다 */
-        const baseTail = v * (0.05 + 0.055 * Math.min(1.25, tau));
-        const tail = Math.max(0.008, baseTail * Math.min(1, s.r / 0.34) * Math.min(1, 0.30 + s.age / 0.14));
-        s.prev = Math.max(0.004, s.r - tail);
-        s.r += v * dt;
-        if (s.r > 1.52) {                             /* 화면 밖으로 나간 별은 안쪽에서 다시 출발 */
-          s.ang = Math.random() * Math.PI * 2;
-          s.r0 = 0.06 + Math.pow(Math.random(), 0.55) * 0.46;
-          s.r = s.r0; s.prev = s.r0; s.v0 = 0.40 + Math.random() * 0.60; s.age = 0;
-          const hr = Math.random();
-          s.color = hr < 0.5 ? "255,255,255" : hr < 0.78 ? "168,224,255" : hr < 0.93 ? "190,160,255" : "255,232,176";
-        }
+        s.z *= Math.exp(-s.vj * dU);
+        let recycled = false;
+        let R = (focal * s.rho) / s.z;
+        /* 화면 밖으로 빠져나간 별은 곧바로 소실점 근처에서 새로 태어나 끊임없는 광선 흐름을 만든다 */
+        if (!isFinite(R) || R > maxR * 1.14) { seedStar(s, false); recycled = true; R = (focal * s.rho) / s.z; }
         const c = Math.cos(s.ang), sn = Math.sin(s.ang);
-        const x1 = cx + c * s.r * maxR, y1 = cy + sn * s.r * maxR;
-        const x0 = cx + c * s.prev * maxR, y0 = cy + sn * s.prev * maxR;
-        if ((x1 < -60 && x0 < -60) || (x1 > cw + 60 && x0 > cw + 60) || (y1 < -60 && y0 < -60) || (y1 > ch + 60 && y0 > ch + 60)) continue;
-        const speedK = Math.min(1, tau / 0.42);
-        /* 안쪽에서 새로 출발한 별은 천천히 밝아져 중앙에 별뭉침이 생기지 않게 함 */
-        const emerge = Math.min(1, 0.18 + (s.age || 0) / 0.22) * Math.min(1, 0.25 + s.r / 0.30);
-        const a = Math.min(1, (0.34 + 0.66 * speedK) * (0.62 + 0.38 * Math.min(1, s.r * 1.8)) * emerge) * fadeExit;
-        const lw = s.w * (0.62 + 1.12 * Math.min(1, s.r)) * (0.45 + 0.55 * emerge);
-        ctx.strokeStyle = "rgba(" + s.color + "," + (a * 0.28).toFixed(3) + ")";
-        ctx.lineWidth = lw * 3.2; ctx.lineCap = "round";
+        const x1 = vpX + c * R, y1 = vpY + sn * R;
+        if (x1 < -90 && R > maxR) continue;
+        if (x1 > cw + 90 && R > maxR) continue;
+        if (y1 < -90 && R > maxR) continue;
+        if (y1 > ch + 90 && R > maxR) continue;
+        /* 꼬리: 같은 z-수식으로 조금 이전 깊이의 투영 위치 — 소실점과 정확히 일직선 */
+        const tailMul = 2.0 + 1.8 * speedK;
+        let zTail = recycled ? s.z : s.z * Math.exp(s.vj * dU * tailMul);
+        let RTail = (focal * s.rho) / Math.max(zTail, 0.012);
+        if (RTail > maxR * 1.25) RTail = maxR * 1.25;
+        if (RTail > R) RTail = R;
+        const x0 = vpX + c * RTail, y0 = vpY + sn * RTail;
+        if ((x1 < -30 && x0 < -30) || (x1 > cw + 30 && x0 > cw + 30) || (y1 < -30 && y0 < -30) || (y1 > ch + 30 && y0 > ch + 30)) continue;
+
+        const near = clamp01((s.z0 - s.z) / Math.max(0.2, s.z0 - 0.036));
+        const rNorm = clamp01(R / maxR);
+        const emerge = smooth(clamp01((s.z0 - s.z) / (s.z0 * 0.22)));
+        const col = starColor(s.z, s.hue);
+        const a = clamp01((0.34 + 0.66 * speedK) * (0.40 + 0.60 * rNorm) * (0.30 + 0.70 * near) * emerge * fadeExit);
+        if (a <= 0.01) continue;
+        const lw = (0.62 + 2.75 * near * (0.45 + 0.55 * rNorm)) * s.w0 * (0.68 + 0.32 * speedK);
+        ctx.lineCap = "round";
+        /* 넓은 컬러 글로우 */
+        ctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (a * 0.26).toFixed(3) + ")";
+        ctx.lineWidth = lw * 3.0;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-        ctx.strokeStyle = "rgba(" + s.color + "," + a.toFixed(3) + ")";
+        /* 날카로운 광선 코어 */
+        ctx.strokeStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (a * 0.92).toFixed(3) + ")";
         ctx.lineWidth = lw;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-        if (s.size > 1.45) {
+        if (s.big && near > 0.35) {
           ctx.fillStyle = "rgba(255,255,255," + Math.min(1, a * 0.95).toFixed(3) + ")";
-          ctx.beginPath(); ctx.arc(x1, y1, lw * 0.85, 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.arc(x1, y1, lw * 0.72, 0, 6.283); ctx.fill();
         }
       }
 
-      /* 스냅 순간의 충격파 링 + 터널 중심 광원 */
-      const ringK = Math.min(1, tau / 0.55);
-      if (tau < 0.55) {
-        const rr = (0.08 + ringK * 0.85) * maxR;
-        const ra = (1 - ringK) * 0.55;
-        ctx.strokeStyle = "rgba(190,225,255," + ra.toFixed(3) + ")";
-        ctx.lineWidth = 5 * (1 - ringK) + 1;
-        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
+      /* 4) 스냅 충격파 링 + 터널 중심 코어 + 터널 링 */
+      if (tau >= 0 && tau < 0.62) {
+        const q = tau / 0.62;
+        const rr = Math.pow(q, 0.62) * maxR;
+        ctx.strokeStyle = "rgba(214,156,255," + ((1 - q) * 0.62 * fadeExit).toFixed(3) + ")";
+        ctx.lineWidth = 6 * (1 - q) + 1;
+        ctx.beginPath(); ctx.arc(vpX, vpY, rr, 0, 6.283); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255," + ((1 - q) * 0.4 * fadeExit).toFixed(3) + ")";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(vpX, vpY, rr * 0.8, 0, 6.283); ctx.stroke();
       }
-      const glowK = Math.min(1, tau / 0.5) * fadeExit;
-      const gr = Math.min(cw, ch) * (0.20 + 0.10 * Math.min(1, tau));
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
-      grad.addColorStop(0, "rgba(225,240,255," + (0.5 * glowK).toFixed(3) + ")");
-      grad.addColorStop(0.35, "rgba(150,190,255," + (0.26 * glowK).toFixed(3) + ")");
-      grad.addColorStop(1, "rgba(90,80,255,0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(cx, cy, gr, 0, 6.283); ctx.fill();
+      const coreK = smooth(clamp01(tau / 0.32));
+      const coreR = Math.min(cw, ch) * (0.085 + 0.20 * smooth(clamp01(tau / 1.8)));
+      const cg = ctx.createRadialGradient(vpX, vpY, 0, vpX, vpY, coreR * 2.6);
+      cg.addColorStop(0, "rgba(255,250,255," + (0.92 * coreK * fadeExit).toFixed(3) + ")");
+      cg.addColorStop(0.14, "rgba(236,196,255," + (0.72 * coreK * fadeExit).toFixed(3) + ")");
+      cg.addColorStop(0.36, "rgba(168,96,255," + (0.42 * coreK * fadeExit).toFixed(3) + ")");
+      cg.addColorStop(0.68, "rgba(88,80,230," + (0.18 * coreK * fadeExit).toFixed(3) + ")");
+      cg.addColorStop(1, "rgba(40,50,180,0)");
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(vpX, vpY, coreR * 2.6, 0, 6.283); ctx.fill();
+      /* 터널을 뚫고 나가는 동심 링 (소실점 중심) */
+      if (tau > 0.15) {
+        const rk = clamp01((tau - 0.15) / 0.4) * fadeExit;
+        for (let i = 0; i < 5; i++) {
+          const ph = ((tau * 1.45 + i / 5) % 1 + 1) % 1;
+          const rr = Math.pow(ph, 1.7) * maxR * 1.02;
+          const aa = Math.sin(ph * Math.PI) * 0.16 * rk;
+          ctx.strokeStyle = "rgba(" + (i % 2 ? "186,150,255" : "150,220,255") + "," + aa.toFixed(3) + ")";
+          ctx.lineWidth = 1.4 + (1 - ph) * 2.2;
+          ctx.beginPath(); ctx.arc(vpX, vpY, rr, 0, 6.283); ctx.stroke();
+        }
+      }
 
+      /* 5) 중앙에서 퍼지는 보라-화이트 플래시 (2.35 ~ 2.75s) */
+      let fl = 0;
+      if (t > WARP_FLASH_T - 190) {
+        fl = smooth(clamp01((t - (WARP_FLASH_T - 190)) / (WARP_MS - 160 - (WARP_FLASH_T - 190))));
+      }
+      flashVal = fl;
+      if (fl > 0.001) {
+        ctx.globalCompositeOperation = "source-over";
+        const fr = maxR * (0.18 + 1.55 * fl) + 10;
+        const fg = ctx.createRadialGradient(vpX, vpY, 0, vpX, vpY, fr);
+        fg.addColorStop(0, "rgba(255,255,255," + (0.98 * fl).toFixed(3) + ")");
+        fg.addColorStop(0.22, "rgba(250,232,255," + (0.96 * fl).toFixed(3) + ")");
+        fg.addColorStop(0.46, "rgba(206,138,255," + (0.86 * fl).toFixed(3) + ")");
+        fg.addColorStop(0.72, "rgba(120,74,220," + (0.56 * fl).toFixed(3) + ")");
+        fg.addColorStop(1, "rgba(40,20,90,0)");
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, cw, ch);
+      }
       ctx.globalCompositeOperation = "source-over";
     }
 
     function onPhase(ph) {
       const w = el("ttWarp"); if (!w) return;
-      if (ph === "tunnel") {
+      if (ph === "tunnel" || ph === "title") {
         const ti = el("ttWarpTitle");
         if (ti) { ti.classList.remove("in"); void ti.offsetWidth; ti.classList.add("in"); }
       }
@@ -1492,48 +1620,23 @@
     function frame(now) {
       if (!active) return;
       const t = performance.now() - startedAt;
-      const w = el("ttWarp");
-      let ph = t < WARP_SNAP_T ? "anticipation" : t < WARP_TITLE_T ? "snap" : t < WARP_FLASH_T ? "tunnel" : t < WARP_EXIT_T ? "flash" : "exit";
+      let ph = t < WARP_SNAP_T ? "anticipation" : t < WARP_TITLE_T ? "snap" : t < WARP_FLASH_T ? "tunnel" : t < WARP_MS ? "flash" : "exit";
       if (ph !== phase) { phase = ph; note("phase:" + ph); onPhase(ph); }
-
-      /* 카메라가 고리 속으로 빨려 들어가는 줌 */
-      let z = 1.02;
-      if (t > WARP_SNAP_T) {
-        const q = Math.max(0, Math.min(1, (t - WARP_SNAP_T) / (WARP_EXIT_T - WARP_SNAP_T)));
-        z = 1.02 + 0.58 * Math.pow(q, 2.1) + 0.10 * q;
-      }
-      zoom = z;
-      const media = el("ttWarpMedia");
-      if (media) {
-        media.style.transform = "scale(" + z.toFixed(4) + ")";
-        /* 스냅~터널 구간엔 영상을 살짝 눌러 스트릭 대비를 올린다 */
-        media.style.filter = (t > WARP_SNAP_T && t < WARP_FLASH_T) ? "brightness(.86) contrast(1.08) saturate(1.06)" : "";
-      }
 
       /* 카메라 흔들림: 스냅 직후 + 플래시 직전 */
       const shakeEl = el("ttWarpShake");
       if (shakeEl) {
         let sh = 0;
         if (t >= WARP_SNAP_T && t < WARP_SNAP_T + 420) sh = 4.4 * Math.pow(1 - (t - WARP_SNAP_T) / 420, 1.5);
-        else if (t >= 1730 && t < 2100) sh = 3.2 * Math.sin(((t - 1730) / 370) * Math.PI);
+        else if (t >= WARP_FLASH_T - 260 && t < WARP_FLASH_T + 120) sh = 3.2 * Math.sin(((t - (WARP_FLASH_T - 260)) / 380) * Math.PI);
         if (sh > 0.05) {
           const sx = (Math.random() * 2 - 1) * sh, sy = (Math.random() * 2 - 1) * sh * 0.8;
           shakeEl.style.transform = "translate(" + sx.toFixed(2) + "px," + sy.toFixed(2) + "px)";
-        } else { shakeEl.style.transform = "translate(0,0)"; }
+        } else shakeEl.style.transform = "translate(0,0)";
       }
-
-      /* 블루-화이트 하이퍼스페이스 섬광 */
-      let fl = 0;
-      if (t > WARP_FLASH_T - 140) {
-        if (t < WARP_FLASH_T) fl = Math.pow((t - (WARP_FLASH_T - 140)) / 140, 2) * 0.62;
-        else if (t < WARP_EXIT_T + 90) fl = 0.62 + 0.38 * Math.min(1, (t - WARP_FLASH_T) / (WARP_EXIT_T + 90 - WARP_FLASH_T));
-        else fl = 1;
-      }
-      flashVal = fl;
-      const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = fl.toFixed(3);
 
       drawScene(t, now);
-      lastT = t;
+      lastNow = now; lastT = t;
       frames++;
       if (t >= WARP_MS) { note("timeline-end"); finish(); return; }
       raf = requestAnimationFrame(frame);
@@ -1545,7 +1648,7 @@
       const imgs = pids.map((id) => {
         const p = G.players[id] || {};
         const cid = CHARS[p.charId] ? p.charId : "jihu";
-        return `<img src="/traveltown/chars/${cid}.png?v=78" alt="" draggable="false">`;
+        return `<img src="/traveltown/chars/${cid}.png?v=84" alt="" draggable="false">`;
       }).join("");
       if (!pids.length) { box.hidden = true; box.innerHTML = ""; return; }
       box.hidden = false;
@@ -1556,33 +1659,16 @@
       if (active || window.__ttFast) { if (window.__ttFast) note("skip-fastmode"); return false; }
       const w = el("ttWarp"); if (!w) return false;
       clearTimeout(hideTimer); clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
-      active = true; skipped = false; frames = 0; flashVal = 0; zoom = 1.02;
+      active = true; skipped = false; frames = 0; flashVal = 0;
       reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-      startedAt = performance.now(); lastT = 0; phase = reduced ? "reduced" : "anticipation";
+      startedAt = performance.now(); lastNow = startedAt; phase = reduced ? "reduced" : "anticipation";
       note("start", { reduced: reduced, players: G && G.order ? G.order.length : 0 });
       w.classList.toggle("reduced", reduced);
       w.classList.remove("out", "skip-on");
       const ti = el("ttWarpTitle"); if (ti) { ti.classList.remove("in"); ti.style.opacity = ""; }
       const shk = el("ttWarpShake"); if (shk) shk.style.transform = "translate(0,0)";
       const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = "0";
-      const media = el("ttWarpMedia"); if (media) { media.style.transform = "scale(1.02)"; media.style.filter = ""; }
       fillPlayers();
-
-      /* 베이스 영상(GIF 원본을 30fps로 보간) 재생, 실패 시 GIF 폴백 */
-      const vid = el("ttWarpVideo");
-      if (media) media.classList.remove("video-on");
-      if (vid) {
-        try { vid.pause(); vid.currentTime = 0; } catch {}
-        if (!reduced) {
-          try { vid.muted = true; vid.playsInline = true; } catch {}
-          let pr = null;
-          try { pr = vid.play(); } catch (e) { note("video-error", { err: String(e) }); }
-          if (pr && pr.then) {
-            pr.then(() => { if (active) { if (media) media.classList.add("video-on"); note("video-playing"); } })
-              .catch((e) => { note("video-blocked", { err: String((e && e.name) || e) }); if (media) media.classList.remove("video-on"); });
-          } else if (pr !== undefined) { if (media) media.classList.add("video-on"); }
-        }
-      }
 
       w.hidden = false;
       void w.offsetWidth;
@@ -1590,9 +1676,8 @@
 
       /* BGM 잠깐 더킹 → 플래시 직전에 다시 올림 */
       try { Bgm.setDuck(0.16, 130); } catch {}
-      restoreTimer = setTimeout(() => { if (active) { try { Bgm.setDuck(1, 300); } catch {} } }, 1940);
+      restoreTimer = setTimeout(() => { if (active) { try { Bgm.setDuck(1, 300); } catch {} } }, WARP_FLASH_T - 120);
 
-      /* 오디오 */
       warpAudioStart();
 
       if (reduced) {
@@ -1617,7 +1702,6 @@
       cancelAnimationFrame(raf); raf = 0;
       clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
       try { Bgm.setDuck(1, 220); } catch {}
-      /* v7.9 — 워프가 끝나 보드로 넘어가는 순간 본판 BGM(ingame.mp3)으로 크로스페이드 */
       try { Bgm.setTrack("ingame"); } catch {}
       warpAudioStop(skipped);
       note("finish", { skipped: skipped, frames: frames });
@@ -1629,11 +1713,9 @@
         hideTimer = setTimeout(() => {
           if (active) return;
           const ww = el("ttWarp"); if (ww) { ww.hidden = true; ww.classList.remove("show", "out"); }
-          const v = el("ttWarpVideo"); if (v) { try { v.pause(); } catch {} }
-          if (ctx) { try { ctx.clearRect(0, 0, W, H); } catch {} }
+          if (ctx) { try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); } catch {} }
           const shk = el("ttWarpShake"); if (shk) shk.style.transform = "translate(0,0)";
           const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = "0";
-          const md2 = el("ttWarpMedia"); if (md2) { md2.style.transform = "scale(1.02)"; md2.style.filter = ""; }
           note("hidden");
         }, wait);
       }
@@ -1642,6 +1724,34 @@
       if (!active || skipped) return false;
       skipped = true; note("skip");
       finish();
+      return true;
+    }
+    /* v8.4 검증용: 워프 타임라인을 ms 시점에서 결정적으로 정지시켜 한 프레임을 그린다 */
+    function freeze(ms) {
+      if (!active || reduced) return false;
+      cancelAnimationFrame(raf); raf = 0;
+      initStars();
+      const t = Math.max(0, Math.min(WARP_MS - 1, Number(ms) || 0));
+      const tau = Math.max(0, (t - WARP_SNAP_T) / 1000);
+      if (tau > 0) {
+        const dt = 0.016;
+        for (let tt = 0; tt < tau - 1e-6; tt += dt) {
+          const cur = Math.min(tau, tt + dt);
+          const dU = travelU(cur) - travelU(tt);
+          if (dU <= 0) continue;
+          for (const s of stars) {
+            s.z *= Math.exp(-s.vj * dU);
+            const RR = (focal * s.rho) / s.z;
+            if (!isFinite(RR) || RR > maxR * 1.14) seedStar(s, false);
+          }
+        }
+      }
+      phase = t < WARP_SNAP_T ? "anticipation" : t < WARP_TITLE_T ? "snap" : t < WARP_FLASH_T ? "tunnel" : "flash";
+      if (phase === "tunnel" || phase === "flash") onPhase("tunnel");
+      lastNow = performance.now() - 16;
+      drawScene(t, performance.now());
+      frames++;
+      note("freeze", { t: Math.round(t) });
       return true;
     }
     function cancel() {
@@ -1658,28 +1768,25 @@
       if (sk) sk.addEventListener("click", (e) => { e.stopPropagation(); if (performance.now() - startedAt >= WARP_SKIP_AT) skip(); });
       const st = el("ttWarpStage");
       if (st) st.addEventListener("click", () => { if (active && !reduced && performance.now() - startedAt >= WARP_SKIP_AT) skip(); });
-      const vid = el("ttWarpVideo");
-      if (vid) {
-        vid.addEventListener("playing", () => { const md = el("ttWarpMedia"); if (md && !reduced) md.classList.add("video-on"); });
-        vid.addEventListener("error", () => note("video-el-error"));
-      }
-      window.addEventListener("resize", () => { if (active) resize(); });
+      window.addEventListener("resize", () => { if (active && !reduced) resize(); });
     }
     function state() {
-      const v = el("ttWarpVideo"), g = el("ttWarpGif"), w = el("ttWarp");
+      const w = el("ttWarp");
       return {
         active: active, phase: phase, reduced: reduced, skipped: skipped, frames: frames,
         elapsed: active ? Math.round(performance.now() - startedAt) : null,
-        stars: stars.length, flash: +flashVal.toFixed(2), zoom: +zoom.toFixed(2),
+        stars: stars.length, starPool: STAR_N, flash: +flashVal.toFixed(2),
         overlayVisible: w ? !w.hidden : false,
-        canvas: canvas ? { w: canvas.width, h: canvas.height } : null,
-        video: v ? { src: (v.currentSrc || "").split("/").pop(), readyState: v.readyState, paused: v.paused, currentTime: +(v.currentTime || 0).toFixed(2), error: v.error ? v.error.code : 0, w: v.videoWidth, h: v.videoHeight } : null,
-        gif: g ? { complete: g.complete, naturalWidth: g.naturalWidth, src: (g.getAttribute("src") || "").split("/").pop() } : null,
+        canvas: canvas ? { w: canvas.width, h: canvas.height, dpr: dpr, cw: Math.round(W / dpr), ch: Math.round(H / dpr) } : null,
+        vp: { x: +vpX.toFixed(2), y: +vpY.toFixed(2) }, focal: +focal.toFixed(1), maxR: +maxR.toFixed(1),
+        media: !!el("ttWarpMedia"), gif: !!el("ttWarpGif"), video: !!el("ttWarpVideo"),
+        singleCanvas: !!canvas && !el("ttWarpMedia") && !el("ttWarpVideo") && !el("ttWarpGif"),
+        can: canvas ? (() => { try { return !!(ctx && ctx.getContextAttributes && ctx.getContextAttributes().alpha !== undefined); } catch { return false; } })() : false,
         bgmDuck: Bgm.state().duck, bgmVol: Bgm.state().volume,
         audio: lastAudio ? { played: lastAudio.played, muted: lastAudio.muted, events: lastAudio.events.slice(), error: lastAudio.error || "" } : null,
       };
     }
-    return { trigger, skip, cancel, init, state, log: () => log.slice(), audioLog: () => audioLog.slice() };
+    return { trigger, skip, cancel, init, freeze, state, log: () => log.slice(), audioLog: () => audioLog.slice() };
   })();
 
   /* ============================================================
@@ -3318,8 +3425,8 @@
        · 음소거·inline autoplay, 화면이 안 보이거나 다른 화면일 때는 일시정지
   ============================================================ */
   const HERO_W = 822, HERO_H = 636;
-  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=83";
-  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=83";
+  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=84";
+  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=84";
   const LandingHero = (function () {
     let inited = false, wantPlay = false;
     const reduce = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -3409,15 +3516,7 @@
       <div class="tt-warp" id="ttWarp" hidden aria-hidden="true">
         <div class="tt-warp-stage" id="ttWarpStage">
           <div class="tt-warp-shake" id="ttWarpShake">
-            <div class="tt-warp-media" id="ttWarpMedia">
-              <img class="tt-warp-gif" id="ttWarpGif" src="/traveltown/warp/warp-intro.gif?v=78" alt="" draggable="false">
-              <video class="tt-warp-video" id="ttWarpVideo" muted playsinline preload="auto" poster="/traveltown/warp/warp-poster.jpg?v=78">
-                <source src="/traveltown/warp/warp-intro.webm?v=78" type="video/webm">
-                <source src="/traveltown/warp/warp-intro.mp4?v=78" type="video/mp4">
-              </video>
-            </div>
             <canvas class="tt-warp-canvas" id="ttWarpCanvas" aria-hidden="true"></canvas>
-            <div class="tt-warp-rings" id="ttWarpRings" aria-hidden="true"></div>
             <div class="tt-warp-flash" id="ttWarpFlash" aria-hidden="true"></div>
             <div class="tt-warp-title" id="ttWarpTitle">
               <div class="tt-warp-logo">트래블타운</div>
@@ -3458,7 +3557,7 @@
           <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
       </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=83" width="822" height="118" alt="" draggable="false"></div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=84" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
     try { LandingHero.init(); } catch {}
 
@@ -3829,8 +3928,15 @@
       el.dataset.i = t.i;
       el.style.gridRow = String(t.r + 1); el.style.gridColumn = String(t.c + 1);
       if (t.type === "city") el.style.setProperty("--g", GROUPS[t.group].color);
+      /* v8.4 — 타일 위치(상·하·좌·우 가장자리)에 따라 건물이 보드 안쪽으로 솟는 방향을 정한다 */
+      if (t.type === "city") {
+        if (t.r === 0) el.classList.add("tt-e-top");
+        else if (t.r === 8) el.classList.add("tt-e-bot");
+        else if (t.c === 0) el.classList.add("tt-e-left");
+        else if (t.c === 9) el.classList.add("tt-e-right");
+      } else if ((t.r === 0 || t.r === 8) && (t.c === 0 || t.c === 9)) el.classList.add("tt-e-corner");
       let inner = "";
-      if (t.type === "city") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">${t.name}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span>`;
+      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span>`;
       else if (t.type === "tax") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">세금</span><span class="tt-tile-price">10,000</span>`;
       else if (t.type === "start") inner = `<span class="tt-tile-ico">🏁</span><span class="tt-tile-name">출발</span><span class="tt-tile-sub">→</span>`;
       else if (t.type === "travel") inner = `<span class="tt-tile-ico">✈️</span><span class="tt-tile-name">세계<br>여행</span>`;
@@ -4024,9 +4130,9 @@
   ============================================================ */
   const LevelUpFx = (function () {
     const SRC = {
-      emblem: "/traveltown/levelup/emblem.webp?v=83",
-      beam: "/traveltown/levelup/beam.webp?v=83",
-      circle: "/traveltown/levelup/magic-circle.webp?v=83",
+      emblem: "/traveltown/levelup/emblem.webp?v=84",
+      beam: "/traveltown/levelup/beam.webp?v=84",
+      circle: "/traveltown/levelup/magic-circle.webp?v=84",
     };
     const imgs = {}, ready = {};
     Object.keys(SRC).forEach((k) => {
@@ -4779,19 +4885,60 @@
         G.order.forEach((id) => { const p = G.players[id]; if (p.bankrupt) return; (byPos[p.pos] = byPos[p.pos] || []).push(p); });
         const wanted = G.order.filter((id) => !G.players[id].bankrupt);
         /* v7.2 — 한 칸에 1명이면 30px 큼직하게, 2~4명이면 22~25px로 부채꼴 팬아웃 */
-        const FAN_DX = { 1: [0], 2: [-0.25, 0.25], 3: [-0.32, 0, 0.32], 4: [-0.44, -0.15, 0.15, 0.44] };
         const FAN_SIZE = { 1: 30, 2: 25, 3: 24, 4: 23 };
+        /* v8.4 — 말 토큰이 타일의 가격 바·도시명·입체 건물을 가리지 않도록, 타일 안쪽 가장자리 옆으로 살짝 비켜 선다 */
+        const tokW = tok.clientWidth || 352, tokH = tok.clientHeight || 337;
+        const colW = (tokW - 18) / 10, rowH = (tokH - 16) / 9;   /* 타일 간격 2px */
+        const cq = tokW / 100;                                    /* 1cqw ≒ 보드 타일 단위(px) */
+        const pricePx = 3.05 * cq;                                /* 하단 가격 바 높이 */
+        const BH = [0, 8.1, 9.5, 10.9];                           /* LV1·LV2·LV3 건물 높이(cqw) */
         const posOf = (p) => {
           const list = byPos[p.pos] || [p]; const n = Math.min(4, list.length);
           const k = Math.max(0, list.findIndex((x) => x.id === p.id));
           const tile = TILES[p.pos];
-          const fan = FAN_DX[n];
-          const dx = n > 1 ? fan[Math.min(k, fan.length - 1)] : 0;
-          const dy = n > 1 ? -Math.abs(dx) * 0.10 : 0;
-          /* 보드 가장자리 칸에서도 토큰이 보드 밖으로 넘치지 않도록 중심을 안쪽으로 클램프 */
-          const left = Math.max(4.5, Math.min(95.5, ((tile.c + 0.5 + dx) / 10) * 100));
-          const top = Math.max(5.2, Math.min(94.8, ((tile.r + 0.72 + dy) / 9) * 100));
-          return { left: left, top: top, size: FAN_SIZE[n], count: list.length };
+          const size = FAN_SIZE[n], r = size / 2;
+          const tx = tile.c * (colW + 2), ty = tile.r * (rowH + 2);
+          const left = tx, right = tx + colW, top = ty, bottom = ty + rowH;
+          const midX = (left + right) / 2, midY = (top + bottom) / 2;
+          const gap = 1.2;
+          const spac = n === 1 ? 0 : (n === 2 ? size * 0.78 : n === 3 ? size * 0.72 : size * 0.64);
+          const t = n === 1 ? 0 : (k - (n - 1) / 2) * spac;
+          const corner = (tile.r === 0 || tile.r === 8) && (tile.c === 0 || tile.c === 9);
+          let x, y;
+          if (corner) {
+            /* 출발·세계여행·휴양지·행운상자 모서리 칸: 보드 중앙 쪽 대각선으로 살짝 비켜 */
+            x = (tile.c === 0 ? right + gap + r : left - gap - r) + t;
+            y = (tile.r === 0 ? bottom + gap + r : top - gap - r);
+          } else if (tile.r === 0) {
+            x = midX + t; y = bottom + gap + r;
+          } else if (tile.r === 8) {
+            /* 하단 행: 건물이 타일 위(보드 안쪽)로 솟으므로 말은 건물 지붕 바로 위에 서서 건물·가격을 가리지 않는다 */
+            const st = G.tiles && G.tiles[p.pos]; const bh = st && st.owner ? (BH[st.level] || 0) : 0;
+            x = midX + (n === 1 ? (bh ? 0 : size * 0.46) : t * 0.9);
+            y = bh ? (top + rowH - 1.5 - (3.65 + bh) * cq - gap - r) : (top - gap - r);
+          } else if (tile.c === 0) {
+            if (tile.r === 7) {
+              const st = G.tiles && G.tiles[p.pos]; const bh = st && st.owner ? (BH[st.level] || 0) : 0;
+              x = right + gap + r + t * 0.35;
+              y = bh ? (top + rowH - pricePx - bh * cq - gap - r - Math.abs(t) * 0.35) : midY;
+            } else {
+              x = right + gap + r + t * 0.3;
+              y = bottom + gap + r * 0.45 + t;
+            }
+          } else {
+            if (tile.r === 7) {
+              const st = G.tiles && G.tiles[p.pos]; const bh = st && st.owner ? (BH[st.level] || 0) : 0;
+              x = left - gap - r + t * 0.35;
+              y = bh ? (top + rowH - pricePx - bh * cq - gap - r - Math.abs(t) * 0.35) : midY;
+            } else {
+              x = left - gap - r + t * 0.3;
+              y = bottom + gap + r * 0.45 + t;
+            }
+          }
+          /* 보드 밖으로 넘치지 않게 안쪽으로 클램프 */
+          x = Math.max(r + 1, Math.min(tokW - r - 1, x));
+          y = Math.max(r + 1, Math.min(tokH - r - 1, y));
+          return { left: (x / tokW) * 100, top: (y / tokH) * 100, size: size, count: list.length };
         };
         const existing = Array.from(tok.children);
         const sameSet = existing.length === wanted.length && existing.every((el, idx) => el.dataset.pid === wanted[idx].id);
@@ -5142,6 +5289,13 @@
 
   const Api = {
     version: VERSION,
+    _refresh: () => { try { publish(); return true; } catch (e) { return false; } },
+    boardMetrics: () => {
+      const b = $("ttBoard"), tok = $("ttTokens");
+      if (!b) return null;
+      const br = b.getBoundingClientRect(), tr = tok ? tok.getBoundingClientRect() : null;
+      return { x: +br.x.toFixed(1), y: +br.y.toFixed(1), w: +br.width.toFixed(1), h: +br.height.toFixed(1), tokW: tok ? tok.clientWidth : 0, tokH: tok ? tok.clientHeight : 0, tr: tr ? { x: +tr.x.toFixed(1), y: +tr.y.toFixed(1), w: +tr.width.toFixed(1), h: +tr.height.toFixed(1) } : null };
+    },
     open, close, minimize, reset,
     state: () => G,
     lobby: () => L,
@@ -5243,6 +5397,7 @@
     warpAudioLog: () => Warp.audioLog(),
     _warpSkip: () => Warp.skip(),
     _warpTrigger: () => Warp.trigger(),
+    _warpFreeze: (ms) => Warp.freeze(ms),
     /* v8.2 — 실제 프레임 애니메이션(BAD 댄스·절망) 검증 API */
     emotionAnim: () => EmotionAnim.state(),
     emotionAnimStats: () => EmotionAnim.stats(),
