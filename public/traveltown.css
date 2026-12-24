@@ -271,57 +271,130 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-landing-desk img { display: block; width: 100%; height: auto; }
 
 /* ============================================================
-   로비
+   대기실 로비 (v7.8 — 밝은 리조트 보드게임 리뉴얼 · 목업 965F09D2)
+   · 위→아래: 히어로 배너 → 황금 방 코드 바 → 초대 URL → 좌석 4칸
+     → 스크롤(캐릭터 선택·닉네임·방 설정) → 안내 → 버튼 3개 → 산토리니 푸터
+   · 모든 요소가 보통 flex 흐름에 쌓여 버튼/푸터가 서로 가리지 않는다.
 ============================================================ */
-.tt-lobby { background: linear-gradient(180deg, #eaf5ff 0%, #d6ecff 100%); }
+.tt-lobby {
+  background:
+    radial-gradient(60% 18% at 50% 6%, rgba(255,255,255,.55), rgba(255,255,255,0) 72%),
+    radial-gradient(48% 16% at 12% 44%, rgba(255,255,255,.42), rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, #8fd2fb 0%, #c2e8ff 26%, #e3f5ff 54%, #d2ecff 80%, #bfe5ff 100%);
+  overflow: hidden;
+}
+.tt-lobby-hero { flex: 0 0 auto; position: relative; line-height: 0; overflow: hidden; background: #6fc0f7; }
+.tt-lobby-hero img { display: block; width: 100%; height: auto; }
+.tt-lobby-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.55)); pointer-events: none; }
+
+/* 황금 프로스트 방 코드 바 */
 .tt-room-bar {
-  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 5px 8px 4px;
-  background: linear-gradient(180deg, #fffbe2 0%, #ffeaa6 100%);
-  border-bottom: 2px solid #e8b93c;
+  flex: 0 0 auto; position: relative; z-index: 3; display: flex; align-items: center; gap: 4px;
+  margin: 4px 5px 0; padding: 4px 5px 4px 7px; border-radius: 12px;
+  background: linear-gradient(180deg, #fff6b8 0%, #ffe377 42%, #ffc93a 100%);
+  border: 2px solid #fff9d4;
+  box-shadow: 0 0 0 1.5px #c98a12, 0 2.5px 0 #a86d08, 0 4px 8px rgba(120,70,0,.22), inset 0 1px 0 #fffce6;
 }
-.tt-room-code-wrap { display: flex; align-items: baseline; gap: 6px; }
-.tt-room-lbl { font-size: 9px; font-weight: 800; color: #8a6414; }
-.tt-room-code { font-size: 21px; font-weight: 900; letter-spacing: 3px; color: #1848b8; text-shadow: 0 1px 0 #fff; }
-.tt-invite-url { flex: 0 0 auto; font-size: 7.5px; color: #4a6592; text-align: center; padding: 1px 6px 2px; word-break: break-all; line-height: 1.2; }
-.tt-seats { flex: 0 0 auto; display: flex; gap: 4px; padding: 4px 6px 2px; }
+.tt-room-code-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.tt-room-lbl { flex: 0 0 auto; font-size: 9.5px; font-weight: 900; color: #7a4a00; white-space: nowrap; letter-spacing: -.3px; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.tt-room-code-boxes { flex: 0 0 auto; display: inline-flex; gap: 3px; }
+.tt-room-code-boxes i {
+  width: 21px; height: 27px; display: inline-flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 17px; font-weight: 900; color: #173f9c; line-height: 1; letter-spacing: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f7ff 100%); border: 1.5px solid #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #d8b347, inset 0 -2px 0 rgba(120,150,200,.28), 0 1px 1px rgba(120,70,0,.3);
+  text-shadow: 0 1px 0 #fff;
+}
+.tt-room-code-boxes i.empty { color: #b7c6dc; }
+.tt-room-code.tt-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tt-rc-icon {
+  flex: 0 0 auto; width: 26px; height: 27px; border-radius: 7px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(180deg, #86c8ff 0%, #3694ec 52%, #1b66c9 100%);
+  border: 1.5px solid #d7ecff;
+  box-shadow: 0 0 0 1px #1656aa, 0 2px 0 #114790, inset 0 1px 0 rgba(255,255,255,.55);
+  touch-action: manipulation;
+}
+.tt-rc-icon:active { transform: translateY(1px); box-shadow: 0 0 0 1px #1656aa, 0 1px 0 #114790; }
+.tt-rc-icon svg { display: block; filter: drop-shadow(0 1px 1px rgba(10,40,100,.45)); }
+.tt-invite-pill {
+  flex: 0 0 auto; min-height: 27px; height: 27px; padding: 0 8px; border-radius: 999px; gap: 2px;
+  font-size: 9.2px; font-weight: 900; color: #5a2d00; white-space: nowrap; letter-spacing: -.3px;
+  background: linear-gradient(180deg, #fff27e 0%, #ffd629 45%, #ffad00 100%);
+  border: 1.5px solid #fff6c0;
+  box-shadow: 0 0 0 1.5px #c47a00, 0 2px 0 #a85f00, inset 0 1px 0 rgba(255,255,255,.85);
+  text-shadow: 0 1px 0 rgba(255,255,255,.6);
+}
+.tt-invite-url { flex: 0 0 auto; font-size: 7.6px; font-weight: 700; color: #2f5d9e; text-align: center; padding: 2px 6px 1px; word-break: break-all; line-height: 1.2; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+
+/* 좌석 4칸 — 왕관 쓴 황금 방장 카드 + 점선 빈 자리 */
+.tt-seats { flex: 0 0 auto; display: flex; gap: 4px; padding: 3px 5px 2px; }
 .tt-seat {
-  flex: 1 1 0; min-width: 0; background: #fff; border: 2px solid #b7cdea; border-radius: 10px;
-  padding: 3px 2px 2px; text-align: center; box-shadow: 0 2px 0 rgba(30,70,130,.18);
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 78px; border-radius: 12px;
+  padding: 4px 2px 3px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #ffffff 0%, #eef8ff 100%); border: 2px solid #a9cdf4;
+  box-shadow: 0 2px 0 rgba(30,70,130,.2), inset 0 1px 0 #fff;
 }
-.tt-seat.host { border-color: #ffb81c; background: linear-gradient(180deg, #fffdf0, #fff4c8); }
-.tt-seat.me { background: linear-gradient(180deg, #f2fbff, #d8f0ff); }
-.tt-seat.empty { border-style: dashed; background: rgba(255,255,255,.5); opacity: .8; }
-.tt-seat.bot { border-color: #8fd3a0; background: linear-gradient(180deg, #f4fff6, #e0f8e5); }
-.tt-seat-av {
-  width: 30px; height: 30px; margin: 0 auto 1px; border-radius: 50%; overflow: hidden;
-  border: 2.5px solid var(--pc); background: #eaf3ff; display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 900; color: #7b93b8;
+.tt-seat.host { border-color: #ffb41c; background: linear-gradient(180deg, #fffbe8 0%, #ffeeb0 100%); box-shadow: 0 0 0 2px rgba(255,214,90,.55), 0 2px 0 #c98a10; }
+.tt-seat.me:not(.host) { background: linear-gradient(180deg, #f4fcff, #d9f1ff); }
+.tt-seat.bot { border-color: #8fd3a0; background: linear-gradient(180deg, #f6fff8, #dcf6e3); }
+.tt-seat.empty { border: 2px dashed #8db8ec; background: rgba(233,246,255,.74); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); cursor: pointer; }
+.tt-seat.empty:active { transform: translateY(1px); }
+.tt-seat-crown { position: absolute; top: -9px; left: 50%; margin-left: -25px; font-size: 15px; transform: rotate(-16deg); z-index: 3; filter: drop-shadow(0 1px 1px rgba(120,60,0,.45)); pointer-events: none; }
+.tt-seat-av { position: relative; width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: #7b93b8; background: #eaf3ff; box-shadow: 0 2px 3px rgba(20,50,100,.22); }
+.tt-seat-av img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; border: 2.5px solid var(--pc, #9aa7bb); background: #eaf3ff; }
+.tt-seat.host .tt-seat-av img { border-color: #fff; box-shadow: 0 0 0 2px #ffb41c; }
+.tt-seat-name {
+  position: relative; z-index: 2; margin: -8px auto 1px; max-width: 96%; font-size: 8.2px; font-weight: 900; color: #fff;
+  background: linear-gradient(180deg, #3b68a8 0%, #16386e 100%); border: 1.5px solid #fff; border-radius: 999px;
+  padding: 1px 6px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgba(0,0,0,.35); box-shadow: 0 1px 2px rgba(10,30,70,.3);
 }
-.tt-seat-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tt-seat-name { font-size: 8.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.tt-seat-tag { font-size: 6.8px; font-weight: 700; color: #5b6f92; line-height: 1.2; }
-.tt-lobby-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 6px 4px; -webkit-overflow-scrolling: touch; }
-.tt-sec-title { display: flex; align-items: baseline; gap: 5px; font-size: 11px; font-weight: 900; color: #1a4eb0; margin: 3px 1px 3px; }
-.tt-sec-title small { font-size: 7.5px; font-weight: 600; color: #5b7aa8; }
-.tt-char-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tt-seat-tag { font-size: 6.9px; font-weight: 800; color: #5b6f92; line-height: 1.3; white-space: nowrap; }
+.tt-seat.host .tt-seat-tag { display: inline-block; padding: 0 7px; border-radius: 999px; color: #fff; font-size: 7.2px; background: linear-gradient(180deg, #4693ee, #1c58bd); border: 1.5px solid #fff; box-shadow: 0 1.5px 0 #123f8f; }
+.tt-seat-plus { width: 28px; height: 28px; margin-bottom: 2px; border-radius: 50%; background: #fff; border: 1.5px solid #b9d5f5; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #5b8fd0; box-shadow: 0 1.5px 0 rgba(60,110,180,.22); line-height: 1; }
+.tt-seat-empty-t { font-size: 9px; font-weight: 900; color: #22416e; line-height: 1.25; }
+.tt-seat-empty-s { font-size: 7.2px; font-weight: 700; color: #5b7dab; line-height: 1.25; }
+
+.tt-lobby-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1px 5px 3px; -webkit-overflow-scrolling: touch; }
+
+/* 캐릭터 선택 헤더 */
+.tt-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 1px 0 3px; }
+.tt-sec-title { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 11px; font-weight: 900; color: #1a4eb0; }
+.tt-sec-chip {
+  display: inline-flex; align-items: center; gap: 2px; font-size: 9.6px; font-weight: 900; color: #fff; white-space: nowrap;
+  background: linear-gradient(180deg, #4497f0 0%, #1f68cf 60%, #1656b8 100%);
+  border: 1.5px solid #cfe7ff; border-radius: 999px; padding: 2px 8px 2px 6px;
+  box-shadow: 0 1.5px 0 #0f418f, inset 0 1px 0 rgba(255,255,255,.45); text-shadow: 0 1px 1px rgba(10,40,100,.4);
+}
+.tt-sec-title small { font-size: 7.2px; font-weight: 700; color: #3f6398; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-char-detail-btn {
+  flex: 0 0 auto; font-family: inherit; font-size: 7.6px; font-weight: 900; color: #6a3b00; white-space: nowrap; cursor: pointer;
+  border: 1.5px solid #ffe9a8; border-radius: 999px; padding: 2px 7px 2px 5px;
+  background: linear-gradient(180deg, #fff9dc, #ffe08b); box-shadow: 0 1.5px 0 #c9942a; touch-action: manipulation;
+}
+.tt-char-detail-btn:active { transform: translateY(1px); box-shadow: 0 0.5px 0 #c9942a; }
+
+.tt-char-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 4px; }
 .tt-char {
-  position: relative; display: flex; align-items: center; gap: 5px; text-align: left; font-family: inherit;
-  background: #fff; border: 2px solid #c4d6f0; border-radius: 10px; padding: 4px 4px; min-height: 50px; cursor: pointer;
-  box-shadow: 0 2px 0 rgba(30,70,130,.16);
+  position: relative; display: flex; align-items: center; gap: 4px; text-align: left; font-family: inherit; cursor: pointer;
+  background: linear-gradient(180deg, #ffffff 0%, #eef7ff 100%); border: 2px solid #bcd4f0; border-radius: 11px;
+  padding: 2px 3px 2px 2px; min-height: 42px; box-shadow: 0 2px 0 rgba(30,70,130,.18), inset 0 1px 0 #fff;
 }
-.tt-char-av { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; overflow: hidden; border: 2.5px solid var(--cc); background: #eaf3ff; }
+.tt-char-av { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; overflow: hidden; border: 2.5px solid var(--cc); background: #eaf3ff; box-shadow: 0 1px 2px rgba(20,60,120,.25); }
 .tt-char-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tt-char-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tt-char-name { font-size: 11px; font-weight: 900; color: #14284a; line-height: 1.1; white-space: nowrap; }
-.tt-char-name small { font-size: 7px; font-weight: 700; color: #6a82a8; }
-.tt-char-name em { font-style: normal; font-size: 7.5px; font-weight: 800; color: #fff; background: var(--cc); border-radius: 4px; padding: 0 3px; margin-left: 2px; vertical-align: 1px; }
-.tt-char-stats { display: flex; flex-wrap: wrap; gap: 2px; }
-.tt-char-stats i { font-style: normal; font-size: 7.5px; font-weight: 800; color: #22416e; background: #e9f2ff; border-radius: 4px; padding: 0 2px; line-height: 1.4; white-space: nowrap; }
-.tt-char.sel { border-color: #ffb81c; background: linear-gradient(180deg, #fffce4, #fff1b0); box-shadow: 0 0 0 2px rgba(255,184,28,.4), 0 2px 0 #c88a10; }
-.tt-char.taken { opacity: .6; filter: saturate(.65); }
-.tt-char-check { position: absolute; top: -5px; right: -4px; width: 17px; height: 17px; border-radius: 50%; background: #ffb81c; color: #fff; border: 1.5px solid #fff; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.tt-char-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.tt-char-name { display: flex; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 900; color: #12264a; line-height: 1.15; white-space: nowrap; overflow: hidden; }
+.tt-char-name small { font-size: 6.4px; font-weight: 700; color: #6a82a8; }
+.tt-char-name em { font-style: normal; font-size: 6.8px; font-weight: 800; color: #fff; background: var(--cc); border-radius: 999px; padding: 0 4px; line-height: 1.5; white-space: nowrap; }
+.tt-char-stats { display: flex; gap: 2px; flex-wrap: nowrap; }
+.tt-char-stats i { font-style: normal; font-size: 6.9px; font-weight: 800; color: #22416e; background: #fff; border: 1px solid #cfe0f5; border-radius: 5px; padding: 0 2px; line-height: 1.45; white-space: nowrap; box-shadow: 0 1px 0 rgba(30,70,130,.12); }
+.tt-char.sel { border-color: #ffb41c; background: linear-gradient(180deg, #fffde8 0%, #fff0ae 100%); box-shadow: 0 0 0 2px rgba(255,190,40,.5), 0 2px 0 #c88a10; }
+.tt-char.taken { opacity: .62; filter: saturate(.65); }
+.tt-char-check { position: absolute; top: -6px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(180deg, #4cd868, #12943a); color: #fff; border: 1.5px solid #fff; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.3); z-index: 2; }
 .tt-char-taken { position: absolute; top: 2px; right: 3px; max-width: 62px; font-size: 6.5px; font-weight: 800; color: #fff; background: #51678c; border-radius: 4px; padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+
 .tt-nick-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .tt-nick-row label { font-size: 9.5px; font-weight: 800; color: #1a4eb0; white-space: nowrap; }
 .tt-nick-input {
@@ -331,7 +404,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-nick-input:focus { border-color: #2f8fe8; }
 /* v7.2 — 닉네임 3모드 패널 (랜딩·로비 공통) · v7.6 아바타·글래스 카드 */
 .tt-nick-panel {
-  width: 100%; text-align: left; border-radius: 13px; padding: 6px 6px 7px;
+  width: 100%; text-align: left; border-radius: 13px; padding: 5px 6px 5px; margin-top: 4px;
   background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(234,246,255,.82) 100%);
   border: 1.5px solid rgba(255,255,255,.95);
   box-shadow: 0 0 0 1.5px rgba(120,175,235,.6), 0 3px 0 rgba(20,70,140,.2), 0 6px 10px rgba(8,36,90,.16), inset 0 1px 0 #fff;
@@ -339,12 +412,12 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-np-row { display: flex; align-items: center; gap: 5px; }
 .tt-np-row label { font-size: 9.5px; font-weight: 900; color: #1a4eb0; white-space: nowrap; flex: 0 0 auto; }
-.tt-np-av { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; border: 2px solid #ffb81c; background: #eaf3ff; box-shadow: 0 1px 2px rgba(20,60,120,.28); }
+.tt-np-av { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; border: 2px solid #ffb81c; background: #eaf3ff; box-shadow: 0 1px 2px rgba(20,60,120,.28); }
 .tt-np-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tt-np-input { height: 32px; padding: 0 7px; font-size: 12px; min-width: 0; border-radius: 9px; background: #fff; }
+.tt-np-input { height: 30px; padding: 0 7px; font-size: 12px; min-width: 0; border-radius: 9px; background: #fff; }
 .tt-np-input.rolling { border-color: #ff9f1c; background: #fffbe6; animation: ttNickShake .14s linear infinite; }
 .tt-np-input.flash { color: #c2410c; }
-.tt-np-row2 { display: flex; align-items: center; gap: 3px; margin-top: 5px; flex-wrap: nowrap; }
+.tt-np-row2 { display: flex; align-items: center; gap: 3px; margin-top: 4px; flex-wrap: nowrap; }
 .tt-np-pills { flex: 1 1 auto; display: flex; gap: 3px; margin-left: 0; min-width: 0; }
 .tt-np-btn {
   font-family: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; color: #22416e;
@@ -368,25 +441,75 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-np-ico { font-style: normal; font-size: 9px; line-height: 1; }
 @keyframes ttNickDiceSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.22); } 100% { transform: rotate(360deg) scale(1); } }
 @keyframes ttNickShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
-.tt-settings { margin-top: 5px; background: rgba(255,255,255,.8); border: 1.5px solid #b7cdea; border-radius: 10px; padding: 4px 6px; display: flex; flex-direction: column; gap: 3px; }
-.tt-set-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.tt-set-lbl { font-size: 9px; font-weight: 800; color: #22416e; white-space: nowrap; }
-.tt-seg { display: flex; gap: 2px; }
+
+/* 방 설정 — 양피지 카드 + 가운데 여행가방·지구본·카메라 아트 + 알약 토글 */
+.tt-settings-card {
+  position: relative; margin: 9px 0 0; border-radius: 12px; padding: 9px 6px 5px;
+  background:
+    radial-gradient(52% 86% at 47% 52%, rgba(255,255,255,.88), rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, #fffaeb 0%, #fdf2d8 100%);
+  border: 2px solid #fffdf6;
+  box-shadow: 0 0 0 1.5px #d9b26a, 0 2.5px 0 #b98e48, 0 5px 9px rgba(120,75,10,.14), inset 0 1px 0 #fff;
+}
+.tt-settings-title {
+  position: absolute; top: -9px; left: 8px; display: inline-flex; align-items: center; gap: 3px; z-index: 2;
+  padding: 1px 10px 1px 6px; border-radius: 999px; font-size: 9.6px; font-weight: 900; color: #fff8e0; letter-spacing: -.2px;
+  background: linear-gradient(180deg, #e0a343 0%, #b06b1d 55%, #8a4c0d 100%);
+  border: 1.5px solid #ffe9b8; box-shadow: 0 2px 0 #6b3a08, inset 0 1px 0 rgba(255,255,255,.45); text-shadow: 0 1px 1px rgba(60,25,0,.55);
+}
+.tt-set-art { position: absolute; left: 47%; top: 53%; width: 104px; transform: translate(-50%, -50%); pointer-events: none; opacity: .97; filter: drop-shadow(0 2px 3px rgba(120,70,10,.22)); }
+.tt-set-art img { width: 100%; height: auto; display: block; }
+.tt-settings { position: relative; margin: 0; background: transparent; border: 0; border-radius: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tt-set-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 24px; }
+.tt-set-lbl { flex: 0 0 auto; width: 80px; font-size: 8.8px; font-weight: 900; color: #3a2c18; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
+.tt-seg { display: flex; gap: 2px; flex: 0 0 auto; margin-left: auto; }
 .tt-set-opt {
-  font-family: inherit; font-size: 8.5px; font-weight: 800; min-height: 22px; padding: 2px 6px; border-radius: 6px;
-  border: 1.5px solid #b7c9e4; background: #f4f8ff; color: #37517a; cursor: pointer; white-space: nowrap;
+  font-family: inherit; font-size: 8.2px; font-weight: 800; min-height: 22px; padding: 1px 5px; border-radius: 999px;
+  border: 1.5px solid #b9cbe6; background: linear-gradient(180deg, #ffffff 0%, #e9f1fb 100%); color: #33507c; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 1.5px 0 #a9bcd8, inset 0 1px 0 #fff;
 }
-.tt-set-opt.on { background: linear-gradient(180deg, #54a9f5, #2f8fe8); color: #fff; border-color: #1b66c9; box-shadow: 0 1.5px 0 #144e9c; }
-.tt-set-opt:disabled { cursor: default; opacity: .75; }
-.tt-lobby-note { margin: 5px 0 0; font-size: 8.5px; font-weight: 700; color: #37578a; text-align: center; line-height: 1.35; }
+.tt-set-opt.on {
+  background: linear-gradient(180deg, #5fb4ff 0%, #2f8fe8 50%, #1b66c9 100%); color: #fff; border-color: #bfe2ff;
+  box-shadow: 0 0 0 1px #1656aa, 0 1.5px 0 #0f418f, inset 0 1px 0 rgba(255,255,255,.55); text-shadow: 0 1px 1px rgba(10,40,100,.4);
+}
+.tt-set-opt:disabled { cursor: default; opacity: .8; }
+.tt-lobby-note {
+  position: relative; margin: 4px -5px 0; padding: 2px 22px 3px; font-size: 8.4px; font-weight: 800; color: #1c3f78; text-align: center; line-height: 1.35;
+  background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.28)); border-top: 1px solid rgba(255,255,255,.85); text-shadow: 0 1px 0 rgba(255,255,255,.7);
+}
+.tt-lobby-note::before { content: "✈️"; position: absolute; left: 6px; top: 50%; transform: translateY(-50%) rotate(-8deg); font-size: 12px; }
+.tt-lobby-note::after { content: "🌴"; position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: 13px; }
+
+/* 하단 버튼 3개 — 파랑 AI 봇 · 황금 게임 시작 · 흰 방 나가기 */
 .tt-lobby-actions {
-  flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 5px; padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
-  border-top: 1.5px solid rgba(80,120,180,.3); background: rgba(255,255,255,.7);
+  flex: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 5px 6px 5px; border-top: 0;
+  background: linear-gradient(180deg, rgba(214,240,255,.9), rgba(186,227,255,.92));
 }
-.tt-lobby-actions .tt-btn { flex: 1 1 0; min-height: 36px; font-size: 11px; padding: 3px 5px; }
-.tt-lobby-actions .tt-btn-start { flex: 1.35 1 0; font-size: 13px; }
-.tt-lobby-actions .tt-btn-ghost2 { flex: 0 0 auto; min-height: 26px; padding: 2px 8px; font-size: 9.5px; }
+.tt-lobby-actions .tt-btn { flex: 1 1 0; min-height: 40px; font-size: 10.6px; padding: 3px 4px; border-radius: 999px; white-space: nowrap; }
+.tt-lobby-actions .tt-btn-start {
+  position: relative; flex: 1.42 1 0; min-height: 44px; font-size: 14.5px; border-radius: 14px; gap: 3px; letter-spacing: -.4px; overflow: hidden;
+  color: #5a2b00; border: 2.5px solid #fff6c0;
+  background: linear-gradient(180deg, #fff37a 0%, #ffd22e 38%, #ffae00 62%, #f08a00 100%);
+  box-shadow: 0 0 0 2px #b16500, 0 3.5px 0 #985600, 0 5px 10px rgba(8,36,90,.35), inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 5px rgba(190,95,0,.4);
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+.tt-lobby-actions .tt-btn-start::after {
+  content: ""; position: absolute; top: -45%; bottom: -45%; left: -40%; width: 22%; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255,255,255,0), rgba(255,255,255,.72), rgba(255,255,255,0)); transform: rotate(10deg);
+  animation: ttCtaShine 3.4s ease-in-out infinite;
+}
+.tt-lobby-actions .tt-btn-start > span { position: relative; z-index: 1; }
+.tt-start-spark { font-size: 9px; color: #fff; text-shadow: 0 0 6px #fff, 0 0 2px #ffdf6a; animation: ttTwinkle 1.8s ease-in-out infinite; }
+.tt-start-spark:last-child { animation-delay: .7s; }
+.tt-lobby-actions .tt-btn-ghost2 {
+  flex: 0.82 1 0; min-height: 38px; font-size: 9.8px; padding: 2px 4px; border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #e8f1fc); color: #23457d; border-color: #fff; box-shadow: 0 0 0 1.5px #b9cde8, 0 2.5px 0 #9fb4d4;
+}
 .tt-wait-start { flex: 1 1 100%; text-align: center; font-size: 10px; font-weight: 800; color: #1a4eb0; padding: 2px 0; }
+
+/* 산토리니 바다 푸터 — flex 흐름에 그대로 놓여 버튼을 가리지 않음 */
+.tt-lobby-footer { flex: 0 0 auto; position: relative; line-height: 0; overflow: hidden; background: #9fd7fb; }
+.tt-lobby-footer img { display: block; width: 100%; height: 38px; object-fit: cover; object-position: 50% 70%; }
 
 /* ============================================================
    게임 화면
@@ -996,3 +1119,112 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-window.tt-h-short .tt-code-slots i { height: 26px; width: 21px; }
 .tt-window.tt-h-short .tt-join-btn { height: 38px; min-height: 38px; font-size: 12px; }
 .tt-window.tt-h-short .tt-landing-desk img { height: 34px; object-position: 50% 50%; }
+
+/* ============================================================
+   v7.8 — 대기실 로비(짧은 화면 대응) + 영화급 스타워즈 하이퍼스페이스 워프 오프닝
+============================================================ */
+.tt-window.tt-h-compact .tt-lobby-hero img { height: 64px; object-fit: cover; object-position: 50% 42%; }
+.tt-window.tt-h-compact .tt-lobby-footer img { height: 32px; }
+.tt-window.tt-h-compact .tt-seat { min-height: 72px; padding-top: 3px; }
+.tt-window.tt-h-compact .tt-seat-av { width: 38px; height: 38px; }
+.tt-window.tt-h-compact .tt-lobby-actions .tt-btn-start { min-height: 40px; font-size: 13.5px; }
+.tt-window.tt-h-compact .tt-lobby-actions .tt-btn { min-height: 36px; }
+.tt-window.tt-h-tight .tt-lobby-hero { flex: 0 0 44px; overflow: hidden; }
+.tt-window.tt-h-tight .tt-lobby-hero img { height: 44px; width: 100%; object-fit: cover; object-position: 50% 44%; }
+.tt-window.tt-h-short .tt-lobby-hero { display: none; }
+.tt-window.tt-h-short .tt-lobby-footer { display: none; }
+
+/* ---------- 🚀 스타워즈 하이퍼스페이스 워프 오프닝 ---------- */
+.tt-warp { position: absolute; inset: 0; z-index: 88; overflow: hidden; background: #05010f; opacity: 0; pointer-events: none; transition: opacity .07s linear; }
+.tt-warp[hidden] { display: none; }
+.tt-warp.show { opacity: 1; pointer-events: auto; }
+.tt-warp.out { opacity: 0; transition: opacity .34s cubic-bezier(.3,0,.4,1); pointer-events: none; }
+.tt-warp-stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 48%, #2a1066 0%, #13063a 46%, #05010f 100%); }
+.tt-warp-shake { position: absolute; inset: 0; will-change: transform; }
+.tt-warp-media { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 48%, #2a1066 0%, #13063a 46%, #05010f 100%); }
+.tt-warp-gif, .tt-warp-video {
+  position: absolute; left: 50%; top: 50%; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 50%; transform: translate(-50%, -50%) scale(1.02);
+  opacity: 0; transition: opacity .14s linear; pointer-events: none; will-change: transform;
+}
+.tt-warp-gif { opacity: 1; }
+.tt-warp-media.video-on .tt-warp-gif { opacity: 0; }
+.tt-warp-media.video-on .tt-warp-video { opacity: 1; }
+.tt-warp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.tt-warp-rings {
+  position: absolute; left: 50%; top: 48%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(190,160,255,.42) 0%, rgba(130,90,255,.18) 38%, rgba(90,60,220,0) 68%);
+  mix-blend-mode: screen; filter: blur(2px);
+}
+.tt-warp-flash {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f2f9ff 26%, #bcdcff 46%, rgba(140,190,255,.55) 66%, rgba(90,140,255,0) 86%);
+}
+.tt-warp-title {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; opacity: 0; pointer-events: none; will-change: transform, opacity, filter;
+  transform: scale(.3);
+}
+.tt-warp-title::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 330px; height: 210px; transform: translate(-50%, -50%); z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(10,12,56,.58) 0%, rgba(10,12,56,.32) 55%, rgba(10,12,56,0) 100%);
+}
+.tt-warp-title.in { animation: ttWarpTitle 1.0s cubic-bezier(.2,.9,.3,1) both; }
+.tt-warp-title.settle { opacity: 0; transform: scale(2.4); }
+.tt-warp-logo {
+  font-size: 47px; font-weight: 900; letter-spacing: -2px; line-height: 1; color: #ffffff;
+  -webkit-text-stroke: 2.4px #22389e; paint-order: stroke fill;
+  text-shadow: 0 0 14px rgba(190,225,255,.98), 0 0 38px rgba(120,160,255,.9), 0 0 70px rgba(110,90,255,.7), 0 4px 0 #16236b;
+}
+.tt-warp-sub {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 3px 14px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 900; letter-spacing: -.4px; color: #fff; text-shadow: 0 1px 2px rgba(80,0,0,.6);
+  background: linear-gradient(180deg, #ff7350 0%, #dd2a20 55%, #a91212 100%);
+  border: 2px solid #ffe6a8; box-shadow: 0 0 20px rgba(255,130,80,.85), 0 2px 0 #7a0d0d;
+}
+.tt-warp-players {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; padding: 3px 11px 3px 6px; border-radius: 999px;
+  background: rgba(8,14,48,.58); border: 1.5px solid rgba(160,210,255,.7); box-shadow: 0 0 14px rgba(90,140,255,.55);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.tt-warp-pavs { display: inline-flex; }
+.tt-warp-pavs img { width: 23px; height: 23px; border-radius: 50%; object-fit: cover; border: 1.5px solid #fff; background: #eaf3ff; box-shadow: 0 1px 2px rgba(0,0,20,.4); }
+.tt-warp-pavs img + img { margin-left: -7px; }
+.tt-warp-pcount { font-size: 9.5px; font-weight: 900; color: #fff; letter-spacing: -.2px; text-shadow: 0 1px 2px rgba(0,0,20,.6); }
+.tt-warp-skip {
+  position: absolute; right: 10px; bottom: 14px; z-index: 6; font-family: inherit; font-size: 9px; font-weight: 900; color: #14284a;
+  padding: 5px 12px; border: 0; border-radius: 999px; cursor: pointer; background: rgba(255,255,255,.94);
+  box-shadow: 0 2px 0 rgba(0,0,0,.28), 0 0 0 1.5px rgba(160,210,255,.8);
+  opacity: 0; pointer-events: none; transition: opacity .18s ease; touch-action: manipulation;
+}
+.tt-warp.skip-on .tt-warp-skip { opacity: 1; pointer-events: auto; }
+.tt-warp-skip:active { transform: translateY(1px); }
+.tt-warp.reduced .tt-warp-media, .tt-warp.reduced .tt-warp-canvas, .tt-warp.reduced .tt-warp-rings { display: none; }
+.tt-warp.reduced .tt-warp-title { animation: none; opacity: 1; transform: none; transition: opacity .3s ease; }
+.tt-warp.reduced.out .tt-warp-title { opacity: 0; }
+.tt-warp.reduced .tt-warp-flash { background: radial-gradient(circle at 50% 48%, rgba(255,255,255,.9) 0%, rgba(190,220,255,.55) 45%, rgba(120,160,255,0) 80%); }
+
+@keyframes ttWarpTitle {
+  0% { opacity: 0; transform: scale(.34); filter: blur(9px); }
+  26% { opacity: 1; transform: scale(1.04); filter: blur(0); }
+  38% { opacity: 1; transform: scale(1); filter: blur(0); }
+  68% { opacity: 1; transform: scale(1.07); filter: blur(0); }
+  100% { opacity: 0; transform: scale(2.55); filter: blur(3px); }
+}
+.tt-warp-err { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 8px; font-weight: 800; color: #ffb3b3; z-index: 7; }
+
+/* v7.8 — 캐릭터 상세 보기 모달 */
+.tt-char-detail { background: linear-gradient(180deg, #f8fcff 0%, #e3f2ff 100%); border: 2.5px solid #fff; border-radius: 16px; padding: 9px 9px 8px; box-shadow: 0 0 0 2px #6ea8e6, 0 10px 24px rgba(0,0,30,.45); text-align: left; }
+.tt-cd-head { text-align: center; font-size: 13px; font-weight: 900; color: #1a4eb0; margin-bottom: 6px; }
+.tt-cd-list { display: flex; flex-direction: column; gap: 4px; }
+.tt-cd-row { display: flex; gap: 6px; align-items: center; background: #fff; border: 1.5px solid #c4d9f2; border-radius: 10px; padding: 4px 6px; box-shadow: 0 1.5px 0 rgba(30,70,130,.12); }
+.tt-cd-av { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; border: 2.5px solid var(--cc); background: #eaf3ff; }
+.tt-cd-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tt-cd-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tt-cd-name { font-size: 11px; font-weight: 900; color: #14284a; }
+.tt-cd-name small { font-size: 7px; font-weight: 700; color: #6a82a8; }
+.tt-cd-name em { font-style: normal; font-size: 7.5px; font-weight: 800; color: #fff; background: var(--cc); border-radius: 999px; padding: 0 5px; }
+.tt-cd-desc { font-size: 8.5px; font-weight: 700; color: #45608a; line-height: 1.3; }
+.tt-cd-stats { display: flex; gap: 2px; margin-top: 1px; flex-wrap: wrap; }
+.tt-cd-stats i { font-style: normal; font-size: 7.5px; font-weight: 800; color: #22416e; background: #eef5ff; border: 1px solid #cfe0f5; border-radius: 5px; padding: 0 3px; line-height: 1.5; }
+.tt-cd-stats b { color: #0f56b8; font-weight: 900; }

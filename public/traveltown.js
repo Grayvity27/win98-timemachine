@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -11,6 +11,7 @@
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
    - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
+   - v7.8: 🚀 대기실 로비 리뉴얼(목업 965F09D2 — 히어로 배너·황금 방 코드 바[4칸 XZPY·복사/공유]·왕관 방장 좌석·캐릭터 상세 보기·양피지 방 설정·AI봇/게임시작/방나가기 버튼·산토리니 푸터) + 영화급 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝(보라 워프 GIF 30fps 보간 영상 + 캔버스 별 광선 스트릭 + 터빈→스냅 붐→섬광 WebAudio + 타이틀 펀치인 + BGM 더킹, 건너뛰기·reduced-motion 지원)
 */
 (function () {
   "use strict";
@@ -20,7 +21,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.7";
+  const VERSION = "7.8";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -511,6 +512,7 @@
     let userMuted = false;     /* 🎵 버튼(사용자 BGM 끄기) — localStorage tt_bgm_muted */
     let vol = BGM_DEFAULT_VOL; /* 0~1 — localStorage tt_bgm_vol */
     let lastGlobalMuted = !!window.__win98Muted;
+    let duck = 1, duckTimer = null;   /* v7.8 — 워프 오프닝 동안 잠깐 볼륨을 낮췄다가 되돌림 */
     const log = [];
     try { userMuted = localStorage.getItem("tt_bgm_muted") === "1"; } catch {}
     try { const v = parseFloat(localStorage.getItem("tt_bgm_vol")); if (isFinite(v) && v >= 0 && v <= 1) vol = v; } catch {}
@@ -566,7 +568,7 @@
     function apply() {
       const a = ensureAudio();
       if (!a) return;
-      a.volume = Math.max(0, Math.min(1, vol));
+      a.volume = Math.max(0, Math.min(1, vol * duck));
       if (enabled()) {
         if (a.paused) {
           let pr;
@@ -592,13 +594,30 @@
     function setVolume(v) {
       const nv = Math.max(0, Math.min(1, Number(v) || 0));
       vol = nv; save();
-      if (audio) audio.volume = vol;
+      if (audio) audio.volume = Math.max(0, Math.min(1, vol * duck));
       note("volume", { vol: vol });
       updateUI();
     }
     function syncGlobalMuted() {
       const g = isGlobalMuted();
       if (g !== lastGlobalMuted) { lastGlobalMuted = g; note(g ? "global-mute" : "global-unmute"); apply(); }
+    }
+    /* v7.8 — BGM 더킹(0~1). rampMs를 주면 부드럽게 올리고 내린다 */
+    function setDuck(f, rampMs) {
+      const target = Math.max(0, Math.min(1, Number(f) >= 0 ? Number(f) : 1));
+      duck = target;
+      const a = ensureAudio();
+      if (!a) return;
+      const to = Math.max(0, Math.min(1, vol * duck));
+      clearInterval(duckTimer); duckTimer = null;
+      if (!rampMs) { try { a.volume = to; } catch {} return; }
+      const from = a.volume, t0 = performance.now();
+      duckTimer = setInterval(() => {
+        const k = Math.min(1, (performance.now() - t0) / rampMs);
+        try { a.volume = from + (to - from) * k; } catch {}
+        if (k >= 1) { clearInterval(duckTimer); duckTimer = null; }
+      }, 25);
+      note("duck", { duck: duck });
     }
     function state() {
       return {
@@ -609,7 +628,7 @@
         loop: audio ? !!audio.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(),
         winOpen: winOpen(), pageHidden: pageHidden(),
         audible: !!(audio && !audio.paused && !audio.muted && audio.volume > 0),
-        effectiveVolume: enabled() ? vol : 0, readyState: audio ? audio.readyState : 0,
+        duck: duck, effectiveVolume: enabled() ? vol * duck : 0, readyState: audio ? audio.readyState : 0,
       };
     }
     function updateUI() {
@@ -631,7 +650,7 @@
       }
       if (wrap) wrap.classList.toggle("muted", off);
     }
-    return { start, stop, apply, toggle, setMuted, setVolume, syncGlobalMuted, state, updateUI, log: () => log.slice(), source: BGM_SRC, defaultVolume: BGM_DEFAULT_VOL };
+    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, syncGlobalMuted, state, updateUI, log: () => log.slice(), source: BGM_SRC, defaultVolume: BGM_DEFAULT_VOL };
   })();
   /* 전역 소리 끔(desktop.js의 sfxBtn → window.__win98Muted)을 즉시 감지 */
   (function hookGlobalMute() {
@@ -668,6 +687,493 @@
     win.classList.toggle("tt-h-tight", h > 0 && h < 640);
     win.classList.toggle("tt-h-short", h > 0 && h < 592);
   }
+
+  /* ============================================================
+     🚀 v7.8 — 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝
+       · 0.00–0.45s  대기: 보랏빛 고리 주위로 별이 거의 멈춰 반짝이고, 터빈 소리가 고조
+       · 0.45s SNAP!  모든 별이 흰색·아이스블루·보랏빛 광선 스트릭으로 화면 밖으로 질주
+                      + 카메라 흔들림 + 깊은 베이스 WHOOSH/BOOM
+       · 1.15–2.00s  «트래블타운 · 세계여행 출발!» 타이틀이 터널을 뚫고 앞으로 날아옴
+       · 2.00–2.40s  블루-화이트 섬광과 함께 세계지도 보드로 선명하게 전환
+       · 베이스: 사용자 제공 보라 워프 GIF(warp-intro.gif)를 30fps로 보간한 영상(webm/mp4, GIF 폴백)
+       · window.__win98Muted 존중 · prefers-reduced-motion 이면 짧은 페이드만 · BGM은 잠깐 더킹
+  ============================================================ */
+  const WARP_MS = 2280;
+  const WARP_SNAP_T = 450;      /* 별이 광선으로 터지는 순간 */
+  const WARP_TITLE_T = 1150;    /* 타이틀 펀치인 */
+  const WARP_FLASH_T = 1880;    /* 섬광 시작 */
+  const WARP_EXIT_T = 2060;     /* 보드로 빠져나오기 시작 */
+  const WARP_SKIP_AT = 600;     /* 건너뛰기 버튼 표시 시점 */
+  const WARP_SRC = "/traveltown/warp/";
+  const Warp = (function () {
+    let active = false, startedAt = 0, raf = 0, hideTimer = 0, skipTimer = 0, restoreTimer = 0, endTimer = 0;
+    let reduced = false, skipped = false, phase = "idle", frames = 0;
+    let canvas = null, ctx = null, W = 0, H = 0, dpr = 1, inited = false;
+    let stars = [], lastT = 0, flashVal = 0, zoom = 1.02;
+    let ac = null, audioMaster = null;
+    const log = [], audioLog = [];
+    let lastAudio = null;
+
+    function note(ev, extra) {
+      const e = Object.assign({ ev: ev, at: Date.now(), t: active ? Math.round(performance.now() - startedAt) : -1 }, extra || {});
+      log.push(e); if (log.length > 120) log.shift();
+      return e;
+    }
+    const el = (id) => document.getElementById(id);
+
+    function initStars() {
+      stars = [];
+      for (let i = 0; i < 300; i++) {
+        const hueRoll = Math.random();
+        const color = hueRoll < 0.50 ? "255,255,255" : hueRoll < 0.76 ? "168,224,255" : hueRoll < 0.92 ? "190,160,255" : "255,232,176";
+        stars.push({
+          ang: Math.random() * Math.PI * 2,
+          r0: 0.05 + Math.pow(Math.random(), 0.7) * 0.86,
+          r: 0, prev: 0, v0: 0.40 + Math.random() * 0.62,
+          size: 0.7 + Math.random() * 1.9, w: 0.7 + Math.random() * 1.15,
+          color, tw: Math.random() * 6.283, launched: false,
+        });
+      }
+    }
+    function resize() {
+      if (!canvas) return;
+      const r = canvas.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(1, Math.round((r.width || 360) * dpr));
+      H = Math.max(1, Math.round((r.height || 600) * dpr));
+      canvas.width = W; canvas.height = H;
+    }
+
+    /* ---------- 오디오: 터빈 고조 → 스냅붐·초저역·노이즈 스트릭 → 플래시 차임 ---------- */
+    function ensureAC() {
+      if (ac) return ac;
+      try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ac = new AC(); } catch { ac = null; }
+      return ac;
+    }
+    function warpAudioStart() {
+      const rec = { at: Date.now(), played: false, muted: !!window.__win98Muted, reduced: reduced, events: [] };
+      audioLog.push(rec); if (audioLog.length > 30) audioLog.shift();
+      lastAudio = rec;
+      if (window.__win98Muted) { rec.events.push("muted"); return rec; }
+      const a = ensureAC(); if (!a) { rec.events.push("no-ctx"); return rec; }
+      try { if (a.state === "suspended") a.resume().catch(() => {}); } catch {}
+      try {
+        const now = a.currentTime + 0.015;
+        const sr = a.sampleRate;
+        const S = (reduced ? 0.18 : WARP_SNAP_T / 1000);
+        const stopAt = now + (reduced ? 0.9 : 2.55);
+        const master = a.createGain(); master.gain.value = 0.62; master.connect(a.destination);
+        audioMaster = master;
+
+        /* 노이즈 버퍼 (핑크빛) */
+        const nlen = Math.floor(sr * 2.8);
+        const nbuf = a.createBuffer(1, nlen, sr);
+        const nd = nbuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < nlen; i++) {
+          const wv = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + wv * 0.0990460; b1 = 0.96300 * b1 + wv * 0.2965164; b2 = 0.57000 * b2 + wv * 1.0526913;
+          nd[i] = (b0 + b1 + b2 + wv * 0.1848) * 0.24;
+        }
+        const mkNoise = () => { const n = a.createBufferSource(); n.buffer = nbuf; n.loop = true; n.start(now); n.stop(stopAt); return n; };
+
+        if (!reduced) {
+          /* 1) 터빈 고조 (0 → 0.45s): 낮은 톱니 2개가 같이 상승 + 필터 열림 */
+          const hum1 = a.createOscillator(), hum2 = a.createOscillator(), humF = a.createBiquadFilter(), humG = a.createGain();
+          hum1.type = "sawtooth"; hum1.frequency.setValueAtTime(44, now); hum1.frequency.exponentialRampToValueAtTime(96, now + S);
+          hum2.type = "triangle"; hum2.frequency.setValueAtTime(66, now); hum2.frequency.exponentialRampToValueAtTime(144, now + S);
+          humF.type = "lowpass"; humF.frequency.setValueAtTime(200, now); humF.frequency.exponentialRampToValueAtTime(1500, now + S); humF.Q.value = 1.1;
+          humG.gain.setValueAtTime(0.0001, now); humG.gain.exponentialRampToValueAtTime(0.17, now + S - 0.02);
+          humG.gain.exponentialRampToValueAtTime(0.0001, now + S + 0.05);
+          hum1.connect(humF); hum2.connect(humF); humF.connect(humG); humG.connect(master);
+          hum1.start(now); hum2.start(now); hum1.stop(stopAt); hum2.stop(stopAt);
+          const whine = a.createOscillator(), whG = a.createGain();
+          whine.type = "sine"; whine.frequency.setValueAtTime(520, now); whine.frequency.exponentialRampToValueAtTime(2300, now + S);
+          whG.gain.setValueAtTime(0.0001, now); whG.gain.exponentialRampToValueAtTime(0.035, now + S); whG.gain.exponentialRampToValueAtTime(0.0001, now + S + 0.06);
+          whine.connect(whG); whG.connect(master); whine.start(now); whine.stop(stopAt);
+
+          /* 2) SNAP 직후 하이퍼스페이스 노이즈 스트릭 (0.45 → 2.1s) */
+          const ns1 = mkNoise();
+          const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.8;
+          bp.frequency.setValueAtTime(340, now + S);
+          bp.frequency.exponentialRampToValueAtTime(5200, now + S + 0.40);
+          bp.frequency.setValueAtTime(5200, now + 1.72);
+          bp.frequency.exponentialRampToValueAtTime(1600, now + 2.08);
+          const bpG = a.createGain();
+          bpG.gain.setValueAtTime(0.0001, now + S - 0.02);
+          bpG.gain.exponentialRampToValueAtTime(0.52, now + S + 0.06);
+          bpG.gain.exponentialRampToValueAtTime(0.26, now + S + 0.58);
+          bpG.gain.linearRampToValueAtTime(0.44, now + 1.84);
+          bpG.gain.exponentialRampToValueAtTime(0.0001, now + 2.14);
+          ns1.connect(bp); bp.connect(bpG); bpG.connect(master);
+
+          /* 저역 럼블 */
+          const ns2 = mkNoise();
+          const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.7;
+          lp.frequency.setValueAtTime(260, now + S); lp.frequency.exponentialRampToValueAtTime(110, now + 2.05);
+          const lpG = a.createGain();
+          lpG.gain.setValueAtTime(0.0001, now + S - 0.02);
+          lpG.gain.exponentialRampToValueAtTime(0.5, now + S + 0.08);
+          lpG.gain.linearRampToValueAtTime(0.32, now + 1.9);
+          lpG.gain.exponentialRampToValueAtTime(0.0001, now + 2.22);
+          ns2.connect(lp); lp.connect(lpG); lpG.connect(master);
+
+          /* 스냅 크랙 (아주 짧은 고역 틱) */
+          const ns3 = mkNoise();
+          const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2600;
+          const hpG = a.createGain();
+          hpG.gain.setValueAtTime(0.0001, now + S - 0.008);
+          hpG.gain.exponentialRampToValueAtTime(0.62, now + S + 0.014);
+          hpG.gain.exponentialRampToValueAtTime(0.0001, now + S + 0.13);
+          ns3.connect(hp); hp.connect(hpG); hpG.connect(master);
+
+          /* 타이틀 펀치인 "쉬익" (1.15s) */
+          const ns4 = mkNoise();
+          const sw = a.createBiquadFilter(); sw.type = "bandpass"; sw.Q.value = 1.15;
+          sw.frequency.setValueAtTime(1050, now + 1.12); sw.frequency.exponentialRampToValueAtTime(3900, now + 1.46);
+          const swG = a.createGain();
+          swG.gain.setValueAtTime(0.0001, now + 1.11); swG.gain.exponentialRampToValueAtTime(0.22, now + 1.2); swG.gain.exponentialRampToValueAtTime(0.0001, now + 1.62);
+          ns4.connect(sw); sw.connect(swG); swG.connect(master);
+
+          /* 3) 플래시 섬광 (2.0s): 고역 반짝임 + 도착 차임 */
+          const ns5 = mkNoise();
+          const sh = a.createBiquadFilter(); sh.type = "highpass"; sh.frequency.value = 3800;
+          const shG = a.createGain();
+          shG.gain.setValueAtTime(0.0001, now + 1.9); shG.gain.exponentialRampToValueAtTime(0.32, now + 1.99); shG.gain.exponentialRampToValueAtTime(0.0001, now + 2.42);
+          ns5.connect(sh); sh.connect(shG); shG.connect(master);
+          [880, 1318.5, 1760].forEach((fq, i) => {
+            const o = a.createOscillator(), g = a.createGain();
+            o.type = "sine"; o.frequency.value = fq;
+            g.gain.setValueAtTime(0.0001, now + 1.99); g.gain.exponentialRampToValueAtTime(0.10 - i * 0.02, now + 2.03); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.42);
+            o.connect(g); g.connect(master); o.start(now + 1.99); o.stop(now + 2.46);
+          });
+          rec.events.push("turbine", "snap", "streaks", "title-swoosh", "flash-chime");
+        }
+
+        /* 딥 베이스 BOOM — 스냅 + 플래시 */
+        const boom = (t0, f0, f1, dur, vol) => {
+          const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+          o.type = "sine"; o.frequency.setValueAtTime(f0, now + t0); o.frequency.exponentialRampToValueAtTime(f1, now + t0 + dur * 0.8);
+          f.type = "lowpass"; f.frequency.value = 240;
+          g.gain.setValueAtTime(0.0001, now + t0); g.gain.exponentialRampToValueAtTime(vol, now + t0 + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + dur);
+          o.connect(f); f.connect(g); g.connect(master); o.start(now + t0); o.stop(now + t0 + dur + 0.05);
+        };
+        boom(S, reduced ? 90 : 150, 40, reduced ? 0.55 : 0.85, 0.95);
+        if (!reduced) boom(1.95, 110, 32, 0.5, 0.6);
+        rec.events.push("boom");
+        rec.played = true;
+        rec.ctxState = a.state;
+      } catch (e) {
+        rec.error = String(e);
+        note("audio-error", { err: String(e) });
+      }
+      return rec;
+    }
+    function warpAudioStop(fast) {
+      const g = audioMaster; audioMaster = null;
+      if (!g || !ac) return;
+      try {
+        const t = ac.currentTime;
+        g.gain.cancelScheduledValues(t);
+        const cur = Math.max(0.0002, g.gain.value);
+        g.gain.setValueAtTime(cur, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + (fast ? 0.12 : 0.28));
+      } catch {}
+      setTimeout(() => { try { g.disconnect(); } catch {} }, 520);
+    }
+
+    /* ---------- 캔버스 하이퍼스페이스 스타필드 ---------- */
+    function drawScene(t, now) {
+      if (!ctx) return;
+      const cw = W / dpr, ch = H / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      const cx = cw / 2, cy = ch * 0.48;
+      const maxR = Math.hypot(cw / 2, ch / 2) + 24;
+      ctx.globalCompositeOperation = "lighter";
+
+      if (t < WARP_SNAP_T) {
+        /* 대기: 고리 주위에 별이 거의 멈춰 반짝임 */
+        const k = Math.max(0, Math.min(1, t / WARP_SNAP_T));
+        const ringR = Math.min(cw, ch) * (0.16 + 0.035 * k);
+        for (const s of stars) {
+          /* 고리 바깥 별들은 살짝 흡인되듯 모이고, 나머지는 고정 */
+          const rr = Math.max(s.r0 * maxR, ringR + 6 + (s.r0 * 0.86) * maxR * 0.55);
+          const x = cx + Math.cos(s.ang) * rr;
+          const y = cy + Math.sin(s.ang) * rr * 0.92;
+          if (x < -4 || x > cw + 4 || y < -4 || y > ch + 4) continue;
+          const tw = 0.55 + 0.45 * Math.sin(t * 0.011 * (0.6 + s.v0) + s.tw);
+          const a = (0.34 + 0.5 * k) * tw;
+          const rad = s.size * (0.62 + 0.3 * k);
+          ctx.fillStyle = "rgba(" + s.color + "," + a.toFixed(3) + ")";
+          ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283); ctx.fill();
+          if (s.size > 1.55) {
+            ctx.strokeStyle = "rgba(" + s.color + "," + (a * 0.5).toFixed(3) + ")"; ctx.lineWidth = 0.7;
+            ctx.beginPath(); ctx.moveTo(x - rad * 2.8, y); ctx.lineTo(x + rad * 2.8, y); ctx.moveTo(x, y - rad * 2.8); ctx.lineTo(x, y + rad * 2.8); ctx.stroke();
+          }
+          s.r = rr / maxR; s.prev = s.r; s.launched = false;
+        }
+        ctx.globalCompositeOperation = "source-over";
+        return;
+      }
+
+      /* SNAP 이후: 초광속 스트릭 */
+      const tau = (t - WARP_SNAP_T) / 1000;
+      const dt = Math.max(0.001, Math.min(0.05, (t - lastT) / 1000));
+      const accel = Math.exp(1.95 * tau);
+      const fadeExit = t > WARP_EXIT_T - 80 ? Math.max(0, 1 - (t - (WARP_EXIT_T - 80)) / 260) : 1;
+      for (const s of stars) {
+        if (!s.launched) { s.launched = true; if (!s.r) s.r = s.r0; s.prev = s.r; }
+        const v = s.v0 * accel;                       /* 화면 반지름 대비 /초 */
+        const tail = Math.max(0.012, v * (0.05 + 0.055 * Math.min(1.25, tau)));
+        s.prev = Math.max(0.012, s.r - tail);
+        s.r += v * dt;
+        if (s.r > 1.52) {                             /* 화면 밖으로 나간 별은 안쪽에서 다시 출발 */
+          s.ang = Math.random() * Math.PI * 2;
+          s.r0 = 0.03 + Math.pow(Math.random(), 0.62) * 0.34;
+          s.r = s.r0; s.prev = s.r0; s.v0 = 0.40 + Math.random() * 0.60;
+          const hr = Math.random();
+          s.color = hr < 0.5 ? "255,255,255" : hr < 0.78 ? "168,224,255" : hr < 0.93 ? "190,160,255" : "255,232,176";
+        }
+        const c = Math.cos(s.ang), sn = Math.sin(s.ang);
+        const x1 = cx + c * s.r * maxR, y1 = cy + sn * s.r * maxR;
+        const x0 = cx + c * s.prev * maxR, y0 = cy + sn * s.prev * maxR;
+        if ((x1 < -60 && x0 < -60) || (x1 > cw + 60 && x0 > cw + 60) || (y1 < -60 && y0 < -60) || (y1 > ch + 60 && y0 > ch + 60)) continue;
+        const speedK = Math.min(1, tau / 0.42);
+        const a = Math.min(1, (0.32 + 0.68 * speedK) * (0.62 + 0.38 * Math.min(1, s.r * 1.8))) * fadeExit;
+        const lw = s.w * (0.62 + 1.12 * Math.min(1, s.r));
+        ctx.strokeStyle = "rgba(" + s.color + "," + (a * 0.28).toFixed(3) + ")";
+        ctx.lineWidth = lw * 3.2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = "rgba(" + s.color + "," + a.toFixed(3) + ")";
+        ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        if (s.size > 1.45) {
+          ctx.fillStyle = "rgba(255,255,255," + Math.min(1, a * 0.95).toFixed(3) + ")";
+          ctx.beginPath(); ctx.arc(x1, y1, lw * 0.85, 0, 6.283); ctx.fill();
+        }
+      }
+
+      /* 스냅 순간의 충격파 링 + 터널 중심 광원 */
+      const ringK = Math.min(1, tau / 0.55);
+      if (tau < 0.55) {
+        const rr = (0.08 + ringK * 0.85) * maxR;
+        const ra = (1 - ringK) * 0.55;
+        ctx.strokeStyle = "rgba(190,225,255," + ra.toFixed(3) + ")";
+        ctx.lineWidth = 5 * (1 - ringK) + 1;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
+      }
+      const glowK = Math.min(1, tau / 0.5) * fadeExit;
+      const gr = Math.min(cw, ch) * (0.20 + 0.10 * Math.min(1, tau));
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
+      grad.addColorStop(0, "rgba(225,240,255," + (0.5 * glowK).toFixed(3) + ")");
+      grad.addColorStop(0.35, "rgba(150,190,255," + (0.26 * glowK).toFixed(3) + ")");
+      grad.addColorStop(1, "rgba(90,80,255,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(cx, cy, gr, 0, 6.283); ctx.fill();
+
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function onPhase(ph) {
+      const w = el("ttWarp"); if (!w) return;
+      if (ph === "tunnel") {
+        const ti = el("ttWarpTitle");
+        if (ti) { ti.classList.remove("in"); void ti.offsetWidth; ti.classList.add("in"); }
+      }
+    }
+
+    function frame(now) {
+      if (!active) return;
+      const t = performance.now() - startedAt;
+      const w = el("ttWarp");
+      let ph = t < WARP_SNAP_T ? "anticipation" : t < WARP_TITLE_T ? "snap" : t < WARP_FLASH_T ? "tunnel" : t < WARP_EXIT_T ? "flash" : "exit";
+      if (ph !== phase) { phase = ph; note("phase:" + ph); onPhase(ph); }
+
+      /* 카메라가 고리 속으로 빨려 들어가는 줌 */
+      let z = 1.02;
+      if (t > WARP_SNAP_T) {
+        const q = Math.max(0, Math.min(1, (t - WARP_SNAP_T) / (WARP_EXIT_T - WARP_SNAP_T)));
+        z = 1.02 + 0.58 * Math.pow(q, 2.1) + 0.10 * q;
+      }
+      zoom = z;
+      const media = el("ttWarpMedia");
+      if (media) {
+        media.style.transform = "scale(" + z.toFixed(4) + ")";
+        /* 스냅~터널 구간엔 영상을 살짝 눌러 스트릭 대비를 올린다 */
+        media.style.filter = (t > WARP_SNAP_T && t < WARP_FLASH_T) ? "brightness(.86) contrast(1.08) saturate(1.06)" : "";
+      }
+
+      /* 카메라 흔들림: 스냅 직후 + 플래시 직전 */
+      const shakeEl = el("ttWarpShake");
+      if (shakeEl) {
+        let sh = 0;
+        if (t >= WARP_SNAP_T && t < WARP_SNAP_T + 420) sh = 4.4 * Math.pow(1 - (t - WARP_SNAP_T) / 420, 1.5);
+        else if (t >= 1730 && t < 2100) sh = 3.2 * Math.sin(((t - 1730) / 370) * Math.PI);
+        if (sh > 0.05) {
+          const sx = (Math.random() * 2 - 1) * sh, sy = (Math.random() * 2 - 1) * sh * 0.8;
+          shakeEl.style.transform = "translate(" + sx.toFixed(2) + "px," + sy.toFixed(2) + "px)";
+        } else { shakeEl.style.transform = "translate(0,0)"; }
+      }
+
+      /* 블루-화이트 하이퍼스페이스 섬광 */
+      let fl = 0;
+      if (t > WARP_FLASH_T - 140) {
+        if (t < WARP_FLASH_T) fl = Math.pow((t - (WARP_FLASH_T - 140)) / 140, 2) * 0.62;
+        else if (t < WARP_EXIT_T + 90) fl = 0.62 + 0.38 * Math.min(1, (t - WARP_FLASH_T) / (WARP_EXIT_T + 90 - WARP_FLASH_T));
+        else fl = 1;
+      }
+      flashVal = fl;
+      const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = fl.toFixed(3);
+
+      drawScene(t, now);
+      lastT = t;
+      frames++;
+      if (t >= WARP_MS) { note("timeline-end"); finish(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function fillPlayers() {
+      const box = el("ttWarpPlayers"); if (!box) return;
+      const pids = G && G.order ? G.order.slice() : [];
+      const imgs = pids.map((id) => {
+        const p = G.players[id] || {};
+        const cid = CHARS[p.charId] ? p.charId : "jihu";
+        return `<img src="/traveltown/chars/${cid}.png?v=78" alt="" draggable="false">`;
+      }).join("");
+      if (!pids.length) { box.hidden = true; box.innerHTML = ""; return; }
+      box.hidden = false;
+      box.innerHTML = `<span class="tt-warp-pavs">${imgs}</span><span class="tt-warp-pcount">${pids.length}명 출발!</span>`;
+    }
+
+    function trigger() {
+      if (active || window.__ttFast) { if (window.__ttFast) note("skip-fastmode"); return false; }
+      const w = el("ttWarp"); if (!w) return false;
+      clearTimeout(hideTimer); clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
+      active = true; skipped = false; frames = 0; flashVal = 0; zoom = 1.02;
+      reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      startedAt = performance.now(); lastT = 0; phase = reduced ? "reduced" : "anticipation";
+      note("start", { reduced: reduced, players: G && G.order ? G.order.length : 0 });
+      w.classList.toggle("reduced", reduced);
+      w.classList.remove("out", "skip-on");
+      const ti = el("ttWarpTitle"); if (ti) { ti.classList.remove("in"); ti.style.opacity = ""; }
+      const shk = el("ttWarpShake"); if (shk) shk.style.transform = "translate(0,0)";
+      const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = "0";
+      const media = el("ttWarpMedia"); if (media) { media.style.transform = "scale(1.02)"; media.style.filter = ""; }
+      fillPlayers();
+
+      /* 베이스 영상(GIF 원본을 30fps로 보간) 재생, 실패 시 GIF 폴백 */
+      const vid = el("ttWarpVideo");
+      if (media) media.classList.remove("video-on");
+      if (vid) {
+        try { vid.pause(); vid.currentTime = 0; } catch {}
+        if (!reduced) {
+          try { vid.muted = true; vid.playsInline = true; } catch {}
+          let pr = null;
+          try { pr = vid.play(); } catch (e) { note("video-error", { err: String(e) }); }
+          if (pr && pr.then) {
+            pr.then(() => { if (active) { if (media) media.classList.add("video-on"); note("video-playing"); } })
+              .catch((e) => { note("video-blocked", { err: String((e && e.name) || e) }); if (media) media.classList.remove("video-on"); });
+          } else if (pr !== undefined) { if (media) media.classList.add("video-on"); }
+        }
+      }
+
+      w.hidden = false;
+      void w.offsetWidth;
+      w.classList.add("show");
+
+      /* BGM 잠깐 더킹 → 플래시 직전에 다시 올림 */
+      try { Bgm.setDuck(0.16, 130); } catch {}
+      restoreTimer = setTimeout(() => { if (active) { try { Bgm.setDuck(1, 300); } catch {} } }, 1940);
+
+      /* 오디오 */
+      warpAudioStart();
+
+      if (reduced) {
+        phase = "reduced";
+        note("reduced-motion");
+        skipTimer = setTimeout(() => { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); }, 250);
+        endTimer = setTimeout(() => finish(), 950);
+        return true;
+      }
+
+      resize();
+      initStars();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+      skipTimer = setTimeout(() => { if (active) { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); note("skip-visible"); } }, WARP_SKIP_AT);
+      return true;
+    }
+
+    function finish() {
+      if (!active) return;
+      active = false; phase = "done";
+      cancelAnimationFrame(raf); raf = 0;
+      clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
+      try { Bgm.setDuck(1, 220); } catch {}
+      warpAudioStop(skipped);
+      note("finish", { skipped: skipped, frames: frames });
+      const w = el("ttWarp");
+      if (w && !w.hidden) {
+        w.classList.remove("skip-on");
+        w.classList.add("out");
+        const wait = reduced ? 330 : 380;
+        hideTimer = setTimeout(() => {
+          if (active) return;
+          const ww = el("ttWarp"); if (ww) { ww.hidden = true; ww.classList.remove("show", "out"); }
+          const v = el("ttWarpVideo"); if (v) { try { v.pause(); } catch {} }
+          if (ctx) { try { ctx.clearRect(0, 0, W, H); } catch {} }
+          const shk = el("ttWarpShake"); if (shk) shk.style.transform = "translate(0,0)";
+          const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = "0";
+          const md2 = el("ttWarpMedia"); if (md2) { md2.style.transform = "scale(1.02)"; md2.style.filter = ""; }
+          note("hidden");
+        }, wait);
+      }
+    }
+    function skip() {
+      if (!active || skipped) return false;
+      skipped = true; note("skip");
+      finish();
+      return true;
+    }
+    function cancel() {
+      if (!active) return;
+      skipped = true; finish();
+    }
+    function init() {
+      if (inited) return;
+      const w = el("ttWarp"); if (!w) return;
+      inited = true;
+      canvas = el("ttWarpCanvas");
+      try { ctx = canvas ? canvas.getContext("2d") : null; } catch { ctx = null; }
+      const sk = el("ttWarpSkip");
+      if (sk) sk.addEventListener("click", (e) => { e.stopPropagation(); if (performance.now() - startedAt >= WARP_SKIP_AT) skip(); });
+      const st = el("ttWarpStage");
+      if (st) st.addEventListener("click", () => { if (active && !reduced && performance.now() - startedAt >= WARP_SKIP_AT) skip(); });
+      const vid = el("ttWarpVideo");
+      if (vid) {
+        vid.addEventListener("playing", () => { const md = el("ttWarpMedia"); if (md && !reduced) md.classList.add("video-on"); });
+        vid.addEventListener("error", () => note("video-el-error"));
+      }
+      window.addEventListener("resize", () => { if (active) resize(); });
+    }
+    function state() {
+      const v = el("ttWarpVideo"), g = el("ttWarpGif"), w = el("ttWarp");
+      return {
+        active: active, phase: phase, reduced: reduced, skipped: skipped, frames: frames,
+        elapsed: active ? Math.round(performance.now() - startedAt) : null,
+        stars: stars.length, flash: +flashVal.toFixed(2), zoom: +zoom.toFixed(2),
+        overlayVisible: w ? !w.hidden : false,
+        canvas: canvas ? { w: canvas.width, h: canvas.height } : null,
+        video: v ? { src: (v.currentSrc || "").split("/").pop(), readyState: v.readyState, paused: v.paused, currentTime: +(v.currentTime || 0).toFixed(2), error: v.error ? v.error.code : 0, w: v.videoWidth, h: v.videoHeight } : null,
+        gif: g ? { complete: g.complete, naturalWidth: g.naturalWidth, src: (g.getAttribute("src") || "").split("/").pop() } : null,
+        bgmDuck: Bgm.state().duck, bgmVol: Bgm.state().volume,
+        audio: lastAudio ? { played: lastAudio.played, muted: lastAudio.muted, events: lastAudio.events.slice(), error: lastAudio.error || "" } : null,
+      };
+    }
+    return { trigger, skip, cancel, init, state, log: () => log.slice(), audioLog: () => audioLog.slice() };
+  })();
 
   /* ============================================================
      🃏 찬스 카드 40종 (기본 12 + 추가 28) — 오타 수정 완료
@@ -1998,6 +2504,8 @@
     mode = "host";
     roomCode = genCode();
     inRoom = true; lobbyReceived = true; lobbyError = "";
+    /* v7.8 — 방장은 기본 캐릭터 지후와 함께 시작(목업처럼 첫 좌석·캐릭터 카드에 바로 표시) */
+    if (!myChar || !CHARS[myChar]) myChar = "jihu";
     L = {
       code: roomCode, hostId: myId, hostName: myNick,
       isPublic: isPublic,
@@ -2160,7 +2668,9 @@
     fx("start");
     pushLog("🌍 트래블타운 시작! " + order.map((id) => players[id].name).join(" · "));
     publish();
-    setTimeout(() => { if (G && G.phase === "playing") runTurnStart(); }, 1100);
+    /* v7.8 — 워프 오프닝(2.4s)이 끝난 뒤 첫 턴 시작 (빠른모드·reduced-motion은 짧게) */
+    const firstTurnDelay = window.__ttFast ? 40 : (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1150 : WARP_MS + 140);
+    setTimeout(() => { if (G && G.phase === "playing") runTurnStart(); }, firstTurnDelay);
   }
 
   function backToLobby() {
@@ -2197,6 +2707,63 @@
       const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); cb();
     } catch { showToast("링크: " + text); }
+  }
+  /* v7.8 — 대기실 로비 아이콘 · 방 코드 복사 · 초대 링크 공유 · 캐릭터 상세 보기 */
+  const ICO_COPY = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.4"/><path d="M15.5 8.5V6.6A2.6 2.6 0 0 0 12.9 4H6.6A2.6 2.6 0 0 0 4 6.6v6.3a2.6 2.6 0 0 0 2.6 2.6h1.9"/></svg>`;
+  const ICO_SHARE = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.3"/><circle cx="17.5" cy="5.6" r="2.3"/><circle cx="17.5" cy="18.4" r="2.3"/><path d="M8.1 10.9l7.3-4.2M8.1 13.1l7.3 4.2"/></svg>`;
+  function syncRoomCodeBoxes(code) {
+    const boxes = $("ttRoomCodeBoxes"); if (!boxes) return;
+    const txt = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const show = txt === "LOCAL" ? "AI" : txt.slice(0, 4);
+    boxes.querySelectorAll("i").forEach((el, k) => {
+      const ch = show[k] || "";
+      el.textContent = ch;
+      el.classList.toggle("empty", !ch);
+    });
+  }
+  function copyRoomCode() {
+    const code = String(roomCode || (L && L.code) || "").toUpperCase();
+    if (!code) return;
+    const done = () => showToast("📋 방 코드 " + code + " 복사했어요!");
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(() => fallbackCopy(code, done));
+      else fallbackCopy(code, done);
+    } catch { fallbackCopy(code, done); }
+  }
+  function shareInvite() {
+    const url = inviteUrl();
+    const title = "트래블타운 — 세계여행 보드게임";
+    const text = "방 코드 " + (roomCode || (L && L.code) || "") + " 로 함께 출발해요!";
+    try {
+      if (navigator.share) {
+        navigator.share({ title: title, text: text, url: url }).then(() => showToast("📤 초대 링크를 공유했어요!")).catch((e) => {
+          if (e && e.name === "AbortError") return;
+          copyInvite();
+        });
+        return;
+      }
+    } catch {}
+    copyInvite();
+  }
+  function showCharDetail() {
+    const modal = $("ttModal"), body = $("ttModalBody"); if (!modal || !body) return;
+    lastModalKey = "char-detail";
+    body.innerHTML = `<div class="tt-char-detail">
+      <div class="tt-cd-head"><span aria-hidden="true">📖</span> 캐릭터 상세 보기</div>
+      <div class="tt-cd-list">${CHAR_ORDER.map((cid) => {
+        const c = CHARS[cid];
+        return `<div class="tt-cd-row" style="--cc:${c.color}">
+          <span class="tt-cd-av"><img src="${icon(cid)}" alt="" draggable="false"></span>
+          <div class="tt-cd-info">
+            <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em></b>
+            <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
+            <span class="tt-cd-stats">${STAT_KEYS.map((k) => `<i>${STAT_ICON[k]} ${STAT_LABEL[k]} <b>${c.stats[k]}</b></i>`).join("")}</span>
+          </div>
+        </div>`;
+      }).join("")}</div>
+      <div class="tt-modal-btns"><button type="button" class="tt-btn tt-btn-blue" data-act="charDetailClose">닫기</button></div>
+    </div>`;
+    modal.hidden = false;
   }
   function showToast(msg) { toastMsg = msg; toastAt = Date.now(); renderToast(); }
   function renderToast() {
@@ -2239,7 +2806,29 @@
       <div class="tt-modal" id="ttModal" hidden><div class="tt-modal-card" id="ttModalBody"></div></div>
       <div class="tt-react" id="ttReact" hidden aria-live="assertive"></div>
       <div class="tt-levelup" id="ttLevelUp" hidden aria-live="assertive"></div>
-      <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>`;
+      <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>
+      <div class="tt-warp" id="ttWarp" hidden aria-hidden="true">
+        <div class="tt-warp-stage" id="ttWarpStage">
+          <div class="tt-warp-shake" id="ttWarpShake">
+            <div class="tt-warp-media" id="ttWarpMedia">
+              <img class="tt-warp-gif" id="ttWarpGif" src="/traveltown/warp/warp-intro.gif?v=78" alt="" draggable="false">
+              <video class="tt-warp-video" id="ttWarpVideo" muted playsinline preload="auto" poster="/traveltown/warp/warp-poster.jpg?v=78">
+                <source src="/traveltown/warp/warp-intro.webm?v=78" type="video/webm">
+                <source src="/traveltown/warp/warp-intro.mp4?v=78" type="video/mp4">
+              </video>
+            </div>
+            <canvas class="tt-warp-canvas" id="ttWarpCanvas" aria-hidden="true"></canvas>
+            <div class="tt-warp-rings" id="ttWarpRings" aria-hidden="true"></div>
+            <div class="tt-warp-flash" id="ttWarpFlash" aria-hidden="true"></div>
+            <div class="tt-warp-title" id="ttWarpTitle">
+              <div class="tt-warp-logo">트래블타운</div>
+              <div class="tt-warp-sub"><span aria-hidden="true">✈️</span> 세계여행 출발! <span aria-hidden="true">✨</span></div>
+              <div class="tt-warp-players" id="ttWarpPlayers" hidden></div>
+            </div>
+          </div>
+          <button type="button" class="tt-warp-skip" id="ttWarpSkip">건너뛰기 ▶</button>
+        </div>
+      </div>`;
     app.insertAdjacentHTML("beforeend", ROYAL_DEFS_SVG);
 
     const landing = document.createElement("section");
@@ -2276,23 +2865,35 @@
     const lobby = document.createElement("section");
     lobby.className = "tt-pane tt-lobby"; lobby.id = "ttPaneLobby";
     lobby.innerHTML = `
+      <div class="tt-lobby-hero"><img src="/traveltown/board-banner.webp?v=78" width="1085" height="242" alt="트래블타운 세계여행 보드게임" draggable="false"></div>
       <div class="tt-room-bar">
         <div class="tt-room-code-wrap">
           <span class="tt-room-lbl">방 코드</span>
-          <b class="tt-room-code" id="ttRoomCode">----</b>
+          <span class="tt-room-code-boxes" id="ttRoomCodeBoxes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <b class="tt-room-code tt-sr-only" id="ttRoomCode">----</b>
+          <button type="button" class="tt-rc-icon" id="ttCopyCodeBtn" aria-label="방 코드 복사" title="방 코드 복사">${ICO_COPY}</button>
+          <button type="button" class="tt-rc-icon" id="ttShareBtn" aria-label="초대 링크 공유" title="초대 링크 공유">${ICO_SHARE}</button>
         </div>
-        <button type="button" class="tt-btn tt-btn-gold tt-btn-sm" id="ttCopyInviteBtn">📋 초대 링크 복사</button>
+        <button type="button" class="tt-btn tt-btn-gold tt-btn-sm tt-invite-pill" id="ttCopyInviteBtn"><span aria-hidden="true">🔗</span> 초대 링크 복사</button>
       </div>
       <div class="tt-invite-url" id="ttInviteUrl"></div>
       <div class="tt-seats" id="ttSeats"></div>
-      <div class="tt-lobby-scroll">
-        <div class="tt-sec-title"><span>캐릭터 선택</span><small>능력치가 게임에 실제로 반영돼요</small></div>
+      <div class="tt-lobby-scroll" id="ttLobbyScroll">
+        <div class="tt-sec-head">
+          <div class="tt-sec-title"><span class="tt-sec-chip"><span aria-hidden="true">👤</span> 캐릭터 선택</span><small>능력치가 게임에 실제로 반영돼요!</small></div>
+          <button type="button" class="tt-char-detail-btn" id="ttCharDetailBtn"><span aria-hidden="true">📖</span> 캐릭터 상세 보기</button>
+        </div>
         <div class="tt-char-grid" id="ttCharGrid"></div>
         ${nickPanelHtml("lobby", "ttNickInput")}
-        <div class="tt-settings" id="ttSettings"></div>
+        <div class="tt-settings-card">
+          <div class="tt-settings-title"><span aria-hidden="true">⚙️</span> 방 설정</div>
+          <div class="tt-set-art" aria-hidden="true"><img src="/traveltown/lobby-settings-art.webp?v=78" width="315" height="220" alt="" draggable="false"></div>
+          <div class="tt-settings" id="ttSettings"></div>
+        </div>
         <p class="tt-lobby-note" id="ttLobbyNote"></p>
       </div>
-      <div class="tt-lobby-actions" id="ttLobbyActions"></div>`;
+      <div class="tt-lobby-actions" id="ttLobbyActions"></div>
+      <div class="tt-lobby-footer" aria-hidden="true"><img src="/traveltown/lobby-footer.webp?v=78" width="820" height="75" alt="" draggable="false"></div>`;
     $("ttView").appendChild(lobby);
 
     const game = document.createElement("section");
@@ -2330,6 +2931,15 @@
 
     $("ttCopyInviteBtn").onclick = copyInvite;
     $("ttInviteSmall").onclick = copyInvite;
+    /* v7.8 — 방 코드 복사 · 공유 · 캐릭터 상세 보기 · 빈 자리 초대 */
+    const copyCodeBtn = $("ttCopyCodeBtn");
+    if (copyCodeBtn) copyCodeBtn.onclick = copyRoomCode;
+    const shareBtn = $("ttShareBtn");
+    if (shareBtn) shareBtn.onclick = shareInvite;
+    const charDetailBtn = $("ttCharDetailBtn");
+    if (charDetailBtn) charDetailBtn.onclick = showCharDetail;
+    $("ttSeats").addEventListener("click", (e) => { if (e.target.closest(".tt-seat.empty")) { SFX.unlock(); copyInvite(); } });
+    Warp.init();
 
     bindNickPanel("landing", "ttNickLandingInput");
     bindNickPanel("lobby", "ttNickInput");
@@ -2361,7 +2971,8 @@
       const b = e.target.closest("button[data-act]"); if (!b) return;
       const act = b.dataset.act;
       SFX.unlock();
-      if (act === "again") { backToLobby(); }
+      if (act === "charDetailClose") { $("ttModal").hidden = true; lastModalKey = ""; }
+      else if (act === "again") { backToLobby(); }
       else if (act === "leave") { leaveRoom(); }
       else if (act === "skipReaction") { guiAction({ type: "skipReaction" }); }
       else if (b.dataset.tile != null) guiAction({ type: b.dataset.type, tile: Number(b.dataset.tile) });
@@ -2446,7 +3057,9 @@
   /* ---------- 로비 ---------- */
   function renderLobby() {
     if (!L) return;
-    $("ttRoomCode").textContent = roomCode || L.code || "----";
+    const rcTxt = String(roomCode || L.code || "----");
+    $("ttRoomCode").textContent = rcTxt;
+    syncRoomCodeBoxes(rcTxt);
     const iu = $("ttInviteUrl");
     iu.textContent = mode === "guest" ? "초대 링크로 친구를 부르세요" : inviteUrl();
     const nick = $("ttNickInput");
@@ -2461,12 +3074,13 @@
       if (s) {
         const c = CHARS[s.charId];
         sh += `<div class="tt-seat ${s.isHost ? "host" : ""} ${s.isBot ? "bot" : ""} ${s.id === myId ? "me" : ""}" data-seat="${escapeHtml(s.id)}">
-          <div class="tt-seat-av" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? `<img src="${icon(s.charId)}" alt="">` : `<span>?</span>`}</div>
+          ${s.isHost ? `<span class="tt-seat-crown" aria-hidden="true">👑</span>` : ""}
+          <div class="tt-seat-av" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? `<img src="${icon(s.charId)}" alt="" draggable="false">` : `<span>?</span>`}</div>
           <div class="tt-seat-name">${escapeHtml(s.name || "여행자")}</div>
           <div class="tt-seat-tag">${s.isHost ? "👑 방장" : s.isBot ? "🤖 AI" : s.id === myId ? "나" : (s.online === false ? "오프라인" : "참가자")}</div>
         </div>`;
       } else {
-        sh += `<div class="tt-seat empty"><div class="tt-seat-av"><span>＋</span></div><div class="tt-seat-name">빈 자리</div><div class="tt-seat-tag">친구 초대</div></div>`;
+        sh += `<div class="tt-seat empty" data-invite="1" title="누르면 초대 링크 복사"><div class="tt-seat-plus" aria-hidden="true">＋</div><div class="tt-seat-empty-t">빈 자리</div><div class="tt-seat-empty-s">친구 초대</div></div>`;
       }
     }
     seatsEl.innerHTML = sh;
@@ -2505,14 +3119,14 @@
     if (mode === "guest") {
       if (lobbyError) {
         note.textContent = "⚠️ " + lobbyError;
-        actions.innerHTML = `<button type="button" class="tt-btn tt-btn-blue" id="ttRetryJoinBtn">🔄 다시 찾기</button><button type="button" class="tt-btn tt-btn-green" id="ttFallbackSoloBtn">🤖 로컬 AI로 시작</button><button type="button" class="tt-btn tt-btn-ghost2" id="ttLeaveBtn">나가기</button>`;
+        actions.innerHTML = `<button type="button" class="tt-btn tt-btn-blue" id="ttRetryJoinBtn"><span aria-hidden="true">🔄</span> 다시 찾기</button><button type="button" class="tt-btn tt-btn-green" id="ttFallbackSoloBtn"><span aria-hidden="true">🤖</span> 로컬 AI로 시작</button><button type="button" class="tt-btn tt-btn-ghost2" id="ttLeaveBtn"><span aria-hidden="true">🚪</span> 나가기</button>`;
       } else {
         note.textContent = !L.seats.some((s) => s.id === myId) ? "호스트에게 입장 요청 중…" : !hostSeen ? "🟠 호스트 연결을 기다리는 중…" : "✅ 입장 완료! 캐릭터를 고르고 호스트의 시작을 기다리세요.";
-        actions.innerHTML = `<div class="tt-wait-start">⏳ 호스트가 [게임 시작]을 누르면 출발합니다</div><button type="button" class="tt-btn tt-btn-ghost2" id="ttLeaveBtn">방 나가기</button>`;
+        actions.innerHTML = `<div class="tt-wait-start">⏳ 호스트가 [게임 시작]을 누르면 출발합니다</div><button type="button" class="tt-btn tt-btn-ghost2" id="ttLeaveBtn"><span aria-hidden="true">🚪</span> 방 나가기</button>`;
       }
     } else {
       note.textContent = L.seats.length < 2 ? "친구를 초대하거나 [AI 봇 채우기]로 봇과 함께 출발하세요!" : `${L.seats.length}명 준비 완료! [게임 시작]을 누르세요.`;
-      actions.innerHTML = `<button type="button" class="tt-btn tt-btn-blue" id="ttFillBotsBtn">🤖 AI 봇 채우기</button><button type="button" class="tt-btn tt-btn-gold tt-btn-start" id="ttStartBtn" ${L.seats.length < 2 ? "disabled" : ""}>▶ 게임 시작</button><button type="button" class="tt-btn tt-btn-ghost2" id="ttLeaveBtn">방 나가기</button>`;
+      actions.innerHTML = `<button type="button" class="tt-btn tt-btn-blue" id="ttFillBotsBtn"><span aria-hidden="true">🤖</span> AI 봇 채우기</button><button type="button" class="tt-btn tt-btn-gold tt-btn-start" id="ttStartBtn" ${L.seats.length < 2 ? "disabled" : ""}><span class="tt-start-spark" aria-hidden="true">✦</span><span>▶ 게임 시작</span><span class="tt-start-spark" aria-hidden="true">✦</span></button><button type="button" class="tt-btn tt-btn-ghost2" id="ttLeaveBtn"><span aria-hidden="true">🚪</span> 방 나가기</button>`;
     }
     updateConnBadge();
   }
@@ -3186,6 +3800,9 @@
       landing.classList.toggle("active", view === "landing");
       lobby.classList.toggle("active", view === "lobby");
       game.classList.toggle("active", view === "game");
+      /* v7.8 — 게임 화면으로 넘어가는 순간 스타워즈 하이퍼스페이스 워프 오프닝 (호스트·로컬·게스트 모두) */
+      if (view === "game") { try { Warp.trigger(); } catch (e) { console.warn("warp error", e); } }
+      else { try { Warp.cancel(); } catch {} }
       if (view !== "game") {
         const m = $("ttModal"); if (m) m.hidden = true; lastModalKey = "";
         const r = $("ttReact"); if (r) { r.hidden = true; r.classList.remove("show"); r.innerHTML = ""; }
@@ -3232,6 +3849,7 @@
   function reset() {
     teardownRoom();
     stopDiceRollAnim();
+    try { Warp.cancel(); } catch {}
     leaveLobbyChannel();
     lastGameKey = ""; lastViewKey = ""; lastModalKey = "";
     close();
@@ -3292,6 +3910,12 @@
     bgmSource: BGM_SRC,
     bgmToggle: () => { Bgm.toggle(); return Bgm.state(); },
     bgmSetVolume: (v) => { Bgm.setVolume(v); return Bgm.state(); },
+    /* v7.8 — 스타워즈 워프 오프닝 검증 API */
+    warp: () => Warp.state(),
+    warpLog: () => Warp.log(),
+    warpAudioLog: () => Warp.audioLog(),
+    _warpSkip: () => Warp.skip(),
+    _warpTrigger: () => Warp.trigger(),
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
   };
   window.TravelTown = Api;
