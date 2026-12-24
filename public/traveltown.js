@@ -934,7 +934,7 @@
         s.r += v * dt;
         if (s.r > 1.52) {                             /* 화면 밖으로 나간 별은 안쪽에서 다시 출발 */
           s.ang = Math.random() * Math.PI * 2;
-          s.r0 = 0.04 + Math.pow(Math.random(), 0.60) * 0.40;
+          s.r0 = 0.06 + Math.pow(Math.random(), 0.55) * 0.46;
           s.r = s.r0; s.prev = s.r0; s.v0 = 0.40 + Math.random() * 0.60; s.age = 0;
           const hr = Math.random();
           s.color = hr < 0.5 ? "255,255,255" : hr < 0.78 ? "168,224,255" : hr < 0.93 ? "190,160,255" : "255,232,176";
@@ -944,8 +944,10 @@
         const x0 = cx + c * s.prev * maxR, y0 = cy + sn * s.prev * maxR;
         if ((x1 < -60 && x0 < -60) || (x1 > cw + 60 && x0 > cw + 60) || (y1 < -60 && y0 < -60) || (y1 > ch + 60 && y0 > ch + 60)) continue;
         const speedK = Math.min(1, tau / 0.42);
-        const a = Math.min(1, (0.32 + 0.68 * speedK) * (0.62 + 0.38 * Math.min(1, s.r * 1.8))) * fadeExit;
-        const lw = s.w * (0.62 + 1.12 * Math.min(1, s.r));
+        /* 안쪽에서 새로 출발한 별은 천천히 밝아져 중앙에 별뭉침이 생기지 않게 함 */
+        const emerge = Math.min(1, 0.18 + (s.age || 0) / 0.22) * Math.min(1, 0.25 + s.r / 0.30);
+        const a = Math.min(1, (0.34 + 0.66 * speedK) * (0.62 + 0.38 * Math.min(1, s.r * 1.8)) * emerge) * fadeExit;
+        const lw = s.w * (0.62 + 1.12 * Math.min(1, s.r)) * (0.45 + 0.55 * emerge);
         ctx.strokeStyle = "rgba(" + s.color + "," + (a * 0.28).toFixed(3) + ")";
         ctx.lineWidth = lw * 3.2; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
