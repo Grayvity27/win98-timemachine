@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -9,6 +9,7 @@
    - v7.3: 🏠 공개 방 목록 대기실(Presence 채널 traveltown:__lobby__ · 공개/비공개 토글) · ⚡ 빠른 입장 · 건물 배지 SVG 교체로 가격 겹침 0 · 왕실 금빛 주사위 9프레임 롤링 애니메이션 + 1~6 눈금 SVG + CC0 실녹음 주사위 소리(throw/land-wood)
    - v7.4: 🗺️ 상단 랜드마크 배너(board-banner.webp) · 중앙 세계지도 일러스트 보드(board-center.webp) · 금빛 주사위/턴 배지/상태줄 프로스트 오버레이 · 주사위 굴리기 버튼 골드 글로우
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
+   - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
 */
 (function () {
   "use strict";
@@ -18,7 +19,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.5";
+  const VERSION = "7.6";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -1372,15 +1373,16 @@
     return `<div class="tt-nick-panel" data-nick-scope="${scope}">
       <div class="tt-np-row">
         <label for="${inputId}">닉네임</label>
+        <span class="tt-np-av" aria-hidden="true"><img src="/traveltown/chars/jihu.png" alt="" draggable="false"></span>
         <input type="text" id="${inputId}" class="tt-nick-input tt-np-input" maxlength="${NICK_MAX}" placeholder="닉네임" autocomplete="off" spellcheck="false">
         <button type="button" class="tt-np-btn roll" data-nick-action="roll"><span class="tt-np-dice">🎲</span> 랜덤 자동 변경</button>
       </div>
       <div class="tt-np-row2">
-        <button type="button" class="tt-np-btn default" data-nick-action="default">기본 닉네임</button>
+        <button type="button" class="tt-np-btn default" data-nick-action="default"><span class="tt-np-ico" aria-hidden="true">📄</span> 기본 닉네임</button>
         <span class="tt-np-pills" role="group" aria-label="랜덤 닉네임 스타일">
-          <button type="button" class="tt-np-btn style" data-nick-style="wuxia">무협</button>
-          <button type="button" class="tt-np-btn style" data-nick-style="fantasy">판타지</button>
-          <button type="button" class="tt-np-btn style" data-nick-style="mix">랜덤(섞어)</button>
+          <button type="button" class="tt-np-btn style" data-nick-style="wuxia"><span class="tt-np-ico" aria-hidden="true">⚔️</span> 무협</button>
+          <button type="button" class="tt-np-btn style" data-nick-style="fantasy"><span class="tt-np-ico" aria-hidden="true">🧙</span> 판타지</button>
+          <button type="button" class="tt-np-btn style" data-nick-style="mix"><span class="tt-np-ico" aria-hidden="true">🔀</span> 랜덤(섞어)</button>
         </span>
       </div>
     </div>`;
@@ -1678,7 +1680,7 @@
       live.classList.remove("spin"); void live.offsetWidth; live.classList.add("spin");
     }
     if (!rooms.length) {
-      listEl.innerHTML = `<div class="tt-open-empty">아직 열린 방이 없어요 — 첫 방을 만들어 보세요!</div>`;
+      listEl.innerHTML = `<div class="tt-open-empty"><span class="tt-open-empty-art" aria-hidden="true">🏘️</span><span class="tt-open-empty-txt">아직 열린 방이 없어요! <br>첫 방을 만들어 보세요!</span></div>`;
       return;
     }
     let h = "";
@@ -2037,27 +2039,32 @@
     const landing = document.createElement("section");
     landing.className = "tt-pane tt-landing"; landing.id = "ttPaneLanding";
     landing.innerHTML = `
-      <div class="tt-hero">
-        <div class="tt-hero-art"><span>🌍</span><i>✈️</i><i>🗽</i><i>🗼</i><i>🏯</i><i>🌴</i></div>
-        <h1>트래블타운</h1>
-        <p class="tt-hero-sub">세계여행 부동산 보드게임 · 4인 실시간 멀티</p>
-        <p class="tt-hero-desc">친구 3명과 방 코드로 모여 전 세계 도시를 사고 짓고<br>통행료를 받으며 세계일주! 혼자서는 AI 봇과 바로 출발!</p>
+      <div class="tt-landing-scroll">
+        <div class="tt-hero">
+          <h1 class="tt-sr-only">트래블타운 — 세계여행 부동산 보드게임</h1>
+          <img class="tt-hero-img" src="/traveltown/landing-hero.webp?v=76" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
+        </div>
+        <div class="tt-landing-btns">
+          <button type="button" class="tt-btn tt-cta tt-cta-gold" id="ttCreateBtn"><i class="tt-spark s1" aria-hidden="true"></i><i class="tt-spark s2" aria-hidden="true"></i><span class="tt-cta-ico" aria-hidden="true">🚪</span><span class="tt-cta-label">방 만들기</span><small>4자리 코드로 친구 초대</small><i class="tt-spark s3" aria-hidden="true"></i></button>
+          <button type="button" class="tt-btn tt-btn-quick tt-cta tt-cta-orange" id="ttQuickBtn"><i class="tt-cloud c1" aria-hidden="true"></i><i class="tt-cloud c2" aria-hidden="true"></i><span class="tt-quick-bolt" aria-hidden="true">⚡</span><span class="tt-cta-label">빠른 입장</span><small id="ttQuickHint">새 공개 방 만들기</small><span class="tt-quick-plane" aria-hidden="true">✈️</span><i class="tt-spark s2" aria-hidden="true"></i></button>
+          <div class="tt-open-rooms" id="ttOpenRooms">
+            <div class="tt-open-head"><span class="tt-open-heading">🏠 열려 있는 방 (<b id="ttOpenCount">0</b>)</span><span class="tt-open-live connecting" id="ttOpenLive">🟡 연결 중…</span></div>
+            <div class="tt-open-list" id="ttOpenList"><div class="tt-open-empty"><span class="tt-open-empty-art" aria-hidden="true">🏘️</span><span class="tt-open-empty-txt">아직 열린 방이 없어요! <br>첫 방을 만들어 보세요!</span></div></div>
+          </div>
+          <div class="tt-join-row">
+            <div class="tt-code-field" id="ttCodeField">
+              <span class="tt-code-hint" id="ttCodeHint">방 코드 4자리 입력</span>
+              <span class="tt-code-slots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <input type="text" id="ttJoinCode" class="tt-code-input" maxlength="4" placeholder=" " aria-label="방 코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
+            <button type="button" class="tt-btn tt-btn-blue tt-join-btn" id="ttJoinBtn"><span aria-hidden="true">🚪</span> 방 참가하기</button>
+          </div>
+          ${nickPanelHtml("landing", "ttNickLandingInput")}
+          <button type="button" class="tt-btn tt-btn-green tt-cta tt-cta-green" id="ttSoloBtn"><i class="tt-spark s1" aria-hidden="true"></i><i class="tt-spark s2" aria-hidden="true"></i><span class="tt-solo-ico" aria-hidden="true">🤖</span> 혼자서 AI와 바로 하기<i class="tt-spark s3" aria-hidden="true"></i></button>
+          <p class="tt-landing-err" id="ttLandingErr"></p>
+        </div>
       </div>
-      <div class="tt-landing-btns">
-        <button type="button" class="tt-btn tt-btn-gold tt-btn-big" id="ttCreateBtn"><span>🚪</span> 방 만들기 <small>4자리 코드로 친구 초대</small></button>
-        <button type="button" class="tt-btn tt-btn-quick" id="ttQuickBtn"><span class="tt-quick-bolt">⚡</span> 빠른 입장 <small id="ttQuickHint">새 공개 방 만들기</small></button>
-        <div class="tt-open-rooms" id="ttOpenRooms">
-          <div class="tt-open-head"><span class="tt-open-heading">🏠 열려 있는 방 (<b id="ttOpenCount">0</b>)</span><span class="tt-open-live connecting" id="ttOpenLive">🟡 연결 중…</span></div>
-          <div class="tt-open-list" id="ttOpenList"><div class="tt-open-empty">아직 열린 방이 없어요 — 첫 방을 만들어 보세요!</div></div>
-        </div>
-        <div class="tt-join-row">
-          <input type="text" id="ttJoinCode" class="tt-code-input" maxlength="4" placeholder="방 코드 4자리" aria-label="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button type="button" class="tt-btn tt-btn-blue" id="ttJoinBtn">방 참가하기</button>
-        </div>
-        ${nickPanelHtml("landing", "ttNickLandingInput")}
-        <button type="button" class="tt-btn tt-btn-green" id="ttSoloBtn"><span>🤖</span> 혼자서 AI와 바로 하기</button>
-        <p class="tt-landing-err" id="ttLandingErr"></p>
-      </div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=76" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
 
     const lobby = document.createElement("section");
@@ -2110,7 +2117,9 @@
     });
     $("ttJoinBtn").onclick = () => { SFX.unlock(); const c = $("ttJoinCode").value; const nn = myNick; saveNick(); joinRoom(c); };
     $("ttJoinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("ttJoinBtn").click(); });
-    $("ttJoinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); });
+    $("ttJoinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); syncCodeField(); });
+    $("ttJoinCode").addEventListener("focus", () => { $("ttCodeField") && $("ttCodeField").classList.add("focus"); });
+    $("ttJoinCode").addEventListener("blur", () => { $("ttCodeField") && $("ttCodeField").classList.remove("focus"); });
     $("ttSoloBtn").onclick = () => { SFX.unlock(); goLocalSolo(); };
 
     $("ttCopyInviteBtn").onclick = copyInvite;
@@ -2119,6 +2128,7 @@
     bindNickPanel("landing", "ttNickLandingInput");
     bindNickPanel("lobby", "ttNickInput");
     syncNickUI(true);
+    syncCodeField();
 
     $("ttCharGrid").addEventListener("click", (e) => {
       const b = e.target.closest(".tt-char"); if (!b) return;
@@ -2174,11 +2184,23 @@
   }
 
   /* ---------- 랜딩 ---------- */
+  /* v7.6 — 4칸 방 코드 입력: 투명 input과 미러링되는 4개 슬롯 + 힌트 문구 */
+  function syncCodeField() {
+    const inp = $("ttJoinCode"), field = $("ttCodeField");
+    if (!inp || !field) return;
+    const v = String(inp.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    field.classList.toggle("has-val", !!v);
+    field.querySelectorAll(".tt-code-slots i").forEach((slot, i) => {
+      slot.textContent = v[i] || "";
+      slot.classList.toggle("on", !!v[i]);
+    });
+  }
   function renderLanding() {
     const err = $("ttLandingErr");
     if (err) err.textContent = lobbyError || "";
     const jc = $("ttJoinCode");
     if (jc && !jc.value && roomCode) jc.value = roomCode;
+    syncCodeField();
     syncNickUI();
     updateConnBadge();
     updateLobbyIndicator();
