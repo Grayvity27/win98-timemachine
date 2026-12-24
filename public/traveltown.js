@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -11,6 +11,7 @@
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
    - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
+   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=79, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
    - v7.8: 🚀 대기실 로비 리뉴얼(목업 965F09D2 — 히어로 배너·황금 방 코드 바[4칸 XZPY·복사/공유]·왕관 방장 좌석·캐릭터 상세 보기·양피지 방 설정·AI봇/게임시작/방나가기 버튼·산토리니 푸터) + 영화급 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝(보라 워프 GIF 30fps 보간 영상 + 캔버스 별 광선 스트릭 + 터빈→스냅 붐→섬광 WebAudio + 타이틀 펀치인 + BGM 더킹, 건너뛰기·reduced-motion 지원)
 */
 (function () {
@@ -21,7 +22,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.8";
+  const VERSION = "7.9";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -502,10 +503,13 @@
        · 전역 소리 끔(window.__win98Muted)이면 잠시 멈추고, 풀리면 사용자의 BGM 설정대로 재개
        · 캐릭터 음성(CharacterVoicePlayer)·주사위 실녹음(DiceAudio)·SFX·'뽁' 소리와 완전 독립!
   ============================================================ */
-  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=77";
+  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=79";
+  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=79";
+  const BGM_TRACKS = { theme: BGM_SRC, ingame: BGM_INGAME_SRC };
   const BGM_DEFAULT_VOL = 0.45;
+  const BGM_XFADE_MS = 900; /* v7.9 — 랜딩/로비(theme) ↔ 본판(ingame) 크로스페이드 */
   const Bgm = (function () {
-    let audio = null;
+    const players = {};        /* name -> { el, fade } (v7.9 — 두 트랙 동시 제어) */
     let want = false;          /* TravelTown 창이 열려 있고 BGM을 틀고 싶은 상태 */
     let armed = false;         /* iOS 자동재생 차단 → 첫 터치 대기 중 */
     let unlockBound = false;
@@ -513,6 +517,8 @@
     let vol = BGM_DEFAULT_VOL; /* 0~1 — localStorage tt_bgm_vol */
     let lastGlobalMuted = !!window.__win98Muted;
     let duck = 1, duckTimer = null;   /* v7.8 — 워프 오프닝 동안 잠깐 볼륨을 낮췄다가 되돌림 */
+    let track = "theme";       /* v7.9 — 지금 틀어야 하는 트랙: theme(랜딩·로비) | ingame(본판) */
+    let xfadeTimer = null;
     const log = [];
     try { userMuted = localStorage.getItem("tt_bgm_muted") === "1"; } catch {}
     try { const v = parseFloat(localStorage.getItem("tt_bgm_vol")); if (isFinite(v) && v >= 0 && v <= 1) vol = v; } catch {}
@@ -521,37 +527,57 @@
     const winOpen = () => win.classList.contains("open");
     const pageHidden = () => !!document.hidden;
     const enabled = () => want && !userMuted && !isGlobalMuted() && winOpen() && !pageHidden();
+    const curPlayer = () => players[track] || null;   /* 없으면 null (ensurePlayer가 만들어 줌) */
+    const curAudio = () => { const p = players[track]; return p ? p.el : null; };
 
     function save() {
       try { localStorage.setItem("tt_bgm_muted", userMuted ? "1" : "0"); } catch {}
       try { localStorage.setItem("tt_bgm_vol", String(Math.round(vol * 100) / 100)); } catch {}
     }
     function note(ev, extra) {
+      const a = curAudio();
       const e = Object.assign({ ev: ev, at: Date.now(), muted: userMuted, globalMuted: isGlobalMuted(), vol: vol,
-        paused: audio ? audio.paused : true, armed: armed, want: want }, extra || {});
-      log.push(e); if (log.length > 80) log.shift();
+        track: track, paused: a ? a.paused : true, armed: armed, want: want }, extra || {});
+      log.push(e); if (log.length > 90) log.shift();
       return e;
     }
-    function ensureAudio() {
-      if (audio) return audio;
+    function ensurePlayer(name) {
+      if (players[name]) return players[name];
       try {
-        audio = new Audio(BGM_SRC);
-        audio.loop = true;
-        audio.preload = "auto";
-        audio.volume = vol;
-        audio.addEventListener("error", () => note("error", { code: audio.error ? audio.error.code : 0 }));
-      } catch { audio = null; }
-      return audio;
+        const el = new Audio(BGM_TRACKS[name]);
+        el.loop = true;
+        el.preload = "auto";
+        el.volume = 0;
+        el.addEventListener("error", () => note("error", { code: el.error ? el.error.code : 0, track: name }));
+        players[name] = { el: el, fade: 0 };
+        return players[name];
+      } catch { return null; }
+    }
+    function applyGains() {
+      const on = enabled();
+      Object.keys(players).forEach((name) => {
+        const p = players[name];
+        const target = on && name === track ? vol * duck * p.fade : 0;
+        try { p.el.volume = Math.max(0, Math.min(1, target)); } catch {}
+      });
+    }
+    function playTrack(name) {
+      const p = ensurePlayer(name); if (!p) return;
+      if (!p.el.paused) return;
+      let pr;
+      try { pr = p.el.play(); } catch (e) { note("error", { error: String(e), track: name }); armUnlock(); updateUI(); return; }
+      if (pr && pr.then) {
+        pr.then(() => { armed = false; disarmUnlock(); note("playing", { track: name }); updateUI(); })
+          .catch((err) => { note("blocked", { error: String((err && err.name) || err), track: name }); armUnlock(); updateUI(); });
+      } else { armed = false; disarmUnlock(); note("playing", { track: name }); }
     }
     function onUnlockTap() {
       if (!enabled()) return;
-      const a = ensureAudio(); if (!a) return;
-      if (!a.paused) { armed = false; disarmUnlock(); updateUI(); return; }
-      try {
-        const p = a.play();
-        if (p && p.then) p.then(() => { armed = false; disarmUnlock(); note("playing", { via: "first-tap" }); updateUI(); })
-          .catch(() => { armed = true; updateUI(); });
-      } catch { armed = true; updateUI(); }
+      const p = ensurePlayer(track); if (!p) return;
+      if (!p.el.paused) { armed = false; disarmUnlock(); updateUI(); return; }
+      if (p.fade <= 0) p.fade = 1;
+      applyGains();
+      playTrack(track);
     }
     function armUnlock() {
       if (unlockBound) return;
@@ -565,28 +591,82 @@
       win.removeEventListener("pointerdown", onUnlockTap, { capture: true });
       win.removeEventListener("touchstart", onUnlockTap, { capture: true });
     }
-    function apply() {
-      const a = ensureAudio();
-      if (!a) return;
-      a.volume = Math.max(0, Math.min(1, vol * duck));
-      if (enabled()) {
-        if (a.paused) {
-          let pr;
-          try { pr = a.play(); } catch (e) { note("error", { error: String(e) }); armUnlock(); updateUI(); return; }
-          if (pr && pr.then) {
-            pr.then(() => { armed = false; disarmUnlock(); note("playing"); updateUI(); })
-              .catch((err) => { note("blocked", { error: String((err && err.name) || err) }); armUnlock(); updateUI(); });
-          } else { armed = false; disarmUnlock(); note("playing"); }
+    /* v7.9 — 트랙 전환: 새 트랙은 0→1, 옛 트랙은 1→0으로 부드럽게 크로스페이드 */
+    function startXfade(ms) {
+      const dur = ms == null ? BGM_XFADE_MS : Math.max(0, Number(ms) || 0);
+      clearInterval(xfadeTimer); xfadeTimer = null;
+      const names = Object.keys(BGM_TRACKS);
+      names.forEach((n) => ensurePlayer(n));
+      const start = {}; const t0 = performance.now();
+      names.forEach((n) => { start[n] = players[n] ? players[n].fade : 0; });
+      const step = () => {
+        const k = dur > 0 ? Math.min(1, (performance.now() - t0) / dur) : 1;
+        names.forEach((n) => {
+          const p = players[n]; if (!p) return;
+          const s0 = start[n] || 0;
+          const target = n === track ? 1 : 0;
+          p.fade = s0 + (target - s0) * k;
+        });
+        applyGains();
+        if (k >= 1) {
+          clearInterval(xfadeTimer); xfadeTimer = null;
+          names.forEach((n) => {
+            const p = players[n]; if (!p) return;
+            if (n !== track) {
+              p.fade = 0;
+              if (!p.el.paused) { try { p.el.pause(); } catch {} }
+              try { p.el.currentTime = 0; } catch {}
+            }
+          });
+          applyGains(); updateUI();
         }
-      } else if (!a.paused) {
-        try { a.pause(); note("paused"); } catch {}
+      };
+      step();
+      if (dur > 0) xfadeTimer = setInterval(step, 30);
+    }
+    function setTrack(name) {
+      if (!BGM_TRACKS[name] || name === track) return;
+      const old = track;
+      track = name;
+      note("track", { from: old, to: name });
+      if (!enabled()) {
+        /* 꺼져 있을 때 트랙이 바뀌면 페이드를 깨끗이 0으로 — 다음에 켤 때 새 트랙이 처음부터 1로 시작 */
+        Object.keys(players).forEach((n) => { const p = players[n]; p.fade = 0; if (!p.el.paused) { try { p.el.pause(); } catch {} } });
+        updateUI(); return;
+      }
+      const p = ensurePlayer(track); if (!p) return;
+      p.fade = 0.001;
+      playTrack(track);
+      startXfade(BGM_XFADE_MS);
+    }
+    function apply() {
+      if (enabled()) {
+        Object.keys(players).forEach((n) => {
+          if (n === track) return;
+          const q = players[n];
+          if (!q.el.paused) { try { q.el.pause(); } catch {} }
+          q.fade = 0;
+        });
+        const p = ensurePlayer(track);
+        if (!p) { updateUI(); return; }
+        if (p.el.paused && p.fade <= 0 && !xfadeTimer) p.fade = 1; /* 처음 시작·재개 — 바로 들리게 */
+        applyGains();
+        if (p.el.paused) playTrack(track);
+      } else {
+        let stopped = false;
+        Object.keys(players).forEach((n) => {
+          const el = players[n].el;
+          if (!el.paused) { try { el.pause(); stopped = true; } catch {} }
+        });
+        if (stopped) note("paused");
+        applyGains();
       }
       updateUI();
     }
     function start() { want = true; apply(); }
     function stop() {
       want = false;
-      if (audio && !audio.paused) { try { audio.pause(); } catch {} }
+      Object.keys(players).forEach((n) => { const el = players[n].el; if (!el.paused) { try { el.pause(); } catch {} } });
       note("stop"); disarmUnlock(); updateUI();
     }
     function setMuted(m) { userMuted = !!m; save(); note(userMuted ? "mute" : "unmute"); apply(); }
@@ -594,7 +674,7 @@
     function setVolume(v) {
       const nv = Math.max(0, Math.min(1, Number(v) || 0));
       vol = nv; save();
-      if (audio) audio.volume = Math.max(0, Math.min(1, vol * duck));
+      applyGains();
       note("volume", { vol: vol });
       updateUI();
     }
@@ -605,30 +685,36 @@
     /* v7.8 — BGM 더킹(0~1). rampMs를 주면 부드럽게 올리고 내린다 */
     function setDuck(f, rampMs) {
       const target = Math.max(0, Math.min(1, Number(f) >= 0 ? Number(f) : 1));
-      duck = target;
-      const a = ensureAudio();
-      if (!a) return;
-      const to = Math.max(0, Math.min(1, vol * duck));
+      const prev = duck;
       clearInterval(duckTimer); duckTimer = null;
-      if (!rampMs) { try { a.volume = to; } catch {} return; }
-      const from = a.volume, t0 = performance.now();
+      if (!rampMs) { duck = target; applyGains(); return; }
+      const t0 = performance.now();
       duckTimer = setInterval(() => {
         const k = Math.min(1, (performance.now() - t0) / rampMs);
-        try { a.volume = from + (to - from) * k; } catch {}
-        if (k >= 1) { clearInterval(duckTimer); duckTimer = null; }
+        duck = prev + (target - prev) * k;
+        applyGains();
+        if (k >= 1) { clearInterval(duckTimer); duckTimer = null; duck = target; applyGains(); }
       }, 25);
       note("duck", { duck: duck });
     }
     function state() {
+      const a = curAudio();
+      const p = curPlayer();
+      const fades = {};
+      Object.keys(players).forEach((n) => { fades[n] = +((players[n].fade || 0).toFixed(3)); });
       return {
-        src: BGM_SRC, muted: userMuted, volume: vol, percent: Math.round(vol * 100),
-        playing: !!(audio && !audio.paused), paused: audio ? audio.paused : true,
-        currentTime: audio ? +(audio.currentTime || 0).toFixed(2) : 0,
-        duration: audio && isFinite(audio.duration) ? +(audio.duration || 0).toFixed(2) : 0,
-        loop: audio ? !!audio.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(),
-        winOpen: winOpen(), pageHidden: pageHidden(),
-        audible: !!(audio && !audio.paused && !audio.muted && audio.volume > 0),
-        duck: duck, effectiveVolume: enabled() ? vol * duck : 0, readyState: audio ? audio.readyState : 0,
+        src: BGM_TRACKS[track], track: track, tracks: Object.assign({}, BGM_TRACKS),
+        themeSrc: BGM_SRC, ingameSrc: BGM_INGAME_SRC,
+        muted: userMuted, volume: vol, percent: Math.round(vol * 100),
+        playing: !!(a && !a.paused), paused: a ? a.paused : true,
+        currentTime: a ? +(a.currentTime || 0).toFixed(2) : 0,
+        duration: a && isFinite(a.duration) ? +(a.duration || 0).toFixed(2) : 0,
+        loop: a ? !!a.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(),
+        winOpen: winOpen(), pageHidden: pageHidden(), crossfading: !!xfadeTimer,
+        fades: fades,
+        audible: !!(a && !a.paused && !a.muted && a.volume > 0),
+        duck: +duck.toFixed(3), effectiveVolume: enabled() ? +(vol * duck * (p ? p.fade : 0)).toFixed(3) : 0,
+        readyState: a ? a.readyState : 0,
       };
     }
     function updateUI() {
@@ -650,7 +736,8 @@
       }
       if (wrap) wrap.classList.toggle("muted", off);
     }
-    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, syncGlobalMuted, state, updateUI, log: () => log.slice(), source: BGM_SRC, defaultVolume: BGM_DEFAULT_VOL };
+    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, setTrack, syncGlobalMuted, state, updateUI,
+      log: () => log.slice(), source: BGM_SRC, ingameSource: BGM_INGAME_SRC, tracks: BGM_TRACKS, defaultVolume: BGM_DEFAULT_VOL };
   })();
   /* 전역 소리 끔(desktop.js의 sfxBtn → window.__win98Muted)을 즉시 감지 */
   (function hookGlobalMute() {
@@ -686,6 +773,29 @@
     win.classList.toggle("tt-h-compact", h > 0 && h < 720);
     win.classList.toggle("tt-h-tight", h > 0 && h < 640);
     win.classList.toggle("tt-h-short", h > 0 && h < 592);
+    /* v7.9 — 실기기 iOS Safari 처럼 #ttView 가 아주 낮아도 초록 버튼이 데스크에 가리지 않게
+       남는 높이에 맞춰 히어로 높이를 정확히 줄인다 (스크롤 없이 버튼 스택 전체가 위 영역에 들어옴) */
+    const landing = $("ttPaneLanding");
+    if (!landing) return;
+    const sc = landing.querySelector(".tt-landing-scroll");
+    const img = $("ttHeroImg");
+    const btns = landing.querySelector(".tt-landing-btns");
+    if (!sc || !img || !btns) return;
+    const avail = sc.clientHeight || 0;
+    if (!avail) return;
+    const nat = img.naturalWidth ? Math.round(img.clientWidth * img.naturalHeight / img.naturalWidth) : 0;
+    const mt = parseFloat(getComputedStyle(btns).marginTop) || 0;
+    const need = btns.offsetHeight + mt;
+    const fitH = Math.floor(avail - need) - 3;
+    if (nat && fitH < nat - 1) {
+      landing.style.setProperty("--tt-hero-fit", Math.max(92, Math.min(nat, fitH)) + "px");
+      landing.classList.add("tt-hero-fitted");
+      try { LandingFx.resize(); } catch {}
+    } else {
+      landing.classList.remove("tt-hero-fitted");
+      landing.style.removeProperty("--tt-hero-fit");
+      try { LandingFx.resize(); } catch {}
+    }
   }
 
   /* ============================================================
@@ -1117,6 +1227,8 @@
       cancelAnimationFrame(raf); raf = 0;
       clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
       try { Bgm.setDuck(1, 220); } catch {}
+      /* v7.9 — 워프가 끝나 보드로 넘어가는 순간 본판 BGM(ingame.mp3)으로 크로스페이드 */
+      try { Bgm.setTrack("ingame"); } catch {}
       warpAudioStop(skipped);
       note("finish", { skipped: skipped, frames: frames });
       const w = el("ttWarp");
@@ -1356,12 +1468,12 @@
   const NICK_MAX = 10;
   const NICK_POOLS = {
     wuxia: {
-      pre: ["청풍", "흑룡", "백호", "적혈", "무영", "화산", "소림", "천마", "비연", "강호", "옥쇄", "월하", "절명", "독고", "매화", "설산", "질풍", "유성", "귀혼", "혈교"],
-      suf: ["검객", "도사", "협객", "신군", "낭자", "장문", "주먹", "소협", "검신", "귀재", "거지", "방주", "검성", "무사", "객잔", "풍류", "협녀", "도객", "장군", "천재"],
+      pre: ["청풍", "흑룡", "백호", "적혈", "무영", "화산", "소림", "천마", "비연", "강호", "옥쇄", "월하", "절명", "독고", "자하", "매화", "태산", "북해", "남궁", "모용", "제갈", "당가", "철혈", "금강", "운몽", "창천", "혈풍", "설화", "빙궁", "화염", "뢰전", "청운", "백운", "적룡", "청룡", "현무", "주작", "야차", "나찰", "귀곡", "무림", "진산", "천산", "곤륜", "아미", "공동", "점창", "개방", "일월", "파천", "소요", "청성", "혈마", "월영", "운해"],
+      suf: ["검객", "도사", "협객", "신군", "낭자", "장문", "주먹", "소협", "검신", "귀재", "거지", "방주", "도객", "무사", "문주", "장로", "호법", "사제", "검후", "여협", "마두", "살수", "기인", "은자", "포쾌", "표두", "상인", "의원", "약사", "서생", "학사", "군사", "선비", "낭인", "유협", "천재", "괴인", "기협", "광인", "도인", "승려", "니고", "기녀", "대협", "선녀", "신선", "마존", "검황", "도황", "패왕", "검마", "검선", "호걸", "협수", "도령"],
     },
     fantasy: {
-      pre: ["별빛", "달빛", "은빛", "불꽃", "서리", "바람", "황금", "그림자", "안개", "천둥", "푸른", "붉은", "신성한", "고대", "심연의", "찬란한", "잿빛", "용의", "요정", "별의"],
-      suf: ["마법사", "기사", "엘프", "궁수", "드래곤", "팔라딘", "도적", "연금술사", "현자", "소환사", "음유시인", "모험가", "전사", "사제", "정령사", "마검사", "치유사", "수호자", "용기사", "암살자"],
+      pre: ["별빛", "달빛", "은빛", "불꽃", "서리", "바람", "황금", "그림자", "안개", "천둥", "푸른", "붉은", "신성한", "고대", "심연", "새벽", "노을", "수정", "비취", "호박", "태양", "혜성", "은하", "유성", "성운", "무지개", "초록", "흑요", "백금", "청동", "강철", "에메랄드", "사파이어", "루비", "다이아", "오팔", "마나", "아르카나", "드래곤", "유니콘", "피닉스", "그리핀", "페가수스", "엘프", "드워프", "호빗", "요정", "마녀", "정령", "별하늘", "황혼", "서광", "월광", "달무리", "은하수"],
+      suf: ["마법사", "기사", "엘프", "궁수", "드래곤", "팔라딘", "도적", "연금술사", "현자", "소환사", "음유시인", "모험가", "전사", "성기사", "사제", "드루이드", "암살자", "레인저", "바드", "마검사", "주술사", "빙결사", "화염사", "번개술사", "대장장이", "보석상", "항해사", "선장", "비행사", "탐험가", "수호자", "집행자", "기록관", "예언자", "점성술사", "마도사", "학자", "요리사", "약초꾼", "사냥꾼", "추적자", "해적", "왕자", "공주", "백작", "남작", "성주", "기사단장", "신관", "수호령", "대마법사", "용기사", "별지기", "폭풍술사", "정령왕"],
     },
   };
   const NICK_STYLE_LABEL = { wuxia: "⚔️ 무협", fantasy: "🧙 판타지", mix: "🎲 랜덤(섞어)" };
@@ -2784,6 +2896,173 @@
   ============================================================ */
   const icon = (c) => "/traveltown/chars/" + (CHARS[c] ? c : "jihu") + ".png";
 
+  /* ============================================================
+     ✨ v7.9 — 살아 있는 입장 히어로 오버레이 (landing-hero.webp 좌표계 822×636)
+       · 로고 주변 흰 4각 별 반짝임 · 뒤 풍차 회전(정적 날개 제거 플레이트 + SVG 바퀴)
+       · 오른쪽 벚꽃나무 흔들림 + 흩날리는 꽃잎(canvas)
+       · 지후 주먹 위로 펌프 · 하나 윙크 · 다니엘 카드 흔들기 · 루나 고개 갸우뚱
+       · prefers-reduced-motion 이면 모두 정지(꽃잎도 뿌리지 않음)
+  ============================================================ */
+  const HERO_W = 822, HERO_H = 636;
+  function fxLayer(cls, x, y, w, h, inner) {
+    return `<div class="tt-fx-layer ${cls}" style="left:${(x / HERO_W * 100).toFixed(3)}%;top:${(y / HERO_H * 100).toFixed(3)}%;width:${(w / HERO_W * 100).toFixed(3)}%;height:${(h / HERO_H * 100).toFixed(3)}%">${inner}</div>`;
+  }
+  function fxCrop(x, y, w, h) {
+    return `<span class="tt-fx-crop"><img src="/traveltown/landing-hero.webp?v=79" alt="" draggable="false" style="left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%;width:${(HERO_W / w * 100).toFixed(3)}%"></span>`;
+  }
+  const HERO_FX_SPARKS = [
+    /* 로고 위쪽 아치 (지구본 위) */ [262, 96, 9, 0.1, 2.4], [300, 80, 7, 1.1, 2.8], [345, 68, 10, 0.5, 2.2], [394, 60, 7, 1.6, 3.0],
+    [444, 60, 11, 0.3, 2.5], [494, 68, 7, 1.9, 2.7], [540, 80, 9, 0.8, 2.3], [578, 94, 12, 1.4, 2.9],
+    /* 로고 왼쪽 */ [236, 118, 8, 0.6, 2.6], [226, 148, 11, 1.8, 2.2], [217, 180, 7, 0.9, 2.9], [204, 210, 10, 1.3, 2.4], [200, 236, 6, 0.2, 3.1],
+    /* 로고 오른쪽 */ [604, 118, 9, 1.5, 2.5], [616, 148, 7, 0.4, 2.8], [623, 180, 11, 1.0, 2.2], [633, 210, 7, 1.7, 3.0], [630, 236, 9, 0.7, 2.6],
+    /* 리본 아래 */ [250, 256, 7, 0.3, 2.7], [295, 261, 10, 1.2, 2.3], [342, 264, 6, 2.0, 3.0], [390, 265, 9, 0.6, 2.5],
+    [438, 265, 6, 1.4, 2.9], [486, 263, 10, 0.1, 2.4], [535, 259, 7, 1.1, 2.8], [582, 254, 9, 0.8, 2.2],
+    /* 작은 보석 별들 */ [318, 108, 5, 1.6, 2.1], [512, 108, 5, 0.5, 2.6], [574, 132, 5, 1.9, 2.4], [254, 138, 5, 0.9, 3.2],
+  ];
+  function heroFxHtml() {
+    const sparks = HERO_FX_SPARKS.map((s) => `<i class="tt-fx-sp" style="left:${(s[0] / HERO_W * 100).toFixed(3)}%;top:${(s[1] / HERO_H * 100).toFixed(3)}%;--sp-s:${(s[2] * 1.45 / HERO_W * 100).toFixed(3)}%;--sp-delay:${s[3]}s;--sp-dur:${s[4]}s"></i>`).join("");
+    /* 별 크기는 스테이지 폭(≈390px) 기준 %로: width 는 부모(.tt-fx-stage) 기준이라 source px/822*100% 로 계산하되, svg 대신 --sp-px 사용 */
+    const sail = `<g>
+      <path d="M11,-7 L57,-9 Q61,-9 61,-5 L61,5 Q61,9 57,9 L11,7 Z" fill="url(#ttSailG)" stroke="#5b2c10" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M12,-7 L57,-9 L57,-5.2 L12,-4.2 Z" fill="#c65a24" opacity=".82"/>
+      <path d="M17,-2 L56,-2 M17,1.4 L56,1.4 M25,-5 L25,5 M35,-5.6 L35,5.6 M45,-6 L45,6" stroke="#c9ae79" stroke-width="1" opacity=".85" fill="none"/>
+    </g>`;
+    const wheel = `<svg class="tt-fx-wheel-svg" viewBox="0 0 132 132" aria-hidden="true">
+      <defs><linearGradient id="ttSailG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset=".55" stop-color="#f6e9c8"/><stop offset="1" stop-color="#e2cd9c"/></linearGradient></defs>
+      <g class="tt-fx-wheel-spin"><g transform="translate(66 66)">
+        <g transform="rotate(-36)">${sail}</g><g transform="rotate(54)">${sail}</g><g transform="rotate(144)">${sail}</g><g transform="rotate(234)">${sail}</g>
+        <circle r="9.6" fill="#4b2410"/><circle r="6.4" fill="#b34d1c"/><circle r="2.9" fill="#f4c987"/>
+      </g></g>
+    </svg>`;
+    const winkSvg = `<svg class="tt-fx-wink-svg" viewBox="290 405 65 55" aria-hidden="true">
+      <defs>
+        <linearGradient id="ttLidG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3e1"/><stop offset=".66" stop-color="#ffe2ca"/><stop offset="1" stop-color="#ffd0b3"/></linearGradient>
+        <radialGradient id="ttLidFade"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <mask id="ttLidMask"><ellipse cx="319.5" cy="434" rx="16" ry="16.5" fill="url(#ttLidFade)"/></mask>
+      </defs>
+      <ellipse cx="319.5" cy="434" rx="14.8" ry="15.4" fill="url(#ttLidG)" mask="url(#ttLidMask)"/>
+      <path d="M305.5,439.5 Q319,421 334.5,437.5" fill="none" stroke="#280d09" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M306,439 l-4.2,1.9 M310.5,431.5 l-3.8,-1.6" fill="none" stroke="#280d09" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+    return `<div class="tt-hero-fx" id="ttHeroFx" aria-hidden="true"><div class="tt-fx-stage" id="ttHeroStage">
+      ${fxLayer("tt-fx-blossom", 664, 186, 158, 146, fxCrop(664, 186, 158, 146))}
+      ${fxLayer("tt-fx-windmill", 2, 86, 134, 136, `<img class="tt-fx-wmplate" src="/traveltown/landing-windmill-plate.png?v=79" alt="" draggable="false">`)}
+      ${fxLayer("tt-fx-windmill", 1, 88, 132, 132, wheel)}
+      ${fxLayer("tt-fx-luna", 626, 360, 178, 150, fxCrop(626, 360, 178, 150))}
+      ${fxLayer("tt-fx-wink", 290, 405, 65, 55, winkSvg)}
+      ${fxLayer("tt-fx-fist", 146, 406, 66, 80, fxCrop(146, 406, 66, 80))}
+      ${fxLayer("tt-fx-cards", 474, 446, 56, 50, fxCrop(474, 446, 56, 50))}
+      <div class="tt-fx-sparks" id="ttFxSparks">${sparks}</div>
+      <canvas class="tt-fx-petals" id="ttPetals"></canvas>
+    </div></div>`;
+  }
+
+  const LandingFx = (function () {
+    let inited = false, raf = 0, lastT = 0, W = 0, H = 0, dpr = 1, canvas = null, ctx = null, spawnAcc = 0;
+    const petals = [];
+    const reduce = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    function clearPetals() { petals.length = 0; if (ctx) { try { ctx.clearRect(0, 0, W, H); } catch {} } }
+    function resize() {
+      if (!canvas) return;
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      try { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch {}
+    }
+    function spawn() {
+      if (!W || !H) return;
+      const s = W / 822;
+      petals.push({
+        x: (0.70 + Math.random() * 0.32) * W,
+        y: (0.03 + Math.random() * 0.26) * H,
+        vx: -(6 + Math.random() * 14) * s,
+        vy: (20 + Math.random() * 28) * s,
+        r: (5.2 + Math.random() * 5.2) * (W / 390),
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2.2,
+        ph: Math.random() * 6.28, sw: (7 + Math.random() * 11) * s,
+        t: 0, life: 4.8 + Math.random() * 3.4,
+      });
+    }
+    function drawPetal(p, u) {
+      const edge = (p.y > H * 0.9 ? Math.max(0, (H - p.y) / (H * 0.1)) : 1) * (p.x < W * 0.6 ? Math.max(0, (p.x - W * 0.5) / (W * 0.1)) : 1);
+      const a = Math.min(1, u / 0.1) * Math.min(1, (1 - u) / 0.22) * edge;
+      if (a <= 0.01) return;
+      const g = ctx.createRadialGradient(-p.r * 0.25, -p.r * 0.3, p.r * 0.15, 0, 0, p.r);
+      g.addColorStop(0, "#fff0f7"); g.addColorStop(0.45, "#ffc0dc"); g.addColorStop(1, "#f27db3");
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, 0.62);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, -p.r);
+      ctx.bezierCurveTo(p.r * 1.05, -p.r * 0.72, p.r * 0.95, p.r * 0.62, 0, p.r);
+      ctx.bezierCurveTo(-p.r * 0.95, p.r * 0.62, -p.r * 1.05, -p.r * 0.72, 0, -p.r);
+      ctx.fill();
+      ctx.restore();
+    }
+    function frame(now) {
+      raf = 0;
+      const lp = $("ttPaneLanding");
+      const active = !!(lp && lp.classList.contains("active") && win.classList.contains("open") && !document.hidden);
+      if (!active || reduce()) { clearPetals(); return; }
+      if (!W || !H) resize();
+      const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+      lastT = now;
+      spawnAcc += dt;
+      while (spawnAcc > 0.12) { spawnAcc -= 0.12; if (petals.length < 28) spawn(); }
+      if (ctx) ctx.clearRect(0, 0, W, H);
+      for (let i = petals.length - 1; i >= 0; i--) {
+        const p = petals[i];
+        p.t += dt;
+        p.x += (p.vx + Math.sin(p.t * 1.8 + p.ph) * p.sw) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        const u = p.t / p.life;
+        if (u >= 1 || p.y > H + 10 || p.x < W * 0.5) { petals.splice(i, 1); continue; }
+        drawPetal(p, u);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function init() {
+      if (inited) return;
+      canvas = $("ttPetals");
+      if (!canvas) return;
+      inited = true;
+      try { ctx = canvas.getContext("2d"); } catch { ctx = null; }
+      resize();
+      window.addEventListener("resize", () => { resize(); });
+      window.addEventListener("orientationchange", () => setTimeout(resize, 90));
+    }
+    function start() {
+      if (!inited || raf) return;
+      if (reduce()) { clearPetals(); return; }
+      if (!W || !H) resize();
+      lastT = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } clearPetals(); }
+    function state() {
+      const q = (sel) => document.querySelector(sel);
+      let running = [];
+      try {
+        running = (document.getAnimations ? document.getAnimations() : []).filter((a) => {
+          const n = a.animationName || (a.effect && a.effect.getKeyframes && "") || "";
+          return typeof n === "string" && n.indexOf("ttFx") === 0;
+        }).map((a) => a.animationName);
+      } catch {}
+      const uniq = Array.from(new Set(running));
+      return {
+        inited: inited, running: !!raf, petals: petals.length, canvas: { cssW: Math.round(W), cssH: Math.round(H), pxW: canvas ? canvas.width : 0, pxH: canvas ? canvas.height : 0 },
+        sparkles: document.querySelectorAll(".tt-fx-sp").length,
+        parts: { windmill: !!q(".tt-fx-wheel-spin"), blossom: !!q(".tt-fx-blossom"), fist: !!q(".tt-fx-fist"), wink: !!q(".tt-fx-wink"), cards: !!q(".tt-fx-cards"), luna: !!q(".tt-fx-luna") },
+        animations: uniq, reduced: reduce(),
+      };
+    }
+    return { init, start, stop, state, resize };
+  })();
+
   function initDOM() {
     app.innerHTML = `
       <div class="tt-topbar">
@@ -2842,7 +3121,8 @@
       <div class="tt-landing-scroll">
         <div class="tt-hero">
           <h1 class="tt-sr-only">트래블타운 — 세계여행 부동산 보드게임</h1>
-          <img class="tt-hero-img" src="/traveltown/landing-hero.webp?v=77" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
+          <img class="tt-hero-img" id="ttHeroImg" src="/traveltown/landing-hero.webp?v=79" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
+          ${heroFxHtml()}
         </div>
         <div class="tt-landing-btns">
           <button type="button" class="tt-btn tt-cta tt-cta-gold" id="ttCreateBtn"><i class="tt-spark s1" aria-hidden="true"></i><i class="tt-spark s2" aria-hidden="true"></i><span class="tt-cta-ico" aria-hidden="true">🚪</span><span class="tt-cta-label">방 만들기</span><small>4자리 코드로 친구 초대</small><i class="tt-spark s3" aria-hidden="true"></i></button>
@@ -2864,8 +3144,9 @@
           <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
       </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=77" width="822" height="118" alt="" draggable="false"></div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=79" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
+    try { LandingFx.init(); } catch {}
 
     const lobby = document.createElement("section");
     lobby.className = "tt-pane tt-lobby"; lobby.id = "ttPaneLobby";
@@ -3023,6 +3304,12 @@
       if (window.ResizeObserver) {
         const ro = new ResizeObserver(() => fitLandingClass());
         ro.observe($("ttView"));
+        const scEl = document.querySelector(".tt-landing-scroll"); if (scEl) ro.observe(scEl);
+        const btnsEl = document.querySelector(".tt-landing-btns"); if (btnsEl) ro.observe(btnsEl);
+        const heroImgEl = $("ttHeroImg");
+        if (heroImgEl) heroImgEl.addEventListener("load", () => { try { fitLandingClass(); } catch {} });
+        const heroImgEl2 = $("ttHeroImg");
+        if (heroImgEl2 && heroImgEl2.complete) setTimeout(() => { try { fitLandingClass(); } catch {} }, 60);
       }
     } catch {}
     window.addEventListener("resize", fitLandingClass);
@@ -3057,6 +3344,7 @@
     syncNickUI();
     updateConnBadge();
     updateLobbyIndicator();
+    try { fitLandingClass(); } catch {}
   }
 
   /* ---------- 로비 ---------- */
@@ -3806,8 +4094,16 @@
       lobby.classList.toggle("active", view === "lobby");
       game.classList.toggle("active", view === "game");
       /* v7.8 — 게임 화면으로 넘어가는 순간 스타워즈 하이퍼스페이스 워프 오프닝 (호스트·로컬·게스트 모두) */
-      if (view === "game") { try { Warp.trigger(); } catch (e) { console.warn("warp error", e); } }
-      else { try { Warp.cancel(); } catch {} }
+      /* v7.9 — 게임(본판)이면 ingame.mp3, 랜딩·로비면 theme.mp3로 크로스페이드 (워프 없이 바로 갈 때도 전환) */
+      if (view === "game") {
+        let warpStarted = false;
+        try { warpStarted = Warp.trigger(); } catch (e) { console.warn("warp error", e); }
+        if (!warpStarted) { try { Bgm.setTrack("ingame"); } catch {} }
+      }
+      else {
+        try { Warp.cancel(); } catch {}
+        try { Bgm.setTrack("theme"); } catch {}
+      }
       if (view !== "game") {
         const m = $("ttModal"); if (m) m.hidden = true; lastModalKey = "";
         const r = $("ttReact"); if (r) { r.hidden = true; r.classList.remove("show"); r.innerHTML = ""; }
@@ -3816,9 +4112,8 @@
         lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0;
       }
     }
-    if (view === "landing") renderLanding();
-    else if (view === "lobby") renderLobby();
-    else renderGame();
+    if (view === "landing") { renderLanding(); try { LandingFx.start(); } catch {} }
+    else { try { LandingFx.stop(); } catch {}; if (view === "lobby") renderLobby(); else renderGame(); }
     renderToast();
   }
 
@@ -3913,8 +4208,28 @@
     bgm: () => Bgm.state(),
     bgmLog: () => Bgm.log(),
     bgmSource: BGM_SRC,
+    bgmIngameSource: BGM_INGAME_SRC,
+    bgmTracks: Object.assign({}, BGM_TRACKS),
     bgmToggle: () => { Bgm.toggle(); return Bgm.state(); },
     bgmSetVolume: (v) => { Bgm.setVolume(v); return Bgm.state(); },
+    bgmSetTrack: (n) => { Bgm.setTrack(n); return Bgm.state(); },
+    /* v7.9 — 살아있는 입장 히어로 FX · 랜덤 닉네임 풀 검증 API */
+    landingFx: () => LandingFx.state(),
+    _landingFxStart: () => LandingFx.start(),
+    _landingFxStop: () => LandingFx.stop(),
+    nickPools: () => ({ wuxia: NICK_POOLS.wuxia.pre.length + "×" + NICK_POOLS.wuxia.pre.length, fantasy: NICK_POOLS.fantasy.pre.length + "×" + NICK_POOLS.fantasy.pre.length }),
+    nickStats: () => {
+      const out = {};
+      let total = 0;
+      Object.keys(NICK_POOLS).forEach((k) => {
+        const p = NICK_POOLS[k]; const combos = new Set(); let maxLen = 0;
+        p.pre.forEach((a) => p.suf.forEach((b) => { const c = a + b; combos.add(c); if (c.length > maxLen) maxLen = c.length; }));
+        out[k] = { pre: p.pre.length, suf: p.suf.length, combos: combos.size, maxLen: maxLen };
+        total += combos.size;
+      });
+      out.total = total;
+      return out;
+    },
     /* v7.8 — 스타워즈 워프 오프닝 검증 API */
     warp: () => Warp.state(),
     warpLog: () => Warp.log(),
