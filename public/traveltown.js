@@ -1,9 +1,10 @@
-/* ===== 🌍 트래블타운 v7.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
    - Supabase Realtime Broadcast + Presence 로 4인 실시간 동기화 (호스트 권위형 방 상태)
    - AI 봇으로 혼자서도 즉시 플레이 · WebAudio 아케이드 효과음 15종(소리 끔 존중)
+   - v7.1: 말 이동 380ms/칸 포물선 홉 · 희·노 리액션 오버레이(통행료 분할/이벤트/파산) · 캐릭터 표정 54종(6명×9표정) · 남녀 한국어 음성 24종(CharacterVoicePlayer)
 */
 (function () {
   "use strict";
@@ -13,7 +14,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.0";
+  const VERSION = "7.1";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -91,6 +92,19 @@
   const TOLL_PCT = [0, 0.25, 0.5, 1.0];     /* 통행료 25% / 50% / 100% */
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
+
+  /* v7.1 — 이동/리액션 타이밍 · 표정 54종 · 남녀 음성 */
+  const HOP_MS = 380;              /* 말 한 칸 이동(포물선 홉) */
+  const ROLL_PAUSE_MS = 900;       /* 주사위 눈금을 읽을 여유 */
+  const TOLL_HOLD_MS = 2600;       /* 통행료 희·노 분할 오버레이 유지 */
+  const REACT_HOLD_MS = 2200;      /* 이벤트 리액션 카드 유지 */
+  const POP_MS = 1500;             /* 작은 반응 팝업 */
+  const GENDER = { jihu: "m", daniel: "m", ren: "m", hana: "f", luna: "f", haru: "f" };
+  const EMOTIONS = ["idle", "joy1", "joy2", "joy3", "shock", "anger", "despair1", "despair2", "despair3"];
+  const EXPR_LABEL = { idle: "기본", joy1: "기쁨", joy2: "기쁨", joy3: "신남", shock: "놀람", anger: "슬픔·분노", despair1: "실망", despair2: "절망", despair3: "절망" };
+  const EXPR_TO_EMOJI = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "panic", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
+  const EXPR_TO_VOICE = { joy1: "joy", joy2: "joy", joy3: "excited", shock: "sad", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
+  const exprImg = (charId, expr) => "/traveltown/emotions/" + (CHARS[charId] ? charId : "jihu") + "/" + (EMOTIONS.includes(expr) ? expr : "idle") + ".webp";
 
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
   const fmtN = (n) => Math.round(n).toLocaleString("en-US");
@@ -312,6 +326,101 @@
   })();
 
   /* ============================================================
+     🎙️ CharacterVoicePlayer v7.1 — 남녀 한국어 음성 24종 (vo_{m|f}_{emotion}_{01..03}.mp3)
+     - audioBasePath "/traveltown/voice", ext "mp3"
+     - window.__win98Muted 이면 audio.play()·speechSynthesis 폴백 모두 건너뜀
+     - lastPlayedId[gender:emotion] 로 같은 대사 연속 재생 방지
+     - 새 대사 전에 현재 오디오 pause+rewind (겹침 없음)
+     - audio.play() 거부 시 speechSynthesis pitch/rate 폴백
+  ============================================================ */
+  const Voice = (function () {
+    const AUDIO_BASE_PATH = "/traveltown/voice";
+    const AUDIO_EXT = "mp3";
+    const LINES = {
+      f: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"] },
+      m: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"] },
+    };
+    const FALLBACK_TEXT = {
+      f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" },
+      m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" },
+    };
+    let currentAudio = null;
+    const lastPlayedId = new Map();   /* `${gender}:${emotion}` → 마지막 lineId */
+    let seq = 0, lastEntry = null;
+    const log = [];
+    const isMuted = () => !!window.__win98Muted;
+    const genderOf = (charId) => GENDER[charId] || "m";
+    function pickLine(gender, emotion, explicitId) {
+      const bank = (LINES[gender] && LINES[gender][emotion]) || LINES[gender].joy;
+      if (explicitId && bank.includes(explicitId)) return explicitId;
+      const key = `${gender}:${emotion}`;
+      const prev = lastPlayedId.get(key);
+      const pool = bank.filter((id) => id !== prev);
+      return pool.length ? pool[rnd(pool.length)] : bank[0];
+    }
+    function stop() {
+      if (!currentAudio) return;
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch {}
+    }
+    function isPlaying() {
+      try { return !!(currentAudio && !currentAudio.paused && !currentAudio.ended); } catch { return false; }
+    }
+    function _speakFallback(gender, emotion, text) {
+      try {
+        const ss = window.speechSynthesis;
+        const U = window.SpeechSynthesisUtterance;
+        if (!ss || !U) return false;
+        const u = new U(text || FALLBACK_TEXT[gender][emotion]);
+        u.lang = "ko-KR";
+        u.pitch = Math.max(0.5, Math.min(2, (gender === "f" ? 1.25 : 0.9) + ({ excited: 0.22, joy: 0.16, sad: -0.1, despair: -0.28 }[emotion] || 0)));
+        u.rate = ({ excited: 1.08, joy: 1.05, sad: 0.92, despair: 0.82 }[emotion] || 1);
+        try { ss.cancel(); } catch {}
+        ss.speak(u);
+        return true;
+      } catch { return false; }
+    }
+    function play(charId, emotion, opts) {
+      const o = opts || {};
+      const gender = o.gender || genderOf(charId);
+      let emo = (LINES[gender] && LINES[gender][emotion]) ? emotion : "joy";
+      let lineId;
+      if (o.lineId && /^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId)) {
+        /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02)가 최우선 */
+        emo = o.lineId.split("_")[0];
+        lineId = o.lineId;
+      } else {
+        lineId = pickLine(gender, emo, null);
+      }
+      const id = `vo_${gender}_${lineId}`;
+      const src = `${AUDIO_BASE_PATH}/${id}.${AUDIO_EXT}`;
+      const muted = isMuted();
+      const entry = { seq: ++seq, id, lineId, gender, emotion: emo, charId: charId || "", role: o.role || "", at: Date.now(), src, muted, played: false, fallback: false, error: "" };
+      log.push(entry); if (log.length > 120) log.shift();
+      lastEntry = entry;
+      lastPlayedId.set(`${gender}:${emo}`, lineId);
+      if (muted) return entry;          /* 소리 끔 — play()도 폴백도 안 함 */
+      stop();                            /* 겹침 방지: 이전 대사 정지+되감기 */
+      try {
+        const a = new Audio(src);
+        currentAudio = a;
+        a.volume = 0.95;
+        const pr = a.play();
+        if (pr && pr.then) {
+          pr.then(() => { entry.played = true; }).catch((err) => {
+            entry.error = String((err && err.message) || err);
+            if (!isMuted()) entry.fallback = _speakFallback(gender, emo, o.text);
+          });
+        } else { entry.played = true; }
+      } catch (e) {
+        entry.error = String(e);
+        if (!isMuted()) entry.fallback = _speakFallback(gender, emo, o.text);
+      }
+      return entry;
+    }
+    return { play, stop, isPlaying, last: () => lastEntry, log: () => log.slice(), genderOf, pickLine, lines: LINES, basePath: AUDIO_BASE_PATH, ext: AUDIO_EXT };
+  })();
+
+  /* ============================================================
      🃏 찬스 카드 40종 (기본 12 + 추가 28) — 오타 수정 완료
   ============================================================ */
   const CARDS = [
@@ -330,7 +439,7 @@
       run: async (p) => {
         const idx = await pickCity(p, { purpose: "freeBuild", title: "건설 지원!", desc: "무료로 1단계 올릴 내 도시를 고르세요", filter: "ownUpgradable" });
         if (idx == null) { pushLog("🚧 올릴 도시가 없어 30,000G 지원금으로 대신합니다."); give(p, 30000); return; }
-        doUpgrade(p, idx, true);
+        await doUpgrade(p, idx, true);
       } },
     { id: "b5", pack: "basic", kind: "찬스카드", icon: "🧾", title: "세금 면제!", desc: "다음 한 번의 세금 지불을 면제합니다!", fx: "chance",
       run: async (p) => { p.taxFree = true; pushLog(`🧾 ${p.name}, 다음 세금 1회 면제!`); setEmotion(p, "joy"); } },
@@ -385,7 +494,7 @@
       run: async (p) => {
         const idx = await pickCity(p, { purpose: "freeBuild", title: "도시 재개발!", desc: "무료로 업그레이드할 내 도시를 고르세요", filter: "ownUpgradable" });
         if (idx == null) { pushLog("🏗️ 재개발할 도시가 없어 40,000G 지원금으로 대신합니다."); give(p, 40000); return; }
-        doUpgrade(p, idx, true);
+        await doUpgrade(p, idx, true);
       } },
     { id: "e13", pack: "extra", kind: "이벤트카드", icon: "🧱", title: "건설비 지원!", desc: "다음 건설 비용이 50% 할인됩니다!", fx: "chance",
       run: async (p) => { p.buildDiscount50 = true; pushLog(`🧱 ${p.name}, 다음 건설 비용 50% 할인!`); setEmotion(p, "joy"); } },
@@ -538,9 +647,54 @@
     if (!G) return;
     G.fx = Object.assign({ seq: (G.fx ? G.fx.seq : 0) + 1, type: type }, extra || {});
   }
+  /* v7.1 — 표정(6명×9종) + 리액션 오버레이/팝업 */
+  function setFace(p, expr) {
+    if (!p) return;
+    if (!EMOTIONS.includes(expr)) expr = "idle";
+    p.face = expr; p.faceSeq = (p.faceSeq || 0) + 1; p.faceAt = Date.now();
+    const emo = expr === "idle" ? "" : (EXPR_TO_EMOJI[expr] || "");
+    p.emotion = emo; p.emotionSeq = (p.emotionSeq || 0) + 1; p.emotionAt = Date.now();
+  }
   function setEmotion(p, emo) {
     if (!p) return;
+    const map = { joy: "joy1", sad: "despair1", panic: "shock", despair: "despair2", rest: "idle" };
     p.emotion = emo; p.emotionSeq = (p.emotionSeq || 0) + 1; p.emotionAt = Date.now();
+    p.face = map[emo] || "idle"; p.faceSeq = (p.faceSeq || 0) + 1; p.faceAt = Date.now();
+  }
+  let reactionResolver = null, reactionTimer = null, reactionStartedAt = 0;
+  async function showReaction(payload, holdMs) {
+    if (!G) return;
+    const hold = Math.max(2000, holdMs || REACT_HOLD_MS);
+    const seq = (G.reactionSeq = (G.reactionSeq || 0) + 1);
+    G.reaction = Object.assign({ seq, holdMs: hold, at: Date.now() }, payload);
+    publish();
+    reactionStartedAt = Date.now();
+    await new Promise((resolve) => {
+      reactionResolver = resolve;
+      clearTimeout(reactionTimer);
+      reactionTimer = setTimeout(() => { if (reactionResolver === resolve) { reactionResolver = null; resolve(); } }, hold);
+    });
+    if (G && G.reaction && G.reaction.seq === seq) { G.reaction = null; publish(); }
+    await sleep(80);
+  }
+  function emitPop(p, expr, title, opts) {
+    if (!G || !p) return;
+    const o = opts || {};
+    setFace(p, expr);
+    G.popSeq = (G.popSeq || 0) + 1;
+    G.pop = { seq: G.popSeq, pid: p.id, charId: p.charId, name: p.name, isBot: !!p.isBot, expr: expr, title: title, delta: o.delta || "", holdMs: o.holdMs || POP_MS, at: Date.now() };
+    if (!o.defer) publish();
+  }
+  async function maybeBankruptReaction(p) {
+    if (!p || !p.justBankrupt || p._bankruptShown) return;
+    p._bankruptShown = true;
+    const info = p.justBankrupt; p.justBankrupt = null;
+    setFace(p, "despair3");
+    await showReaction({
+      kind: "bankrupt", accent: "despair", title: "💀 파산!", sub: (info.reason || "빚") + " — 모든 도시를 잃었어요",
+      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "despair3", label: "절망", delta: "파산", caption: (info.reason || "빚") + "을(를) 갚지 못했어요…", voiceEmotion: "despair", voiceLine: "despair_02" }
+    }, 2800);
+    p._bankruptShown = false;
   }
   function give(p, amt, sound, text) {
     p.money += amt;
@@ -600,6 +754,14 @@
       runRoll(p);
       return true;
     }
+    if (action.type === "skipReaction") {
+      if (G.reaction && reactionResolver && Date.now() - reactionStartedAt >= 900) {
+        clearTimeout(reactionTimer);
+        const res = reactionResolver; reactionResolver = null; res();
+        return true;
+      }
+      return false;
+    }
     const pd = G.pending;
     if (!pd || pd.pid !== pid) return false;
     clearTimeout(pendingTimer);
@@ -636,7 +798,7 @@
     fx("dice", { d1, d2 });
     pushLog(`🎲 ${p.name} 주사위 ${d1} + ${d2} = ${d1 + d2}!`);
     publish();
-    await sleep(800);
+    await sleep(ROLL_PAUSE_MS);
     let steps = d1 + d2;
     const mv = charOf(p).stats.move;
     if (mv >= 4 && Math.random() < (mv - 3) * 0.10) { steps += 1; pushLog(`👟 ${p.name}의 이동 보너스! +1칸 (총 ${steps}칸)`); }
@@ -659,10 +821,11 @@
       if (d > 0 && p.pos === 0) {
         p.money += START_SALARY;
         pushLog(`🏁 출발지 통과! ${p.name} 월급 ${fmt(START_SALARY)} 수령!`);
-        setEmotion(p, "joy"); fx("passGo");
+        setFace(p, "joy2"); fx("passGo");
+        emitPop(p, "joy2", "🏁 출발지 통과!", { delta: "+" + fmt(START_SALARY), defer: true });
       } else { fx("hop", { pid: p.id, pos: p.pos }); }
       publish();
-      await sleep(150);
+      await sleep(HOP_MS);
     }
   }
 
@@ -687,9 +850,12 @@
     } else if (tile.type === "chance") {
       await drawChance(p, depth);
     } else if (tile.type === "tax") {
-      if (p.taxFree) { p.taxFree = false; pushLog(`🧾 ${p.name}, 세금 면제권 사용! 세금 0G`); setEmotion(p, "joy"); fx("coinGain"); }
-      else { pushLog(`💸 ${p.name}, 세금 ${fmt(TAX_AMOUNT)} 납부!`); setEmotion(p, "sad"); fx("tax"); charge(p, TAX_AMOUNT, null, "세금"); }
-      publish(); await sleep(450);
+      if (p.taxFree) { p.taxFree = false; pushLog(`🧾 ${p.name}, 세금 면제권 사용! 세금 0G`); setFace(p, "joy1"); fx("coinGain"); emitPop(p, "joy1", "🧾 세금 면제!", { delta: "0G", defer: true }); }
+      else { pushLog(`💸 ${p.name}, 세금 ${fmt(TAX_AMOUNT)} 납부!`); setFace(p, "despair1"); fx("tax"); charge(p, TAX_AMOUNT, null, "세금");
+        if (!p.bankrupt) emitPop(p, "despair1", "💸 세금 납부!", { delta: "-" + fmt(TAX_AMOUNT), defer: true }); }
+      publish();
+      if (p.bankrupt) await maybeBankruptReaction(p);
+      await sleep(450);
     } else if (tile.type === "travel") {
       pushLog(`✈️ ${p.name}, 세계여행! 어느 도시로 날아갈까요?`);
       publish();
@@ -701,8 +867,22 @@
       pushLog(`🏝️ ${p.name}, 휴양지에서 재충전! 보너스 50,000G!`);
       give(p, 50000, "coinGain");
       fx("travel");
+      emitPop(p, "joy2", "🏝️ 휴양지 보너스!", { delta: "+50,000G", defer: true });
       publish(); await sleep(450);
     }
+  }
+
+  function tollPayerExpr(p, toll, willBankrupt) {
+    if (willBankrupt) return "despair3";
+    const after = p.money - toll;
+    if (toll >= 40000 || after < 30000) return "despair2";
+    if (toll >= 15000) return after < 110000 ? "anger" : "shock";
+    return "despair1";
+  }
+  function tollOwnerExpr(toll, level) {
+    if (toll >= 40000 || level >= 3) return "joy3";
+    if (toll >= 15000) return "joy2";
+    return "joy1";
   }
 
   async function resolveCity(p, idx, depth) {
@@ -715,7 +895,8 @@
       if (action.type === "buy" && p.money >= tile.price && !st.owner) {
         p.money -= tile.price; st.owner = p.id; st.level = 0;
         pushLog(`🏕️ ${p.name}, ${tile.name} 토지 구매! (-${fmt(tile.price)})`);
-        setEmotion(p, "joy"); fx("buy");
+        setFace(p, "joy1"); fx("buy");
+        emitPop(p, "joy1", `🏕️ ${tile.name} 토지 구매!`, { delta: "-" + fmt(tile.price), defer: true });
       } else { pushLog(`🙅 ${p.name}, ${tile.name} 구매를 넘겼습니다.`); }
       publish(); await sleep(300);
     } else if (st.owner === p.id) {
@@ -724,15 +905,15 @@
       const blocked = p.noBuildTurns > 0;
       if (p.isBot) {
         await sleep(450);
-        if (!blocked && p.money >= cost && botUpgradeDecision(p, idx, cost)) doUpgrade(p, idx);
+        if (!blocked && p.money >= cost && botUpgradeDecision(p, idx, cost)) await doUpgrade(p, idx);
         else pushLog(`🏦 ${p.name}, ${tile.name} 저축 중…`);
         publish(); await sleep(250); return;
       }
       const action = await waitFor(p.id, "upgrade", { tile: idx, cost, blocked, level: st.level });
       if (action.type === "upgrade") {
-        if (blocked) { pushLog(`🚧 ${p.name}, 건설 규제 중이라 짓지 못합니다.`); fx("disappoint"); }
-        else if (p.money < cost) { pushLog(`💸 ${p.name}, 건설 자금 부족 (${fmt(cost)})`); fx("disappoint"); }
-        else doUpgrade(p, idx);
+        if (blocked) { pushLog(`🚧 ${p.name}, 건설 규제 중이라 짓지 못합니다.`); setFace(p, "anger"); fx("disappoint"); }
+        else if (p.money < cost) { pushLog(`💸 ${p.name}, 건설 자금 부족 (${fmt(cost)})`); setFace(p, "despair1"); fx("disappoint"); }
+        else await doUpgrade(p, idx);
       } else { pushLog(`🏦 ${p.name}, ${tile.name}은(는) 그대로 두고 저축합니다.`); }
       publish(); await sleep(300);
     } else {
@@ -741,15 +922,29 @@
       const toll = calcToll(idx);
       if (toll <= 0) { pushLog(`🏕️ ${owner.name}의 ${tile.name} 토지 — 통행료 없음`); publish(); await sleep(300); return; }
       pushLog(`💸 ${p.name}, ${owner.name}의 ${tile.name} 통행료 ${fmt(toll)} 지불!`);
-      setEmotion(p, "sad"); setEmotion(owner, "joy"); fx("coinLoss");
       const ownerBefore = owner.money;
+      const willBankrupt = toll > p.money;
+      const pExpr = tollPayerExpr(p, toll, willBankrupt);
+      const oExpr = tollOwnerExpr(toll, st.level);
+      setFace(p, pExpr); setFace(owner, oExpr); fx("coinLoss");
       charge(p, toll, owner, "통행료");
-      if (!p.bankrupt && owner.money > ownerBefore) pushLog(`💰 ${owner.name}, 통행료 ${fmt(toll)} 수령!`);
-      publish(); await sleep(520);
+      const ownerGain = Math.max(0, owner.money - ownerBefore);
+      if (ownerGain > 0) pushLog(`💰 ${owner.name}, 통행료 ${fmt(ownerGain)} 수령!`);
+      publish();
+      /* 희·노 분할 리액션 오버레이 — 천천히, 다음 턴을 멈추고 */
+      await showReaction({
+        kind: "toll", accent: "toll",
+        title: `💸 ${tile.name} 통행료!`,
+        sub: `${p.name} → ${owner.name}`,
+        left: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: pExpr, label: EXPR_LABEL[pExpr], delta: "-" + fmt(toll), caption: `${tile.name}${st.level > 0 ? " " + LEVEL_NAMES[st.level] : ""} · ${owner.name}의 도시`, voiceEmotion: EXPR_TO_VOICE[pExpr], voiceLine: pExpr === "despair3" ? "despair_02" : (EXPR_TO_VOICE[pExpr] === "sad" ? "sad_02" : null) },
+        right: { pid: owner.id, name: owner.name, charId: owner.charId, isBot: !!owner.isBot, expr: oExpr, label: EXPR_LABEL[oExpr], delta: "+" + fmt(ownerGain || toll), caption: `${tile.name} 통행료 수령`, voiceEmotion: EXPR_TO_VOICE[oExpr], voiceLine: oExpr === "joy3" ? "joy_03" : (oExpr === "joy2" ? "joy_02" : "joy_01") },
+      }, TOLL_HOLD_MS);
+      if (p.bankrupt) await maybeBankruptReaction(p);
+      publish(); await sleep(260);
     }
   }
 
-  function doUpgrade(p, idx, free) {
+  async function doUpgrade(p, idx, free, opts) {
     const tile = TILES[idx], st = G.tiles[idx];
     if (!st || st.owner !== p.id || st.level >= 3) return;
     const cost = free ? 0 : upgradeCost(p, tile, st.level);
@@ -758,8 +953,18 @@
     st.level += 1;
     const lv = st.level;
     pushLog(`${LEVEL_ICON[lv]} ${p.name}, ${tile.name}에 ${LEVEL_NAMES[lv]} 완성! ${free ? "(무료 건설)" : "(-" + fmt(cost) + ")"}`);
-    setEmotion(p, "joy");
+    setFace(p, lv >= 3 ? "joy3" : "joy2");
     fx("build", { level: lv });
+    publish();
+    if (lv >= 3 && !(opts && opts.silent)) {
+      await showReaction({
+        kind: "joy", accent: "joy", title: `🏨 ${tile.name} 호텔 완성!`, sub: `${p.name} · 최고 등급 랜드마크`,
+        single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "joy3", label: "신남", delta: `${tile.name} 호텔`, caption: "최고 등급! 통행료 100%!", voiceEmotion: "excited", voiceLine: "joy_03" }
+      }, 2200);
+      publish(); await sleep(200);
+    } else if (lv < 3) {
+      emitPop(p, "joy2", `${LEVEL_ICON[lv]} ${tile.name} ${LEVEL_NAMES[lv]} 완성!`, { delta: free ? "무료 건설" : "-" + fmt(cost) });
+    }
   }
 
   function charge(p, amount, creditor, reason) {
@@ -778,7 +983,8 @@
   function bankrupt(p, creditor, reason) {
     if (p.bankrupt) return;
     p.bankrupt = true; p.restTurns = 0;
-    setEmotion(p, "despair");
+    p.justBankrupt = { reason: reason || "빚", creditorId: (creditor && creditor.id) || null, at: Date.now() };
+    setFace(p, "despair3");
     let moved = 0;
     for (const i of CITY_IDS) {
       if (G.tiles[i].owner !== p.id) continue;
@@ -828,6 +1034,7 @@
     G.winnerId = forcedWinner || (rank[0] && !rank[0].bankrupt ? rank[0].pid : null);
     G.phase = "over"; G.turnState = "ended";
     const w = G.winnerId && G.players[G.winnerId];
+    if (w) setFace(w, "joy3");
     pushLog(w ? `🏆 최종 우승: ${w.name}! 축하합니다!` : "🏁 게임 종료!");
     fx("win");
     publish();
@@ -885,8 +1092,24 @@
     const id = G.decks[pack].pop();
     return CARD_BY_ID[id] || null;
   }
+  /* v7.1 — 카드 결과 리액션(희·노 오버레이) */
+  const CARD_REACT = {
+    b2:  { expr: "joy1", kind: "joy", title: "💰 보너스 지원금!", delta: "+50,000G", hold: 2000 },
+    b9:  { expr: "joy2", kind: "joy", title: "🎁 행운의 선물!", delta: "+100,000G", hold: 2100, voiceLine: "joy_02" },
+    e9:  { expr: "joy2", kind: "joy", title: "🏛️ 보조금 지원!", delta: "+150,000G", hold: 2100, voiceLine: "joy_02" },
+    e1:  { expr: "joy3", kind: "joy", title: "🎰 로또 당첨!", delta: "+300,000G", hold: 2300 },
+    e11: { expr: "joy3", kind: "joy", title: "🏆 뜻밖의 유산!", delta: "+500,000G", hold: 2300 },
+    e2:  { expr: "joy3", kind: "joy", title: "📈 주식 대박!", delta: "도시 가치 2배!", hold: 2200, skipIf: "지원금" },
+    e27: { expr: "joy3", kind: "joy", title: "🎉 축제 개최!", delta: "통행료 3배!", hold: 2200, skipIf: "아쉽게" },
+    e8:  { expr: "despair2", kind: "sad", title: "💣 세금 폭탄!", delta: "-100,000G", hold: 2200, voiceEmotion: "despair", voiceLine: "despair_01" },
+    e3:  { expr: "despair2", kind: "sad", title: "📉 주식 폭락!", delta: "가치 절반…", hold: 2200, voiceEmotion: "despair", voiceLine: "despair_01", skipIf: "피해를 면했" },
+    e25: { expr: "despair2", kind: "sad", title: "🌩️ 폭풍 재해!", delta: "건물 철거…", hold: 2200, voiceEmotion: "sad", voiceLine: "sad_03", skipIf: "철거할 건물이 없" },
+    e26: { expr: "despair2", kind: "sad", title: "🌋 지진 피해!", delta: "건물 1단계 하락…", hold: 2200, voiceEmotion: "sad", voiceLine: "sad_03", skipIf: "내려갈 건물이 없" },
+    b8:  { expr: "despair1", kind: "sad", title: "🔒 이동 금지!", delta: "다음 턴 휴식", hold: 2000, voiceEmotion: "despair", voiceLine: "despair_03" },
+  };
   async function revealCard(p, card) {
     G.card = { id: card.id, pack: card.pack, kind: card.kind, icon: card.icon, title: card.title, desc: card.desc, pid: p.id, seq: (G.cardSeq = (G.cardSeq || 0) + 1) };
+    setFace(p, "shock");
     fx(card.fx || "chance");
     pushLog(`${card.icon} ${p.name}: ${card.title} — ${card.desc}`);
     publish();
@@ -900,6 +1123,17 @@
     if (!G || G.phase !== "playing") return;
     await card.run(p, depth || 0);
     publish();
+    const r = CARD_REACT[card.id];
+    if (p.bankrupt) { await maybeBankruptReaction(p); return; }
+    if (!r) return;
+    const top = (G.log[0] && G.log[0].t) || "";
+    if (r.skipIf && top.includes(r.skipIf)) return;
+    setFace(p, r.expr);
+    await showReaction({
+      kind: r.kind, accent: r.kind, title: r.title, sub: `${p.name}${p.isBot ? " 🤖" : ""}`,
+      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: r.expr, label: EXPR_LABEL[r.expr], delta: r.delta, caption: card.title, voiceEmotion: r.voiceEmotion || EXPR_TO_VOICE[r.expr], voiceLine: r.voiceLine || null }
+    }, r.hold || REACT_HOLD_MS);
+    publish();
   }
   async function drawChance(p, depth) {
     if (depth > 4) return;
@@ -912,12 +1146,19 @@
     publish(); await sleep(350);
     const ownUp = CITY_IDS.filter((i) => G.tiles[i].owner === p.id && G.tiles[i].level < 3);
     const roll = Math.random();
-    if (roll < 0.30) { pushLog(`🎁 행운상자 대박! +150,000G!`); give(p, 150000, "jackpot"); }
-    else if (roll < 0.50) { pushLog(`🎁 행운상자 초대박! +200,000G!`); give(p, 200000, "jackpot"); }
+    let delta = "+100,000G";
+    if (roll < 0.30) { pushLog(`🎁 행운상자 대박! +150,000G!`); give(p, 150000, "jackpot"); delta = "+150,000G"; }
+    else if (roll < 0.50) { pushLog(`🎁 행운상자 초대박! +200,000G!`); give(p, 200000, "jackpot"); delta = "+200,000G"; }
     else if (roll < 0.80) { pushLog(`🎁 행운상자! +100,000G!`); give(p, 100000, "jackpot"); }
-    else if (ownUp.length) { const idx = ownUp[rnd(ownUp.length)]; pushLog(`🎁 행운상자: ${TILES[idx].name} 무료 업그레이드!`); doUpgrade(p, idx, true); fx("jackpot"); }
+    else if (ownUp.length) { const idx = ownUp[rnd(ownUp.length)]; pushLog(`🎁 행운상자: ${TILES[idx].name} 무료 업그레이드!`); await doUpgrade(p, idx, true, { silent: true }); fx("jackpot"); delta = `${TILES[idx].name} 무료 건설`; }
     else { pushLog(`🎁 행운상자! +100,000G!`); give(p, 100000, "jackpot"); }
-    publish(); await sleep(450);
+    setFace(p, "joy3");
+    publish();
+    await showReaction({
+      kind: "joy", accent: "joy", title: "🎁 행운상자 대박!", sub: `${p.name}${p.isBot ? " 🤖" : ""}`,
+      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "joy3", label: "신남", delta: delta, caption: "행운상자를 열었어요!", voiceEmotion: "excited", voiceLine: null }
+    }, 2300);
+    publish(); await sleep(300);
   }
 
   /* ----- 봇 인공지능 ----- */
@@ -1232,7 +1473,7 @@
         id: s.id, name: s.name, charId: s.charId, isBot: !!s.isBot, isHost: !!s.isHost, online: s.online !== false,
         money: BASE_MONEY + Math.max(0, c.stats.wealth - 2) * 15000,
         pos: 0, bankrupt: false, restTurns: 0, taxFree: false, buildDiscount50: false, noBuildTurns: 0,
-        emotion: "", emotionSeq: 0, emotionAt: 0,
+        emotion: "", emotionSeq: 0, emotionAt: 0, face: "", faceSeq: 0, faceAt: 0,
       };
     });
     G = {
@@ -1245,6 +1486,7 @@
       dice: { d1: 0, d2: 0, seq: 0, by: null },
       pending: null, card: null, cardSeq: 0, fx: { seq: 0, type: "" }, msg: "", msgSeq: 0, log: [],
       extraRoll: false, turnState: "idle", winnerId: null, ranking: null,
+      reaction: null, reactionSeq: 0, pop: null, popSeq: 0,
     };
     lastFxSeq = 0; lastGameKey = "";
     fx("start");
@@ -1310,7 +1552,9 @@
       </div>
       <div class="tt-view" id="ttView"></div>
       <div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
-      <div class="tt-modal" id="ttModal" hidden><div class="tt-modal-card" id="ttModalBody"></div></div>`;
+      <div class="tt-modal" id="ttModal" hidden><div class="tt-modal-card" id="ttModalBody"></div></div>
+      <div class="tt-react" id="ttReact" hidden aria-live="assertive"></div>
+      <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>`;
 
     const landing = document.createElement("section");
     landing.className = "tt-pane tt-landing"; landing.id = "ttPaneLanding";
@@ -1421,9 +1665,15 @@
       SFX.unlock();
       if (act === "again") { backToLobby(); }
       else if (act === "leave") { leaveRoom(); }
+      else if (act === "skipReaction") { guiAction({ type: "skipReaction" }); }
       else if (b.dataset.tile != null) guiAction({ type: b.dataset.type, tile: Number(b.dataset.tile) });
       else if (b.dataset.option) guiAction({ type: "choice", option: b.dataset.option });
       else guiAction({ type: act });
+    });
+    $("ttReact").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-act]"); if (!b) return;
+      SFX.unlock();
+      if (b.dataset.act === "skipReaction") guiAction({ type: "skipReaction" });
     });
 
     win.addEventListener("pointerdown", () => SFX.unlock(), { capture: true, passive: true });
@@ -1552,6 +1802,7 @@
     center.innerHTML = `
       <div class="tt-center-logo"><span class="tt-cl-globe">🌍</span><b>트래블타운</b><small>세계여행 보드게임</small></div>
       <div class="tt-dice-row"><div class="tt-die" id="ttDice1">${dieHtml(0)}</div><div class="tt-die" id="ttDice2">${dieHtml(0)}</div></div>
+      <div class="tt-dice-sum" id="ttDiceSum"></div>
       <div class="tt-turn-banner" id="ttTurnBanner">—</div>
       <div class="tt-center-msg" id="ttMsg"></div>`;
     board.appendChild(center);
@@ -1559,6 +1810,156 @@
     board.appendChild(tokens);
     wrap.innerHTML = "";
     wrap.appendChild(board);
+  }
+
+  /* ============================================================
+     🎭 v7.1 — 말 홉 애니메이션 · 희·노 리액션 오버레이 · 팝업 · 음성 트리거
+  ============================================================ */
+  function hopToken(el) {
+    const img = el && el.querySelector("img");
+    if (!img || !img.animate) return;
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      img.animate([
+        { transform: "translateY(0) scale(1)" },
+        { transform: "translateY(-46%) scale(1.14)", offset: 0.42 },
+        { transform: "translateY(0) scale(1)" },
+      ], { duration: HOP_MS, easing: "cubic-bezier(.3,.05,.5,1)" });
+    } catch {}
+  }
+
+  let lastReactionSeq = 0, lastPopSeq = 0, popHideTimer = null, voiceTimer = null;
+  function reactionVoice(r) {
+    if (!r) return null;
+    let side = null;
+    if (r.kind === "toll" && r.left && r.right) {
+      side = (r.left.pid === myId) ? r.left : ((r.right.pid === myId) ? r.right : r.left);
+    } else {
+      side = r.single || r.left || r.right;
+    }
+    if (!side) return null;
+    const gender = Voice.genderOf(side.charId);
+    let emotion = side.voiceEmotion || EXPR_TO_VOICE[side.expr] || "joy";
+    let lineId = side.voiceLine || null;
+    if (r.kind === "toll" && side === r.left && !lineId) {
+      lineId = (emotion === "despair") ? "despair_02" : (emotion === "sad" ? "sad_02" : null);
+    }
+    return { charId: side.charId, gender: gender, emotion: emotion, lineId: lineId, role: side.pid === myId ? "me" : "other", pid: side.pid };
+  }
+  function playReactionVoice(r) {
+    const v = reactionVoice(r);
+    if (!v) return;
+    const text = Voice.lines[v.gender] ? (({ f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" }, m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" } })[v.gender][v.emotion]) : "";
+    const delay = r.kind === "toll" ? 420 : 170;
+    clearTimeout(voiceTimer);
+    voiceTimer = setTimeout(() => { Voice.play(v.charId, v.emotion, { gender: v.gender, lineId: v.lineId, role: v.role, text: text }); }, delay);
+  }
+  function reactFootHtml(r) {
+    return `<div class="tt-react-foot">
+      <div class="tt-react-bar"><i style="animation-duration:${Math.max(1000, r.holdMs || 2200)}ms"></i></div>
+      <button type="button" class="tt-react-skip" data-act="skipReaction">건너뛰기 ▶</button>
+    </div>`;
+  }
+  function renderReaction() {
+    const el = $("ttReact"); if (!el) return;
+    const r = G && G.reaction;
+    if (!r) {
+      if (lastReactionSeq) { el.classList.remove("show"); el.hidden = true; el.innerHTML = ""; el.dataset.seq = ""; lastReactionSeq = 0; }
+      return;
+    }
+    if (r.seq === lastReactionSeq) return;
+    lastReactionSeq = r.seq;
+    const botTag = (s) => s && s.isBot ? " 🤖" : "";
+    const art = (s, big) => `<div class="tt-react-art${big ? " big" : ""} expr-${s.expr}"><img src="${exprImg(s.charId, s.expr)}" alt="${escapeHtml(s.label || "")}" draggable="false"></div>`;
+    let inner = "";
+    if (r.kind === "toll" && r.left && r.right) {
+      inner = `<div class="tt-react-card tt-react-toll" data-kind="toll">
+        <div class="tt-react-head"><span class="tt-react-icon">💸</span><div class="tt-react-headtxt"><b class="tt-react-title">${escapeHtml(r.title || "통행료 지불!")}</b><small class="tt-react-sub">${escapeHtml(r.sub || "")}</small></div></div>
+        <div class="tt-react-split">
+          <div class="tt-react-side payer" data-pid="${escapeHtml(r.left.pid || "")}" data-expr="${r.left.expr}">
+            <div class="tt-react-tag no">😱 노 · ${escapeHtml(r.left.label || "슬픔")}</div>
+            ${art(r.left)}
+            <div class="tt-react-name">${escapeHtml(r.left.name)}${botTag(r.left)}</div>
+            <div class="tt-react-delta neg">${escapeHtml(r.left.delta || "")}</div>
+            <div class="tt-react-cap">${escapeHtml(r.left.caption || "")}</div>
+          </div>
+          <div class="tt-react-arrow">→</div>
+          <div class="tt-react-side owner" data-pid="${escapeHtml(r.right.pid || "")}" data-expr="${r.right.expr}">
+            <div class="tt-react-tag yes">🎉 희 · ${escapeHtml(r.right.label || "기쁨")}</div>
+            ${art(r.right)}
+            <div class="tt-react-name">${escapeHtml(r.right.name)}${botTag(r.right)}</div>
+            <div class="tt-react-delta pos">${escapeHtml(r.right.delta || "")}</div>
+            <div class="tt-react-cap">${escapeHtml(r.right.caption || "")}</div>
+          </div>
+        </div>
+        ${reactFootHtml(r)}
+      </div>`;
+    } else {
+      const s = r.single || r.left || r.right;
+      if (!s) { el.hidden = true; return; }
+      const mood = r.kind === "joy" ? "joy" : "sad";
+      inner = `<div class="tt-react-card tt-react-single ${mood}" data-kind="${escapeHtml(r.kind || "event")}">
+        <div class="tt-react-head"><span class="tt-react-icon">${mood === "joy" ? "🎉" : "💧"}</span><div class="tt-react-headtxt"><b class="tt-react-title">${escapeHtml(r.title || "")}</b><small class="tt-react-sub">${escapeHtml(r.sub || "")}</small></div></div>
+        <div class="tt-react-solo" data-pid="${escapeHtml(s.pid || "")}" data-expr="${s.expr}">
+          <div class="tt-react-tag ${mood === "joy" ? "yes" : "no"}">${mood === "joy" ? "희" : "노"} · ${escapeHtml(s.label || "")}</div>
+          ${art(s, true)}
+          <div class="tt-react-name">${escapeHtml(s.name)}${botTag(s)}</div>
+          <div class="tt-react-delta ${mood === "joy" ? "pos" : "neg"}">${escapeHtml(s.delta || "")}</div>
+          <div class="tt-react-cap">${escapeHtml(s.caption || "")}</div>
+        </div>
+        ${reactFootHtml(r)}
+      </div>`;
+    }
+    el.innerHTML = inner;
+    el.dataset.seq = String(r.seq);
+    el.dataset.kind = r.kind || "";
+    el.hidden = false;
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    playReactionVoice(r);
+  }
+  function renderPop() {
+    const el = $("ttPop"); if (!el) return;
+    const pop = G && G.pop;
+    if (!pop) { el.hidden = true; el.innerHTML = ""; el.classList.remove("show"); lastPopSeq = 0; return; }
+    if (pop.seq === lastPopSeq) return;
+    lastPopSeq = pop.seq;
+    const mood = pop.expr && pop.expr.startsWith("joy") ? "joy" : "sad";
+    el.innerHTML = `<div class="tt-pop-card ${mood} ${pop.expr === "shock" ? "shock" : ""}" data-expr="${pop.expr}">
+      <div class="tt-pop-art expr-${pop.expr}"><img src="${exprImg(pop.charId, pop.expr)}" alt="" draggable="false"></div>
+      <div class="tt-pop-body"><b>${escapeHtml(pop.title || "")}</b><small>${escapeHtml(pop.name || "")}${pop.delta ? " · " + escapeHtml(pop.delta) : ""}</small></div>
+    </div>`;
+    el.hidden = false;
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    clearTimeout(popHideTimer);
+    popHideTimer = setTimeout(() => {
+      if (G && G.pop && G.pop.seq === pop.seq) {
+        el.classList.remove("show");
+        setTimeout(() => { if (!G || !G.pop || G.pop.seq === pop.seq) el.hidden = true; }, 240);
+      }
+    }, pop.holdMs || POP_MS);
+  }
+  let lastTurnVoiceKey = "";
+  function maybeTurnVoice() {
+    if (!G || G.phase !== "playing") return;
+    if (G.turnState !== "awaitRoll" || G.pending || G.reaction) return;
+    const curP = cur();
+    if (!curP || curP.id !== myId) return;
+    const key = [G.room, G.round, G.turnIdx, G.dice ? G.dice.seq : 0].join("|");
+    if (key === lastTurnVoiceKey) return;
+    lastTurnVoiceKey = key;
+    const last = Voice.last();
+    if (last && Date.now() - last.at < 2200) return;
+    if (Voice.isPlaying()) return;
+    if (Math.random() < 0.32) {
+      setTimeout(() => {
+        if (!G || G.reaction || Voice.isPlaying()) return;
+        Voice.play(myChar || curP.charId, "excited", { role: "turn" });
+      }, 140);
+    }
   }
 
   function renderGame() {
@@ -1580,13 +1981,16 @@
       const c = charOf(p);
       const isCur = curP && curP.id === id && G.phase === "playing";
       const cities = CITY_IDS.filter((i) => G.tiles[i].owner === id).length;
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""}" data-pid="${escapeHtml(id)}" style="--pc:${c.color}">
-        <span class="tt-chip-av"><img src="${icon(p.charId)}" alt=""></span>
+      const face = (p.face && p.face !== "idle") ? p.face : "idle";
+      const faceImg = exprImg(p.charId, face);
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}" style="--pc:${c.color}">
+        <span class="tt-chip-av"><img src="${faceImg}" alt=""></span>
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
           <span class="tt-chip-money">${p.bankrupt ? "파산" : fmt(p.money)}</span>
         </span>
         <span class="tt-chip-cities">🏙${cities}</span>
+        ${face !== "idle" ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
       </div>`;
     });
     hud.innerHTML = hh;
@@ -1625,11 +2029,23 @@
             const p = G.players[id]; const c = charOf(p);
             const el = tok.querySelector(`.tt-token[data-pid="${CSS.escape(id)}"]`);
             if (!el) return;
+            const prevPos = Number(el.dataset.pos);
             const pos = posOf(p);
-            el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
+            const moved = prevPos !== p.pos;
+            const wrapJump = moved && Math.abs(p.pos - prevPos) > 2;
+            if (wrapJump) {
+              /* 링을 한 바퀴 넘어갈 때는 보드 가로지르는 직선 이동을 막고 순간이동 */
+              el.style.transition = "none";
+              el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
+              void el.offsetWidth;
+              el.style.transition = "";
+            } else {
+              el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
+            }
             el.style.setProperty("--pc", c.color);
             el.classList.toggle("active", !!(curP && curP.id === id && G.phase === "playing"));
             el.dataset.pos = String(p.pos);
+            if (moved) hopToken(el);
             const emoEl = el.querySelector(".tt-emo");
             if (p.emotion) {
               if (!emoEl || emoEl.dataset.seq !== String(p.emotionSeq || 0)) {
@@ -1659,6 +2075,13 @@
       if (d1el.dataset.k !== key) { d1el.dataset.k = key; d1el.innerHTML = dieHtml(v1); d2el.innerHTML = dieHtml(v2); }
       d1el.classList.toggle("rolling", !!rolling);
       d2el.classList.toggle("rolling", !!rolling);
+      const sumEl = $("ttDiceSum");
+      if (sumEl) {
+        if (rolling && (v1 + v2) > 0) {
+          sumEl.innerHTML = `<b>${v1}</b> + <b>${v2}</b> = <strong>${v1 + v2}</strong>`;
+          sumEl.classList.add("show");
+        } else { sumEl.classList.remove("show"); sumEl.textContent = ""; }
+      }
     }
 
     const tb = $("ttTurnBanner");
@@ -1706,6 +2129,9 @@
     const inv = $("ttInviteSmall");
     if (inv) inv.style.display = (mode === "local") ? "none" : "";
 
+    renderReaction();
+    renderPop();
+    maybeTurnVoice();
     renderModal();
   }
 
@@ -1742,7 +2168,7 @@
       });
       body.innerHTML = `<div class="tt-podium">
         <div class="tt-podium-crown">🏆</div>
-        ${w ? `<img class="tt-podium-av" src="${icon(w.charId)}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div>
+        ${w ? `<img class="tt-podium-av" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div>
         <div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>` : `<div class="tt-podium-name">게임 종료</div>`}
         <div class="tt-ranking">${rh}</div>
         <div class="tt-modal-btns">
@@ -1844,7 +2270,12 @@
       landing.classList.toggle("active", view === "landing");
       lobby.classList.toggle("active", view === "lobby");
       game.classList.toggle("active", view === "game");
-      if (view !== "game") { const m = $("ttModal"); if (m) m.hidden = true; lastModalKey = ""; }
+      if (view !== "game") {
+        const m = $("ttModal"); if (m) m.hidden = true; lastModalKey = "";
+        const r = $("ttReact"); if (r) { r.hidden = true; r.classList.remove("show"); r.innerHTML = ""; }
+        const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
+        lastReactionSeq = 0; lastPopSeq = 0;
+      }
     }
     if (view === "landing") renderLanding();
     else if (view === "lobby") renderLobby();
@@ -1894,6 +2325,14 @@
     soundTypes: () => SFX.types(),
     lastSound: () => SFX.last(),
     playSound: (t, extra) => SFX.play(t, extra),
+    lastVoice: () => Voice.last(),
+    voiceLog: () => Voice.log(),
+    voiceLines: () => JSON.parse(JSON.stringify(Voice.lines)),
+    speakVoice: (charId, emotion, opts) => Voice.play(charId, emotion, opts),
+    stopVoice: () => Voice.stop(),
+    reaction: () => (G ? G.reaction : null),
+    timings: () => ({ hopMs: HOP_MS, rollPauseMs: ROLL_PAUSE_MS, tollHoldMs: TOLL_HOLD_MS, reactHoldMs: REACT_HOLD_MS, popMs: POP_MS }),
+    _debugArrive: (pid, idx) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); p.pos = idx; publish(); return resolveArrival(p, 0).then(() => true).catch((e) => { console.warn("arrive err", e); return false; }); },
     tiles: () => TILES,
     chars: () => CHARS,
     cards: () => CARDS.map((c) => ({ id: c.id, pack: c.pack, title: c.title, desc: c.desc })),
