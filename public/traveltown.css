@@ -1357,7 +1357,133 @@ body.tt-window-open .office-helper { display: none !important; }
 @keyframes ttFlightLandedPop { 0% { transform: scale(.5); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 .tt-tile.tt-land-bump { animation: ttLandBump 120ms ease-in-out 2; z-index: 9; }
 @keyframes ttLandBump { 0%, 100% { transform: scale(1); } 50% { transform: translateY(1px) scale(1.06); } }
+
+/* ============================================================
+   v8.2 — 실제 프레임 애니메이션 (EmotionAnim)
+   · joy(기쁨/BAD): joy1→joy2→joy3→joy2 (240ms) + 바운스·±7° 힙 스웨이·스쿼시/스트레치 + ♪♫✦ 음표/별
+   · despair(절망): despair1→2→3 + 잔떨림 + 내려오는 우울선·물방울
+   · anger(슬픔·분노): 잔잔한 떨림 (ttTremble)
+============================================================ */
+.tt-react-art, .tt-pop-art { position: relative; }
+
+/* 프레임별 크롭/배경 — data-frame 이 바뀌면 즉시 따라온다 */
+.tt-react-art[data-frame="despair2"] img, .tt-pop-art[data-frame="despair2"] img { object-position: 50% 42%; }
+.tt-react-art[data-frame="despair3"] img, .tt-pop-art[data-frame="despair3"] img { object-position: 50% 100%; }
+.tt-react-art[data-frame="despair3"], .tt-pop-art[data-frame="despair3"] { background: #dcd8ff; }
+.tt-react-art.eanim-joy[data-frame="joy1"], .tt-react-art.eanim-joy[data-frame="joy2"] { background: #eef4ff; }
+.tt-react-art.eanim-joy[data-frame="joy1"] img, .tt-react-art.eanim-joy[data-frame="joy2"] img { object-fit: cover; object-position: 50% 26%; }
+.tt-react-art.eanim-joy[data-frame="joy3"], .tt-pop-art[data-frame="joy3"] { background: linear-gradient(180deg, #7b3ff0, #4d1ea8); }
+.tt-react-art.eanim-joy[data-frame="joy3"] img, .tt-pop-art[data-frame="joy3"] img { object-fit: contain; object-position: 50% 50%; }
+
+/* BAD 댄스: 바운스 + ±7° 힙 스웨이 + 스쿼시/스트레치 (960ms = 4프레임 박자) */
+@keyframes ttDanceMove {
+  0%   { transform: translateY(0) rotate(-7deg) scale(1.04, .96); }
+  25%  { transform: translateY(-8px) rotate(0deg) scale(.97, 1.05); }
+  50%  { transform: translateY(0) rotate(7deg) scale(1.04, .96); }
+  75%  { transform: translateY(-8px) rotate(0deg) scale(.97, 1.05); }
+  100% { transform: translateY(0) rotate(-7deg) scale(1.04, .96); }
+}
+.tt-react-art.eanim-joy,
+.tt-react-side.owner .tt-react-art.eanim-joy,
+.tt-react-side.payer .tt-react-art.eanim-joy,
+.tt-react-solo .tt-react-art.eanim-joy,
+.tt-pop-art.eanim-joy,
+.tt-podium-av.eanim-joy { animation: ttDanceMove .96s ease-in-out infinite; will-change: transform; }
+.tt-react-art.eanim-joy { overflow: visible; }
+.tt-react-art.eanim-joy img { border-radius: 11px; }
+.tt-react-art.big.eanim-joy img { border-radius: 13px; }
+.tt-pop-art.eanim-joy { overflow: visible; }
+.tt-pop-art.eanim-joy img { border-radius: 50%; }
+
+@keyframes ttChipDance {
+  0%, 100% { transform: translateY(0) rotate(-7deg) scale(1.03, .97); }
+  25% { transform: translateY(-3px) rotate(0deg) scale(.98, 1.03); }
+  50% { transform: translateY(0) rotate(7deg) scale(1.03, .97); }
+  75% { transform: translateY(-3px) rotate(0deg) scale(.98, 1.03); }
+}
+.tt-chip.eanim-joy .tt-chip-av { animation: ttChipDance .48s ease-in-out infinite; will-change: transform; }
+
+/* 절망: 잔떨림 + 내려오는 우울선 + 물방울 */
+@keyframes ttDespairShiver {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-1.5px, 1px) rotate(-1.2deg); }
+  40% { transform: translate(1.5px, .5px) rotate(1.2deg); }
+  60% { transform: translate(-1px, 1px) rotate(-.8deg); }
+  80% { transform: translate(1px, .5px) rotate(.8deg); }
+}
+.tt-react-art.eanim-despair,
+.tt-react-side.owner .tt-react-art.eanim-despair,
+.tt-react-side.payer .tt-react-art.eanim-despair,
+.tt-react-solo .tt-react-art.eanim-despair,
+.tt-pop-art.eanim-despair { animation: ttDespairShiver .28s ease-in-out infinite; will-change: transform; }
+.tt-chip.eanim-despair .tt-chip-av { animation: ttDespairShiver .3s ease-in-out infinite; }
+.tt-react-art.eanim-despair, .tt-pop-art.eanim-despair { overflow: hidden; }
+
+@keyframes ttGloomFall { 0% { transform: translateY(-24px); } 100% { transform: translateY(0); } }
+.tt-react-art.eanim-despair::before,
+.tt-pop-art.eanim-despair::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 24px); margin-top: -24px;
+  pointer-events: none; z-index: 2;
+  background: repeating-linear-gradient(180deg, transparent 0 10px, rgba(64, 74, 170, .30) 10px 12px, transparent 12px 24px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 42%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 42%, #000 100%);
+  animation: ttGloomFall .7s linear infinite;
+}
+@keyframes ttSweatDrop {
+  0% { opacity: 0; transform: translateY(-8px) scale(.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(26px) scale(1); }
+}
+.tt-react-art.eanim-despair::after,
+.tt-pop-art.eanim-despair::after {
+  content: "💧"; position: absolute; top: 4px; right: 7%; font-size: 15px; line-height: 1; pointer-events: none; z-index: 3;
+  animation: ttSweatDrop 1.25s ease-in infinite;
+  filter: drop-shadow(0 1px 1px rgba(20,30,120,.5));
+}
+.tt-pop-art.eanim-despair::after { font-size: 10px; top: 1px; right: 12%; }
+
+/* 슬픔·분노(anger): 잔잔한 떨림 */
+@keyframes ttTremble {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(-1px, -2px) scale(1.01, .99); }
+  50% { transform: translate(1px, 0) scale(1); }
+  75% { transform: translate(-1px, -2px) scale(1.01, .99); }
+}
+.tt-react-art.eanim-tremble,
+.tt-react-side.owner .tt-react-art.eanim-tremble,
+.tt-react-side.payer .tt-react-art.eanim-tremble,
+.tt-react-solo .tt-react-art.eanim-tremble,
+.tt-pop-art.eanim-tremble { animation: ttTremble .36s ease-in-out infinite; }
+.tt-chip.eanim-tremble .tt-chip-av { animation: ttTremble .36s ease-in-out infinite; }
+
+/* 떠오르는 ♪·♫·✦·✧ / 떨어지는 물방울 (GPU: transform·opacity 만) */
+.tt-art-fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: visible; }
+.tt-art-fx i {
+  position: absolute; bottom: 22%; left: var(--x, 50%); font-style: normal; line-height: 1; font-weight: 900;
+  font-size: 18px; color: #fff9c4;
+  text-shadow: 0 1.5px 0 #9a4500, 1.2px 0 0 #9a4500, -1.2px 0 0 #9a4500, 0 -1.2px 0 #9a4500, 0 0 8px rgba(255, 230, 110, .95);
+  animation: ttNoteRise var(--t, 1.2s) ease-out var(--d, 0s) infinite; will-change: transform, opacity;
+}
+.tt-fx-joy i:nth-child(3), .tt-fx-joy i:nth-child(4) { color: #fff; font-size: 13px; text-shadow: 0 1.2px 0 #9a4500, 0 0 7px rgba(255, 255, 255, .95); }
+.tt-fx-despair i { font-size: 14px; text-shadow: none; animation-name: ttSweatFall; }
+.tt-pop-art .tt-art-fx i { font-size: 11px; }
+.tt-pop-art .tt-fx-joy i:nth-child(3), .tt-pop-art .tt-fx-joy i:nth-child(4) { font-size: 9px; }
+@keyframes ttNoteRise {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-10deg) scale(.6); }
+  16% { opacity: 1; }
+  100% { opacity: 0; transform: translate(8px, -50px) rotate(14deg) scale(1.15); }
+}
+@keyframes ttSweatFall {
+  0% { opacity: 0; transform: translateY(-6px) scale(.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(30px) scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tt-flight-dest { animation: none; }
   .tt-flight-puff { animation-duration: .3s; }
+  .tt-react-art.eanim-joy, .tt-react-side.owner .tt-react-art.eanim-joy, .tt-react-side.payer .tt-react-art.eanim-joy, .tt-react-solo .tt-react-art.eanim-joy, .tt-pop-art.eanim-joy, .tt-podium-av.eanim-joy, .tt-chip.eanim-joy .tt-chip-av,
+  .tt-react-art.eanim-despair, .tt-react-side.owner .tt-react-art.eanim-despair, .tt-react-side.payer .tt-react-art.eanim-despair, .tt-react-solo .tt-react-art.eanim-despair, .tt-pop-art.eanim-despair, .tt-chip.eanim-despair .tt-chip-av,
+  .tt-react-art.eanim-tremble, .tt-react-side.owner .tt-react-art.eanim-tremble, .tt-react-side.payer .tt-react-art.eanim-tremble, .tt-react-solo .tt-react-art.eanim-tremble, .tt-pop-art.eanim-tremble, .tt-chip.eanim-tremble .tt-chip-av { animation: none !important; }
+  .tt-art-fx, .tt-react-art.eanim-despair::before, .tt-react-art.eanim-despair::after, .tt-pop-art.eanim-despair::before, .tt-pop-art.eanim-despair::after { display: none !important; animation: none !important; }
 }

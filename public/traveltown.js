@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.2: 💃 실제 프레임 애니메이션(EmotionAnim) — BAD·기쁨 댄스(joy1→joy2→joy3→joy2 · 240ms/프레임 · 960ms 루프) + 바운스·±7° 힙 스웨이·스쿼시/스트레치 CSS 댄스 + ♪♫✦ 반짝 음표/별 파티클 · 절망(despair1 충격→despair2 주저앉음→despair3 바닥에 엎드림 · 잔떨림 + 세로 우울선·물방울) · 슬픔/분노(anger) 잔잔한 떨림 · 리액션 오버레이/팝/상단 HUD 칩/우승 포디움 전부 적용 · 기쁨 리액션 2.8s 유지 · 감정 프레임 54장 사전 로드/디코드로 흰 깜빡임 0 · prefers-reduced-motion 정지 프레임
    - v8.1: 🎬 입장 히어로를 AI 루프 영상(landing-hero-loop.mp4 · 822×636 · 4.375초 seamless 무음 루프 · poster=landing-hero.webp) 한 장으로 교체 — 풍차 회전·벚꽃 흔들림+꽃잎·별 반짝임·지후 주먹/하나 윙크/다니엘 카드/루나 고개·지구본 비행기까지 한 화면이 통째로 살아 움직임 · v7.9 오버레이(풍차 플레이트·SVG 바퀴·크롭 패치·별·꽃잎) 전부 제거 · muted inline autoplay · prefers-reduced-motion 이면 포스터 정지 화면 · 짧은 iPhone 화면 핏 유지
    - v8.0: ✈️ 세계여행 천천히 곡선 비행(2.6s 2차 베지어 아치 항로·점선 항로 드로잉·지면 그림자·기울기·고도 스케일·승객 아바타 알약·플레이어 색 꼬리) + 착륙 순간 흰 타이어 연기 2덩이·타일 120ms 바운스·실녹음 활주로 타이어 마찰음(plane-fly.mp3·plane-tire-land.mp3 CC0, 로컬·원격 동시 재생)
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
@@ -13,7 +14,7 @@
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
    - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
-   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=81, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
+   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=82, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
    - v7.8: 🚀 대기실 로비 리뉴얼(목업 965F09D2 — 히어로 배너·황금 방 코드 바[4칸 XZPY·복사/공유]·왕관 방장 좌석·캐릭터 상세 보기·양피지 방 설정·AI봇/게임시작/방나가기 버튼·산토리니 푸터) + 영화급 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝(보라 워프 GIF 30fps 보간 영상 + 캔버스 별 광선 스트릭 + 터빈→스냅 붐→섬광 WebAudio + 타이틀 펀치인 + BGM 더킹, 건너뛰기·reduced-motion 지원)
 */
 (function () {
@@ -24,7 +25,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.1";
+  const VERSION = "8.2";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -121,6 +122,114 @@
   const EXPR_TO_EMOJI = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "panic", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
   const EXPR_TO_VOICE = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "sad", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
   const exprImg = (charId, expr) => "/traveltown/emotions/" + (CHARS[charId] ? charId : "jihu") + "/" + (EMOTIONS.includes(expr) ? expr : "idle") + ".webp";
+
+  /* ============================================================
+     v8.2 — 실제 프레임 애니메이션 (EmotionAnim)
+     · joy(기쁨/BAD): joy1 → joy2 → joy3 → joy2 · 240ms/프레임 · 960ms 루프
+     · despair(절망): despair1 충격 → despair2 주저앉음 → despair3 바닥 (이후 엎드려 유지)
+     · anger(슬픔·분노): 잔잔한 떨림(프레임 고정 + CSS ttTremble)
+     · 모든 감정 프레임(6명×9종=54장)을 미리 로드/디코드해 프레임 교체 시 흰 깜빡임 0
+     · prefers-reduced-motion 이면 프레임 교체·모션을 멈추고 조용한 정지 프레임
+  ============================================================ */
+  const EANIM_STEP = 240;
+  const EANIM_JOY = ["joy1", "joy2", "joy3", "joy2"];
+  const EANIM_DESPAIR = {
+    despair1: [[520, "despair1"], [1120, "despair2"], [Infinity, "despair3"]],
+    despair2: [[560, "despair2"], [Infinity, "despair3"]],
+    despair3: [[Infinity, "despair3"]]
+  };
+  function eanimCat(expr) {
+    if (!expr) return "";
+    if (expr.indexOf("joy") === 0) return "joy";
+    if (expr.indexOf("despair") === 0) return "despair";
+    if (expr === "anger") return "tremble";
+    if (expr === "shock") return "shock";
+    return "";
+  }
+  function eanimFrameAt(cat, expr0, elapsed) {
+    if (cat === "joy") return EANIM_JOY[Math.floor(Math.max(0, elapsed) / EANIM_STEP) % EANIM_JOY.length];
+    if (cat === "despair") {
+      const steps = EANIM_DESPAIR[expr0];
+      if (!steps) return "despair3";
+      for (let i = 0; i < steps.length; i++) if (elapsed < steps[i][0]) return steps[i][1];
+      return "despair3";
+    }
+    return expr0 || "idle";
+  }
+  const EANIM_FX_JOY = `<span class="tt-art-fx tt-fx-joy" aria-hidden="true"><i style="--x:-8%;--d:0s;--t:1.15s">♪</i><i style="--x:104%;--d:.22s;--t:1.28s">♫</i><i style="--x:8%;--d:.55s;--t:1.05s">✦</i><i style="--x:88%;--d:.1s;--t:1.2s">✧</i><i style="--x:46%;--d:.75s;--t:1.22s">♪</i></span>`;
+  const EANIM_FX_DESPAIR = `<span class="tt-art-fx tt-fx-despair" aria-hidden="true"><i style="--x:86%;--d:.1s;--t:1.35s">💧</i><i style="--x:12%;--d:.62s;--t:1.5s">💧</i></span>`;
+  const EmotionAnim = (function () {
+    let timer = null, reduce = false, frozen = false;
+    const preloaded = {};
+    const log = [];
+    try {
+      const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+      reduce = m.matches;
+      const onChange = () => { reduce = m.matches; };
+      if (m.addEventListener) m.addEventListener("change", onChange);
+      else if (m.addListener) m.addListener(onChange);
+    } catch (e) {}
+    function preload() {
+      CHAR_ORDER.forEach((c) => EMOTIONS.forEach((e) => {
+        const u = exprImg(c, e);
+        if (preloaded[u]) return;
+        const im = new Image();
+        im.decoding = "async";
+        im.src = u;
+        try { if (im.decode) im.decode().catch(() => {}); } catch (err) {}
+        preloaded[u] = im;
+      }));
+    }
+    function currentFrame(cat, expr0, t0) {
+      if (reduce) return expr0 || "idle";
+      return eanimFrameAt(cat, expr0, Math.max(0, Date.now() - (t0 || Date.now())));
+    }
+    function tick() {
+      if (frozen) return;
+      const now = Date.now();
+      const els = document.querySelectorAll("[data-eanim]");
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i];
+        const cat = el.dataset.eanim;
+        if (!cat || cat === "shock" || cat === "tremble") continue;
+        const expr0 = el.dataset.expr0 || "idle";
+        const charId = el.dataset.char || "jihu";
+        const t0 = Number(el.dataset.t0 || 0) || now;
+        const f = currentFrame(cat, expr0, t0);
+        if (el.dataset.frame !== f) {
+          el.dataset.frame = f;
+          const img = el.tagName === "IMG" ? el : el.querySelector("img");
+          if (img) {
+            const src = exprImg(charId, f);
+            if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+          }
+          log.push({ t: now, where: el.dataset.eanimWhere || "", cat: cat, char: charId, frame: f });
+          if (log.length > 80) log.shift();
+        }
+      }
+    }
+    function start() {
+      preload();
+      if (timer) return;
+      timer = setInterval(tick, 80);
+      tick();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function state() {
+      return Array.from(document.querySelectorAll("[data-eanim]")).map((el) => {
+        const img = el.tagName === "IMG" ? el : el.querySelector("img");
+        const cs = null; let anim = "", tf = "";
+        try { const s = getComputedStyle(el); anim = s.animationName; tf = s.transform; } catch (e) {}
+        return { where: el.dataset.eanimWhere || "", cat: el.dataset.eanim, char: el.dataset.char, expr0: el.dataset.expr0,
+          frame: el.dataset.frame, src: img ? img.getAttribute("src") : null, animation: anim, transform: tf };
+      });
+    }
+    function stats() {
+      return { running: !!timer, reduce: reduce, frozen: frozen, stepMs: EANIM_STEP, joyFrames: EANIM_JOY.slice(), despairSteps: EANIM_DESPAIR, preloaded: Object.keys(preloaded).length, log: log.slice(-32) };
+    }
+    function freeze(on) { frozen = !!on; if (!frozen) tick(); return frozen; }
+    return { start, stop, tick, preload, state, stats, freeze, currentFrame, frameAt: eanimFrameAt, cat: eanimCat, reduce: () => reduce };
+  })();
 
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
   const josaRo = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return (c % 28 === 0 || c % 28 === 8) ? "로" : "으로"; };
@@ -415,7 +524,7 @@
      window.__win98Muted 이면 재생하지 않고 log 에만 남깁니다. (BGM 음소거와 무관)
   ============================================================ */
   const PlaneAudio = (function () {
-    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=81", land: "/traveltown/sfx/plane-tire-land.mp3?v=81" };
+    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=82", land: "/traveltown/sfx/plane-tire-land.mp3?v=82" };
     const VOL = { fly: 0.82, land: 0.95 };
     const cache = {};
     const log = [];
@@ -580,7 +689,7 @@
       const pill = document.createElement("div"); pill.className = "tt-flight-pill";
       pill.style.setProperty("--pc", c.color);
       pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
-      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=81" alt="" draggable="false">`;
+      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=82" alt="" draggable="false">`;
       L.append(shadow, trail, plane, pill);
 
       const tok = tokenOf(f.pid);
@@ -753,8 +862,8 @@
        · 전역 소리 끔(window.__win98Muted)이면 잠시 멈추고, 풀리면 사용자의 BGM 설정대로 재개
        · 캐릭터 음성(CharacterVoicePlayer)·주사위 실녹음(DiceAudio)·SFX·'뽁' 소리와 완전 독립!
   ============================================================ */
-  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=81";
-  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=81";
+  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=82";
+  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=82";
   const BGM_TRACKS = { theme: BGM_SRC, ingame: BGM_INGAME_SRC };
   const BGM_DEFAULT_VOL = 0.45;
   const BGM_XFADE_MS = 900; /* v7.9 — 랜딩/로비(theme) ↔ 본판(ingame) 크로스페이드 */
@@ -1815,9 +1924,18 @@
     p.face = map[emo] || "idle"; p.faceSeq = (p.faceSeq || 0) + 1; p.faceAt = Date.now();
   }
   let reactionResolver = null, reactionTimer = null, reactionStartedAt = 0;
+  const JOY_DANCE_HOLD_MS = 2800;   /* v8.2 — BAD 댄스(joy1→2→3→2)가 충분히 보이도록 기쁨 리액션 최소 유지 */
+  function isJoyReaction(payload) {
+    if (!payload) return false;
+    if (payload.kind === "joy" || payload.accent === "joy") return true;
+    const ex = (payload.single && payload.single.expr) || (payload.right && payload.right.expr) || "";
+    return typeof ex === "string" && ex.indexOf("joy") === 0;
+  }
   async function showReaction(payload, holdMs) {
     if (!G) return;
-    const hold = Math.max(2000, holdMs || REACT_HOLD_MS);
+    let hold = Math.max(2000, holdMs || REACT_HOLD_MS);
+    /* v8.2 — 기쁨/독점/잭팟/통행료 수령(BAD 댄스)은 2.8초 이상 보여 준다 */
+    if (isJoyReaction(payload)) hold = Math.max(hold, JOY_DANCE_HOLD_MS);
     const seq = (G.reactionSeq = (G.reactionSeq || 0) + 1);
     G.reaction = Object.assign({ seq, holdMs: hold, at: Date.now() }, payload);
     publish();
@@ -3168,8 +3286,8 @@
        · 음소거·inline autoplay, 화면이 안 보이거나 다른 화면일 때는 일시정지
   ============================================================ */
   const HERO_W = 822, HERO_H = 636;
-  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=81";
-  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=81";
+  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=82";
+  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=82";
   const LandingHero = (function () {
     let inited = false, wantPlay = false;
     const reduce = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -3308,7 +3426,7 @@
           <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
       </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=81" width="822" height="118" alt="" draggable="false"></div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=82" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
     try { LandingHero.init(); } catch {}
 
@@ -3487,6 +3605,8 @@
       const rb = $("ttRollBtn");
       if (e.key === " " && rb && !rb.disabled) { e.preventDefault(); rb.click(); }
     });
+    /* v8.2 — 감정 프레임 애니메이션(EmotionAnim) 시작 + 54장 사전 로드 */
+    try { EmotionAnim.start(); } catch (e) {}
   }
 
   /* ---------- 랜딩 ---------- */
@@ -3767,7 +3887,14 @@
     if (r.seq === lastReactionSeq) return;
     lastReactionSeq = r.seq;
     const botTag = (s) => s && s.isBot ? " 🤖" : "";
-    const art = (s, big) => `<div class="tt-react-art${big ? " big" : ""} expr-${s.expr}"><img src="${exprImg(s.charId, s.expr)}" alt="${escapeHtml(s.label || "")}" draggable="false"></div>`;
+    const t0 = r.at || Date.now();
+    const art = (s, big) => {
+      const cat = eanimCat(s.expr);
+      const cls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
+      const attrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(s.charId || "jihu")}" data-expr0="${s.expr}" data-frame="${s.expr}" data-t0="${t0}" data-eanim-where="reaction"` : "";
+      const fxs = cat === "joy" ? EANIM_FX_JOY : (cat === "despair" ? EANIM_FX_DESPAIR : "");
+      return `<div class="tt-react-art${big ? " big" : ""}${cls} expr-${s.expr}"${attrs}><img src="${exprImg(s.charId, s.expr)}" alt="${escapeHtml(s.label || "")}" draggable="false">${fxs}</div>`;
+    };
     let inner = "";
     if (r.kind === "toll" && r.left && r.right) {
       inner = `<div class="tt-react-card tt-react-toll" data-kind="toll">
@@ -3823,8 +3950,12 @@
     if (pop.seq === lastPopSeq) return;
     lastPopSeq = pop.seq;
     const mood = pop.expr && pop.expr.startsWith("joy") ? "joy" : "sad";
+    const pCat = eanimCat(pop.expr);
+    const pCls = (pCat && pCat !== "shock") ? " eanim eanim-" + pCat : "";
+    const pAttrs = pCat ? ` data-eanim="${pCat}" data-char="${escapeHtml(pop.charId || "jihu")}" data-expr0="${pop.expr}" data-frame="${pop.expr}" data-t0="${pop.at || Date.now()}" data-eanim-where="pop"` : "";
+    const pFx = pCat === "joy" ? EANIM_FX_JOY : (pCat === "despair" ? EANIM_FX_DESPAIR : "");
     el.innerHTML = `<div class="tt-pop-card ${mood} ${pop.expr === "shock" ? "shock" : ""}" data-expr="${pop.expr}">
-      <div class="tt-pop-art expr-${pop.expr}"><img src="${exprImg(pop.charId, pop.expr)}" alt="" draggable="false"></div>
+      <div class="tt-pop-art${pCls} expr-${pop.expr}"${pAttrs}><img src="${exprImg(pop.charId, pop.expr)}" alt="" draggable="false">${pFx}</div>
       <div class="tt-pop-body"><b>${escapeHtml(pop.title || "")}</b><small>${escapeHtml(pop.name || "")}${pop.delta ? " · " + escapeHtml(pop.delta) : ""}</small></div>
     </div>`;
     el.hidden = false;
@@ -3947,8 +4078,13 @@
       const isCur = curP && curP.id === id && G.phase === "playing";
       const cities = CITY_IDS.filter((i) => G.tiles[i].owner === id).length;
       const face = (p.face && p.face !== "idle") ? p.face : "idle";
-      const faceImg = exprImg(p.charId, face);
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}" style="--pc:${c.color}">
+      const cat = face !== "idle" ? eanimCat(face) : "";
+      const chipFaceAt = p.faceAt || Date.now();
+      const fNow = cat ? EmotionAnim.currentFrame(cat, face, chipFaceAt) : "idle";
+      const faceImg = exprImg(p.charId, fNow);
+      const eanCls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
+      const eanAttrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(p.charId || "jihu")}" data-expr0="${face}" data-frame="${fNow}" data-t0="${chipFaceAt}" data-eanim-where="chip"` : "";
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${eanAttrs} style="--pc:${c.color}">
         <span class="tt-chip-av"><img src="${faceImg}" alt=""></span>
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
@@ -4143,6 +4279,7 @@
 
   /* ---------- 모달 (구매/건설/찬스/선택/우승) ---------- */
   let lastModalKey = "";
+  let overShownAt = 0;   /* v8.2 — 우승 포디움 BAD 댄스의 프레임 위상 기준 */
   function modalKey() {
     if (!G) return "";
     if (G.phase === "over") return "over:" + (G.winnerId || "") + ":" + G.rev;
@@ -4153,12 +4290,14 @@
   function renderModal() {
     const modal = $("ttModal"), body = $("ttModalBody");
     const key = modalKey();
+    if (G.phase !== "over") overShownAt = 0;
     if (!key) { modal.hidden = true; body.innerHTML = ""; lastModalKey = ""; return; }
     if (key === lastModalKey) return;
     lastModalKey = key;
     const me = myPlayer();
 
     if (G.phase === "over") {
+      if (!overShownAt) overShownAt = Date.now();
       modal.hidden = false; modal.dataset.kind = "over";
       const w = G.winnerId ? G.players[G.winnerId] : null;
       const isHost = mode === "host" || mode === "local";
@@ -4174,7 +4313,7 @@
       });
       body.innerHTML = `<div class="tt-podium">
         <div class="tt-podium-crown">🏆</div>
-        ${w ? `<img class="tt-podium-av" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div>
+        ${w ? `<img class="tt-podium-av eanim-joy" data-eanim="joy" data-char="${escapeHtml(w.charId || "jihu")}" data-expr0="joy3" data-frame="joy3" data-t0="${overShownAt}" data-eanim-where="podium" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div>
         <div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>` : `<div class="tt-podium-name">게임 종료</div>`}
         <div class="tt-ranking">${rh}</div>
         <div class="tt-modal-btns">
@@ -4436,6 +4575,13 @@
     warpAudioLog: () => Warp.audioLog(),
     _warpSkip: () => Warp.skip(),
     _warpTrigger: () => Warp.trigger(),
+    /* v8.2 — 실제 프레임 애니메이션(BAD 댄스·절망) 검증 API */
+    emotionAnim: () => EmotionAnim.state(),
+    emotionAnimStats: () => EmotionAnim.stats(),
+    emotionFrameAt: (cat, expr0, elapsed) => EmotionAnim.frameAt(cat, expr0, elapsed),
+    _emotionPreload: () => { EmotionAnim.preload(); return true; },
+    _emotionTick: () => { EmotionAnim.tick(); return EmotionAnim.state(); },
+    _emotionFreeze: (on) => EmotionAnim.freeze(on),
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
   };
   window.TravelTown = Api;
