@@ -731,7 +731,7 @@
           r0: 0.05 + Math.pow(Math.random(), 0.7) * 0.86,
           r: 0, prev: 0, v0: 0.40 + Math.random() * 0.62,
           size: 0.7 + Math.random() * 1.9, w: 0.7 + Math.random() * 1.15,
-          color, tw: Math.random() * 6.283, launched: false,
+          color, tw: Math.random() * 6.283, launched: false, age: 0,
         });
       }
     }
@@ -912,7 +912,7 @@
             ctx.strokeStyle = "rgba(" + s.color + "," + (a * 0.5).toFixed(3) + ")"; ctx.lineWidth = 0.7;
             ctx.beginPath(); ctx.moveTo(x - rad * 2.8, y); ctx.lineTo(x + rad * 2.8, y); ctx.moveTo(x, y - rad * 2.8); ctx.lineTo(x, y + rad * 2.8); ctx.stroke();
           }
-          s.r = rr / maxR; s.prev = s.r; s.launched = false;
+          s.r = rr / maxR; s.prev = s.r; s.launched = false; s.age = 0;
         }
         ctx.globalCompositeOperation = "source-over";
         return;
@@ -924,15 +924,18 @@
       const accel = Math.exp(1.95 * tau);
       const fadeExit = t > WARP_EXIT_T - 80 ? Math.max(0, 1 - (t - (WARP_EXIT_T - 80)) / 260) : 1;
       for (const s of stars) {
-        if (!s.launched) { s.launched = true; if (!s.r) s.r = s.r0; s.prev = s.r; }
+        if (!s.launched) { s.launched = true; if (!s.r) s.r = s.r0; s.prev = s.r; s.age = 0; }
         const v = s.v0 * accel;                       /* 화면 반지름 대비 /초 */
-        const tail = Math.max(0.012, v * (0.05 + 0.055 * Math.min(1.25, tau)));
-        s.prev = Math.max(0.012, s.r - tail);
+        s.age = Math.min(1.5, (s.age || 0) + dt);
+        /* 꼬리는 별이 바깥으로 나아갈수록 길어지고, 안쪽에서 새로 출발한 별은 짧게 시작해 중앙에 뭉치지 않는다 */
+        const baseTail = v * (0.05 + 0.055 * Math.min(1.25, tau));
+        const tail = Math.max(0.008, baseTail * Math.min(1, s.r / 0.34) * Math.min(1, 0.30 + s.age / 0.14));
+        s.prev = Math.max(0.004, s.r - tail);
         s.r += v * dt;
         if (s.r > 1.52) {                             /* 화면 밖으로 나간 별은 안쪽에서 다시 출발 */
           s.ang = Math.random() * Math.PI * 2;
-          s.r0 = 0.03 + Math.pow(Math.random(), 0.62) * 0.34;
-          s.r = s.r0; s.prev = s.r0; s.v0 = 0.40 + Math.random() * 0.60;
+          s.r0 = 0.04 + Math.pow(Math.random(), 0.60) * 0.40;
+          s.r = s.r0; s.prev = s.r0; s.v0 = 0.40 + Math.random() * 0.60; s.age = 0;
           const hr = Math.random();
           s.color = hr < 0.5 ? "255,255,255" : hr < 0.78 ? "168,224,255" : hr < 0.93 ? "190,160,255" : "255,232,176";
         }
