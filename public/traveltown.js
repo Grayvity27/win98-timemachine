@@ -1,10 +1,11 @@
-/* ===== 🌍 트래블타운 v7.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
    - Supabase Realtime Broadcast + Presence 로 4인 실시간 동기화 (호스트 권위형 방 상태)
    - AI 봇으로 혼자서도 즉시 플레이 · WebAudio 아케이드 효과음 15종(소리 끔 존중)
    - v7.1: 말 이동 380ms/칸 포물선 홉 · 희·노 리액션 오버레이(통행료 분할/이벤트/파산) · 캐릭터 표정 54종(6명×9표정) · 남녀 한국어 음성 24종(CharacterVoicePlayer)
+   - v7.2: 말 토큰·도시 랜드마크 이모지·HUD 감정 얼굴·건물 아이콘 확대 + 음성 24줄 상황·성별 정밀 매칭(독점 완성 joy_02 / 랜드마크 joy_03 / 토지 구매 joy_01 / 파산 despair_02 / 건물 피해 여성 sad_03 / 남의 땅 남성 sad_03)
 */
 (function () {
   "use strict";
@@ -14,7 +15,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.1";
+  const VERSION = "7.2";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -103,7 +104,7 @@
   const EMOTIONS = ["idle", "joy1", "joy2", "joy3", "shock", "anger", "despair1", "despair2", "despair3"];
   const EXPR_LABEL = { idle: "기본", joy1: "기쁨", joy2: "기쁨", joy3: "신남", shock: "놀람", anger: "슬픔·분노", despair1: "실망", despair2: "절망", despair3: "절망" };
   const EXPR_TO_EMOJI = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "panic", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
-  const EXPR_TO_VOICE = { joy1: "joy", joy2: "joy", joy3: "excited", shock: "sad", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
+  const EXPR_TO_VOICE = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "sad", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
   const exprImg = (charId, expr) => "/traveltown/emotions/" + (CHARS[charId] ? charId : "jihu") + "/" + (EMOTIONS.includes(expr) ? expr : "idle") + ".webp";
 
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
@@ -112,6 +113,12 @@
   const rnd = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { const arr = a.slice(); for (let i = arr.length - 1; i > 0; i--) { const j = rnd(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
   const charOf = (p) => CHARS[p && p.charId] || CHARS.jihu;
+
+  /* v7.2 — 지역(라인) 독점 판정: 같은 group 도시를 전부 소유 */
+  function groupCityIds(g) { return CITY_IDS.filter((i) => TILES[i].group === g); }
+  function ownsWholeGroup(p, g) { if (!p || !G) return false; return groupCityIds(g).every((i) => G.tiles[i].owner === p.id); }
+  function ownedGroups(p) { if (!p || !G) return []; return Object.keys(GROUPS).filter((g) => ownsWholeGroup(p, g)); }
+  function newlyOwnedGroups(p, before) { return ownedGroups(p).filter((g) => !(before || []).includes(g)); }
 
   /* ============================================================
      🔊 WebAudio 효과음 15종 — 소리 끔(window.__win98Muted) 존중
@@ -537,9 +544,15 @@
         opp.sort((a, b) => G.tiles[b].level - G.tiles[a].level || TILES[b].price - TILES[a].price);
         const idx = opp[Math.min(opp.length - 1, rnd(Math.min(3, opp.length)))];
         const victim = G.players[G.tiles[idx].owner];
+        const beforeSteal = ownedGroups(p);
         G.tiles[idx].owner = p.id;
         pushLog(`🏴‍☠️ ${p.name}, ${victim.name}의 ${TILES[idx].name}을(를) 강탈!`);
         setEmotion(p, "joy"); setEmotion(victim, "panic"); fx("travel");
+        const newSteal = newlyOwnedGroups(p, beforeSteal);
+        if (newSteal.length) {
+          pushLog(`🏆 ${p.name}, ${newSteal.map((g) => GROUPS[g].label).join("·")} 라인 독점 완성!`);
+          setFace(p, "joy2"); emitPop(p, "joy2", `🏆 ${GROUPS[newSteal[0]].label} 라인 독점 완성!`, { defer: true, voiceLine: "joy_02" });
+        }
       } },
     { id: "e24", pack: "extra", kind: "이벤트카드", icon: "❤️", title: "자선 기부!", desc: "모든 플레이어에게 50,000G를 기부합니다!", fx: "coinLoss",
       run: async (p) => {
@@ -585,8 +598,24 @@
   let L = null;                    /* 로비 상태 (호스트가 관리) */
   let G = null;                    /* 게임 상태 (호스트 권위) */
   let myId = "me";
-  let myNick = "한니발";
-  try { myNick = localStorage.getItem("tt_nick") || "한니발"; } catch {}
+  /* v7.2 — 닉네임 3모드(기본/랜덤 무협·판타지·섞어/직접 입력) */
+  const DEFAULT_NICK = "한니발";
+  const NICK_MAX = 10;
+  const NICK_POOLS = {
+    wuxia: {
+      pre: ["청풍", "흑룡", "백호", "적혈", "무영", "화산", "소림", "천마", "비연", "강호", "옥쇄", "월하", "절명", "독고", "매화", "설산", "질풍", "유성", "귀혼", "혈교"],
+      suf: ["검객", "도사", "협객", "신군", "낭자", "장문", "주먹", "소협", "검신", "귀재", "거지", "방주", "검성", "무사", "객잔", "풍류", "협녀", "도객", "장군", "천재"],
+    },
+    fantasy: {
+      pre: ["별빛", "달빛", "은빛", "불꽃", "서리", "바람", "황금", "그림자", "안개", "천둥", "푸른", "붉은", "신성한", "고대", "심연의", "찬란한", "잿빛", "용의", "요정", "별의"],
+      suf: ["마법사", "기사", "엘프", "궁수", "드래곤", "팔라딘", "도적", "연금술사", "현자", "소환사", "음유시인", "모험가", "전사", "사제", "정령사", "마검사", "치유사", "수호자", "용기사", "암살자"],
+    },
+  };
+  const NICK_STYLE_LABEL = { wuxia: "⚔️ 무협", fantasy: "🧙 판타지", mix: "🎲 랜덤(섞어)" };
+  let nickStyle = "mix";
+  try { const s = localStorage.getItem("tt_nick_style"); if (["wuxia", "fantasy", "mix"].includes(s)) nickStyle = s; } catch {}
+  let myNick = DEFAULT_NICK;
+  try { myNick = (localStorage.getItem("tt_nick") || DEFAULT_NICK).slice(0, NICK_MAX); } catch {}
   let myChar = null;
   let roomCode = null;
   let inRoom = false;
@@ -682,7 +711,7 @@
     const o = opts || {};
     setFace(p, expr);
     G.popSeq = (G.popSeq || 0) + 1;
-    G.pop = { seq: G.popSeq, pid: p.id, charId: p.charId, name: p.name, isBot: !!p.isBot, expr: expr, title: title, delta: o.delta || "", holdMs: o.holdMs || POP_MS, at: Date.now() };
+    G.pop = { seq: G.popSeq, pid: p.id, charId: p.charId, name: p.name, isBot: !!p.isBot, expr: expr, title: title, delta: o.delta || "", holdMs: o.holdMs || POP_MS, at: Date.now(), voiceEmotion: o.voiceEmotion || null, voiceLine: o.voiceLine || null };
     if (!o.defer) publish();
   }
   async function maybeBankruptReaction(p) {
@@ -885,6 +914,21 @@
     return "joy1";
   }
 
+  /* v7.2 — 통행료 지불자 전용 대사: 큰 통행료/빈털터리/파산/남성 남의 땅 밟음 sad_03까지 상황별 정확 매칭 */
+  function tollPayerVoiceLine(p, toll, willBankrupt) {
+    if (willBankrupt) return null;              /* 파산 카드에서 despair_02 담당 */
+    const g = Voice.genderOf(p.charId);
+    if (p.money < 40000) return "despair_01";   /* 거의 파산 직전 */
+    if (toll >= 30000) return "sad_01";         /* 큰 손실 */
+    if (g === "m" && toll < 15000) return "sad_03"; /* 남: "이 칸은 피했어야 했는데" = 남의 도시 땅 밟음 */
+    return "sad_02";                             /* 통행료 지불 */
+  }
+  function tollOwnerVoiceLine(owner, tile, toll) {
+    if (ownsWholeGroup(owner, tile.group)) return "joy_02";  /* 라인 독점 소유자만 */
+    if (toll < 40000) return "joy_01";                       /* 소·중액 통행료 수령만 */
+    return null;                                              /* 큰 통행료 + 독점 아님 → 대사 없음 */
+  }
+
   async function resolveCity(p, idx, depth) {
     const tile = TILES[idx], st = G.tiles[idx];
     if (!st.owner) {
@@ -893,10 +937,18 @@
       if (p.isBot) { await sleep(480); action = { type: botBuyDecision(p, idx) ? "buy" : "skip" }; }
       else action = await waitFor(p.id, "buy", { tile: idx, price: tile.price });
       if (action.type === "buy" && p.money >= tile.price && !st.owner) {
+        const groupsBefore = ownedGroups(p);
         p.money -= tile.price; st.owner = p.id; st.level = 0;
         pushLog(`🏕️ ${p.name}, ${tile.name} 토지 구매! (-${fmt(tile.price)})`);
-        setFace(p, "joy1"); fx("buy");
-        emitPop(p, "joy1", `🏕️ ${tile.name} 토지 구매!`, { delta: "-" + fmt(tile.price), defer: true });
+        const newGroups = newlyOwnedGroups(p, groupsBefore);
+        if (newGroups.length) {
+          pushLog(`🏆 ${p.name}, ${newGroups.map((g) => GROUPS[g].label).join("·")} 라인 독점 완성!`);
+          setFace(p, "joy2"); fx("buy");
+          emitPop(p, "joy2", `🏆 ${GROUPS[newGroups[0]].label} 라인 독점 완성!`, { delta: "-" + fmt(tile.price), defer: true, voiceLine: "joy_02" });
+        } else {
+          setFace(p, "joy1"); fx("buy");
+          emitPop(p, "joy1", `🏕️ ${tile.name} 토지 구매!`, { delta: "-" + fmt(tile.price), defer: true, voiceLine: "joy_01" });
+        }
       } else { pushLog(`🙅 ${p.name}, ${tile.name} 구매를 넘겼습니다.`); }
       publish(); await sleep(300);
     } else if (st.owner === p.id) {
@@ -930,14 +982,18 @@
       charge(p, toll, owner, "통행료");
       const ownerGain = Math.max(0, owner.money - ownerBefore);
       if (ownerGain > 0) pushLog(`💰 ${owner.name}, 통행료 ${fmt(ownerGain)} 수령!`);
+      const pLine = tollPayerVoiceLine(p, toll, willBankrupt);
+      const ownerLine = tollOwnerVoiceLine(owner, tile, toll);
+      const pEmo = pLine ? pLine.split("_")[0] : EXPR_TO_VOICE[pExpr];
+      const oEmo = ownerLine ? ownerLine.split("_")[0] : EXPR_TO_VOICE[oExpr];
       publish();
       /* 희·노 분할 리액션 오버레이 — 천천히, 다음 턴을 멈추고 */
       await showReaction({
         kind: "toll", accent: "toll",
         title: `💸 ${tile.name} 통행료!`,
         sub: `${p.name} → ${owner.name}`,
-        left: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: pExpr, label: EXPR_LABEL[pExpr], delta: "-" + fmt(toll), caption: `${tile.name}${st.level > 0 ? " " + LEVEL_NAMES[st.level] : ""} · ${owner.name}의 도시`, voiceEmotion: EXPR_TO_VOICE[pExpr], voiceLine: pExpr === "despair3" ? "despair_02" : (EXPR_TO_VOICE[pExpr] === "sad" ? "sad_02" : null) },
-        right: { pid: owner.id, name: owner.name, charId: owner.charId, isBot: !!owner.isBot, expr: oExpr, label: EXPR_LABEL[oExpr], delta: "+" + fmt(ownerGain || toll), caption: `${tile.name} 통행료 수령`, voiceEmotion: EXPR_TO_VOICE[oExpr], voiceLine: oExpr === "joy3" ? "joy_03" : (oExpr === "joy2" ? "joy_02" : "joy_01") },
+        left: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: pExpr, label: EXPR_LABEL[pExpr], delta: "-" + fmt(toll), caption: `${tile.name}${st.level > 0 ? " " + LEVEL_NAMES[st.level] : ""} · ${owner.name}의 도시`, voiceEmotion: pEmo, voiceLine: pLine, voiceSkip: !pLine },
+        right: { pid: owner.id, name: owner.name, charId: owner.charId, isBot: !!owner.isBot, expr: oExpr, label: EXPR_LABEL[oExpr], delta: "+" + fmt(ownerGain || toll), caption: `${tile.name} 통행료 수령`, voiceEmotion: oEmo, voiceLine: ownerLine, voiceSkip: !ownerLine },
       }, TOLL_HOLD_MS);
       if (p.bankrupt) await maybeBankruptReaction(p);
       publish(); await sleep(260);
@@ -1077,9 +1133,19 @@
     const theirs = await pickCity(p, { purpose: "exchange-opp", title: "도시 교환!", desc: "교환할 상대 도시 1곳을 고르세요", filter: "opponent" });
     if (theirs == null) return;
     const ownerId = G.tiles[theirs].owner;
+    const beforeP = ownedGroups(p), beforeO = ownedGroups(G.players[ownerId]);
     G.tiles[theirs].owner = p.id; G.tiles[mine].owner = ownerId;
     pushLog(`🔄 ${p.name}, ${TILES[mine].name} ↔ ${TILES[theirs].name} 교환 완료!`);
     setEmotion(p, "joy"); setEmotion(G.players[ownerId], "panic"); fx("travel");
+    const newP = newlyOwnedGroups(p, beforeP), newO = newlyOwnedGroups(G.players[ownerId], beforeO);
+    if (newP.length) {
+      pushLog(`🏆 ${p.name}, ${newP.map((g) => GROUPS[g].label).join("·")} 라인 독점 완성!`);
+      setFace(p, "joy2"); emitPop(p, "joy2", `🏆 ${GROUPS[newP[0]].label} 라인 독점 완성!`, { defer: true, voiceLine: "joy_02" });
+    } else if (newO.length) {
+      const oP = G.players[ownerId];
+      pushLog(`🏆 ${oP.name}, ${newO.map((g) => GROUPS[g].label).join("·")} 라인 독점 완성!`);
+      setFace(oP, "joy2"); emitPop(oP, "joy2", `🏆 ${GROUPS[newO[0]].label} 라인 독점 완성!`, { defer: true, voiceLine: "joy_02" });
+    }
   }
 
   /* ----- 찬스 카드 ----- */
@@ -1094,18 +1160,21 @@
   }
   /* v7.1 — 카드 결과 리액션(희·노 오버레이) */
   const CARD_REACT = {
-    b2:  { expr: "joy1", kind: "joy", title: "💰 보너스 지원금!", delta: "+50,000G", hold: 2000 },
-    b9:  { expr: "joy2", kind: "joy", title: "🎁 행운의 선물!", delta: "+100,000G", hold: 2100, voiceLine: "joy_02" },
-    e9:  { expr: "joy2", kind: "joy", title: "🏛️ 보조금 지원!", delta: "+150,000G", hold: 2100, voiceLine: "joy_02" },
-    e1:  { expr: "joy3", kind: "joy", title: "🎰 로또 당첨!", delta: "+300,000G", hold: 2300 },
-    e11: { expr: "joy3", kind: "joy", title: "🏆 뜻밖의 유산!", delta: "+500,000G", hold: 2300 },
-    e2:  { expr: "joy3", kind: "joy", title: "📈 주식 대박!", delta: "도시 가치 2배!", hold: 2200, skipIf: "지원금" },
-    e27: { expr: "joy3", kind: "joy", title: "🎉 축제 개최!", delta: "통행료 3배!", hold: 2200, skipIf: "아쉽게" },
-    e8:  { expr: "despair2", kind: "sad", title: "💣 세금 폭탄!", delta: "-100,000G", hold: 2200, voiceEmotion: "despair", voiceLine: "despair_01" },
+    /* v7.2 — 상황·성별 정밀 매칭: 토지/독점/호텔/랜드마크 전용 joy 대사는 그 상황에서만! */
+    b2:  { expr: "joy1", kind: "joy", title: "💰 보너스 지원금!", delta: "+50,000G", hold: 2000, voiceEmotion: "excited", voiceLine: "excited_01" },
+    b9:  { expr: "joy2", kind: "joy", title: "🎁 행운의 선물!", delta: "+100,000G", hold: 2100, voiceEmotion: "excited", voiceLine: "excited_01" },
+    e9:  { expr: "joy2", kind: "joy", title: "🏛️ 보조금 지원!", delta: "+150,000G", hold: 2100, voiceEmotion: "excited", voiceLine: "excited_01" },
+    e1:  { expr: "joy3", kind: "joy", title: "🎰 로또 당첨!", delta: "+300,000G", hold: 2300, voiceEmotion: "excited", voiceLine: "excited_01" },
+    e11: { expr: "joy3", kind: "joy", title: "🏆 뜻밖의 유산!", delta: "+500,000G", hold: 2300, voiceEmotion: "excited", voiceLine: "excited_01" },
+    e2:  { expr: "joy3", kind: "joy", title: "📈 주식 대박!", delta: "도시 가치 2배!", hold: 2200, voiceEmotion: "excited", voiceLine: "excited_01", skipIf: "지원금" },
+    e27: { expr: "joy3", kind: "joy", title: "🎉 축제 개최!", delta: "통행료 3배!", hold: 2200, voiceEmotion: "excited", voiceLine: "excited_01", skipIf: "아쉽게" },
+    e8:  { expr: "despair2", kind: "sad", title: "💣 세금 폭탄!", delta: "-100,000G", hold: 2200, voiceEmotion: "sad", voiceLine: "sad_01" },
     e3:  { expr: "despair2", kind: "sad", title: "📉 주식 폭락!", delta: "가치 절반…", hold: 2200, voiceEmotion: "despair", voiceLine: "despair_01", skipIf: "피해를 면했" },
-    e25: { expr: "despair2", kind: "sad", title: "🌩️ 폭풍 재해!", delta: "건물 철거…", hold: 2200, voiceEmotion: "sad", voiceLine: "sad_03", skipIf: "철거할 건물이 없" },
-    e26: { expr: "despair2", kind: "sad", title: "🌋 지진 피해!", delta: "건물 1단계 하락…", hold: 2200, voiceEmotion: "sad", voiceLine: "sad_03", skipIf: "내려갈 건물이 없" },
+    e25: { expr: "despair2", kind: "sad", title: "🌩️ 폭풍 재해!", delta: "건물 철거…", hold: 2200, voiceEmotion: "sad", voiceByGender: { f: "sad_03", m: "sad_01" }, skipIf: "철거할 건물이 없" },
+    e26: { expr: "despair2", kind: "sad", title: "🌋 지진 피해!", delta: "건물 1단계 하락…", hold: 2200, voiceEmotion: "sad", voiceByGender: { f: "sad_03", m: "sad_01" }, skipIf: "내려갈 건물이 없" },
     b8:  { expr: "despair1", kind: "sad", title: "🔒 이동 금지!", delta: "다음 턴 휴식", hold: 2000, voiceEmotion: "despair", voiceLine: "despair_03" },
+    e17: { expr: "despair1", kind: "sad", title: "✈️ 비행기 연착…", delta: "1턴 휴식", hold: 2000, voiceEmotion: "despair", voiceLine: "despair_03" },
+    e15: { expr: "despair1", kind: "sad", title: "🧳 여행 경비 발생", delta: "-50,000G", hold: 2000, voiceEmotion: "sad", voiceByGender: { f: "sad_01", m: "sad_02" } },
   };
   async function revealCard(p, card) {
     G.card = { id: card.id, pack: card.pack, kind: card.kind, icon: card.icon, title: card.title, desc: card.desc, pid: p.id, seq: (G.cardSeq = (G.cardSeq || 0) + 1) };
@@ -1129,9 +1198,12 @@
     const top = (G.log[0] && G.log[0].t) || "";
     if (r.skipIf && top.includes(r.skipIf)) return;
     setFace(p, r.expr);
+    const rGender = Voice.genderOf(p.charId);
+    const rLine = r.voiceByGender ? (r.voiceByGender[rGender] || null) : (r.voiceLine || null);
+    const rEmo = r.voiceEmotion || (rLine ? rLine.split("_")[0] : EXPR_TO_VOICE[r.expr]);
     await showReaction({
       kind: r.kind, accent: r.kind, title: r.title, sub: `${p.name}${p.isBot ? " 🤖" : ""}`,
-      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: r.expr, label: EXPR_LABEL[r.expr], delta: r.delta, caption: card.title, voiceEmotion: r.voiceEmotion || EXPR_TO_VOICE[r.expr], voiceLine: r.voiceLine || null }
+      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: r.expr, label: EXPR_LABEL[r.expr], delta: r.delta, caption: card.title, voiceEmotion: rEmo, voiceLine: rLine, voiceSkip: !rLine }
     }, r.hold || REACT_HOLD_MS);
     publish();
   }
@@ -1156,7 +1228,7 @@
     publish();
     await showReaction({
       kind: "joy", accent: "joy", title: "🎁 행운상자 대박!", sub: `${p.name}${p.isBot ? " 🤖" : ""}`,
-      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "joy3", label: "신남", delta: delta, caption: "행운상자를 열었어요!", voiceEmotion: "excited", voiceLine: null }
+      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "joy3", label: "신남", delta: delta, caption: "행운상자를 열었어요!", voiceEmotion: "excited", voiceLine: "excited_01" }
     }, 2300);
     publish(); await sleep(300);
   }
@@ -1208,6 +1280,142 @@
   function usedChars(exceptId) { return new Set((L && L.seats || []).filter((s) => s.id !== exceptId).map((s) => s.charId).filter(Boolean)); }
 
   function saveNick() { try { localStorage.setItem("tt_nick", myNick); } catch {} }
+
+  /* ============================================================
+     🎭 v7.2 — 닉네임 3모드 (기본 닉네임 · 랜덤 자동 변경[무협/판타지/섞어] · 직접 입력)
+  ============================================================ */
+  let nickSyncTimer = null, nickRollTimer = null, nickRollBusy = false;
+  function nickPanelHtml(scope, inputId) {
+    return `<div class="tt-nick-panel" data-nick-scope="${scope}">
+      <div class="tt-np-row">
+        <label for="${inputId}">닉네임</label>
+        <input type="text" id="${inputId}" class="tt-nick-input tt-np-input" maxlength="${NICK_MAX}" placeholder="닉네임" autocomplete="off" spellcheck="false">
+        <button type="button" class="tt-np-btn roll" data-nick-action="roll"><span class="tt-np-dice">🎲</span> 랜덤 자동 변경</button>
+      </div>
+      <div class="tt-np-row2">
+        <button type="button" class="tt-np-btn default" data-nick-action="default">기본 닉네임</button>
+        <span class="tt-np-pills" role="group" aria-label="랜덤 닉네임 스타일">
+          <button type="button" class="tt-np-btn style" data-nick-style="wuxia">무협</button>
+          <button type="button" class="tt-np-btn style" data-nick-style="fantasy">판타지</button>
+          <button type="button" class="tt-np-btn style" data-nick-style="mix">랜덤(섞어)</button>
+        </span>
+      </div>
+    </div>`;
+  }
+  function rollNick() {
+    let style = nickStyle;
+    if (style === "mix" || !NICK_POOLS[style]) style = Math.random() < 0.5 ? "wuxia" : "fantasy";
+    const pool = NICK_POOLS[style];
+    let name = "";
+    for (let i = 0; i < 24; i++) {
+      name = (pool.pre[rnd(pool.pre.length)] + pool.suf[rnd(pool.suf.length)]).slice(0, NICK_MAX);
+      if (name !== myNick) break;
+    }
+    return { name: name, style: style };
+  }
+  function syncNickUI(force) {
+    ["ttNickInput", "ttNickLandingInput"].forEach((id) => {
+      const el = $(id); if (el && (force || document.activeElement !== el)) el.value = myNick;
+    });
+    win.querySelectorAll(".tt-nick-panel").forEach((root) => {
+      root.querySelectorAll("[data-nick-style]").forEach((b) => b.classList.toggle("on", b.dataset.nickStyle === nickStyle));
+    });
+  }
+  function setNickStyle(style) {
+    if (!["wuxia", "fantasy", "mix"].includes(style)) return;
+    nickStyle = style;
+    try { localStorage.setItem("tt_nick_style", nickStyle); } catch {}
+    syncNickUI(true);
+    showToast(`${NICK_STYLE_LABEL[nickStyle]} 스타일 선택!`);
+  }
+  function setMyNick(v, opts) {
+    const o = opts || {};
+    myNick = String(v == null ? "" : v).replace(/\s+/g, " ").trimStart().slice(0, NICK_MAX);
+    const seat = mySeat();
+    if (seat) seat.name = myNick || (seat.isHost ? "호스트" : "여행자");
+    if ((mode === "host" || mode === "local") && L) L.hostName = myNick;
+    saveNick();
+    if (o.forceInput !== false) syncNickUI(!!o.forceInput);
+    const lobbyPane = $("ttPaneLobby");
+    if (lobbyPane && lobbyPane.classList.contains("active")) renderLobby();
+  }
+  function commitNick(silent) {
+    if (nickSyncTimer) { clearTimeout(nickSyncTimer); nickSyncTimer = null; }
+    saveNick();
+    if (mode === "guest" && inRoom) { updateTrack(); sendHello(); }
+    if ((mode === "host" || mode === "local") && L) {
+      L.hostName = myNick;
+      if (mode === "host" && !G) broadcastLobby();
+    }
+    const lobbyPane = $("ttPaneLobby");
+    if (lobbyPane && lobbyPane.classList.contains("active")) renderLobby();
+    if (!silent && !myNick) { /* 빈 이름은 표시할 때 호스트/여행자로 대체 */ }
+  }
+  function scheduleNickCommit() {
+    if (nickSyncTimer) clearTimeout(nickSyncTimer);
+    nickSyncTimer = setTimeout(() => { nickSyncTimer = null; commitNick(true); }, 260);
+  }
+  function stopNickRoll() {
+    if (nickRollTimer) { clearInterval(nickRollTimer); nickRollTimer = null; }
+    nickRollBusy = false;
+    win.querySelectorAll(".tt-nick-panel.rolling").forEach((r) => r.classList.remove("rolling"));
+    win.querySelectorAll(".tt-np-input.rolling").forEach((el) => el.classList.remove("rolling", "flash"));
+    win.querySelectorAll(".tt-np-btn.roll").forEach((b) => { b.disabled = false; });
+  }
+  function rollNickWithAnimation(root, input, btn) {
+    if (nickRollBusy) return;
+    const result = rollNick();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setMyNick(result.name, { forceInput: true }); commitNick();
+      showToast(`🎲 ${result.name} (${NICK_STYLE_LABEL[result.style]})`); return;
+    }
+    nickRollBusy = true;
+    root.classList.add("rolling"); btn.disabled = true;
+    input.classList.add("rolling");
+    let ticks = 0;
+    const total = 10;
+    nickRollTimer = setInterval(() => {
+      ticks++;
+      input.value = rollNick().name;
+      input.classList.toggle("flash", ticks % 2 === 0);
+      if (ticks >= total) {
+        clearInterval(nickRollTimer); nickRollTimer = null;
+        nickRollBusy = false;
+        root.classList.remove("rolling"); btn.disabled = false;
+        input.classList.remove("rolling", "flash");
+        input.value = result.name;
+        setMyNick(result.name, { forceInput: true });
+        commitNick();
+        showToast(`${NICK_STYLE_LABEL[result.style]} 닉네임: ${result.name}`);
+      }
+    }, 72);
+  }
+  function bindNickPanel(scope, inputId) {
+    const root = win.querySelector(`.tt-nick-panel[data-nick-scope="${scope}"]`);
+    const input = $(inputId);
+    if (!root || !input) return;
+    input.addEventListener("input", (e) => {
+      if (nickRollBusy) return;
+      setMyNick(e.target.value, { forceInput: false });
+      scheduleNickCommit();
+    });
+    input.addEventListener("change", () => { if (!nickRollBusy) commitNick(); });
+    root.addEventListener("click", (e) => {
+      const st = e.target.closest("[data-nick-style]");
+      if (st) { SFX.unlock(); setNickStyle(st.dataset.nickStyle); return; }
+      const btn = e.target.closest("[data-nick-action]"); if (!btn) return;
+      SFX.unlock();
+      if (btn.dataset.nickAction === "default") {
+        stopNickRoll();
+        setMyNick(DEFAULT_NICK, { forceInput: true });
+        commitNick();
+        showToast(`기본 닉네임으로 돌아왔어요: ${DEFAULT_NICK}`);
+      } else if (btn.dataset.nickAction === "roll") {
+        rollNickWithAnimation(root, input, btn);
+      }
+    });
+  }
 
   function leaveChannel() {
     clearTimeout(joinTimer); joinTimer = null; clearTimeout(hostFallbackTimer); hostFallbackTimer = null;
@@ -1307,10 +1515,10 @@
           if (bi >= 0) L.seats.splice(bi, 1);
           else { try { ch.send("deny", { to: pay.id, reason: "방이 가득 찼어요 (최대 " + L.settings.maxPlayers + "명)" }); } catch {} return; }
         }
-        seat = { id: pay.id, name: (pay.name || "여행자").slice(0, 12), charId: null, isBot: false, isHost: false, online: true };
+        seat = { id: pay.id, name: (pay.name || "여행자").slice(0, NICK_MAX), charId: null, isBot: false, isHost: false, online: true };
         L.seats.push(seat);
       }
-      seat.name = (pay.name || seat.name || "여행자").slice(0, 12);
+      seat.name = (pay.name || seat.name || "여행자").slice(0, NICK_MAX);
       seat.online = true;
       if (pay.charId && CHAR_ORDER.includes(pay.charId)) assignCharWithBotSwap(seat, pay.charId);
       broadcastLobby(); render();
@@ -1571,6 +1779,7 @@
           <input type="text" id="ttJoinCode" class="tt-code-input" maxlength="4" placeholder="방 코드 4자리" aria-label="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false">
           <button type="button" class="tt-btn tt-btn-blue" id="ttJoinBtn">방 참가하기</button>
         </div>
+        ${nickPanelHtml("landing", "ttNickLandingInput")}
         <button type="button" class="tt-btn tt-btn-green" id="ttSoloBtn"><span>🤖</span> 혼자서 AI와 바로 하기</button>
         <p class="tt-landing-err" id="ttLandingErr"></p>
       </div>`;
@@ -1591,10 +1800,7 @@
       <div class="tt-lobby-scroll">
         <div class="tt-sec-title"><span>캐릭터 선택</span><small>능력치가 게임에 실제로 반영돼요</small></div>
         <div class="tt-char-grid" id="ttCharGrid"></div>
-        <div class="tt-nick-row">
-          <label for="ttNickInput">닉네임</label>
-          <input type="text" id="ttNickInput" class="tt-nick-input" maxlength="12" placeholder="닉네임" autocomplete="off" spellcheck="false">
-        </div>
+        ${nickPanelHtml("lobby", "ttNickInput")}
         <div class="tt-settings" id="ttSettings"></div>
         <p class="tt-lobby-note" id="ttLobbyNote"></p>
       </div>
@@ -1626,17 +1832,9 @@
     $("ttCopyInviteBtn").onclick = copyInvite;
     $("ttInviteSmall").onclick = copyInvite;
 
-    $("ttNickInput").addEventListener("input", (e) => {
-      myNick = e.target.value.slice(0, 12);
-      const seat = mySeat();
-      if (seat) seat.name = myNick || (seat.isHost ? "호스트" : "여행자");
-      saveNick();
-    });
-    $("ttNickInput").addEventListener("change", () => {
-      if (mode === "guest") { updateTrack(); sendHello(); }
-      if (mode === "host" && L) { L.hostName = myNick; broadcastLobby(); }
-      renderLobby();
-    });
+    bindNickPanel("landing", "ttNickLandingInput");
+    bindNickPanel("lobby", "ttNickInput");
+    syncNickUI(true);
 
     $("ttCharGrid").addEventListener("click", (e) => {
       const b = e.target.closest(".tt-char"); if (!b) return;
@@ -1692,6 +1890,7 @@
     if (err) err.textContent = lobbyError || "";
     const jc = $("ttJoinCode");
     if (jc && !jc.value && roomCode) jc.value = roomCode;
+    syncNickUI();
     updateConnBadge();
   }
 
@@ -1703,6 +1902,7 @@
     iu.textContent = mode === "guest" ? "초대 링크로 친구를 부르세요" : inviteUrl();
     const nick = $("ttNickInput");
     if (nick && document.activeElement !== nick) nick.value = myNick;
+    syncNickUI();
 
     const seatsEl = $("ttSeats");
     const max = L.settings ? L.settings.maxPlayers : 4;
@@ -1828,7 +2028,7 @@
     } catch {}
   }
 
-  let lastReactionSeq = 0, lastPopSeq = 0, popHideTimer = null, voiceTimer = null;
+  let lastReactionSeq = 0, lastPopSeq = 0, popHideTimer = null, popVoiceTimer = null, voiceTimer = null;
   function reactionVoice(r) {
     if (!r) return null;
     let side = null;
@@ -1838,12 +2038,11 @@
       side = r.single || r.left || r.right;
     }
     if (!side) return null;
+    /* v7.2 — 명시된 상황별 lineId만 재생(Voice가 문맥 없는 joy/despair 대사를 무작위로 고르지 않도록) */
+    if (side.voiceSkip || !side.voiceLine) return null;
     const gender = Voice.genderOf(side.charId);
-    let emotion = side.voiceEmotion || EXPR_TO_VOICE[side.expr] || "joy";
-    let lineId = side.voiceLine || null;
-    if (r.kind === "toll" && side === r.left && !lineId) {
-      lineId = (emotion === "despair") ? "despair_02" : (emotion === "sad" ? "sad_02" : null);
-    }
+    const lineId = side.voiceLine;
+    const emotion = side.voiceEmotion || lineId.split("_")[0];
     return { charId: side.charId, gender: gender, emotion: emotion, lineId: lineId, role: side.pid === myId ? "me" : "other", pid: side.pid };
   }
   function playReactionVoice(r) {
@@ -1934,6 +2133,15 @@
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
+    /* v7.2 — 토지 구매 joy_01 / 라인 독점 joy_02 등 팝업 전용 음성 */
+    if (pop.voiceLine) {
+      const pEmo = pop.voiceEmotion || pop.voiceLine.split("_")[0];
+      clearTimeout(popVoiceTimer);
+      popVoiceTimer = setTimeout(() => {
+        if (!G || G.reaction) return;
+        Voice.play(pop.charId, pEmo, { lineId: pop.voiceLine, role: pop.pid === myId ? "me" : "other" });
+      }, 220);
+    }
     clearTimeout(popHideTimer);
     popHideTimer = setTimeout(() => {
       if (G && G.pop && G.pop.seq === pop.seq) {
@@ -2016,11 +2224,20 @@
         const byPos = {};
         G.order.forEach((id) => { const p = G.players[id]; if (p.bankrupt) return; (byPos[p.pos] = byPos[p.pos] || []).push(p); });
         const wanted = G.order.filter((id) => !G.players[id].bankrupt);
+        /* v7.2 — 한 칸에 1명이면 30px 큼직하게, 2~4명이면 22~25px로 부채꼴 팬아웃 */
+        const FAN_DX = { 1: [0], 2: [-0.25, 0.25], 3: [-0.32, 0, 0.32], 4: [-0.44, -0.15, 0.15, 0.44] };
+        const FAN_SIZE = { 1: 30, 2: 25, 3: 24, 4: 23 };
         const posOf = (p) => {
-          const list = byPos[p.pos] || [p]; const k = Math.max(0, list.findIndex((x) => x.id === p.id));
+          const list = byPos[p.pos] || [p]; const n = Math.min(4, list.length);
+          const k = Math.max(0, list.findIndex((x) => x.id === p.id));
           const tile = TILES[p.pos];
-          const dx = list.length > 1 ? (k - (list.length - 1) / 2) * 0.34 : 0;
-          return { left: ((tile.c + 0.5) / 10 + dx / 10) * 100, top: (tile.r + 0.74) / 9 * 100 };
+          const fan = FAN_DX[n];
+          const dx = n > 1 ? fan[Math.min(k, fan.length - 1)] : 0;
+          const dy = n > 1 ? -Math.abs(dx) * 0.10 : 0;
+          /* 보드 가장자리 칸에서도 토큰이 보드 밖으로 넘치지 않도록 중심을 안쪽으로 클램프 */
+          const left = Math.max(4.5, Math.min(95.5, ((tile.c + 0.5 + dx) / 10) * 100));
+          const top = Math.max(5.2, Math.min(94.8, ((tile.r + 0.72 + dy) / 9) * 100));
+          return { left: left, top: top, size: FAN_SIZE[n], count: list.length };
         };
         const existing = Array.from(tok.children);
         const sameSet = existing.length === wanted.length && existing.every((el, idx) => el.dataset.pid === wanted[idx].id);
@@ -2043,6 +2260,8 @@
               el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
             }
             el.style.setProperty("--pc", c.color);
+            el.style.setProperty("--tk", pos.size + "px");
+            el.classList.toggle("fan", pos.count > 1);
             el.classList.toggle("active", !!(curP && curP.id === id && G.phase === "playing"));
             el.dataset.pos = String(p.pos);
             if (moved) hopToken(el);
@@ -2060,7 +2279,7 @@
             const p = G.players[id]; const c = charOf(p); const pos = posOf(p);
             const emo = p.emotion ? `<i class="tt-emo tt-emo-${p.emotion}" data-seq="${p.emotionSeq || 0}">${EMOJI[p.emotion] || ""}</i>` : "";
             const isCur = curP && curP.id === id && G.phase === "playing";
-            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color}"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
+            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
           });
           tok.innerHTML = th;
         }
