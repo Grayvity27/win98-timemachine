@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v7.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.0: ✈️ 세계여행 천천히 곡선 비행(2.6s 2차 베지어 아치 항로·점선 항로 드로잉·지면 그림자·기울기·고도 스케일·승객 아바타 알약·플레이어 색 꼬리) + 착륙 순간 흰 타이어 연기 2덩이·타일 120ms 바운스·실녹음 활주로 타이어 마찰음(plane-fly.mp3·plane-tire-land.mp3 CC0, 로컬·원격 동시 재생)
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -11,7 +12,7 @@
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
    - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
-   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=79, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
+   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=80, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
    - v7.8: 🚀 대기실 로비 리뉴얼(목업 965F09D2 — 히어로 배너·황금 방 코드 바[4칸 XZPY·복사/공유]·왕관 방장 좌석·캐릭터 상세 보기·양피지 방 설정·AI봇/게임시작/방나가기 버튼·산토리니 푸터) + 영화급 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝(보라 워프 GIF 30fps 보간 영상 + 캔버스 별 광선 스트릭 + 터빈→스냅 붐→섬광 WebAudio + 타이틀 펀치인 + BGM 더킹, 건너뛰기·reduced-motion 지원)
 */
 (function () {
@@ -22,7 +23,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.9";
+  const VERSION = "8.0";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -111,6 +112,8 @@
   const TOLL_HOLD_MS = 2600;       /* 통행료 희·노 분할 오버레이 유지 */
   const REACT_HOLD_MS = 2200;      /* 이벤트 리액션 카드 유지 */
   const POP_MS = 1500;             /* 작은 반응 팝업 */
+  const FLIGHT_MS = 2600;          /* v8.0 — 세계여행 곡선 비행 활공 시간 (천천히!) */
+  const FLIGHT_LAND_MS = 520;      /* 착륙연기·바운스 여운 뒤 토큰 착지 */
   const GENDER = { jihu: "m", daniel: "m", ren: "m", hana: "f", luna: "f", haru: "f" };
   const EMOTIONS = ["idle", "joy1", "joy2", "joy3", "shock", "anger", "despair1", "despair2", "despair3"];
   const EXPR_LABEL = { idle: "기본", joy1: "기쁨", joy2: "기쁨", joy3: "신남", shock: "놀람", anger: "슬픔·분노", despair1: "실망", despair2: "절망", despair3: "절망" };
@@ -401,6 +404,252 @@
   }
 
   /* ============================================================
+     ✈️ v8.0 — 실녹음 비행기 효과음 (CC0 / Public Domain) · HTMLAudioElement
+       · plane-fly.mp3       : Freesound "Jet Plane Flyby.flac" by qubodup (CC0 1.0)
+                               https://freesound.org/people/qubodup/sounds/189446/ — 3.50~5.80s 상승 비행 패스 2.3s 구간
+       · plane-tire-land.mp3 : Freesound "screeching tyres / tires" by johnnydekk (CC0 1.0)
+                               https://freesound.org/people/johnnydekk/sounds/614627/ — 75.80~76.96s 타이어 마찰음
+                               + Freesound "R02-24-Airplane Tire Skid.wav" by craigsmith (CC0 1.0)
+                               https://freesound.org/people/craigsmith/sounds/479498/ — 0.16~0.58s 실제 여객기 타이어 접지 스키드 레이어
+     window.__win98Muted 이면 재생하지 않고 log 에만 남깁니다. (BGM 음소거와 무관)
+  ============================================================ */
+  const PlaneAudio = (function () {
+    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=80", land: "/traveltown/sfx/plane-tire-land.mp3?v=80" };
+    const VOL = { fly: 0.82, land: 0.95 };
+    const cache = {};
+    const log = [];
+    const isMuted = () => !!window.__win98Muted;
+    function get(kind) {
+      if (!(kind in cache)) {
+        try {
+          const a = new Audio(SRC[kind]);
+          a.preload = "auto";
+          a.volume = VOL[kind] || 0.85;
+          cache[kind] = a;
+        } catch { cache[kind] = null; }
+      }
+      return cache[kind];
+    }
+    function play(kind) {
+      const entry = { kind: kind, src: SRC[kind], at: Date.now(), muted: isMuted(), played: false, error: "" };
+      log.push(entry); if (log.length > 80) log.shift();
+      if (entry.muted) return entry;
+      try {
+        const a = get(kind);
+        if (!a) return entry;
+        try { a.pause(); } catch {}
+        try { a.currentTime = 0; } catch {}
+        a.volume = VOL[kind] || 0.85;
+        const pr = a.play();
+        if (pr && pr.then) pr.then(() => { entry.played = true; }).catch((e) => { entry.error = String((e && e.message) || e); });
+        else entry.played = true;
+      } catch (e) { entry.error = String((e && e.message) || e); }
+      return entry;
+    }
+    function stop() { Object.keys(cache).forEach((k) => { try { cache[k].pause(); cache[k].currentTime = 0; } catch {} }); }
+    function preload() { get("fly"); get("land"); }
+    return { play, stop, preload, log: () => log.slice(), last: () => log[log.length - 1] || null, sources: SRC };
+  })();
+
+  /* ============================================================
+     ✈️ v8.0 — 세계여행 천천히 곡선 비행 애니메이션
+       · 출발 칸(세계여행) → 도착 도시까지 높은 2차 베지어 아치를 2.6초 동안 천천히 활공
+       · 점선 항로가 뒤따라 그려지고 · 보드 위 지면 그림자가 따라 이동 · 기울기(atan2)·고도 스케일
+       · 착륙 순간: 흰 타이어 연기 2덩이 + 타일 120ms 바운스 + plane-tire-land.mp3('쯩—!')
+       · G.flight 로 로컬·원격 플레이어 모두 같은 순간에 같은 비행을 재생
+  ============================================================ */
+  const PLANE_SVG = `<svg viewBox="0 0 64 40" aria-hidden="true">
+    <defs>
+      <linearGradient id="ttPlBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e9f4ff"/><stop offset="1" stop-color="#9fbde2"/></linearGradient>
+      <linearGradient id="ttPlWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6fbff"/><stop offset="1" stop-color="#a7c3e6"/></linearGradient>
+    </defs>
+    <path d="M34 19.5 L20 5.5 Q19 4.4 20.8 4.4 L27.5 4.4 Q28.4 4.4 29.2 5 L46 18.2 Z" fill="url(#ttPlWing)" stroke="#21497f" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M34 20.5 L19 34.5 Q18 35.6 19.8 35.6 L26.5 35.6 Q27.4 35.6 28.2 35 L46 21.8 Z" fill="#b6cdea" stroke="#21497f" stroke-width="1.2" stroke-linejoin="round"/>
+    <g fill="#5279ab" stroke="#1b3f73" stroke-width="1"><rect x="30" y="4.9" width="9" height="4.6" rx="2.3"/><rect x="29" y="30.2" width="9" height="4.6" rx="2.3"/></g>
+    <path d="M9 19.5 L3.2 8.2 Q2.6 7 4 7 L7.4 7 Q8.2 7 8.7 7.8 L16 19 Z" fill="#2f86e8" stroke="#173f78" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M9 20.5 L4.4 31.2 Q3.9 32.3 5.2 32.3 L8 32.3 Q8.8 32.3 9.3 31.6 L16 21.4 Z" fill="#246fd0" stroke="#173f78" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M3 20 C9 13.2 26 12.2 46 15.1 C55 16.4 61 18.7 63.4 20 C61 21.3 55 23.6 46 24.9 C26 27.8 9 26.8 3 20 Z" fill="url(#ttPlBody)" stroke="#173f78" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M5 21.4 C20 25.2 42 25 59.5 21.2 C50 24.7 30 26.9 8 24.6 Z" fill="#2f86e8" opacity=".85"/>
+    <path d="M50.2 16.5 C54 17 57.6 18.2 59.6 19.4 C56.2 19.5 52.8 19.2 49.6 18.8 Z" fill="#194b91"/>
+    <path d="M51 16.9 C53.5 17.2 55.6 17.8 57.2 18.5 C54.8 18.5 52.4 18.4 50.4 18.2 Z" fill="#7fc4ff" opacity=".85"/>
+    <g fill="#2a5d9e"><circle cx="45.6" cy="18.6" r="1.05"/><circle cx="41" cy="18.1" r="1.05"/><circle cx="36.4" cy="17.7" r="1.05"/><circle cx="31.8" cy="17.3" r="1.05"/><circle cx="27.2" cy="17" r="1.05"/><circle cx="22.6" cy="16.8" r="1.05"/></g>
+    <path d="M10 17.2 C22 14.4 40 15.3 52 17.4 C40 16.4 24 16 10 17.2 Z" fill="#fff" opacity=".85"/>
+  </svg>`;
+  const FlightFx = (function () {
+    let active = null;   /* 진행 중인 비행 */
+    let seqNow = 0;
+    const log = [];
+    const easeInOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const layer = () => $("ttFlightLayer");
+    function tokenOf(pid) {
+      const tok = $("ttTokens"); if (!tok) return null;
+      return Array.from(tok.children).find((el) => el.dataset.pid === pid) || null;
+    }
+    function wipe() {
+      if (!active) return;
+      const a = active; active = null; seqNow = 0;
+      try { cancelAnimationFrame(a.raf); } catch {}
+      (a.timers || []).forEach((t) => clearTimeout(t));
+      const L = layer(); if (L) L.innerHTML = "";
+    }
+    function centerOf(idx, W, H) {
+      const t = TILES[idx];
+      return { x: ((t.c + 0.5) / 10) * W, y: ((t.r + 0.5) / 9) * H };
+    }
+    function state() {
+      if (!active) return { active: false, last: log[log.length - 1] || null, flights: log.length };
+      const a = active;
+      return { active: true, seq: a.seq, pid: a.pid, from: a.from, to: a.to, t: a.t, dur: a.dur, phase: a.phase, landed: !!a.landed,
+        plane: { x: Math.round(a.pt.x), y: Math.round(a.pt.y), angle: Math.round(a.ang), scale: Number(a.sc.toFixed(2)) },
+        route: !!L_query(".tt-flight-route"), shadow: !!L_query(".tt-flight-shadow"), pill: !!L_query(".tt-flight-pill"), puffs: L_queryAll(".tt-flight-puff").length };
+    }
+    function L_query(sel) { const L = layer(); return L ? L.querySelector(sel) : null; }
+    function L_queryAll(sel) { const L = layer(); return L ? Array.from(L.querySelectorAll(sel)) : []; }
+    function start(f) {
+      const L = layer(); if (!L || !f) return false;
+      if (active) wipe();
+      const W = L.clientWidth, H = L.clientHeight;
+      if (!W || !H) return false;
+      const p0 = centerOf(f.from, W, H);
+      const p2 = centerOf(f.to, W, H);
+      const dur = Math.max(300, Number(f.dur) || FLIGHT_MS);
+      const player = G && G.players ? G.players[f.pid] : null;
+      const charId = (player && player.charId) || f.charId || "jihu";
+      const c = charOf(player || { charId: charId });
+      /* 기하: 위로 솟는 아치 + 살짝 옆으로 휘는 곡선 */
+      const dx = p2.x - p0.x, dy = p2.y - p0.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const midX = (p0.x + p2.x) / 2, midY = (p0.y + p2.y) / 2;
+      let nx = -dy / dist, ny = dx / dist;
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      const peakH = Math.max(56, Math.min(dist * 0.40, H * 0.36));
+      const desiredApex = Math.min(p0.y, p2.y) - peakH;
+      const apexY = Math.max(16, desiredApex);
+      const overflow = Math.max(0, 16 - desiredApex);
+      /* 높이 여유가 없으면(보드 위쪽 끝) 그만큼 옆으로 크게 휘어 세계지도 위를 가로지르는 아치로 */
+      const bend = Math.min(dist * 0.18 + overflow * 0.32, W * 0.30);
+      const ctlX = Math.max(18, Math.min(W - 18, midX + nx * bend));
+      /* 2차 베지어의 정점이 정확히 apexY — 꼭짓점 파라미터 d 를 풀어 제어점 y 계산 */
+      let ctlY;
+      {
+        const a = p0.y, b = p2.y;
+        if (Math.abs(a - b) < 0.5) {
+          ctlY = 2 * apexY - a;
+        } else {
+          const qa = a - b, qb = 2 * (apexY - a), qc = a - apexY;
+          const disc = Math.max(0, qb * qb - 4 * qa * qc);
+          const r1 = (-qb - Math.sqrt(disc)) / (2 * qa), r2 = (-qb + Math.sqrt(disc)) / (2 * qa);
+          const dd = (r1 > 0.002 && r1 < 0.998) ? r1 : r2;
+          ctlY = Math.abs(1 - 2 * dd) < 1e-4 ? (2 * apexY - a) : (a * (1 - dd) - b * dd) / (1 - 2 * dd);
+        }
+      }
+      const d = `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} Q ${ctlX.toFixed(2)} ${ctlY.toFixed(2)} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+      const sz = Math.max(28, Math.min(48, W * 0.105));
+      const charAv = CHARS[charId] ? charId : "jihu";
+
+      L.innerHTML = "";
+      /* 1) 점선 항로 SVG (마스크로 드로잉) */
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "tt-flight-svg");
+      svg.setAttribute("width", String(W)); svg.setAttribute("height", String(H));
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = `<defs><mask id="ttFlightMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+          <path id="ttFlightReveal" d="${d}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+        </mask></defs>
+        <path class="tt-flight-route-under" d="${d}" fill="none" stroke="rgba(8,36,104,.42)" stroke-width="4.6" stroke-linecap="round" transform="translate(0 1.6)" mask="url(#ttFlightMask)"/>
+        <path class="tt-flight-route" d="${d}" fill="none" stroke="#fffdf2" stroke-width="2.9" stroke-dasharray="9 7" stroke-linecap="round" mask="url(#ttFlightMask)"/>
+        <circle class="tt-flight-dest" cx="${p2.x.toFixed(1)}" cy="${p2.y.toFixed(1)}" r="4.2" fill="none" stroke="#fff" stroke-width="2"/>`;
+      L.appendChild(svg);
+      try {
+        const rev = svg.querySelector("#ttFlightReveal");
+        const len = rev.getTotalLength();
+        rev.style.strokeDasharray = len + " " + len;
+        rev.style.strokeDashoffset = String(len);
+        rev.animate([{ strokeDashoffset: String(len) }, { strokeDashoffset: "0" }], { duration: Math.max(200, dur * 0.56), easing: "cubic-bezier(.33,0,.42,1)", fill: "forwards" });
+      } catch {}
+
+      /* 2) 지면 그림자 · 색 꼬리 · 비행기 · 승객 아바타 알약 */
+      const shadow = document.createElement("div"); shadow.className = "tt-flight-shadow";
+      shadow.style.width = (sz * 1.46).toFixed(1) + "px"; shadow.style.height = (sz * 0.48).toFixed(1) + "px";
+      const trail = document.createElement("div"); trail.className = "tt-flight-trail";
+      trail.style.setProperty("--pc", c.color); trail.style.width = (sz * 0.82).toFixed(1) + "px"; trail.style.height = Math.max(5, sz * 0.17).toFixed(1) + "px";
+      const plane = document.createElement("div"); plane.className = "tt-flight-plane";
+      plane.style.setProperty("--sz", sz.toFixed(1) + "px"); plane.style.setProperty("--pc", c.color);
+      plane.innerHTML = PLANE_SVG;
+      const pill = document.createElement("div"); pill.className = "tt-flight-pill";
+      pill.style.setProperty("--pc", c.color);
+      pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
+      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=80" alt="" draggable="false">`;
+      L.append(shadow, trail, plane, pill);
+
+      const tok = tokenOf(f.pid);
+      if (tok) tok.classList.add("tt-flying");
+      const entry = { seq: f.seq, pid: f.pid, from: f.from, to: f.to, at: Date.now(), dur: dur, landedAt: 0, flySound: null, landSound: null };
+      log.push(entry); if (log.length > 40) log.shift();
+      entry.flySound = PlaneAudio.play("fly");
+
+      const a = active = { seq: f.seq, pid: f.pid, from: f.from, to: f.to, dur: dur, startedAt: performance.now() - Math.max(0, Math.min(dur * 0.4, Date.now() - (Number(f.at) || Date.now()))), t: 0, phase: "fly", landed: false, raf: 0, timers: [], pt: { x: p0.x, y: p0.y }, ang: 0, sc: 0.84, entry: entry };
+      seqNow = f.seq;
+
+      const touchdown = () => {
+        if (a.landed) return;
+        a.landed = true; a.phase = "touchdown";
+        entry.landedAt = Date.now();
+        entry.landSound = PlaneAudio.play("land");
+        /* 흰 타이어 연기 2덩이 — 바퀴 아래에서 양옆으로 퍼짐 */
+        [-1, 1].forEach((side) => {
+          const puff = document.createElement("div");
+          puff.className = "tt-flight-puff";
+          puff.style.left = (p2.x + side * sz * 0.24).toFixed(1) + "px";
+          puff.style.top = (p2.y + sz * 0.13 + (side > 0 ? 1.5 : 0)).toFixed(1) + "px";
+          puff.style.setProperty("--dx", (side * sz * 0.42).toFixed(1) + "px");
+          L.appendChild(puff);
+          a.timers.push(setTimeout(() => puff.remove(), 1550));
+        });
+        /* 도착 타일 120ms 바운스 펄스 */
+        const tileEl = document.querySelector(`.tt-tile[data-i="${f.to}"]`);
+        if (tileEl) {
+          tileEl.classList.remove("tt-land-bump"); void tileEl.offsetWidth; tileEl.classList.add("tt-land-bump");
+          a.timers.push(setTimeout(() => tileEl.classList.remove("tt-land-bump"), 360));
+        }
+      };
+
+      const frame = (now) => {
+        if (active !== a) return;
+        const raw = Math.min(1, Math.max(0, (now - a.startedAt) / dur));
+        const t = raw, e = easeInOutQuad(t), u = 1 - e;
+        const x = u * u * p0.x + 2 * u * e * ctlX + e * e * p2.x;
+        const y = u * u * p0.y + 2 * u * e * ctlY + e * e * p2.y;
+        const tx = 2 * u * (ctlX - p0.x) + 2 * e * (p2.x - ctlX);
+        const ty = 2 * u * (ctlY - p0.y) + 2 * e * (p2.y - ctlY);
+        const ang = Math.atan2(ty, tx) * 180 / Math.PI;
+        const alt = Math.sin(Math.PI * t);
+        const sc = 0.84 + 0.51 * Math.pow(Math.max(0, alt), 0.85);   /* 이륙 0.84 → 순항 1.35 → 착륙 0.84 */
+        a.t = t; a.pt = { x: x, y: y }; a.ang = ang; a.sc = sc;
+        plane.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.31).toFixed(1)}px) rotate(${ang.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+        const sx = p0.x + (p2.x - p0.x) * e;
+        const sy = p0.y + (p2.y - p0.y) * e + sz * 0.12;
+        const shSc = 1 - 0.42 * alt;
+        shadow.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%) scale(${shSc.toFixed(3)})`;
+        shadow.style.opacity = (0.68 - 0.30 * alt).toFixed(3);
+        trail.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${ang.toFixed(1)}deg) translateX(${(-sz * 0.30).toFixed(1)}px) translate(-100%, -50%) scale(${sc.toFixed(3)})`;
+        trail.style.opacity = Math.min(0.9, 0.25 + 0.65 * alt).toFixed(3);
+        pill.style.transform = `translate(${x.toFixed(1)}px, ${(y - sz * 0.60 * sc).toFixed(1)}px) translate(-50%, -50%)`;
+        pill.style.opacity = Math.min(1, 0.3 + t * 8).toFixed(3);
+        if (!a.landed && raw >= 1) touchdown();
+        if (raw < 1) a.raf = requestAnimationFrame(frame);
+        else { a.raf = 0; a.phase = "landed"; }
+      };
+      a.raf = requestAnimationFrame(frame);
+      a.timers.push(setTimeout(() => { if (active === a) { plane.remove(); trail.remove(); pill.remove(); shadow.remove(); } }, dur + 70));
+      a.timers.push(setTimeout(() => { if (active === a) { svg.style.transition = "opacity .32s ease"; svg.style.opacity = "0"; } }, dur + 150));
+      a.timers.push(setTimeout(() => { if (active === a) wipe(); }, dur + 1600));
+      return true;
+    }
+    return { start, state, log: () => log.slice(), wipe };
+  })();
+
+  /* ============================================================
      🎙️ CharacterVoicePlayer v7.1 — 남녀 한국어 음성 24종 (vo_{m|f}_{emotion}_{01..03}.mp3)
      - audioBasePath "/traveltown/voice", ext "mp3"
      - window.__win98Muted 이면 audio.play()·speechSynthesis 폴백 모두 건너뜀
@@ -503,8 +752,8 @@
        · 전역 소리 끔(window.__win98Muted)이면 잠시 멈추고, 풀리면 사용자의 BGM 설정대로 재개
        · 캐릭터 음성(CharacterVoicePlayer)·주사위 실녹음(DiceAudio)·SFX·'뽁' 소리와 완전 독립!
   ============================================================ */
-  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=79";
-  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=79";
+  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=80";
+  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=80";
   const BGM_TRACKS = { theme: BGM_SRC, ingame: BGM_INGAME_SRC };
   const BGM_DEFAULT_VOL = 0.45;
   const BGM_XFADE_MS = 900; /* v7.9 — 랜딩/로비(theme) ↔ 본판(ingame) 크로스페이드 */
@@ -1298,7 +1547,7 @@
   const CARDS = [
     /* ---------- 기본 찬스 12 ---------- */
     { id: "b1", pack: "basic", kind: "찬스카드", icon: "✈️", title: "해외여행 찬스!", desc: "원하는 도시로 즉시 이동합니다!", fx: "chance",
-      run: async (p, depth) => { const idx = await pickCity(p, { purpose: "travel", title: "해외여행 찬스!", desc: "날아갈 도시를 고르세요", filter: "any" }); if (idx != null) { fx("travel"); await flyTo(p, idx, depth); } } },
+      run: async (p, depth) => { const idx = await pickCity(p, { purpose: "travel", title: "해외여행 찬스!", desc: "날아갈 도시를 고르세요", filter: "any" }); if (idx != null) { await flyTo(p, idx, depth); } } },
     { id: "b2", pack: "basic", kind: "찬스카드", icon: "💰", title: "보너스 지원금!", desc: "게임머니 50,000G 획득!", fx: "chance",
       run: async (p) => { give(p, 50000); } },
     { id: "b3", pack: "basic", kind: "찬스카드", icon: "🏙️", title: "건물 가치 상승!", desc: "보유한 도시 1곳의 통행료가 2배!", fx: "chance",
@@ -1493,6 +1742,7 @@
   let pendingResolver = null, pendingTimer = null, pendingSeq = 0;
   let botSeq = 0;
   let lastFxSeq = 0;
+  let lastFlightSeq = 0;
   let lastGameKey = "";
   let toastMsg = "", toastAt = 0;
   let actionSentAt = 0;
@@ -1759,11 +2009,25 @@
     }
   }
 
-  async function flyTo(p, idx, depth) {
-    p.pos = idx;
+  async function flyTo(p, idx, depth, opts) {
+    /* v8.0 — 출발 칸에서 도착 도시까지 천천히 곡선 비행(로컬·원격 동시 재생) 뒤에 착지 */
+    const o = opts || {};
+    if (!G || !p || !TILES[idx]) return;
+    const from = p.pos;
+    const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const dur = window.__ttFast ? 260 : (reduced ? 900 : FLIGHT_MS);
+    const hold = window.__ttFast ? 80 : FLIGHT_LAND_MS;
+    const fseq = (G.flightSeq = (G.flightSeq || 0) + 1);
+    G.flight = { seq: fseq, pid: p.id, name: p.name, charId: p.charId, from: from, to: idx, dur: dur, at: Date.now() };
     pushLog(`✈️ ${p.name}, ${TILES[idx].name}(으)로 날아갑니다!`);
     publish();
-    await sleep(450);
+    await sleep(dur + hold);
+    if (!G) return;
+    if (G.flight && G.flight.seq === fseq) G.flight = null;
+    p.pos = idx;
+    publish();
+    if (o.noArrive) { await sleep(60); return; }
+    await sleep(160);
     await resolveArrival(p, (depth || 0) + 1);
   }
 
@@ -1790,7 +2054,7 @@
       pushLog(`✈️ ${p.name}, 세계여행! 어느 도시로 날아갈까요?`);
       publish();
       const idx = await pickCity(p, { purpose: "travel", title: "세계여행!", desc: "날아갈 도시를 고르세요 (즉시 이동)", filter: "any" });
-      if (idx != null && G.phase === "playing") { fx("travel"); await flyTo(p, idx, depth); }
+      if (idx != null && G.phase === "playing") { await flyTo(p, idx, depth); }
     } else if (tile.type === "lucky") {
       await luckyBox(p);
     } else if (tile.type === "resort") {
@@ -2908,7 +3172,7 @@
     return `<div class="tt-fx-layer ${cls}" style="left:${(x / HERO_W * 100).toFixed(3)}%;top:${(y / HERO_H * 100).toFixed(3)}%;width:${(w / HERO_W * 100).toFixed(3)}%;height:${(h / HERO_H * 100).toFixed(3)}%">${inner}</div>`;
   }
   function fxCrop(x, y, w, h) {
-    return `<span class="tt-fx-crop"><img src="/traveltown/landing-hero.webp?v=79" alt="" draggable="false" style="left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%;width:${(HERO_W / w * 100).toFixed(3)}%"></span>`;
+    return `<span class="tt-fx-crop"><img src="/traveltown/landing-hero.webp?v=80" alt="" draggable="false" style="left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%;width:${(HERO_W / w * 100).toFixed(3)}%"></span>`;
   }
   const HERO_FX_SPARKS = [
     /* 로고 위쪽 아치 (지구본 위) */ [262, 96, 9, 0.1, 2.4], [300, 80, 7, 1.1, 2.8], [345, 68, 10, 0.5, 2.2], [394, 60, 7, 1.6, 3.0],
@@ -2946,7 +3210,7 @@
     </svg>`;
     return `<div class="tt-hero-fx" id="ttHeroFx" aria-hidden="true"><div class="tt-fx-stage" id="ttHeroStage">
       ${fxLayer("tt-fx-blossom", 664, 186, 158, 146, fxCrop(664, 186, 158, 146))}
-      ${fxLayer("tt-fx-windmill", 2, 86, 134, 136, `<img class="tt-fx-wmplate" src="/traveltown/landing-windmill-plate.png?v=79" alt="" draggable="false">`)}
+      ${fxLayer("tt-fx-windmill", 2, 86, 134, 136, `<img class="tt-fx-wmplate" src="/traveltown/landing-windmill-plate.png?v=80" alt="" draggable="false">`)}
       ${fxLayer("tt-fx-windmill", 1, 88, 132, 132, wheel)}
       ${fxLayer("tt-fx-luna", 626, 360, 178, 150, fxCrop(626, 360, 178, 150))}
       ${fxLayer("tt-fx-wink", 290, 405, 65, 55, winkSvg)}
@@ -3121,7 +3385,7 @@
       <div class="tt-landing-scroll">
         <div class="tt-hero">
           <h1 class="tt-sr-only">트래블타운 — 세계여행 부동산 보드게임</h1>
-          <img class="tt-hero-img" id="ttHeroImg" src="/traveltown/landing-hero.webp?v=79" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
+          <img class="tt-hero-img" id="ttHeroImg" src="/traveltown/landing-hero.webp?v=80" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
           ${heroFxHtml()}
         </div>
         <div class="tt-landing-btns">
@@ -3144,7 +3408,7 @@
           <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
       </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=79" width="822" height="118" alt="" draggable="false"></div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=80" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
     try { LandingFx.init(); } catch {}
 
@@ -3537,6 +3801,9 @@
     board.appendChild(center);
     const tokens = document.createElement("div"); tokens.className = "tt-tokens"; tokens.id = "ttTokens";
     board.appendChild(tokens);
+    /* v8.0 — 세계여행 곡선 비행 오버레이 레이어 (토큰과 같은 좌표계) */
+    const flightLayer = document.createElement("div"); flightLayer.className = "tt-flight-layer"; flightLayer.id = "ttFlightLayer";
+    board.appendChild(flightLayer);
     wrap.innerHTML = "";
     wrap.appendChild(board);
   }
@@ -3757,10 +4024,17 @@
       lastGameKey = gameKey();
       buildBoardDOM();
       lastFxSeq = 0;
+      lastFlightSeq = 0;
+      PlaneAudio.preload();
     }
     if (G.fx && G.fx.seq && G.fx.seq !== lastFxSeq) {
       lastFxSeq = G.fx.seq;
       if (G.fx.type) { SFX.play(G.fx.type, G.fx); }
+    }
+    /* v8.0 — 세계여행 비행 시작 감지 (로컬·원격 모두 동일 seq → 같은 순간 재생) */
+    if (G.flight && G.flight.seq && G.flight.seq !== lastFlightSeq) {
+      lastFlightSeq = G.flight.seq;
+      FlightFx.start(G.flight);
     }
     const hud = $("ttHud");
     const curP = cur();
@@ -3839,8 +4113,23 @@
             const prevPos = Number(el.dataset.pos);
             const pos = posOf(p);
             const moved = prevPos !== p.pos;
+            const wasFlying = el.classList.contains("tt-flying");
+            const nowFlying = !!(G.flight && G.flight.pid === id && G.flight.seq === lastFlightSeq);
             const wrapJump = moved && Math.abs(p.pos - prevPos) > 2;
-            if (wrapJump) {
+            if (nowFlying) {
+              /* 비행 중에는 말 토큰을 숨기고 출발 칸에 그대로 둔다 */
+              el.classList.add("tt-flying");
+              el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
+            } else if (wasFlying) {
+              /* 착륙 — 토큰이 활주로에 닿는 순간 도착 칸으로 바로 내려앉는다 */
+              el.classList.remove("tt-flying");
+              el.style.transition = "none";
+              el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
+              void el.offsetWidth;
+              el.style.transition = "";
+              el.classList.remove("tt-landed"); void el.offsetWidth; el.classList.add("tt-landed");
+              clearTimeout(el._ttLandT); el._ttLandT = setTimeout(() => el.classList.remove("tt-landed"), 480);
+            } else if (wrapJump) {
               /* 링을 한 바퀴 넘어갈 때는 보드 가로지르는 직선 이동을 막고 순간이동 */
               el.style.transition = "none";
               el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
@@ -3854,7 +4143,7 @@
             el.classList.toggle("fan", pos.count > 1);
             el.classList.toggle("active", !!(curP && curP.id === id && G.phase === "playing"));
             el.dataset.pos = String(p.pos);
-            if (moved) hopToken(el);
+            if (moved && !wasFlying) hopToken(el);
             const emoEl = el.querySelector(".tt-emo");
             if (p.emotion) {
               if (!emoEl || emoEl.dataset.seq !== String(p.emotionSeq || 0)) {
@@ -3869,7 +4158,8 @@
             const p = G.players[id]; const c = charOf(p); const pos = posOf(p);
             const emo = p.emotion ? `<i class="tt-emo tt-emo-${p.emotion}" data-seq="${p.emotionSeq || 0}">${EMOJI[p.emotion] || ""}</i>` : "";
             const isCur = curP && curP.id === id && G.phase === "playing";
-            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
+            const nowFlying = !!(G.flight && G.flight.pid === id && G.flight.seq === lastFlightSeq);
+            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
           });
           tok.innerHTML = th;
         }
@@ -4176,8 +4466,15 @@
     stopVoice: () => Voice.stop(),
     reaction: () => (G ? G.reaction : null),
     levelUp: () => (G ? G.levelup : null),
-    timings: () => ({ hopMs: HOP_MS, rollPauseMs: ROLL_PAUSE_MS, tollHoldMs: TOLL_HOLD_MS, reactHoldMs: REACT_HOLD_MS, popMs: POP_MS }),
+    timings: () => ({ hopMs: HOP_MS, rollPauseMs: ROLL_PAUSE_MS, tollHoldMs: TOLL_HOLD_MS, reactHoldMs: REACT_HOLD_MS, popMs: POP_MS, flightMs: FLIGHT_MS, flightLandMs: FLIGHT_LAND_MS }),
     _debugArrive: (pid, idx) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); p.pos = idx; publish(); return resolveArrival(p, 0).then(() => true).catch((e) => { console.warn("arrive err", e); return false; }); },
+    /* v8.0 — 세계여행 곡선 비행 검증 API */
+    _debugFly: (pid, idx, opts) => { const p = G && G.players && G.players[pid]; if (!p || !TILES[idx] || TILES[idx].type !== "city") return Promise.resolve(false); return flyTo(p, idx, 0, opts).then(() => true).catch((e) => { console.warn("fly err", e); return false; }); },
+    flight: () => FlightFx.state(),
+    flightLog: () => FlightFx.log(),
+    planeAudioLog: () => PlaneAudio.log(),
+    planeAudioSources: () => Object.assign({}, PlaneAudio.sources),
+    _planeAudioStop: () => PlaneAudio.stop(),
     tiles: () => TILES,
     chars: () => CHARS,
     cards: () => CARDS.map((c) => ({ id: c.id, pack: c.pack, title: c.title, desc: c.desc })),
