@@ -123,7 +123,7 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-landing-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
 .tt-hero { flex: 0 0 auto; position: relative; margin: 0; line-height: 0; }
-.tt-hero-img { display: block; width: 100%; height: auto; }
+.tt-hero-video { display: block; width: 100%; height: auto; }
 .tt-landing-btns { width: 100%; max-width: 328px; margin: -18px auto 0; padding: 0 0 8px; display: flex; flex-direction: column; gap: 7px; position: relative; z-index: 2; text-align: center; }
 
 /* 반짝 광택 CTA 공통 */
@@ -1057,7 +1057,7 @@ body.tt-window-open .office-helper { display: none !important; }
   }
 }
 @media (max-height: 700px) {
-  .tt-hero-img { max-height: 190px; object-fit: cover; object-position: 50% 62%; }
+  .tt-hero-video { max-height: 190px; object-fit: cover; object-position: 50% 62%; }
   .tt-btn-big { min-height: 42px; font-size: 14px; }
   .tt-char { min-height: 44px; }
   .tt-char-av { width: 32px; height: 32px; flex-basis: 32px; }
@@ -1080,11 +1080,11 @@ body.tt-window-open .office-helper { display: none !important; }
      하단 여행 데스크가 스크롤 없이, 서로 가리지 않고 한 화면에 들어온다.
 ============================================================ */
 .tt-window.tt-h-compact .tt-landing-btns { gap: 6px; padding-bottom: 6px; }
-.tt-window.tt-h-compact .tt-hero-img { max-height: 222px; object-fit: cover; object-position: 50% 0%; }
+.tt-window.tt-h-compact .tt-hero-video { max-height: 222px; object-fit: cover; object-position: 50% 0%; }
 .tt-window.tt-h-compact .tt-landing-desk img { height: 46px; object-fit: cover; object-position: 50% 55%; }
 
 .tt-window.tt-h-tight .tt-landing-btns { gap: 5px; padding-bottom: 4px; margin-top: -16px; }
-.tt-window.tt-h-tight .tt-hero-img { max-height: 210px; object-position: 50% 0%; }
+.tt-window.tt-h-tight .tt-hero-video { max-height: 210px; object-position: 50% 0%; }
 .tt-window.tt-h-tight .tt-cta-gold { min-height: 46px; font-size: 17.5px; }
 .tt-window.tt-h-tight .tt-btn-quick { min-height: 42px; font-size: 15.5px; padding: 3px 44px; }
 .tt-window.tt-h-tight .tt-quick-bolt { font-size: 17px; }
@@ -1107,7 +1107,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-window.tt-h-tight .tt-landing-desk img { height: 38px; object-position: 50% 52%; }
 
 .tt-window.tt-h-short .tt-landing-btns { gap: 4px; padding-bottom: 3px; }
-.tt-window.tt-h-short .tt-hero-img { max-height: 186px; object-position: 50% 0%; }
+.tt-window.tt-h-short .tt-hero-video { max-height: 186px; object-position: 50% 0%; }
 .tt-window.tt-h-short .tt-cta-gold { min-height: 44px; font-size: 16.5px; }
 .tt-window.tt-h-short .tt-btn-quick { min-height: 40px; font-size: 14.5px; }
 .tt-window.tt-h-short .tt-cta-green { min-height: 42px; font-size: 14.5px; }
@@ -1234,7 +1234,7 @@ body.tt-window-open .office-helper { display: none !important; }
 ============================================================ */
 @font-face {
   font-family: "TT Jua"; font-style: normal; font-weight: 400; font-display: swap;
-  src: url("/traveltown/fonts/traveltown-jua.woff2?v=80") format("woff2");
+  src: url("/traveltown/fonts/traveltown-jua.woff2?v=81") format("woff2");
 }
 
 /* ---------- 🎲 보드 프레임·타일: 장소명·금액 글꼴과 배경을 히어로 일러스트 세계에 맞춤 ---------- */
@@ -1292,108 +1292,12 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-t-tax .tt-tile-name { color: #4a3517; text-shadow: 0 1px 0 #fff; font-size: 8.6px; }
 .tt-t-tax .tt-tile-price { color: #6a4a1c; text-shadow: 0 1px 0 rgba(255,255,255,.9); font-size: 6.4px; }
 
-/* ---------- ✨ v7.9 — 살아 있는 입장 히어로 (별빛·풍차·벚꽃·4인 모션) ---------- */
-.tt-hero { overflow: hidden; }
-.tt-hero-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
-.tt-fx-stage { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 822 / 636; }
-.tt-fx-layer { position: absolute; pointer-events: none; }
-.tt-fx-crop { position: absolute; inset: 0; overflow: hidden; display: block; }
-.tt-fx-crop img { position: absolute; max-width: none; height: auto; display: block; pointer-events: none; }
-.tt-fx-petals { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* ---------- 🎬 v8.1 — 살아 있는 입장 히어로: AI 루프 영상 한 장 (822×636) ---------- */
+.tt-hero { overflow: hidden; background: #cfeaff; }
+.tt-hero-video { display: block; width: 100%; height: auto; aspect-ratio: 822 / 636; object-fit: cover; object-position: 50% 0%; pointer-events: none; }
 
-/* 로고 주변 흰 4각 별 반짝임 */
-.tt-fx-sparks { position: absolute; inset: 0; pointer-events: none; }
-.tt-fx-sp {
-  position: absolute; width: var(--sp-s, .9%); aspect-ratio: 1; transform: translate(-50%, -50%) scale(0);
-  background: #fff; clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
-  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(190,225,255,.9));
-  animation: ttFxTwinkle var(--sp-dur, 2.6s) ease-in-out var(--sp-delay, 0s) infinite; will-change: transform, opacity;
-}
-@keyframes ttFxTwinkle {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(.1) rotate(0deg); }
-  22% { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(22deg); }
-  45% { opacity: .95; transform: translate(-50%, -50%) scale(.92) rotate(34deg); }
-  62% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(44deg); }
-  88%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.1) rotate(62deg); }
-}
-
-/* 뒤에서 도는 풍차 — 정적 날개를 지운 플레이트 + 4장 돛 SVG 바퀴 */
-.tt-fx-wmplate { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tt-fx-wheel-svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 .5px 1px rgba(40,20,0,.3)); }
-.tt-fx-wheel-spin { transform-box: view-box; transform-origin: 50% 50%; animation: ttFxWindmill 11s linear infinite; will-change: transform; }
-@keyframes ttFxWindmill { to { transform: rotate(360deg); } }
-
-/* 오른쪽 아래 벚꽃나무 흔들림 */
-.tt-fx-blossom .tt-fx-crop {
-  -webkit-mask-image: radial-gradient(ellipse 60% 56% at 62% 42%, #000 56%, transparent 100%);
-  mask-image: radial-gradient(ellipse 60% 56% at 62% 42%, #000 56%, transparent 100%);
-  transform-origin: 96% 86%; animation: ttFxBlossomSway 6.4s ease-in-out infinite; opacity: .94; will-change: transform;
-}
-@keyframes ttFxBlossomSway { 0%, 100% { transform: rotate(-1.5deg) scale(1); } 50% { transform: rotate(1.8deg) scale(1.012); } }
-
-/* 지후 — 주먹 위로 펌프 */
-.tt-fx-fist .tt-fx-crop {
-  -webkit-mask-image: radial-gradient(ellipse 50% 52% at 47% 50%, #000 54%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 52% at 47% 50%, #000 54%, transparent 100%);
-  transform-origin: 66% 92%; animation: ttFxFistPump 2.9s cubic-bezier(.4,0,.3,1) infinite; will-change: transform;
-}
-@keyframes ttFxFistPump {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  10% { transform: translateY(-1.5px) rotate(-2deg); }
-  20% { transform: translateY(-5.5px) rotate(-5deg); }
-  30% { transform: translateY(-3px) rotate(-2.5deg); }
-  40% { transform: translateY(-5.5px) rotate(-5deg); }
-  54% { transform: translateY(0) rotate(0deg); }
-}
-
-/* 하나 — 저 자세에서 윙크 (열린 눈에 눈꺼풀이 내려오며 감김) */
-.tt-fx-wink-svg { width: 100%; height: 100%; display: block; opacity: 0; animation: ttFxWink 4.4s ease-in-out infinite; will-change: opacity; }
-@keyframes ttFxWink { 0%, 82% { opacity: 0; } 85%, 92% { opacity: 1; } 95%, 100% { opacity: 0; } }
-.tt-fx-wink::after {
-  content: "✦"; position: absolute; right: -10%; top: -4%; font-size: 9px; line-height: 1; color: #fff;
-  text-shadow: 0 0 4px #fff, 0 0 8px #ffd0e6; opacity: 0; animation: ttFxWinkSpark 4.4s ease-out infinite; pointer-events: none;
-}
-@keyframes ttFxWinkSpark {
-  0%, 84% { opacity: 0; transform: scale(.4) rotate(0deg); }
-  88% { opacity: 1; transform: scale(1.25) rotate(30deg); }
-  94% { opacity: .9; transform: scale(1) rotate(45deg); }
-  99%, 100% { opacity: 0; transform: scale(.5) rotate(60deg); }
-}
-
-/* 다니엘 — 손에 든 카드를 살랑살랑 */
-.tt-fx-cards .tt-fx-crop {
-  -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 55%, transparent 100%);
-  transform-origin: 52% 94%; animation: ttFxCards 2.3s ease-in-out infinite; will-change: transform;
-}
-@keyframes ttFxCards {
-  0%, 100% { transform: rotate(-2.2deg) translateY(0); }
-  22% { transform: rotate(3.6deg) translateY(-.6px); }
-  45% { transform: rotate(-1.4deg) translateY(0); }
-  68% { transform: rotate(3.2deg) translateY(-.6px); }
-}
-
-/* 루나 — 턱을 괴고 고개를 양옆으로 신나게 */
-.tt-fx-luna .tt-fx-crop {
-  -webkit-mask-image: radial-gradient(ellipse 52% 50% at 45% 46%, #000 58%, transparent 98%);
-  mask-image: radial-gradient(ellipse 52% 50% at 45% 46%, #000 58%, transparent 98%);
-  transform-origin: 42% 86%; animation: ttFxLunaSway 3.8s ease-in-out infinite; will-change: transform;
-}
-@keyframes ttFxLunaSway {
-  0%, 100% { transform: rotate(-4deg) translateX(-.5px); }
-  25% { transform: rotate(-4deg) translateX(-.5px); }
-  50% { transform: rotate(4.2deg) translateX(.5px); }
-  75% { transform: rotate(4.2deg) translateX(.5px); }
-}
-
-/* v7.9 — 아주 낮은 iPhone Safari 화면: 남는 높이에 맞춰 히어로를 줄여 초록 버튼까지 스크롤 없이 */
-.tt-landing.tt-hero-fitted .tt-hero-img { height: var(--tt-hero-fit, 186px); max-height: none; object-fit: cover; object-position: 50% 0%; }
-
-@media (prefers-reduced-motion: reduce) {
-  .tt-fx-stage *, .tt-fx-stage *::before, .tt-fx-stage *::after { animation: none !important; }
-  .tt-fx-sp { opacity: .8; transform: translate(-50%, -50%) scale(.8); }
-  .tt-fx-wink-svg, .tt-fx-wink::after { opacity: 0 !important; }
-}
+/* v8.1 — 아주 낮은 iPhone Safari 화면: 남는 높이에 맞춰 히어로를 줄여 초록 버튼까지 스크롤 없이 */
+.tt-landing.tt-hero-fitted .tt-hero-video { height: var(--tt-hero-fit, 186px); max-height: none; object-fit: cover; object-position: 50% 0%; }
 
 /* v7.9 — 보드가 작아지는 짧은 화면에서도 도시 이름·금액이 넘치지 않게 단계별 크기 */
 @media (max-height: 700px) {
