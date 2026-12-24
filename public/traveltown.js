@@ -4212,25 +4212,30 @@
       g.restore();
     }
 
-    /* GIF 레퍼런스 느낌의 넓은 반투명 황금 빛기둥 콘 (JPG 빛기둥 뒤에 가산) */
+    /* GIF 레퍼런스 느낌의 넓은 반투명 황금 빛기둥 콘 (JPG 빛기둥 뒤에 가산 · 5겹 겹침으로 가장자리 소프트) */
     function drawCone(g, T, alpha, thin, drop) {
       const mth = m;
       const landed = T >= TL.land;
       const bottom = landed ? mth.cyFloor : mth.cyFloor - drop * 0.9;
       if (bottom <= 4) return;
       const wBot = Math.max(mth.W * 0.3, mth.emblemW * 0.78) * (1 - 0.55 * thin);
-      const wTop = mth.W * 0.075 * (1 - 0.5 * thin);
-      const grad = g.createLinearGradient(0, 0, 0, bottom);
-      grad.addColorStop(0, "rgba(255,195,85,0)");
-      grad.addColorStop(0.3, "rgba(255,188,72," + (0.10 * alpha).toFixed(3) + ")");
-      grad.addColorStop(0.72, "rgba(255,198,86," + (0.22 * alpha).toFixed(3) + ")");
-      grad.addColorStop(1, "rgba(255,226,140," + (0.36 * alpha).toFixed(3) + ")");
+      const wTop = mth.W * 0.034 * (1 - 0.5 * thin);
+      const layers = [[1.0, 0.05], [0.82, 0.065], [0.64, 0.08], [0.47, 0.095], [0.32, 0.11]];
       g.save();
       g.globalCompositeOperation = "lighter";
-      g.fillStyle = grad;
-      g.beginPath();
-      g.moveTo(mth.cx - wTop, 0); g.lineTo(mth.cx + wTop, 0); g.lineTo(mth.cx + wBot, bottom); g.lineTo(mth.cx - wBot, bottom);
-      g.closePath(); g.fill();
+      for (let i = 0; i < layers.length; i++) {
+        const w = layers[i][0], peak = layers[i][1] * alpha;
+        const grad = g.createLinearGradient(0, 0, 0, bottom);
+        grad.addColorStop(0, "rgba(255,195,85,0)");
+        grad.addColorStop(0.3, "rgba(255,188,72," + (peak * 0.28).toFixed(3) + ")");
+        grad.addColorStop(0.72, "rgba(255,198,86," + (peak * 0.62).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(255,226,140," + peak.toFixed(3) + ")");
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(mth.cx - wTop * w, 0); g.lineTo(mth.cx + wTop * w, 0);
+        g.lineTo(mth.cx + wBot * w, bottom); g.lineTo(mth.cx - wBot * w, bottom);
+        g.closePath(); g.fill();
+      }
       g.restore();
     }
 
