@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -10,6 +10,7 @@
    - v7.4: 🗺️ 상단 랜드마크 배너(board-banner.webp) · 중앙 세계지도 일러스트 보드(board-center.webp) · 금빛 주사위/턴 배지/상태줄 프로스트 오버레이 · 주사위 굴리기 버튼 골드 글로우
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
+   - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
 */
 (function () {
   "use strict";
@@ -19,7 +20,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.6";
+  const VERSION = "7.7";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -318,6 +319,19 @@
         tone(t, note.A4, 0.25, { type: "sine", to: note.E4, gain: 0.12 });
         tone(t + 0.2, note.E4, 0.4, { type: "sine", gain: 0.1, vib: 4, vibRate: 4 });
       },
+      /* 16. v7.7 — 메뉴 버튼 '뽁!' (둥근 나무 방울이 톡 튀는 소리 + 살짝 늦게 따라오는 작은 뽁뽁) */
+      pop() {
+        const t = ac.currentTime + 0.004;
+        /* 뽁! — 사인 320→680Hz 짧은 상승 스윕 */
+        tone(t, 320, 0.085, { type: "sine", to: 680, slide: 0.05, gain: 0.34, attack: 0.003 });
+        /* 몸통 — 부드러운 삼각파 저역 */
+        tone(t, 150, 0.06, { type: "triangle", to: 290, slide: 0.05, gain: 0.11, attack: 0.004 });
+        /* 반짝 2차 하모닉 */
+        tone(t + 0.01, 660, 0.04, { type: "sine", to: 1040, slide: 0.03, gain: 0.09, attack: 0.002 });
+        noise(t, 0.018, { type: "bandpass", freq: 950, q: 1.4, gain: 0.045 });
+        /* 뽁뽁 — 살짝 늦게 따라오는 작은 두 번째 뽁 */
+        tone(t + 0.072, 390, 0.06, { type: "sine", to: 760, slide: 0.042, gain: 0.2, attack: 0.003 });
+      },
     };
 
     function play(type, extra) {
@@ -478,6 +492,182 @@
     }
     return { play, stop, isPlaying, last: () => lastEntry, log: () => log.slice(), genderOf, pickLine, lines: LINES, basePath: AUDIO_BASE_PATH, ext: AUDIO_EXT };
   })();
+
+  /* ============================================================
+     🎵 v7.7 — 트래블타운 BGM (Suno 'Rubato Felt Piano' · /traveltown/bgm/theme.mp3)
+       · 입장(랜딩) 화면부터 자동 루프 · iOS Safari 자동재생 제한은 TravelTown 창 안 첫 터치에 해제
+       · 상단바 🎵 = 1탭 끄기/켜기, ▾ = 볼륨 슬라이더 팝오버(0~100%)
+       · tt_bgm_muted("1"/"0") · tt_bgm_vol("0.45") localStorage 저장
+       · 전역 소리 끔(window.__win98Muted)이면 잠시 멈추고, 풀리면 사용자의 BGM 설정대로 재개
+       · 캐릭터 음성(CharacterVoicePlayer)·주사위 실녹음(DiceAudio)·SFX·'뽁' 소리와 완전 독립!
+  ============================================================ */
+  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=77";
+  const BGM_DEFAULT_VOL = 0.45;
+  const Bgm = (function () {
+    let audio = null;
+    let want = false;          /* TravelTown 창이 열려 있고 BGM을 틀고 싶은 상태 */
+    let armed = false;         /* iOS 자동재생 차단 → 첫 터치 대기 중 */
+    let unlockBound = false;
+    let userMuted = false;     /* 🎵 버튼(사용자 BGM 끄기) — localStorage tt_bgm_muted */
+    let vol = BGM_DEFAULT_VOL; /* 0~1 — localStorage tt_bgm_vol */
+    let lastGlobalMuted = !!window.__win98Muted;
+    const log = [];
+    try { userMuted = localStorage.getItem("tt_bgm_muted") === "1"; } catch {}
+    try { const v = parseFloat(localStorage.getItem("tt_bgm_vol")); if (isFinite(v) && v >= 0 && v <= 1) vol = v; } catch {}
+
+    const isGlobalMuted = () => !!window.__win98Muted;
+    const winOpen = () => win.classList.contains("open");
+    const pageHidden = () => !!document.hidden;
+    const enabled = () => want && !userMuted && !isGlobalMuted() && winOpen() && !pageHidden();
+
+    function save() {
+      try { localStorage.setItem("tt_bgm_muted", userMuted ? "1" : "0"); } catch {}
+      try { localStorage.setItem("tt_bgm_vol", String(Math.round(vol * 100) / 100)); } catch {}
+    }
+    function note(ev, extra) {
+      const e = Object.assign({ ev: ev, at: Date.now(), muted: userMuted, globalMuted: isGlobalMuted(), vol: vol,
+        paused: audio ? audio.paused : true, armed: armed, want: want }, extra || {});
+      log.push(e); if (log.length > 80) log.shift();
+      return e;
+    }
+    function ensureAudio() {
+      if (audio) return audio;
+      try {
+        audio = new Audio(BGM_SRC);
+        audio.loop = true;
+        audio.preload = "auto";
+        audio.volume = vol;
+        audio.addEventListener("error", () => note("error", { code: audio.error ? audio.error.code : 0 }));
+      } catch { audio = null; }
+      return audio;
+    }
+    function onUnlockTap() {
+      if (!enabled()) return;
+      const a = ensureAudio(); if (!a) return;
+      if (!a.paused) { armed = false; disarmUnlock(); updateUI(); return; }
+      try {
+        const p = a.play();
+        if (p && p.then) p.then(() => { armed = false; disarmUnlock(); note("playing", { via: "first-tap" }); updateUI(); })
+          .catch(() => { armed = true; updateUI(); });
+      } catch { armed = true; updateUI(); }
+    }
+    function armUnlock() {
+      if (unlockBound) return;
+      unlockBound = true; armed = true;
+      win.addEventListener("pointerdown", onUnlockTap, { capture: true, passive: true });
+      win.addEventListener("touchstart", onUnlockTap, { capture: true, passive: true });
+    }
+    function disarmUnlock() {
+      if (!unlockBound) return;
+      unlockBound = false; armed = false;
+      win.removeEventListener("pointerdown", onUnlockTap, { capture: true });
+      win.removeEventListener("touchstart", onUnlockTap, { capture: true });
+    }
+    function apply() {
+      const a = ensureAudio();
+      if (!a) return;
+      a.volume = Math.max(0, Math.min(1, vol));
+      if (enabled()) {
+        if (a.paused) {
+          let pr;
+          try { pr = a.play(); } catch (e) { note("error", { error: String(e) }); armUnlock(); updateUI(); return; }
+          if (pr && pr.then) {
+            pr.then(() => { armed = false; disarmUnlock(); note("playing"); updateUI(); })
+              .catch((err) => { note("blocked", { error: String((err && err.name) || err) }); armUnlock(); updateUI(); });
+          } else { armed = false; disarmUnlock(); note("playing"); }
+        }
+      } else if (!a.paused) {
+        try { a.pause(); note("paused"); } catch {}
+      }
+      updateUI();
+    }
+    function start() { want = true; apply(); }
+    function stop() {
+      want = false;
+      if (audio && !audio.paused) { try { audio.pause(); } catch {} }
+      note("stop"); disarmUnlock(); updateUI();
+    }
+    function setMuted(m) { userMuted = !!m; save(); note(userMuted ? "mute" : "unmute"); apply(); }
+    function toggle() { setMuted(!userMuted); }
+    function setVolume(v) {
+      const nv = Math.max(0, Math.min(1, Number(v) || 0));
+      vol = nv; save();
+      if (audio) audio.volume = vol;
+      note("volume", { vol: vol });
+      updateUI();
+    }
+    function syncGlobalMuted() {
+      const g = isGlobalMuted();
+      if (g !== lastGlobalMuted) { lastGlobalMuted = g; note(g ? "global-mute" : "global-unmute"); apply(); }
+    }
+    function state() {
+      return {
+        src: BGM_SRC, muted: userMuted, volume: vol, percent: Math.round(vol * 100),
+        playing: !!(audio && !audio.paused), paused: audio ? audio.paused : true,
+        currentTime: audio ? +(audio.currentTime || 0).toFixed(2) : 0,
+        duration: audio && isFinite(audio.duration) ? +(audio.duration || 0).toFixed(2) : 0,
+        loop: audio ? !!audio.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(),
+        winOpen: winOpen(), pageHidden: pageHidden(),
+        audible: !!(audio && !audio.paused && !audio.muted && audio.volume > 0),
+        effectiveVolume: enabled() ? vol : 0, readyState: audio ? audio.readyState : 0,
+      };
+    }
+    function updateUI() {
+      const btn = $("ttBgmBtn"), ico = $("ttBgmIco"), toggleBtn = $("ttBgmToggle"), range = $("ttBgmRange"), pct = $("ttBgmPct"), wrap = $("ttBgmWrap");
+      if (!btn) return;
+      const p = Math.round(vol * 100);
+      const off = userMuted || vol <= 0;
+      if (ico) ico.textContent = userMuted ? "🔇" : (isGlobalMuted() ? "🔕" : "🎵");
+      btn.classList.toggle("off", off);
+      btn.setAttribute("aria-pressed", userMuted ? "true" : "false");
+      btn.setAttribute("aria-label", userMuted ? "배경음악 켜기" : "배경음악 끄기");
+      btn.title = userMuted ? "배경음악 켜기" : (isGlobalMuted() ? "전체 소리가 꺼져 있어요" : "배경음악 끄기");
+      if (range && document.activeElement !== range) range.value = String(p);
+      if (pct) pct.textContent = userMuted ? "꺼짐" : p + "%";
+      if (toggleBtn) {
+        toggleBtn.textContent = userMuted ? "🔇 꺼짐 — 누르면 켜기" : "🔊 켜짐 — 누르면 끄기";
+        toggleBtn.setAttribute("aria-pressed", userMuted ? "true" : "false");
+        toggleBtn.classList.toggle("off", userMuted);
+      }
+      if (wrap) wrap.classList.toggle("muted", off);
+    }
+    return { start, stop, apply, toggle, setMuted, setVolume, syncGlobalMuted, state, updateUI, log: () => log.slice(), source: BGM_SRC, defaultVolume: BGM_DEFAULT_VOL };
+  })();
+  /* 전역 소리 끔(desktop.js의 sfxBtn → window.__win98Muted)을 즉시 감지 */
+  (function hookGlobalMute() {
+    let hooked = false;
+    try {
+      let _gm = !!window.__win98Muted;
+      Object.defineProperty(window, "__win98Muted", {
+        configurable: true, enumerable: true,
+        get() { return _gm; },
+        set(v) { _gm = !!v; try { Bgm.syncGlobalMuted(); } catch {} },
+      });
+      hooked = true;
+    } catch {}
+    if (!hooked) setInterval(() => { try { Bgm.syncGlobalMuted(); } catch {} }, 300);
+    document.addEventListener("visibilitychange", () => { try { Bgm.apply(); } catch {} });
+  })();
+
+  function toggleBgmPop(force) {
+    const pop = $("ttBgmPop"), btn = $("ttBgmOpenBtn");
+    if (!pop) return;
+    const open = force === undefined ? pop.hidden : !!force;
+    pop.hidden = !open;
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) { const r = $("ttBgmRange"); if (r) r.value = String(Bgm.state().percent); }
+  }
+  function closeBgmPop() { const pop = $("ttBgmPop"); if (pop && !pop.hidden) toggleBgmPop(false); }
+
+  /* v7.7 — 실기기 iPhone Safari 높이 대응: #ttView의 실제 높이를 보고 랜딩을 단계적으로 압축 */
+  function fitLandingClass() {
+    const v = $("ttView");
+    if (!v) return;
+    const h = v.clientHeight || 0;
+    win.classList.toggle("tt-h-compact", h > 0 && h < 720);
+    win.classList.toggle("tt-h-tight", h > 0 && h < 640);
+    win.classList.toggle("tt-h-short", h > 0 && h < 592);
+  }
 
   /* ============================================================
      🃏 찬스 카드 40종 (기본 12 + 추가 28) — 오타 수정 완료
@@ -2026,7 +2216,23 @@
     app.innerHTML = `
       <div class="tt-topbar">
         <div class="tt-brand"><span class="tt-brand-globe">🌍</span><span>트래블타운</span><span class="tt-ver">v${VERSION}</span></div>
-        <div class="tt-conn" id="ttConnBadge" data-status="offline">🔵 로컬 AI 모드</div>
+        <div class="tt-topbar-right">
+          <div class="tt-bgm" id="ttBgmWrap">
+            <button type="button" class="tt-bgm-btn" id="ttBgmBtn" aria-label="배경음악 끄기" aria-pressed="false" title="배경음악 끄기/켜기"><span id="ttBgmIco" aria-hidden="true">🎵</span></button>
+            <button type="button" class="tt-bgm-caret" id="ttBgmOpenBtn" aria-label="배경음악 볼륨 조절" aria-haspopup="true" aria-expanded="false" title="배경음악 볼륨">▾</button>
+            <div class="tt-bgm-pop" id="ttBgmPop" hidden role="dialog" aria-label="배경음악 설정">
+              <div class="tt-bgm-pop-head"><b>🎵 배경음악</b><span class="tt-bgm-pct" id="ttBgmPct">45%</span></div>
+              <button type="button" class="tt-bgm-toggle" id="ttBgmToggle" aria-pressed="false">🔊 켜짐 — 누르면 끄기</button>
+              <div class="tt-bgm-slider-row">
+                <span aria-hidden="true">🔈</span>
+                <input type="range" class="tt-bgm-range" id="ttBgmRange" min="0" max="100" step="1" value="45" aria-label="배경음악 볼륨">
+                <span aria-hidden="true">🔊</span>
+              </div>
+              <div class="tt-bgm-note">배경음악만 조절돼요 · 음성·주사위·뽁 소리는 그대로!</div>
+            </div>
+          </div>
+          <div class="tt-conn" id="ttConnBadge" data-status="offline">🔵 로컬 AI 모드</div>
+        </div>
       </div>
       <div class="tt-view" id="ttView"></div>
       <div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
@@ -2042,7 +2248,7 @@
       <div class="tt-landing-scroll">
         <div class="tt-hero">
           <h1 class="tt-sr-only">트래블타운 — 세계여행 부동산 보드게임</h1>
-          <img class="tt-hero-img" src="/traveltown/landing-hero.webp?v=76" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
+          <img class="tt-hero-img" src="/traveltown/landing-hero.webp?v=77" width="822" height="636" alt="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false">
         </div>
         <div class="tt-landing-btns">
           <button type="button" class="tt-btn tt-cta tt-cta-gold" id="ttCreateBtn"><i class="tt-spark s1" aria-hidden="true"></i><i class="tt-spark s2" aria-hidden="true"></i><span class="tt-cta-ico" aria-hidden="true">🚪</span><span class="tt-cta-label">방 만들기</span><small>4자리 코드로 친구 초대</small><i class="tt-spark s3" aria-hidden="true"></i></button>
@@ -2064,7 +2270,7 @@
           <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
       </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=76" width="822" height="118" alt="" draggable="false"></div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=77" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
 
     const lobby = document.createElement("section");
@@ -2174,6 +2380,37 @@
     });
 
     win.addEventListener("pointerdown", () => SFX.unlock(), { capture: true, passive: true });
+
+    /* v7.7 — 🎵 BGM 1탭 끄기/켜기 · ▾ 볼륨 팝오버 · 뽁뽁! 버튼 클릭 효과음 */
+    $("ttBgmBtn").addEventListener("click", (e) => { e.stopPropagation(); Bgm.toggle(); });
+    $("ttBgmOpenBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleBgmPop(); });
+    $("ttBgmToggle").addEventListener("click", (e) => { e.stopPropagation(); Bgm.toggle(); });
+    const bgmRange = $("ttBgmRange");
+    bgmRange.addEventListener("input", () => {
+      const v = Number(bgmRange.value);
+      if (Bgm.state().muted && v > 0) Bgm.setMuted(false);
+      Bgm.setVolume(v / 100);
+    });
+    bgmRange.addEventListener("change", () => { Bgm.setVolume(Number(bgmRange.value) / 100); });
+    win.addEventListener("pointerdown", (e) => { if (!e.target.closest || !e.target.closest("#ttBgmWrap")) closeBgmPop(); }, true);
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeBgmPop(); });
+    /* 메뉴·로비·닉네임 알약·방 목록 등 모든 버튼에 귀여운 '뽁!' — BGM 꺼짐과 무관(전역 소리 끔만 존중) */
+    app.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("button");
+      if (!b || b.disabled) return;
+      SFX.unlock();
+      SFX.play("pop");
+    }, true);
+    Bgm.updateUI();
+    fitLandingClass();
+    try {
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => fitLandingClass());
+        ro.observe($("ttView"));
+      }
+    } catch {}
+    window.addEventListener("resize", fitLandingClass);
+    window.addEventListener("orientationchange", () => setTimeout(fitLandingClass, 80));
 
     window.addEventListener("keydown", (e) => {
       if (!win.classList.contains("open") || !G) return;
@@ -2975,17 +3212,21 @@
     if (!app.dataset.ready) { app.dataset.ready = "1"; initDOM(); }
     ensureLobbyChannel();
     try { DiceAudio.preload(); } catch {}
+    try { fitLandingClass(); } catch {}
+    try { Bgm.start(); } catch {}
     const room = opts && opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) : "";
     if (room && !inRoom) {
       const jc = $("ttJoinCode"); if (jc) jc.value = room;
       joinRoom(room);
     } else render();
   }
-  function minimize() { win.classList.remove("open"); document.body.classList.remove("tt-window-open"); if (taskBtn) taskBtn.classList.remove("pressed"); }
+  function minimize() { win.classList.remove("open"); document.body.classList.remove("tt-window-open"); if (taskBtn) taskBtn.classList.remove("pressed"); try { Bgm.stop(); } catch {} try { closeBgmPop(); } catch {} }
   function close() {
     win.classList.remove("open");
     document.body.classList.remove("tt-window-open");
     if (taskBtn) { taskBtn.classList.add("hidden"); taskBtn.classList.remove("pressed"); }
+    try { Bgm.stop(); } catch {}
+    try { closeBgmPop(); } catch {}
     leaveLobbyChannel();
   }
   function reset() {
@@ -3045,6 +3286,12 @@
         center: cn ? getComputedStyle(cn).backgroundImage : null, centerLogo: !!document.querySelector(".tt-center-logo") }; },
     diceAudioLog: () => DiceAudio.log(),
     diceAudioSources: () => Object.assign({}, DiceAudio.sources),
+    /* v7.7 — BGM·뽁 효과음 검증 API */
+    bgm: () => Bgm.state(),
+    bgmLog: () => Bgm.log(),
+    bgmSource: BGM_SRC,
+    bgmToggle: () => { Bgm.toggle(); return Bgm.state(); },
+    bgmSetVolume: (v) => { Bgm.setVolume(v); return Bgm.state(); },
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
   };
   window.TravelTown = Api;
