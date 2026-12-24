@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -7,6 +7,7 @@
    - v7.1: 말 이동 380ms/칸 포물선 홉 · 희·노 리액션 오버레이(통행료 분할/이벤트/파산) · 캐릭터 표정 54종(6명×9표정) · 남녀 한국어 음성 24종(CharacterVoicePlayer)
    - v7.2: 말 토큰·도시 랜드마크 이모지·HUD 감정 얼굴·건물 아이콘 확대 + 음성 24줄 상황·성별 정밀 매칭(독점 완성 joy_02 / 랜드마크 joy_03 / 토지 구매 joy_01 / 파산 despair_02 / 건물 피해 여성 sad_03 / 남의 땅 남성 sad_03)
    - v7.3: 🏠 공개 방 목록 대기실(Presence 채널 traveltown:__lobby__ · 공개/비공개 토글) · ⚡ 빠른 입장 · 건물 배지 SVG 교체로 가격 겹침 0 · 왕실 금빛 주사위 9프레임 롤링 애니메이션 + 1~6 눈금 SVG + CC0 실녹음 주사위 소리(throw/land-wood)
+   - v7.4: 🗺️ 상단 랜드마크 배너(board-banner.webp) · 중앙 세계지도 일러스트 보드(board-center.webp) · 금빛 주사위/턴 배지/상태줄 프로스트 오버레이 · 주사위 굴리기 버튼 골드 글로우
 */
 (function () {
   "use strict";
@@ -16,7 +17,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.3";
+  const VERSION = "7.4";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -2055,6 +2056,7 @@
     game.className = "tt-pane tt-game"; game.id = "ttPaneGame";
     game.innerHTML = `
       <div class="tt-hud" id="ttHud"></div>
+      <div class="tt-hero-banner" id="ttHeroBanner"><img src="/traveltown/board-banner.webp" alt="트래블타운 세계여행 보드게임" draggable="false"></div>
       <div class="tt-board-wrap" id="ttBoardWrap"></div>
       <div class="tt-panel">
         <div class="tt-panel-head"><span class="tt-panel-title">📜 여행 일지</span><span class="tt-effects" id="ttEffects"></span></div>
@@ -2329,7 +2331,6 @@
     });
     const center = document.createElement("div"); center.className = "tt-center";
     center.innerHTML = `
-      <div class="tt-center-logo"><span class="tt-cl-globe">🌍</span><b>트래블타운</b><small>세계여행 보드게임</small></div>
       <div class="tt-dice-stage" id="ttDiceStage">
         <div class="tt-dice-pair" id="ttDicePair">
           <div class="tt-die tt-royal" id="ttDice1">${royalDieSvg(0, "crown")}</div>
@@ -2655,7 +2656,7 @@
 
     const logEl = $("ttLog");
     if (logEl) {
-      const lines = (G.log || []).slice(0, 5);
+      const lines = (G.log || []).slice(0, 12);
       logEl.innerHTML = lines.map((l, idx) => `<div class="tt-log-line ${idx === 0 ? "now" : ""}">${escapeHtml(l.t)}</div>`).join("") || `<div class="tt-log-line">주사위를 굴려 세계여행을 시작하세요!</div>`;
     }
     const effEl = $("ttEffects");
@@ -2916,6 +2917,10 @@
     _quickMatch: quickMatch,
     diceAnim: () => ({ active: diceAnimActive, frame: diceAnimFrame, frames: 9, seq: lastDiceSeq, d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, sheet: DICE_SHEET_URL }),
     _royalDie: (v, emblem) => royalDieSvg(v, emblem || "crown"),
+    /* v7.4 — 새 배너·세계지도 보드 아트 검증 API */
+    boardArt: () => { const bn = document.querySelector(".tt-hero-banner img"), cn = document.querySelector(".tt-center");
+      return { banner: bn ? { ok: bn.complete && bn.naturalWidth > 0, w: bn.naturalWidth, h: bn.naturalHeight, src: bn.getAttribute("src") } : null,
+        center: cn ? getComputedStyle(cn).backgroundImage : null, centerLogo: !!document.querySelector(".tt-center-logo") }; },
     diceAudioLog: () => DiceAudio.log(),
     diceAudioSources: () => Object.assign({}, DiceAudio.sources),
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
