@@ -159,7 +159,7 @@
   const EANIM_FX_JOY = `<span class="tt-art-fx tt-fx-joy" aria-hidden="true"><i style="--x:-8%;--d:0s;--t:1.15s">♪</i><i style="--x:104%;--d:.22s;--t:1.28s">♫</i><i style="--x:8%;--d:.55s;--t:1.05s">✦</i><i style="--x:88%;--d:.1s;--t:1.2s">✧</i><i style="--x:46%;--d:.75s;--t:1.22s">♪</i></span>`;
   const EANIM_FX_DESPAIR = `<span class="tt-art-fx tt-fx-despair" aria-hidden="true"><i style="--x:86%;--d:.1s;--t:1.35s">💧</i><i style="--x:12%;--d:.62s;--t:1.5s">💧</i></span>`;
   const EmotionAnim = (function () {
-    let timer = null, reduce = false, frozen = false;
+    let timer = null, reduce = false, frozen = false, frozenAt = 0;
     const preloaded = {};
     const log = [];
     try {
@@ -227,7 +227,22 @@
     function stats() {
       return { running: !!timer, reduce: reduce, frozen: frozen, stepMs: EANIM_STEP, joyFrames: EANIM_JOY.slice(), despairSteps: EANIM_DESPAIR, preloaded: Object.keys(preloaded).length, log: log.slice(-32) };
     }
-    function freeze(on) { frozen = !!on; if (!frozen) tick(); return frozen; }
+    function freeze(on) {
+      const next = !!on;
+      if (next === frozen) return frozen;
+      if (next) { frozen = true; frozenAt = Date.now(); }
+      else {
+        /* v8.2 — 멈춘 시간만큼 기준 시각을 밀어 재개할 때 프레임이 튀지 않는다 */
+        const dt = frozenAt ? (Date.now() - frozenAt) : 0;
+        frozen = false; frozenAt = 0;
+        if (dt > 0) document.querySelectorAll("[data-eanim]").forEach((el) => {
+          const t = Number(el.dataset.t0 || 0);
+          if (t) el.dataset.t0 = String(t + dt);
+        });
+        tick();
+      }
+      return frozen;
+    }
     return { start, stop, tick, preload, state, stats, freeze, currentFrame, frameAt: eanimFrameAt, cat: eanimCat, reduce: () => reduce };
   })();
 
