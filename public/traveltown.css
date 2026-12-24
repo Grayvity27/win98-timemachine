@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.4 — 4인 실시간 멀티 세계여행 보드게임 ===== */
+/* ===== 🌍 트래블타운 v7.5 — 4인 실시간 멀티 세계여행 보드게임 ===== */
 .tt-window {
   left: calc(50% - 199px);
   top: 10px;
@@ -74,6 +74,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-btn-gold:disabled { box-shadow: 0 2px 0 #8a7a55; }
 .tt-btn-blue { background: linear-gradient(180deg, #63b6ff 0%, #2f8fe8 55%, #1b66c9 100%); color: #fff; border-color: #cde8ff; box-shadow: 0 3px 0 #144e9c; }
 .tt-btn-green { background: linear-gradient(180deg, #7ce08f 0%, #3dbb5c 60%, #229544 100%); color: #fff; border-color: #d6ffe0; box-shadow: 0 3px 0 #176b31; }
+.tt-btn-red { background: linear-gradient(180deg, #ff8f7d 0%, #ee4b3f 58%, #cb2a24 100%); color: #fff; border-color: #ffd9d3; box-shadow: 0 3px 0 #8c1a14, inset 0 1px 0 rgba(255,255,255,.35); }
 .tt-btn-ghost2 { background: linear-gradient(180deg, #ffffff, #e3ecfa); color: #2c4a78; border-color: #fff; font-size: 10.5px; box-shadow: 0 2px 0 #9fb4d4; }
 .tt-btn-sm { min-height: 28px; font-size: 10.5px; padding: 3px 8px; border-radius: 9px; }
 .tt-btn-big { min-height: 50px; font-size: 16px; border-radius: 14px; flex-direction: row; }
@@ -345,11 +346,23 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-t-city.owned { border-color: var(--own, #444); }
 .tt-t-city.owned::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--own, #666); z-index: 2; }
 .tt-t-city.owned::after { content: ""; position: absolute; inset: 0; background: var(--own, #666); opacity: .16; pointer-events: none; }
-/* v7.3 — 건물 배지: 이모지 글리프가 가격 글자 위로 넘치지 않도록 정확한 크기 SVG 배지 */
-.tt-tile-bld { position: absolute; bottom: 6.95px; left: 50%; top: auto; transform: translateX(-50%); width: 7.5px; height: 7.5px; line-height: 0; z-index: 3; display: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
-.tt-tile.owned .tt-tile-bld { display: block; }
-.tt-tile-bld svg { width: 100%; height: 100%; display: block; }
-.tt-tile.owned.lv-3 .tt-tile-bld { width: 7.8px; height: 7.8px; bottom: 6.62px; }
+/* v7.5 — 소유 도시 타일: 컨셉 시트 건물 스프라이트가 단계마다 커지며 이름/가격과 겹치지 않는 가운데 띠에 배치 */
+.tt-t-city.owned .tt-tile-ico { display: none; }
+.tt-t-city.owned .tt-tile-name { margin-top: 1px; }
+.tt-tile-bld { position: absolute; left: 0; right: 0; top: 8px; bottom: 6px; z-index: 3; display: none; align-items: center; justify-content: center; pointer-events: none; line-height: 0; }
+.tt-tile.owned .tt-tile-bld { display: flex; }
+.tt-bld-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+.tt-tile.owned.lv-0 .tt-bld-img { height: 80%; }
+.tt-tile.owned.lv-1 .tt-bld-img { height: 86%; }
+.tt-tile.owned.lv-2 .tt-bld-img { height: 94%; }
+.tt-tile.owned.lv-3 .tt-bld-img { height: 100%; filter: drop-shadow(0 0 1.6px rgba(255,220,90,.95)) drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.tt-bld-pill {
+  position: absolute; right: 0.6px; bottom: 2.6px; height: 6.2px; font-size: 4.5px; font-weight: 900; line-height: 1.42; letter-spacing: -.2px;
+  padding: 0 1.3px; border-radius: 2.4px; color: #5a2d00; background: linear-gradient(180deg, #fff8d2, #ffc93a); border: .5px solid #b97a00;
+  box-shadow: 0 0.5px 0 rgba(0,0,0,.28); white-space: nowrap; z-index: 4;
+}
+.tt-tile.owned.lv-3 .tt-bld-pill { background: linear-gradient(180deg, #fff2a8, #ffb300); }
+.tt-t-city.owned.lv-3 { box-shadow: inset 0 0 0 1.5px #ffd15c, 0 0 5px rgba(255,205,60,.9); }
 .tt-tile.fest::after { opacity: .26 !important; }
 .tt-tile.up .tt-tile-price::after { content: "↑"; color: #0b8a3a; }
 .tt-tile.down .tt-tile-price::after { content: "↓"; color: #c62c2c; }
@@ -697,6 +710,99 @@ body.tt-window-open .office-helper { display: none !important; }
 @keyframes ttTokenBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -62%); } }
 @keyframes ttEmoPop { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 70% { transform: translateX(-50%) scale(1.25); opacity: 1; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
 @keyframes ttReadyPulse { 0%, 100% { box-shadow: 0 3px 0 #c47a00, 0 0 0 0 rgba(255,210,63,.75); } 50% { box-shadow: 0 3px 0 #c47a00, 0 0 0 5px rgba(255,210,63,0); } }
+
+/* ============================================================
+   v7.5 — 건물 업그레이드 팝업 (컨셉 시트 스타일)
+============================================================ */
+.tt-decide-upgrade { background: linear-gradient(180deg, #fffef5 0%, #fff3c4 62%, #ffe79a 100%); }
+.tt-upg-preview { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 5px; }
+.tt-upg-card {
+  position: relative; width: 96px; padding: 5px 4px 3px; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: linear-gradient(180deg, #ffffff, #eaf4ff); border: 2px solid #bcd6f2; box-shadow: 0 2px 0 rgba(30,70,130,.16), inset 0 1px 0 #fff;
+}
+.tt-upg-card.next { border-color: #ffb81c; background: linear-gradient(180deg, #fffdf0, #fff0b8); box-shadow: 0 2px 0 #c98a00, 0 0 12px rgba(255,196,40,.5); }
+.tt-upg-card img { width: 78px; height: 78px; object-fit: contain; display: block; filter: drop-shadow(0 2px 2px rgba(0,20,60,.28)); }
+.tt-upg-card.next img { animation: ttUpgNextBob 1.6s ease-in-out infinite; }
+.tt-upg-card small { font-size: 8.5px; font-weight: 900; color: #3b5478; line-height: 1.1; }
+.tt-upg-card.next small { color: #8a4a00; }
+.tt-upg-lvt { position: absolute; top: 3px; left: 4px; font-size: 7px; font-weight: 900; color: #fff; background: #5b82b8; border-radius: 999px; padding: 0 4px; line-height: 1.5; }
+.tt-upg-card.next .tt-upg-lvt { background: linear-gradient(180deg, #ffb62e, #e07a00); }
+.tt-upg-arrow { font-size: 18px; font-weight: 900; color: #f08a00; text-shadow: 0 1px 0 #fff; animation: ttUpgArrow 1.1s ease-in-out infinite; }
+.tt-upg-title { font-size: 17px; font-weight: 900; color: #14284a; line-height: 1.15; margin-top: 5px; }
+.tt-upg-title small { font-size: 9px; font-weight: 800; color: #fff; background: var(--g, #2f8fe8); border-radius: 5px; padding: 1px 5px; vertical-align: 2px; margin-left: 2px; }
+.tt-upg-q { font-size: 10.5px; font-weight: 800; color: #4a3a12; margin-top: 3px; line-height: 1.35; }
+.tt-upg-q b { color: #b2470b; }
+.tt-upg-badges { display: flex; gap: 5px; margin-top: 6px; }
+.tt-upg-badge {
+  flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 4px 3px; border-radius: 9px;
+  font-size: 9px; font-weight: 800; color: #5a3a00; line-height: 1.15; white-space: nowrap;
+}
+.tt-upg-badge i { font-style: normal; font-size: 11px; }
+.tt-upg-badge b { font-size: 11px; font-weight: 900; color: #14284a; }
+.tt-upg-badge.cost { background: linear-gradient(180deg, #fff4d0, #ffe189); border: 1.5px solid #e8b93c; }
+.tt-upg-badge.toll { background: linear-gradient(180deg, #e6f8ea, #c3efcd); border: 1.5px solid #6cc98a; }
+.tt-upg-badge em { font-style: normal; font-size: 6.5px; font-weight: 900; color: #fff; background: #e0560c; border-radius: 4px; padding: 0 3px; }
+.tt-decide-upgrade .tt-modal-btns .tt-btn { font-size: 13.5px; font-weight: 900; min-height: 42px; }
+@keyframes ttUpgNextBob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.04); } }
+@keyframes ttUpgArrow { 0%, 100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+
+/* ============================================================
+   v7.5 — 빛기둥 + 황금 날개 + ‘레벨 업!’ 축하 오버레이
+============================================================ */
+.tt-levelup { position: absolute; inset: 0; z-index: 62; overflow: hidden; opacity: 0; transition: opacity .18s ease; }
+.tt-levelup[hidden] { display: none; }
+.tt-levelup.show { opacity: 1; }
+.tt-lu-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.tt-lu-scrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, rgba(44,74,160,.62) 0%, rgba(12,18,48,.90) 58%, rgba(4,7,22,.95) 100%); }
+.tt-lu-beam {
+  position: absolute; left: 50%; top: 0; width: 68%; height: 66%; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,247,200,0) 0%, rgba(255,244,170,.92) 12%, rgba(255,226,100,.62) 58%, rgba(255,208,56,0) 100%);
+  clip-path: polygon(41% 0%, 59% 0%, 100% 100%, 0% 100%); filter: blur(6px); transform-origin: 50% 0;
+  animation: ttLuBeam .5s cubic-bezier(.2,.8,.3,1) both;
+}
+.tt-lu-beam i { position: absolute; left: 50%; top: 0; width: 24%; height: 100%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,248,205,.82) 48%, rgba(255,220,80,0) 100%); filter: blur(4px); }
+.tt-lu-rays {
+  position: absolute; left: 50%; top: 44%; width: 380px; height: 380px; margin: -190px 0 0 -190px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,238,150,.55) 0deg 5deg, rgba(255,238,150,0) 5deg 16deg);
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,.95) 18%, rgba(0,0,0,.35) 46%, transparent 70%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,.95) 18%, rgba(0,0,0,.35) 46%, transparent 70%);
+  animation: ttLuRays 6s linear infinite, ttLuFadeIn .45s ease both;
+}
+.tt-lu-core { position: relative; width: 100%; height: 216px; display: flex; align-items: center; justify-content: center; margin-top: -34px; }
+.tt-lu-wings { position: absolute; left: 50%; top: 50%; width: 306px; height: 216px; transform: translate(-50%, -50%); opacity: 0; animation: ttLuWings .6s cubic-bezier(.16,1.3,.4,1) .12s both; }
+.tt-lu-wings img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.tt-lu-building { position: relative; width: 128px; height: 128px; margin-top: 26px; animation: ttLuBuild .62s cubic-bezier(.2,1.7,.45,1) .2s both; }
+.tt-lu-building img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 5px 8px rgba(0,0,20,.5)); }
+.tt-lu-flash { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.98) 0%, rgba(255,240,150,.85) 34%, rgba(255,214,60,0) 68%); animation: ttLuFlash .75s ease-out .22s both; }
+.tt-lu-text { position: relative; display: flex; align-items: center; gap: 6px; margin-top: -4px; line-height: 1; animation: ttLuText .5s cubic-bezier(.2,1.6,.4,1) .32s both; }
+.tt-lu-title {
+  font-size: 38px; font-weight: 900; letter-spacing: -1.5px; color: #ffe45c;
+  -webkit-text-stroke: 1.8px #8a4200; paint-order: stroke fill;
+  text-shadow: 0 2.5px 0 #6b2e00, 0 0 14px rgba(255,214,70,.95);
+}
+.tt-lu-sp { font-size: 22px; color: #fff3a8; text-shadow: 0 0 10px #ffd23f; animation: ttLuSpark 1s ease-in-out infinite; }
+.tt-lu-sp:last-child { animation-delay: .3s; }
+.tt-lu-badge { position: relative; display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 3px 12px 3px 4px; border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf0, #ffe27a); border: 2px solid #fff; box-shadow: 0 3px 0 #b97a00, 0 0 14px rgba(255,210,63,.7); animation: ttLuBadge .45s cubic-bezier(.2,1.6,.4,1) .5s both; }
+.tt-lu-badge b { font-size: 10.5px; font-weight: 900; color: #fff; background: linear-gradient(180deg, #ff9d2e, #e06600); border-radius: 999px; padding: 1px 7px; line-height: 1.45; }
+.tt-lu-badge span { font-size: 13px; font-weight: 900; color: #5a2d00; letter-spacing: -.4px; }
+.tt-lu-who { position: relative; margin-top: 5px; font-size: 9.5px; font-weight: 800; color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.5); animation: ttLuFadeIn .4s ease .55s both; }
+.tt-lu-stars { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tt-lu-star { position: absolute; top: -6%; width: var(--s); height: var(--s); background: var(--c); clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); filter: drop-shadow(0 0 3px rgba(255,220,80,.9)); opacity: 0; animation: ttLuStarFall var(--t) ease-in var(--d) both; }
+.tt-lu-final { position: relative; margin-top: 4px; font-size: 10px; font-weight: 900; color: #ffe98a; text-shadow: 0 1px 2px rgba(0,0,0,.5); animation: ttLuFadeIn .4s ease .7s both; }
+.tt-lu-skip { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-family: inherit; font-size: 9px; font-weight: 900; border: 0; cursor: pointer; padding: 5px 12px; border-radius: 999px; color: #14284a; background: rgba(255,255,255,.94); box-shadow: 0 2px 0 rgba(0,0,0,.25); animation: ttLuSkipIn .3s ease .6s both; }
+@keyframes ttLuBeam { 0% { transform: translateX(-50%) scaleY(.05); opacity: 0; } 55% { opacity: 1; } 100% { transform: translateX(-50%) scaleY(1); opacity: 1; } }
+@keyframes ttLuRays { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes ttLuFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ttLuWings { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.18, .72); } 60% { opacity: 1; transform: translate(-50%,-50%) scale(1.08, 1.04); } 100% { opacity: 1; transform: translate(-50%,-50%) scale(1, 1); } }
+@keyframes ttLuBuild { 0% { opacity: 0; transform: translateY(10px) scale(.5); } 62% { opacity: 1; transform: translateY(-4px) scale(1.12); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes ttLuFlash { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes ttLuText { 0% { opacity: 0; transform: scale(.4) rotate(-4deg); } 70% { opacity: 1; transform: scale(1.12) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes ttLuBadge { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes ttLuSpark { 0%, 100% { opacity: .55; transform: scale(.85) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(18deg); } }
+@keyframes ttLuStarFall { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)) scale(.5); } 12% { opacity: 1; } 100% { opacity: 0; transform: translateY(105vh) rotate(calc(var(--r) + 360deg)) scale(1); } }
+@keyframes ttLuSkipIn { 0% { opacity: 0; } 100% { opacity: 1; } }
 
 @media (max-width: 640px) {
   .tt-window {

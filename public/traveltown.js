@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -8,6 +8,7 @@
    - v7.2: 말 토큰·도시 랜드마크 이모지·HUD 감정 얼굴·건물 아이콘 확대 + 음성 24줄 상황·성별 정밀 매칭(독점 완성 joy_02 / 랜드마크 joy_03 / 토지 구매 joy_01 / 파산 despair_02 / 건물 피해 여성 sad_03 / 남의 땅 남성 sad_03)
    - v7.3: 🏠 공개 방 목록 대기실(Presence 채널 traveltown:__lobby__ · 공개/비공개 토글) · ⚡ 빠른 입장 · 건물 배지 SVG 교체로 가격 겹침 0 · 왕실 금빛 주사위 9프레임 롤링 애니메이션 + 1~6 눈금 SVG + CC0 실녹음 주사위 소리(throw/land-wood)
    - v7.4: 🗺️ 상단 랜드마크 배너(board-banner.webp) · 중앙 세계지도 일러스트 보드(board-center.webp) · 금빛 주사위/턴 배지/상태줄 프로스트 오버레이 · 주사위 굴리기 버튼 골드 글로우
+   - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
 */
 (function () {
   "use strict";
@@ -17,7 +18,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.4";
+  const VERSION = "7.5";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -94,6 +95,10 @@
   const UPGRADE_PCT = [0.5, 1.0, 2.0];      /* 0→1 주택 +50%, 1→2 빌딩 +100%, 2→3 호텔 +200% */
   const TOLL_PCT = [0, 0.25, 0.5, 1.0];     /* 통행료 25% / 50% / 100% */
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
+  /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
+  const BUILDING_IMG = ["/traveltown/buildings/land.webp", "/traveltown/buildings/lv1.webp", "/traveltown/buildings/lv2.webp", "/traveltown/buildings/lv3.webp"];
+  const WING_IMG = "/traveltown/wings.svg";
+  const LEVELUP_HOLD_MS = 2000;            /* 빛기둥+날개+레벨 업! 축하 오버레이 유지 */
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
 
   /* v7.1 — 이동/리액션 타이밍 · 표정 54종 · 남녀 음성 */
@@ -110,6 +115,7 @@
   const exprImg = (charId, expr) => "/traveltown/emotions/" + (CHARS[charId] ? charId : "jihu") + "/" + (EMOTIONS.includes(expr) ? expr : "idle") + ".webp";
 
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
+  const josaRo = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return (c % 28 === 0 || c % 28 === 8) ? "로" : "으로"; };
   const fmtN = (n) => Math.round(n).toLocaleString("en-US");
   const sleep = (ms) => new Promise((r) => setTimeout(r, window.__ttFast ? Math.min(ms, 4) : ms));
   const rnd = (n) => Math.floor(Math.random() * n);
@@ -389,12 +395,12 @@
     const AUDIO_BASE_PATH = "/traveltown/voice";
     const AUDIO_EXT = "mp3";
     const LINES = {
-      f: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"] },
-      m: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"] },
+      f: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"] },
+      m: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"] },
     };
     const FALLBACK_TEXT = {
-      f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" },
-      m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" },
+      f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…", levelup: "레벨 업!" },
+      m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…", levelup: "레벨 업!" },
     };
     let currentAudio = null;
     const lastPlayedId = new Map();   /* `${gender}:${emotion}` → 마지막 lineId */
@@ -424,8 +430,8 @@
         if (!ss || !U) return false;
         const u = new U(text || FALLBACK_TEXT[gender][emotion]);
         u.lang = "ko-KR";
-        u.pitch = Math.max(0.5, Math.min(2, (gender === "f" ? 1.25 : 0.9) + ({ excited: 0.22, joy: 0.16, sad: -0.1, despair: -0.28 }[emotion] || 0)));
-        u.rate = ({ excited: 1.08, joy: 1.05, sad: 0.92, despair: 0.82 }[emotion] || 1);
+        u.pitch = Math.max(0.5, Math.min(2, (gender === "f" ? 1.25 : 0.9) + ({ excited: 0.22, joy: 0.16, sad: -0.1, despair: -0.28, levelup: 0.24 }[emotion] || 0)));
+        u.rate = ({ excited: 1.08, joy: 1.05, sad: 0.92, despair: 0.82, levelup: 1.02 }[emotion] || 1);
         try { ss.cancel(); } catch {}
         ss.speak(u);
         return true;
@@ -436,9 +442,9 @@
       const gender = o.gender || genderOf(charId);
       let emo = (LINES[gender] && LINES[gender][emotion]) ? emotion : "joy";
       let lineId;
-      if (o.lineId && /^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId)) {
-        /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02)가 최우선 */
-        emo = o.lineId.split("_")[0];
+      if (o.lineId && (/^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId) || o.lineId === "levelup")) {
+        /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02 · 레벨업 levelup)가 최우선 */
+        emo = o.lineId === "levelup" ? "levelup" : o.lineId.split("_")[0];
         lineId = o.lineId;
       } else {
         lineId = pickLine(gender, emo, null);
@@ -760,6 +766,25 @@
     if (G && G.reaction && G.reaction.seq === seq) { G.reaction = null; publish(); }
     await sleep(80);
   }
+  /* v7.5 — 건물 업그레이드 축하: 빛기둥 + 황금 날개 + 레벨 업! (+LV3 별·축하)
+     G.levelup을 실시간 공유해 로컬·원격 모두 같은 순간에 보고 같은 성별 음성을 듣는다. 0.6초 후 건너뛰기 가능 */
+  let levelupResolver = null, levelupTimer = null, levelupStartedAt = 0;
+  async function showLevelUp(p, idx, fromLv, toLv, cost) {
+    if (!G || !p) return;
+    const tile = TILES[idx];
+    const seq = (G.levelupSeq = (G.levelupSeq || 0) + 1);
+    const hold = LEVELUP_HOLD_MS;
+    G.levelup = { seq, pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, tile: idx, city: tile.name, fromLv: fromLv, toLv: toLv, cost: cost || 0, holdMs: hold, at: Date.now() };
+    publish();
+    levelupStartedAt = Date.now();
+    await new Promise((resolve) => {
+      levelupResolver = resolve;
+      clearTimeout(levelupTimer);
+      levelupTimer = setTimeout(() => { if (levelupResolver === resolve) { levelupResolver = null; resolve(); } }, hold);
+    });
+    if (G && G.levelup && G.levelup.seq === seq) { G.levelup = null; publish(); }
+    await sleep(80);
+  }
   function emitPop(p, expr, title, opts) {
     if (!G || !p) return;
     const o = opts || {};
@@ -841,6 +866,14 @@
       if (G.reaction && reactionResolver && Date.now() - reactionStartedAt >= 900) {
         clearTimeout(reactionTimer);
         const res = reactionResolver; reactionResolver = null; res();
+        return true;
+      }
+      return false;
+    }
+    if (action.type === "skipLevelUp") {
+      if (G.levelup && levelupResolver && Date.now() - levelupStartedAt >= 600) {
+        clearTimeout(levelupTimer);
+        const res = levelupResolver; levelupResolver = null; res();
         return true;
       }
       return false;
@@ -1066,14 +1099,10 @@
     setFace(p, lv >= 3 ? "joy3" : "joy2");
     fx("build", { level: lv });
     publish();
-    if (lv >= 3 && !(opts && opts.silent)) {
-      await showReaction({
-        kind: "joy", accent: "joy", title: `🏨 ${tile.name} 호텔 완성!`, sub: `${p.name} · 최고 등급 랜드마크`,
-        single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "joy3", label: "신남", delta: `${tile.name} 호텔`, caption: "최고 등급! 통행료 100%!", voiceEmotion: "excited", voiceLine: "joy_03" }
-      }, 2200);
-      publish(); await sleep(200);
-    } else if (lv < 3) {
-      emitPop(p, "joy2", `${LEVEL_ICON[lv]} ${tile.name} ${LEVEL_NAMES[lv]} 완성!`, { delta: free ? "무료 건설" : "-" + fmt(cost) });
+    if (!(opts && opts.silent)) {
+      /* v7.5 — LV1·LV2·LV3 모두 빛기둥+날개+‘레벨 업!’ 축하 + 성별 맞춤 한국어 음성 */
+      await showLevelUp(p, idx, lv - 1, lv, free ? 0 : cost);
+      publish(); await sleep(120);
     }
   }
 
@@ -1933,7 +1962,7 @@
       dice: { d1: 0, d2: 0, seq: 0, by: null },
       pending: null, card: null, cardSeq: 0, fx: { seq: 0, type: "" }, msg: "", msgSeq: 0, log: [],
       extraRoll: false, turnState: "idle", winnerId: null, ranking: null,
-      reaction: null, reactionSeq: 0, pop: null, popSeq: 0,
+      reaction: null, reactionSeq: 0, pop: null, popSeq: 0, levelup: null, levelupSeq: 0,
     };
     lastFxSeq = 0; lastGameKey = "";
     fx("start");
@@ -2001,6 +2030,7 @@
       <div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
       <div class="tt-modal" id="ttModal" hidden><div class="tt-modal-card" id="ttModalBody"></div></div>
       <div class="tt-react" id="ttReact" hidden aria-live="assertive"></div>
+      <div class="tt-levelup" id="ttLevelUp" hidden aria-live="assertive"></div>
       <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>`;
     app.insertAdjacentHTML("beforeend", ROYAL_DEFS_SVG);
 
@@ -2127,6 +2157,11 @@
       SFX.unlock();
       if (b.dataset.act === "skipReaction") guiAction({ type: "skipReaction" });
     });
+    $("ttLevelUp").addEventListener("click", (e) => {
+      /* v7.5 — 레벨 업 축하 오버레이: 0.6초 후 버튼·오버레이 아무 곳이나 눌러 건너뛰기 */
+      SFX.unlock();
+      guiAction({ type: "skipLevelUp" });
+    });
 
     win.addEventListener("pointerdown", () => SFX.unlock(), { capture: true, passive: true });
 
@@ -2227,14 +2262,6 @@
 
   /* ---------- 게임 화면 ---------- */
   function gameKey() { return G ? [G.room, G.startedAt || 0, G.order.join(",")].join("|") : ""; }
-
-  /* v7.3 — 건물 단계 배지: 이모지 글리프가 가격 글자 위로 넘치던 문제를 없애기 위해
-     가격 위 흰 여백에 정확히 맞는 크리스프 SVG 아이콘(8px)으로 교체 */
-  const BLD_SVG = ["",
-    `<svg class="tt-bld-svg" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.6 31 15.4H26.6V29H5.4V15.4H1Z" fill="#e2552a" stroke="#8f2e12" stroke-width="1.6" stroke-linejoin="round"/><rect x="6.6" y="15.2" width="18.8" height="13.8" rx="1.2" fill="#fff3d8" stroke="#b48a4d" stroke-width="1.4"/><rect x="13.4" y="20" width="5.2" height="9" rx="1" fill="#c8512e"/><rect x="8.6" y="17.6" width="3.6" height="3.6" rx="0.7" fill="#8fd3f2" stroke="#5b8ba8" stroke-width="0.7"/><rect x="19.8" y="17.6" width="3.6" height="3.6" rx="0.7" fill="#8fd3f2" stroke="#5b8ba8" stroke-width="0.7"/><rect x="5.2" y="27.2" width="21.6" height="2.6" rx="1.2" fill="#6fc163"/></svg>`,
-    `<svg class="tt-bld-svg" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3.4" width="24" height="5.4" rx="1.6" fill="#5a7ea8" stroke="#35516f" stroke-width="1.3"/><rect x="5.6" y="7" width="20.8" height="22" rx="1.3" fill="#dcebf7" stroke="#4a6a8c" stroke-width="1.4"/><g fill="#3f648c"><rect x="8.2" y="10" width="4" height="3.4" rx="0.5"/><rect x="14" y="10" width="4" height="3.4" rx="0.5"/><rect x="19.8" y="10" width="4" height="3.4" rx="0.5"/><rect x="8.2" y="15" width="4" height="3.4" rx="0.5"/><rect x="14" y="15" width="4" height="3.4" rx="0.5"/><rect x="19.8" y="15" width="4" height="3.4" rx="0.5"/><rect x="8.2" y="20" width="4" height="3.4" rx="0.5"/><rect x="19.8" y="20" width="4" height="3.4" rx="0.5"/></g><rect x="13.4" y="23" width="5.2" height="6" rx="0.9" fill="#35516f"/><rect x="4.6" y="27.4" width="22.8" height="2.2" rx="1" fill="#8aa9c6"/></svg>`,
-    `<svg class="tt-bld-svg" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 12.6 16 2.4 31 12.6Z" fill="#d94a26" stroke="#8f2e12" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="11.6" width="24" height="17.4" rx="1.4" fill="#fbe9bf" stroke="#b48a4d" stroke-width="1.4"/><rect x="9" y="13.4" width="14" height="6" rx="1.2" fill="#c23b1f"/><rect x="12.6" y="14.3" width="1.8" height="4.2" fill="#fff"/><rect x="17.6" y="14.3" width="1.8" height="4.2" fill="#fff"/><rect x="12.6" y="15.9" width="6.8" height="1.3" fill="#fff"/><g fill="#8fd3f2" stroke="#5b8ba8" stroke-width="0.6"><rect x="6.2" y="21" width="3.4" height="3.4" rx="0.6"/><rect x="11.2" y="21" width="3.4" height="3.4" rx="0.6"/><rect x="17.4" y="21" width="3.4" height="3.4" rx="0.6"/><rect x="22.4" y="21" width="3.4" height="3.4" rx="0.6"/></g><rect x="13.2" y="23.6" width="5.6" height="5.4" rx="1" fill="#a45a2a"/><rect x="4" y="27.4" width="24" height="2.2" rx="1" fill="#e8b93c"/></svg>`,
-  ];
 
   /* v7.3 — 왕실 금빛×네이비 주사위 눈금면 (실녹음·롤링 GIF와 같은 재질: 금테 + 흰 면 + 남색 옆면 + 파란 보석) */
   const ROYAL_DEFS_SVG = `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
@@ -2486,6 +2513,58 @@
       }
     }, pop.holdMs || POP_MS);
   }
+  /* v7.5 — 🏰 레벨 업 축하 오버레이: 빛기둥 + 황금 날개 + 건물 팝 + ‘✨ 레벨 업!’ + LV 배지 (+LV3 별) */
+  let lastLevelUpSeq = 0, levelUpVoiceTimer = null;
+  function levelUpStarHtml(n) {
+    let h = "";
+    for (let i = 0; i < n; i++) {
+      const left = (i * 53 + 9) % 96 + 2;
+      const delay = ((i * 7) % 9) * 0.07 + 0.15;
+      const dur = 0.95 + ((i * 5) % 5) * 0.16;
+      const size = 7 + ((i * 3) % 4) * 2.5;
+      const rot = (i * 47) % 360;
+      const hue = i % 3 === 0 ? "#fff2a8" : (i % 3 === 1 ? "#ffd23f" : "#ffb01a");
+      h += `<i class="tt-lu-star" style="left:${left}%;--d:${delay.toFixed(2)}s;--t:${dur.toFixed(2)}s;--s:${size}px;--r:${rot}deg;--c:${hue}"></i>`;
+    }
+    return h;
+  }
+  function renderLevelUp() {
+    const el = $("ttLevelUp"); if (!el) return;
+    const lu = G && G.levelup;
+    if (!lu) {
+      if (lastLevelUpSeq) { el.hidden = true; el.classList.remove("show"); el.innerHTML = ""; el.dataset.seq = ""; lastLevelUpSeq = 0; clearTimeout(levelUpVoiceTimer); }
+      return;
+    }
+    if (lu.seq === lastLevelUpSeq) return;
+    lastLevelUpSeq = lu.seq;
+    const lv = Math.max(1, Math.min(3, lu.toLv));
+    el.dataset.lv = String(lv);
+    el.dataset.seq = String(lu.seq);
+    el.innerHTML = `<div class="tt-lu-stage lv-${lv}" data-kind="levelup">
+      <div class="tt-lu-scrim"></div>
+      <div class="tt-lu-beam"><i></i></div>
+      <div class="tt-lu-rays"></div>
+      <div class="tt-lu-core">
+        <div class="tt-lu-wings"><img src="${WING_IMG}?v=75" alt="" draggable="false"></div>
+        <div class="tt-lu-building"><span class="tt-lu-flash"></span><img src="${BUILDING_IMG[lv]}" alt="${LEVEL_NAMES[lv]}" draggable="false"></div>
+      </div>
+      <div class="tt-lu-text"><span class="tt-lu-sp">✦</span><b class="tt-lu-title">레벨 업!</b><span class="tt-lu-sp">✦</span></div>
+      <div class="tt-lu-badge"><b>LV${lv}</b><span>${LEVEL_NAMES[lv]}</span></div>
+      <div class="tt-lu-who">${escapeHtml(lu.name)}${lu.isBot ? " 🤖" : ""} · ${escapeHtml(lu.city)}</div>
+      ${lv >= 3 ? `<div class="tt-lu-stars">${levelUpStarHtml(20)}</div><div class="tt-lu-final">🏆 최고 등급 랜드마크 완성!</div>` : ""}
+      <button type="button" class="tt-lu-skip" data-act="skipLevelUp">건너뛰기 ▶</button>
+    </div>`;
+    el.hidden = false;
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    /* 음성: 업그레이드한 플레이어 캐릭터의 성별과 같은 목소리 (여성=하나·루나·하루 / 남성=지후·다니엘·렌) */
+    const gender = Voice.genderOf(lu.charId);
+    clearTimeout(levelUpVoiceTimer);
+    levelUpVoiceTimer = setTimeout(() => {
+      Voice.play(lu.charId, "levelup", { gender: gender, lineId: "levelup", role: lu.pid === myId ? "me" : "other", text: "레벨 업!" });
+    }, 180);
+  }
   let lastTurnVoiceKey = "";
   function maybeTurnVoice() {
     if (!G || G.phase !== "playing") return;
@@ -2550,7 +2629,16 @@
         el.classList.remove("lv-0", "lv-1", "lv-2", "lv-3");
         if (ownP) { el.classList.add("lv-" + st.level); el.style.setProperty("--own", charOf(ownP).color); }
         const bld = el.querySelector(".tt-tile-bld");
-        if (bld) bld.innerHTML = ownP && st.level > 0 ? BLD_SVG[st.level] : "";
+        if (bld) {
+          /* v7.5 — 타일 위 실제 건물 일러스트 스프라이트(단계별 점점 크게) + LV 배지 */
+          const bkey = ownP ? (st.level + ":" + (ownP.charId || "")) : "";
+          if (bld.dataset.k !== bkey) {
+            bld.dataset.k = bkey;
+            bld.innerHTML = ownP
+              ? `<img class="tt-bld-img" src="${BUILDING_IMG[st.level]}" alt="${LEVEL_NAMES[st.level]}" draggable="false">` + (st.level > 0 ? `<span class="tt-bld-pill">LV${st.level}</span>` : "")
+              : "";
+          }
+        }
         el.classList.toggle("fest", !!(st.festivalTurns > 0));
         el.classList.toggle("up", !!(st.tollMult && st.tollMult > 1));
         el.classList.toggle("down", !!(st.tollMult && st.tollMult < 1));
@@ -2690,6 +2778,7 @@
 
     renderReaction();
     renderPop();
+    renderLevelUp();
     maybeTurnVoice();
     renderModal();
   }
@@ -2775,16 +2864,25 @@
       const nextLv = Math.min(3, st.level + 1);
       const nextToll = Math.round(tile.price * TOLL_PCT[nextLv] * (st.tollMult || 1) / 100) * 100;
       const curToll = calcToll(pd.tile);
-      body.innerHTML = `<div class="tt-decide tt-decide-city" style="--g:${g.color}">
-        <div class="tt-decide-banner">🏡 내 도시에 도착!</div>
-        <div class="tt-decide-ico">${LEVEL_ICON[st.level]} → ${LEVEL_ICON[nextLv]}</div>
-        <div class="tt-decide-title">${tile.name} <small>${LEVEL_NAMES[st.level]} → ${LEVEL_NAMES[nextLv]}</small></div>
-        <div class="tt-decide-row"><span>건설 비용</span><b>${pd.blocked ? "🚧 건설 규제 중" : fmt(pd.cost)}${me.buildDiscount50 && !pd.blocked ? " (50% 할인)" : ""}</b></div>
-        <div class="tt-decide-row"><span>통행료 변화</span><b>${fmt(curToll)} → ${fmt(nextToll)}</b></div>
-        <div class="tt-decide-note">${LEVEL_NAMES[nextLv]}을(를) 지으면 통행료가 ${Math.round(TOLL_PCT[nextLv] * 100)}%로 올라요!</div>
+      const canPay = !pd.blocked && me.money >= pd.cost;
+      const nextName = LEVEL_NAMES[nextLv];
+      body.innerHTML = `<div class="tt-decide tt-decide-upgrade" style="--g:${g.color}">
+        <div class="tt-decide-banner">🏗️ 건물 업그레이드</div>
+        <div class="tt-upg-preview" aria-label="${LEVEL_NAMES[st.level]} → ${nextName}">
+          <div class="tt-upg-card cur lv-${st.level}"><span class="tt-upg-lvt">LV${st.level}</span><img src="${BUILDING_IMG[st.level]}" alt="${LEVEL_NAMES[st.level]}" draggable="false"><small>${LEVEL_NAMES[st.level]}</small></div>
+          <div class="tt-upg-arrow">➜</div>
+          <div class="tt-upg-card next lv-${nextLv}"><span class="tt-upg-lvt">LV${nextLv}</span><img src="${BUILDING_IMG[nextLv]}" alt="${nextName}" draggable="false"><small>${nextName}</small></div>
+        </div>
+        <div class="tt-upg-title">${tile.name} <small>${g.label}</small></div>
+        <div class="tt-upg-q">${tile.name}의 건물을 <b>LV${nextLv} ${nextName}</b>${josaRo(nextName)} 업그레이드 하시겠습니까?</div>
+        <div class="tt-upg-badges">
+          <span class="tt-upg-badge cost"><i>🏗️</i> 건설비 <b>${pd.blocked ? "건설 규제 중" : fmt(pd.cost)}</b>${me.buildDiscount50 && !pd.blocked ? `<em>50% 할인</em>` : ""}</span>
+          <span class="tt-upg-badge toll"><i>💰</i> 통행료 <b>${fmt(nextToll)}</b></span>
+        </div>
+        <div class="tt-decide-note">${nextName} 완성 시 통행료 ${fmt(curToll)} → ${fmt(nextToll)} (${Math.round(TOLL_PCT[nextLv] * 100)}%) · 보유 ${fmt(me.money)}</div>
         <div class="tt-modal-btns">
-          <button type="button" class="tt-btn tt-btn-gold" data-act="upgrade" data-type="upgrade" ${pd.blocked || me.money < pd.cost ? "disabled" : ""}>${LEVEL_ICON[nextLv]} ${LEVEL_NAMES[nextLv]} 건설 ${pd.blocked ? "" : fmt(pd.cost)}</button>
-          <button type="button" class="tt-btn tt-btn-ghost2" data-act="skip" data-type="skip">저축하기</button>
+          <button type="button" class="tt-btn tt-btn-green tt-upg-ok" data-act="upgrade" data-type="upgrade" ${canPay ? "" : "disabled"}>✓ 업그레이드</button>
+          <button type="button" class="tt-btn tt-btn-red tt-upg-cancel" data-act="skip" data-type="skip">✕ 취소</button>
         </div></div>`;
     } else if (pd.kind === "pickCity") {
       let cards = "";
@@ -2832,8 +2930,9 @@
       if (view !== "game") {
         const m = $("ttModal"); if (m) m.hidden = true; lastModalKey = "";
         const r = $("ttReact"); if (r) { r.hidden = true; r.classList.remove("show"); r.innerHTML = ""; }
+        const lu = $("ttLevelUp"); if (lu) { lu.hidden = true; lu.classList.remove("show"); lu.innerHTML = ""; }
         const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
-        lastReactionSeq = 0; lastPopSeq = 0;
+        lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0;
       }
     }
     if (view === "landing") renderLanding();
@@ -2895,6 +2994,7 @@
     speakVoice: (charId, emotion, opts) => Voice.play(charId, emotion, opts),
     stopVoice: () => Voice.stop(),
     reaction: () => (G ? G.reaction : null),
+    levelUp: () => (G ? G.levelup : null),
     timings: () => ({ hopMs: HOP_MS, rollPauseMs: ROLL_PAUSE_MS, tollHoldMs: TOLL_HOLD_MS, reactHoldMs: REACT_HOLD_MS, popMs: POP_MS }),
     _debugArrive: (pid, idx) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); p.pos = idx; publish(); return resolveArrival(p, 0).then(() => true).catch((e) => { console.warn("arrive err", e); return false; }); },
     tiles: () => TILES,
