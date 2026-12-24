@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v7.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
    - 34칸 세계 보드(출발 → 서울/부산/제주 … 런던) · 도시 24곳(7개 지역) · 찬스 40종(기본 12 + 추가 28)
    - 도시 성장 4단계: 토지 → 주택(+50%) → 빌딩(+100%) → 호텔(+200%) · 통행료 25/50/100%
    - 6명 캐릭터(지후·하나·다니엘·루나·렌·하루) 고유 능력치(행운·재력·투자·이동)
@@ -6,6 +6,7 @@
    - AI 봇으로 혼자서도 즉시 플레이 · WebAudio 아케이드 효과음 15종(소리 끔 존중)
    - v7.1: 말 이동 380ms/칸 포물선 홉 · 희·노 리액션 오버레이(통행료 분할/이벤트/파산) · 캐릭터 표정 54종(6명×9표정) · 남녀 한국어 음성 24종(CharacterVoicePlayer)
    - v7.2: 말 토큰·도시 랜드마크 이모지·HUD 감정 얼굴·건물 아이콘 확대 + 음성 24줄 상황·성별 정밀 매칭(독점 완성 joy_02 / 랜드마크 joy_03 / 토지 구매 joy_01 / 파산 despair_02 / 건물 피해 여성 sad_03 / 남의 땅 남성 sad_03)
+   - v7.3: 🏠 공개 방 목록 대기실(Presence 채널 traveltown:__lobby__ · 공개/비공개 토글) · ⚡ 빠른 입장 · 건물 배지 SVG 교체로 가격 겹침 0 · 왕실 금빛 주사위 9프레임 롤링 애니메이션 + 1~6 눈금 SVG + CC0 실녹음 주사위 소리(throw/land-wood)
 */
 (function () {
   "use strict";
@@ -15,7 +16,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "7.2";
+  const VERSION = "7.3";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -201,15 +202,9 @@
         noise(t + 0.1, 0.22, { freq: 6000, q: 0.8, gain: 0.05 });
         tone(t + 0.3, note.E6, 0.18, { type: "sine", gain: 0.12 });
       },
-      /* 3. 주사위 — 나무 주사위 굴러가는 톡톡 소리 */
+      /* 3. 주사위 — v7.3: 합성음 대신 CC0 실녹음(throw → land-wood) 재생 */
       dice() {
-        const t = ac.currentTime + 0.01;
-        for (let i = 0; i < 7; i++) {
-          const at = t + i * 0.075 + Math.random() * 0.02;
-          noise(at, 0.045, { freq: 900 + Math.random() * 600, q: 2.5, gain: 0.22 });
-          tone(at, 180 + Math.random() * 80, 0.04, { type: "square", gain: 0.07, end: 0.0001 });
-        }
-        noise(t + 0.56, 0.07, { freq: 520, q: 1.2, gain: 0.18 });
+        playDiceSequence();
       },
       /* 4. 말 한 칸 이동 — 가벼운 나무 말 톡 */
       hop() {
@@ -331,6 +326,55 @@
     }
     return { play, unlock, log: () => log.slice(), last: () => lastSound, types: () => Object.keys(LIB) };
   })();
+
+  /* ============================================================
+     🎧 v7.3 — 실녹음 주사위 효과음 (CC0 / Public Domain) · HTMLAudioElement
+       · dice-throw.mp3     : Freesound "Shaking Dice.flac" by qubodup (CC0 1.0)
+                              https://freesound.org/people/qubodup/sounds/189320/ — 19.60~20.22s 흔들기 구간
+       · dice-land-wood.mp3 : OpenGameArt "Wooden dice on wodden table roll" by Wuzzy (CC0 1.0)
+                              https://opengameart.org/content/wooden-dice-on-wodden-table-roll — 앞 0.95s 나무 탁자 굴림/튈김
+     window.__win98Muted 이면 재생하지 않고 log 에만 남깁니다.
+  ============================================================ */
+  const DiceAudio = (function () {
+    const SRC = { throw: "/traveltown/sfx/dice-throw.mp3", land: "/traveltown/sfx/dice-land-wood.mp3" };
+    const cache = {};
+    const log = [];
+    const isMuted = () => !!window.__win98Muted;
+    function get(kind) {
+      if (!(kind in cache)) {
+        try {
+          const a = new Audio(SRC[kind]);
+          a.preload = "auto";
+          a.volume = kind === "throw" ? 0.85 : 0.95;
+          cache[kind] = a;
+        } catch { cache[kind] = null; }
+      }
+      return cache[kind];
+    }
+    function play(kind) {
+      const entry = { kind: kind, src: SRC[kind], at: Date.now(), muted: isMuted(), played: false, error: "" };
+      log.push(entry); if (log.length > 80) log.shift();
+      if (entry.muted) return entry;
+      try {
+        const a = get(kind);
+        if (!a) return entry;
+        try { a.pause(); } catch {}
+        try { a.currentTime = 0; } catch {}
+        const pr = a.play();
+        if (pr && pr.then) pr.then(() => { entry.played = true; }).catch((e) => { entry.error = String((e && e.message) || e); });
+        else entry.played = true;
+      } catch (e) { entry.error = String((e && e.message) || e); }
+      return entry;
+    }
+    function preload() { get("throw"); get("land"); }
+    return { play, preload, log: () => log.slice(), last: () => log[log.length - 1] || null, sources: SRC };
+  })();
+  function playDiceSequence() {
+    clearTimeout(diceLandTimer); diceLandTimer = null;
+    DiceAudio.play("throw");
+    const delay = window.__ttFast ? 4 : ROLL_PAUSE_MS;
+    diceLandTimer = setTimeout(() => { diceLandTimer = null; DiceAudio.play("land"); }, delay);
+  }
 
   /* ============================================================
      🎙️ CharacterVoicePlayer v7.1 — 남녀 한국어 음성 24종 (vo_{m|f}_{emotion}_{01..03}.mp3)
@@ -631,6 +675,14 @@
   let lastGameKey = "";
   let toastMsg = "", toastAt = 0;
   let actionSentAt = 0;
+  /* v7.3 — 공개 방 대기실(공용 Presence) · 빠른 입장 */
+  const LOBBY_TOPIC = "traveltown:__lobby__";
+  const LOBBY_REFRESH_MS = 30000;
+  let lobbyCh = null, lobbyConn = "", lobbyPeersRaw = [], lobbyRefreshTimer = null, lobbyTrackSig = "", openRoomsSig = "";
+  let lobbyTrackPending = null, lobbyTrackTimer = null, lobbyLastTrackAt = 0;
+  /* v7.3 — 왕실 주사위 롤링 애니메이션 · 실녹음 딜레이 타이머 */
+  let lastDiceSeq = 0, diceRollTimer = null, diceFrameTimer = null, diceAnimFrame = 0, diceAnimActive = false;
+  let diceLandTimer = null;
   try { myId = (window.SupabaseRealtime && window.SupabaseRealtime.clientKey) || "me"; } catch {}
 
   const CONN_LABEL = {
@@ -663,6 +715,7 @@
     if (!G) return;
     G.rev = (G.rev || 0) + 1;
     if (mode === "host" && ch) { try { ch.send("state", G); } catch {} }
+    if (mode === "host") syncLobbyPresence();
     render();
   }
   function pushLog(text) {
@@ -1346,6 +1399,7 @@
     if ((mode === "host" || mode === "local") && L) {
       L.hostName = myNick;
       if (mode === "host" && !G) broadcastLobby();
+      if (mode === "host") syncLobbyPresence();
     }
     const lobbyPane = $("ttPaneLobby");
     if (lobbyPane && lobbyPane.classList.contains("active")) renderLobby();
@@ -1426,6 +1480,8 @@
     inRoom = false; L = null; G = null; roomCode = null; mode = "local"; lobbyReceived = false; lobbyError = "";
     connStatus = "offline"; pendingResolver = null; clearTimeout(pendingTimer);
     lastGameKey = ""; lastViewKey = ""; lastModalKey = "";
+    /* v7.3 — 방을 떠나면 공개 대기실 목록에서도 즉시 내립니다 */
+    if (lobbyCh) syncLobbyPresence();
   }
 
   function connectChannel() {
@@ -1450,10 +1506,181 @@
   }
   function myTrack() { return { id: myId, name: myNick, charId: myChar || "", isHost: mode === "host" }; }
 
-  function broadcastLobby() { if (mode === "host" && ch && L) { try { ch.send("lobby", L); } catch {} } }
+  function broadcastLobby() { if (mode === "host" && ch && L) { try { ch.send("lobby", L); } catch {} } if (mode === "host" && L) syncLobbyPresence(); }
   function requestLobby() { if (ch) { try { ch.send("req_lobby", { id: myId }); } catch {} } }
   function sendHello() { if (ch) { try { ch.send("hello", { id: myId, name: myNick, charId: myChar || "", isHost: mode === "host" }); } catch {} } }
   function updateTrack() { if (ch && ch.isJoined()) { try { ch.track(myTrack()); } catch {} } }
+
+  /* ============================================================
+     🏠 v7.3 — 공개 방 목록 대기실 (공용 Presence 채널 traveltown:__lobby__)
+       SQL 테이블 없이, 공개 방 호스트가 자기 방 메타를 presence 로 track → 모두가 실시간 수신.
+       비공개/로컬 모드/방 나감 이면 즉시 visitor 상태로 바꿔 목록에서 내립니다.
+  ============================================================ */
+  function lobbyModeLabel() {
+    const len = (L && L.settings && L.settings.length) || "basic";
+    return len === "short" ? "15턴" : len === "basic" ? "25턴" : "끝장전";
+  }
+  function lobbyTrackState() {
+    if (mode === "host" && inRoom && L && roomCode && roomCode !== "LOCAL" && L.isPublic !== false) {
+      const hostName = String(myNick || L.hostName || "호스트").slice(0, NICK_MAX) || "호스트";
+      return {
+        role: "host", id: myId, code: roomCode,
+        hostName: hostName,
+        title: hostName + "의 여행방",
+        humanCount: (L.seats || []).filter((s) => !s.isBot).length,
+        maxPlayers: Number(L.settings && L.settings.maxPlayers) || 4,
+        modeLabel: lobbyModeLabel(),
+        status: G ? "playing" : "waiting",
+        updatedAt: Date.now(),
+      };
+    }
+    return { role: "visitor", id: myId };
+  }
+  function lobbySigOf(st) {
+    return st.role === "host" ? [st.code, st.hostName, st.title, st.humanCount, st.maxPlayers, st.modeLabel, st.status].join("|") : "visitor";
+  }
+  /* Supabase Presence rate limit(연속 track 초과 → 서버가 채널을 비활성)을 피하려고
+     상태가 진짜 바뀐 경우만 전송하고, 전송 간격은 최소 1.1초로 벌립니다. */
+  function syncLobbyPresence() {
+    if (!lobbyCh) return;
+    const st = lobbyTrackState();
+    const sig = lobbySigOf(st);
+    if (sig === lobbyTrackSig && !lobbyTrackPending) return;
+    lobbyTrackSig = sig;
+    lobbyTrackPending = st;
+    const wait = Math.max(0, 1100 - (Date.now() - lobbyLastTrackAt));
+    if (wait === 0) { flushLobbyTrack(); return; }
+    if (!lobbyTrackTimer) lobbyTrackTimer = setTimeout(() => { lobbyTrackTimer = null; flushLobbyTrack(); }, wait);
+  }
+  function flushLobbyTrack() {
+    if (!lobbyCh || !lobbyTrackPending) return;
+    const st = lobbyTrackPending; lobbyTrackPending = null;
+    lobbyLastTrackAt = Date.now();
+    try { lobbyCh.track(st); } catch {}
+  }
+  function ensureLobbyChannel() {
+    if (lobbyCh || !window.SupabaseRealtime) return;
+    lobbyConn = "connecting"; lobbyTrackPending = null;
+    const initial = lobbyTrackState();
+    try {
+      lobbyCh = window.SupabaseRealtime.channel(LOBBY_TOPIC, {
+        key: myId,
+        onStatus: (s) => { lobbyConn = s; updateLobbyIndicator(); },
+        onPresence: (peers) => { lobbyPeersRaw = peers || []; renderOpenRooms(); },
+        onJoined: () => { updateLobbyIndicator(); syncLobbyPresence(); },
+        onReconnected: () => { updateLobbyIndicator(); syncLobbyPresence(); },
+        onError: () => { lobbyConn = "error"; updateLobbyIndicator(); },
+      });
+      lobbyCh.join({ key: myId, track: initial });
+      lobbyTrackSig = lobbySigOf(initial);
+      lobbyLastTrackAt = Date.now();
+    } catch (e) { lobbyCh = null; lobbyConn = "error"; }
+    if (lobbyRefreshTimer) clearInterval(lobbyRefreshTimer);
+    lobbyRefreshTimer = setInterval(() => {
+      if (!lobbyCh) return;
+      const st = lobbyTrackState();
+      if (st.role === "host") { lobbyLastTrackAt = Date.now(); try { lobbyCh.track(st); } catch {} }
+    }, LOBBY_REFRESH_MS);
+  }
+  function leaveLobbyChannel() {
+    if (lobbyRefreshTimer) { clearInterval(lobbyRefreshTimer); lobbyRefreshTimer = null; }
+    if (lobbyTrackTimer) { clearTimeout(lobbyTrackTimer); lobbyTrackTimer = null; }
+    lobbyTrackPending = null;
+    if (lobbyCh) { try { lobbyCh.leave(); } catch {} lobbyCh = null; }
+    lobbyConn = ""; lobbyTrackSig = ""; lobbyPeersRaw = []; openRoomsSig = "";
+  }
+  function getLobbyRooms() {
+    const rooms = [];
+    (lobbyPeersRaw || []).forEach((p) => {
+      const metas = (p.metas && p.metas.length ? p.metas : (p.state ? [p.state] : [])).filter((m) => m && m.role === "host" && m.code);
+      if (!metas.length) return;
+      const m = metas.reduce((a, b) => ((Number(b.updatedAt) || 0) > (Number(a.updatedAt) || 0) ? b : a), metas[0]);
+      const code = String(m.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+      if (!/^[A-Z0-9]{4}$/.test(code)) return;
+      const maxP = Math.min(4, Math.max(2, Number(m.maxPlayers) || 4));
+      rooms.push({
+        code: code,
+        hostId: m.id || p.key || "",
+        hostName: String(m.hostName || "호스트").slice(0, NICK_MAX),
+        title: String(m.title || ((m.hostName || "호스트") + "의 여행방")),
+        humanCount: Math.min(maxP, Math.max(1, Number(m.humanCount) || 1)),
+        maxPlayers: maxP,
+        modeLabel: String(m.modeLabel || "25턴").slice(0, 8),
+        status: m.status === "playing" ? "playing" : "waiting",
+        updatedAt: Number(m.updatedAt) || 0,
+      });
+    });
+    const byCode = {};
+    rooms.forEach((r) => { if (!byCode[r.code] || r.updatedAt > byCode[r.code].updatedAt) byCode[r.code] = r; });
+    const list = Object.keys(byCode).map((k) => byCode[k]);
+    list.sort((a, b) => {
+      const aw = a.status === "waiting" ? 0 : 1, bw = b.status === "waiting" ? 0 : 1;
+      if (aw !== bw) return aw - bw;
+      if (b.humanCount !== a.humanCount) return b.humanCount - a.humanCount;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+    return list;
+  }
+  function waitingRooms() {
+    return getLobbyRooms().filter((r) => r.status === "waiting" && r.humanCount < r.maxPlayers);
+  }
+  function updateLobbyIndicator() {
+    const live = $("ttOpenLive");
+    if (!live) return;
+    live.classList.remove("ok", "off", "connecting");
+    if (lobbyConn === "connected") { live.textContent = "🔄 실시간"; live.classList.add("ok"); }
+    else if (lobbyConn === "error") { live.textContent = "⚪ 오프라인"; live.classList.add("off"); }
+    else { live.textContent = "🟡 연결 중…"; live.classList.add("connecting"); }
+    renderOpenRooms();
+  }
+  function renderOpenRooms(force) {
+    const listEl = $("ttOpenList"); if (!listEl) return;
+    const rooms = getLobbyRooms();
+    const waitN = rooms.filter((r) => r.status === "waiting" && r.humanCount < r.maxPlayers).length;
+    const sig = JSON.stringify(rooms.map((r) => [r.code, r.hostName, r.humanCount, r.maxPlayers, r.modeLabel, r.status])) + "|" + lobbyConn + "|" + waitN;
+    if (!force && sig === openRoomsSig) return;
+    const prevRooms = openRoomsSig ? openRoomsSig.split("|")[0] : "";
+    openRoomsSig = sig;
+    const countEl = $("ttOpenCount"); if (countEl) countEl.textContent = String(rooms.length);
+    const hintEl = $("ttQuickHint"); if (hintEl) hintEl.textContent = waitN ? "지금 " + waitN + "개 방 대기 중!" : "새 공개 방 만들기";
+    const live = $("ttOpenLive");
+    if (live && lobbyConn === "connected" && prevRooms && prevRooms !== sig.split("|")[0]) {
+      live.classList.remove("spin"); void live.offsetWidth; live.classList.add("spin");
+    }
+    if (!rooms.length) {
+      listEl.innerHTML = `<div class="tt-open-empty">아직 열린 방이 없어요 — 첫 방을 만들어 보세요!</div>`;
+      return;
+    }
+    let h = "";
+    rooms.forEach((r) => {
+      const playing = r.status === "playing";
+      const full = r.humanCount >= r.maxPlayers;
+      const dis = playing || full;
+      const label = playing ? "진행중" : full ? "만석" : "입장";
+      h += `<div class="tt-open-row${dis ? " off" : ""}${playing ? " playing" : ""}" data-code="${escapeHtml(r.code)}">
+        <div class="tt-open-info">
+          <div class="tt-open-name"><span class="tt-open-home">🏠</span><span class="tt-open-title">${escapeHtml(r.title)}</span><small>${escapeHtml(r.modeLabel)}</small></div>
+          <div class="tt-open-meta"><b class="tt-open-code">${escapeHtml(r.code)}</b><span>·</span><span>👥 ${r.humanCount}/${r.maxPlayers}명</span><span>·</span><span class="tt-open-st ${playing ? "playing" : "waiting"}">${playing ? "진행중" : "대기중"}</span></div>
+        </div>
+        <button type="button" class="tt-btn tt-open-join${dis ? " dis" : " tt-btn-blue"}" data-join="${escapeHtml(r.code)}" ${dis ? "disabled" : ""}>${label}</button>
+      </div>`;
+    });
+    listEl.innerHTML = h;
+  }
+  function quickMatch() {
+    const cands = waitingRooms();
+    if (cands.length) {
+      /* 인원이 가장 많은 대기 방 → 동률이면 가장 최근 갱신 → 수용 인원 많은 방 */
+      const pick = cands.slice().sort((a, b) => (b.humanCount - a.humanCount) || ((b.updatedAt || 0) - (a.updatedAt || 0)) || (b.maxPlayers - a.maxPlayers))[0];
+      showToast("⚡ " + pick.hostName + "의 방(" + pick.code + ")에 바로 입장!");
+      saveNick();
+      joinRoom(pick.code);
+    } else {
+      showToast("열린 방이 없어 새 공개 방을 만들었어요!");
+      saveNick();
+      createRoom({ public: true });
+    }
+  }
 
   function onPresenceChange(peers) {
     const keys = new Set((peers || []).map((p) => p.key));
@@ -1543,17 +1770,21 @@
   }
 
   /* ----- 방 만들기 / 참가 ----- */
-  function createRoom() {
+  function createRoom(opts) {
+    const isPublic = !(opts && (opts.public === false || opts.isPublic === false));
     teardownRoom();
     mode = "host";
     roomCode = genCode();
     inRoom = true; lobbyReceived = true; lobbyError = "";
     L = {
       code: roomCode, hostId: myId, hostName: myNick,
+      isPublic: isPublic,
       settings: { maxPlayers: 4, difficulty: "normal", length: "basic" },
       seats: [{ id: myId, name: myNick || "호스트", charId: myChar, isBot: false, isHost: true, online: true }]
     };
     setConn("connecting");
+    ensureLobbyChannel();
+    syncLobbyPresence();
     render();
     connectChannel();
     clearTimeout(hostFallbackTimer);
@@ -1619,6 +1850,13 @@
     } else if (key === "length") {
       if (!LENGTHS[val]) return;
       L.settings.length = val;
+    } else if (key === "isPublic") {
+      if (mode !== "host") return;
+      const pub = !(val === false || val === "0" || val === 0 || val === "false");
+      if ((L.isPublic !== false) === pub) return;
+      L.isPublic = pub;
+      showToast(pub ? "🏠 공개 방 — 대기실 목록에 보여요!" : "🔒 비공개 방 — 대기실 목록에서 숨겼어요!");
+      broadcastLobby(); render(); return;
     }
     broadcastLobby(); render();
   }
@@ -1763,6 +2001,7 @@
       <div class="tt-modal" id="ttModal" hidden><div class="tt-modal-card" id="ttModalBody"></div></div>
       <div class="tt-react" id="ttReact" hidden aria-live="assertive"></div>
       <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>`;
+    app.insertAdjacentHTML("beforeend", ROYAL_DEFS_SVG);
 
     const landing = document.createElement("section");
     landing.className = "tt-pane tt-landing"; landing.id = "ttPaneLanding";
@@ -1775,6 +2014,11 @@
       </div>
       <div class="tt-landing-btns">
         <button type="button" class="tt-btn tt-btn-gold tt-btn-big" id="ttCreateBtn"><span>🚪</span> 방 만들기 <small>4자리 코드로 친구 초대</small></button>
+        <button type="button" class="tt-btn tt-btn-quick" id="ttQuickBtn"><span class="tt-quick-bolt">⚡</span> 빠른 입장 <small id="ttQuickHint">새 공개 방 만들기</small></button>
+        <div class="tt-open-rooms" id="ttOpenRooms">
+          <div class="tt-open-head"><span class="tt-open-heading">🏠 열려 있는 방 (<b id="ttOpenCount">0</b>)</span><span class="tt-open-live connecting" id="ttOpenLive">🟡 연결 중…</span></div>
+          <div class="tt-open-list" id="ttOpenList"><div class="tt-open-empty">아직 열린 방이 없어요 — 첫 방을 만들어 보세요!</div></div>
+        </div>
         <div class="tt-join-row">
           <input type="text" id="ttJoinCode" class="tt-code-input" maxlength="4" placeholder="방 코드 4자리" aria-label="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false">
           <button type="button" class="tt-btn tt-btn-blue" id="ttJoinBtn">방 참가하기</button>
@@ -1824,6 +2068,14 @@
     $("ttView").appendChild(game);
 
     $("ttCreateBtn").onclick = () => { SFX.unlock(); createRoom(); };
+    $("ttQuickBtn").onclick = () => { SFX.unlock(); quickMatch(); };
+    $("ttOpenList").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-join]"); if (!b || b.disabled) return;
+      SFX.unlock();
+      showToast("🚪 " + b.dataset.join + " 방에 입장!");
+      saveNick();
+      joinRoom(b.dataset.join);
+    });
     $("ttJoinBtn").onclick = () => { SFX.unlock(); const c = $("ttJoinCode").value; const nn = myNick; saveNick(); joinRoom(c); };
     $("ttJoinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("ttJoinBtn").click(); });
     $("ttJoinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); });
@@ -1892,6 +2144,7 @@
     if (jc && !jc.value && roomCode) jc.value = roomCode;
     syncNickUI();
     updateConnBadge();
+    updateLobbyIndicator();
   }
 
   /* ---------- 로비 ---------- */
@@ -1946,6 +2199,7 @@
     const set = L.settings;
     const seg = (key, val, label, active, dis) => `<button type="button" class="tt-set-opt ${active ? "on" : ""}" data-key="${key}" data-val="${val}" ${dis ? "disabled" : ""}>${label}</button>`;
     $("ttSettings").innerHTML = `
+      <div class="tt-set-row"><span class="tt-set-lbl">🏠 방 공개</span><div class="tt-seg">${seg("isPublic", "1", "🏠 공개", L.isPublic !== false, mode !== "host")}${seg("isPublic", "0", "🔒 비공개", L.isPublic === false, mode !== "host")}</div></div>
       <div class="tt-set-row"><span class="tt-set-lbl">👥 인원</span><div class="tt-seg">${[2, 3, 4].map((n) => seg("maxPlayers", n, n + "인", set.maxPlayers === n, !isHost)).join("")}</div></div>
       <div class="tt-set-row"><span class="tt-set-lbl">🤖 AI 난이도</span><div class="tt-seg">${["easy", "normal", "hard"].map((d) => seg("difficulty", d, DIFF_LABEL[d], set.difficulty === d, !isHost)).join("")}</div></div>
       <div class="tt-set-row"><span class="tt-set-lbl">⏱ 게임 시간</span><div class="tt-seg">${["short", "basic", "endless"].map((l) => seg("length", l, l === "short" ? "15턴" : l === "basic" ? "25턴" : "끝장전", set.length === l, !isHost)).join("")}</div></div>`;
@@ -1972,13 +2226,88 @@
   /* ---------- 게임 화면 ---------- */
   function gameKey() { return G ? [G.room, G.startedAt || 0, G.order.join(",")].join("|") : ""; }
 
-  function dieHtml(v) {
-    if (!v) return `<span class="tt-die-q">?</span>`;
-    const pos = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[v] || [];
-    return pos.map((i) => `<i style="grid-row:${Math.floor(i / 3) + 1};grid-column:${(i % 3) + 1}"></i>`).join("");
+  /* v7.3 — 건물 단계 배지: 이모지 글리프가 가격 글자 위로 넘치던 문제를 없애기 위해
+     가격 위 흰 여백에 정확히 맞는 크리스프 SVG 아이콘(8px)으로 교체 */
+  const BLD_SVG = ["",
+    `<svg class="tt-bld-svg" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.6 31 15.4H26.6V29H5.4V15.4H1Z" fill="#e2552a" stroke="#8f2e12" stroke-width="1.6" stroke-linejoin="round"/><rect x="6.6" y="15.2" width="18.8" height="13.8" rx="1.2" fill="#fff3d8" stroke="#b48a4d" stroke-width="1.4"/><rect x="13.4" y="20" width="5.2" height="9" rx="1" fill="#c8512e"/><rect x="8.6" y="17.6" width="3.6" height="3.6" rx="0.7" fill="#8fd3f2" stroke="#5b8ba8" stroke-width="0.7"/><rect x="19.8" y="17.6" width="3.6" height="3.6" rx="0.7" fill="#8fd3f2" stroke="#5b8ba8" stroke-width="0.7"/><rect x="5.2" y="27.2" width="21.6" height="2.6" rx="1.2" fill="#6fc163"/></svg>`,
+    `<svg class="tt-bld-svg" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3.4" width="24" height="5.4" rx="1.6" fill="#5a7ea8" stroke="#35516f" stroke-width="1.3"/><rect x="5.6" y="7" width="20.8" height="22" rx="1.3" fill="#dcebf7" stroke="#4a6a8c" stroke-width="1.4"/><g fill="#3f648c"><rect x="8.2" y="10" width="4" height="3.4" rx="0.5"/><rect x="14" y="10" width="4" height="3.4" rx="0.5"/><rect x="19.8" y="10" width="4" height="3.4" rx="0.5"/><rect x="8.2" y="15" width="4" height="3.4" rx="0.5"/><rect x="14" y="15" width="4" height="3.4" rx="0.5"/><rect x="19.8" y="15" width="4" height="3.4" rx="0.5"/><rect x="8.2" y="20" width="4" height="3.4" rx="0.5"/><rect x="19.8" y="20" width="4" height="3.4" rx="0.5"/></g><rect x="13.4" y="23" width="5.2" height="6" rx="0.9" fill="#35516f"/><rect x="4.6" y="27.4" width="22.8" height="2.2" rx="1" fill="#8aa9c6"/></svg>`,
+    `<svg class="tt-bld-svg" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 12.6 16 2.4 31 12.6Z" fill="#d94a26" stroke="#8f2e12" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="11.6" width="24" height="17.4" rx="1.4" fill="#fbe9bf" stroke="#b48a4d" stroke-width="1.4"/><rect x="9" y="13.4" width="14" height="6" rx="1.2" fill="#c23b1f"/><rect x="12.6" y="14.3" width="1.8" height="4.2" fill="#fff"/><rect x="17.6" y="14.3" width="1.8" height="4.2" fill="#fff"/><rect x="12.6" y="15.9" width="6.8" height="1.3" fill="#fff"/><g fill="#8fd3f2" stroke="#5b8ba8" stroke-width="0.6"><rect x="6.2" y="21" width="3.4" height="3.4" rx="0.6"/><rect x="11.2" y="21" width="3.4" height="3.4" rx="0.6"/><rect x="17.4" y="21" width="3.4" height="3.4" rx="0.6"/><rect x="22.4" y="21" width="3.4" height="3.4" rx="0.6"/></g><rect x="13.2" y="23.6" width="5.6" height="5.4" rx="1" fill="#a45a2a"/><rect x="4" y="27.4" width="24" height="2.2" rx="1" fill="#e8b93c"/></svg>`,
+  ];
+
+  /* v7.3 — 왕실 금빛×네이비 주사위 눈금면 (실녹음·롤링 GIF와 같은 재질: 금테 + 흰 면 + 남색 옆면 + 파란 보석) */
+  const ROYAL_DEFS_SVG = `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="ttGoldGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".26" stop-color="#ffd45a"/><stop offset=".56" stop-color="#d9991f"/><stop offset=".8" stop-color="#f7c64a"/><stop offset="1" stop-color="#9a6410"/></linearGradient>
+    <linearGradient id="ttFaceGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f6f4f8"/><stop offset="1" stop-color="#dcd9e4"/></linearGradient>
+    <radialGradient id="ttPipGrad" cx=".42" cy=".34" r=".74"><stop offset="0" stop-color="#62709c"/><stop offset=".36" stop-color="#1c2444"/><stop offset=".78" stop-color="#0a0e22"/><stop offset="1" stop-color="#04060e"/></radialGradient>
+    <linearGradient id="ttNavyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f4f82"/><stop offset=".45" stop-color="#1c2545"/><stop offset="1" stop-color="#0d1228"/></linearGradient>
+    <radialGradient id="ttGemGrad" cx=".36" cy=".3" r=".82"><stop offset="0" stop-color="#c4efff"/><stop offset=".45" stop-color="#3fa2f5"/><stop offset="1" stop-color="#1648a8"/></radialGradient>
+  </defs></svg>`;
+  const ROYAL_PIPS = {
+    1: [[32, 29.5]],
+    2: [[19.5, 17.5], [44.5, 41.5]],
+    3: [[19.5, 17.5], [32, 29.5], [44.5, 41.5]],
+    4: [[19.5, 17.5], [44.5, 17.5], [19.5, 41.5], [44.5, 41.5]],
+    5: [[19.5, 17.5], [44.5, 17.5], [32, 29.5], [19.5, 41.5], [44.5, 41.5]],
+    6: [[19.5, 16.8], [44.5, 16.8], [19.5, 29.5], [44.5, 29.5], [19.5, 42.2], [44.5, 42.2]],
+  };
+  const ROYAL_EMBLEM = {
+    crown: `<g transform="translate(32,60.2)"><path d="M-6.6 2.2 L-6.6 -2.4 L-3.2 -0.7 L0 -4.7 L3.2 -0.7 L6.6 -2.4 L6.6 2.2 Z" fill="url(#ttGoldGrad)" stroke="#6d4508" stroke-width="0.7" stroke-linejoin="round"/><rect x="-6.6" y="2.8" width="13.2" height="1.7" rx="0.7" fill="#ffd75e" stroke="#6d4508" stroke-width="0.5"/></g>`,
+    star: `<polygon points="32,55.9 33.2,58.8 36.3,59 33.9,61 34.6,64 32,62.4 29.4,64 30.1,61 27.7,59 30.8,58.8" fill="url(#ttGoldGrad)" stroke="#6d4508" stroke-width="0.7" stroke-linejoin="round"/>`,
+  };
+  function royalGem(cx, cy) {
+    return `<g transform="translate(${cx},${cy}) rotate(45)"><rect x="-2.9" y="-2.9" width="5.8" height="5.8" rx="1.5" fill="url(#ttGemGrad)" stroke="#1d4f9e" stroke-width="0.9"/></g><circle cx="${cx - 0.9}" cy="${cy - 1}" r="0.95" fill="#eaf8ff" opacity=".92"/>`;
+  }
+  function royalDieSvg(v, emblem) {
+    const val = Number(v) || 0;
+    const pips = ROYAL_PIPS[val] || [];
+    const pipHtml = pips.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4.7" fill="url(#ttPipGrad)"/><circle cx="${p[0] - 1.5}" cy="${p[1] - 1.65}" r="1.25" fill="#fff" opacity=".78"/>`).join("");
+    const q = val ? "" : `<text x="32" y="39" text-anchor="middle" font-size="25" font-weight="900" fill="#9aa3c4" font-family="Arial,Helvetica,sans-serif">?</text>`;
+    return `<svg class="tt-royal-svg" viewBox="0 0 64 72" aria-hidden="true">
+      <rect x="1.6" y="1.6" width="60.8" height="68.8" rx="13" fill="url(#ttGoldGrad)" stroke="#6d4508" stroke-width="2.2"/>
+      <rect x="4.6" y="4.6" width="54.8" height="62.8" rx="10.4" fill="none" stroke="#fff6c8" stroke-width="1" opacity=".65"/>
+      <rect x="7.2" y="7.2" width="49.6" height="45.2" rx="8" fill="url(#ttFaceGrad)" stroke="#bdb4c8" stroke-width="1.3"/>
+      <ellipse cx="21" cy="14" rx="12" ry="4.4" fill="#fff" opacity=".8" transform="rotate(-14 21 14)"/>
+      ${pipHtml}${q}
+      ${royalGem(8.6, 8.6)}${royalGem(55.4, 8.6)}${royalGem(8.6, 50.4)}${royalGem(55.4, 50.4)}
+      <rect x="7.2" y="54.8" width="49.6" height="11.4" rx="5" fill="url(#ttNavyGrad)" stroke="#e6b13c" stroke-width="1.4"/>
+      ${ROYAL_EMBLEM[emblem] || ROYAL_EMBLEM.crown}
+    </svg>`;
+  }
+
+  /* v7.3 — 9프레임 왕실 주사위 롤링 스프라이트(3×3)를 롤 시작→눈금 확정(ROLL_PAUSE_MS) 동안 재생 */
+  const DICE_SHEET_URL = "/traveltown/dice/dice-sheet.png";
+  function applyDiceAnimFrame(f) {
+    const el = $("ttDiceAnim"); if (!el) return;
+    const col = f % 3, row = Math.floor(f / 3) % 3;
+    el.style.backgroundPosition = (col * 50) + "% " + (row * 50) + "%";
+    el.dataset.frame = String(f);
+  }
+  function startDiceRollAnim() {
+    clearTimeout(diceRollTimer); clearInterval(diceFrameTimer);
+    diceAnimActive = true; diceAnimFrame = 0;
+    const stage = $("ttDiceStage"); if (stage) stage.classList.add("rolling");
+    applyDiceAnimFrame(0);
+    const total = window.__ttFast ? 90 : ROLL_PAUSE_MS;
+    const stepMs = Math.max(40, Math.round(total / 9));
+    diceFrameTimer = setInterval(() => {
+      diceAnimFrame = (diceAnimFrame + 1) % 9;
+      applyDiceAnimFrame(diceAnimFrame);
+    }, stepMs);
+    diceRollTimer = setTimeout(() => {
+      clearInterval(diceFrameTimer); diceFrameTimer = null; diceRollTimer = null;
+      diceAnimActive = false;
+      const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
+      render();
+    }, total);
+  }
+  function stopDiceRollAnim() {
+    clearTimeout(diceRollTimer); clearInterval(diceFrameTimer); diceRollTimer = null; diceFrameTimer = null;
+    diceAnimActive = false;
+    const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
   }
 
   function buildBoardDOM() {
+    lastDiceSeq = 0; stopDiceRollAnim();
     const wrap = $("ttBoardWrap");
     const board = document.createElement("div"); board.className = "tt-board"; board.id = "ttBoard";
     TILES.forEach((t) => {
@@ -2001,7 +2330,13 @@
     const center = document.createElement("div"); center.className = "tt-center";
     center.innerHTML = `
       <div class="tt-center-logo"><span class="tt-cl-globe">🌍</span><b>트래블타운</b><small>세계여행 보드게임</small></div>
-      <div class="tt-dice-row"><div class="tt-die" id="ttDice1">${dieHtml(0)}</div><div class="tt-die" id="ttDice2">${dieHtml(0)}</div></div>
+      <div class="tt-dice-stage" id="ttDiceStage">
+        <div class="tt-dice-pair" id="ttDicePair">
+          <div class="tt-die tt-royal" id="ttDice1">${royalDieSvg(0, "crown")}</div>
+          <div class="tt-die tt-royal" id="ttDice2">${royalDieSvg(0, "star")}</div>
+        </div>
+        <div class="tt-dice-anim" id="ttDiceAnim" aria-hidden="true"></div>
+      </div>
       <div class="tt-dice-sum" id="ttDiceSum"></div>
       <div class="tt-turn-banner" id="ttTurnBanner">—</div>
       <div class="tt-center-msg" id="ttMsg"></div>`;
@@ -2214,7 +2549,7 @@
         el.classList.remove("lv-0", "lv-1", "lv-2", "lv-3");
         if (ownP) { el.classList.add("lv-" + st.level); el.style.setProperty("--own", charOf(ownP).color); }
         const bld = el.querySelector(".tt-tile-bld");
-        if (bld) bld.textContent = ownP && st.level > 0 ? LEVEL_ICON[st.level] : "";
+        if (bld) bld.innerHTML = ownP && st.level > 0 ? BLD_SVG[st.level] : "";
         el.classList.toggle("fest", !!(st.festivalTurns > 0));
         el.classList.toggle("up", !!(st.tollMult && st.tollMult > 1));
         el.classList.toggle("down", !!(st.tollMult && st.tollMult < 1));
@@ -2286,17 +2621,21 @@
       }
     }
 
-    const rolling = G.dice && G.dice.seq && G.turnState === "rolling";
-    const d1el = $("ttDice1"), d2el = $("ttDice2");
+    const diceActive = G.dice && G.dice.seq && G.turnState === "rolling";
+    const d1el = $("ttDice1"), d2el = $("ttDice2"), stageEl = $("ttDiceStage");
+    /* v7.3 — 새 주사위 굴림(로컬·원격 모두 같은 state 수신)이면 9프레임 왕실 주사위 롤링 시작 */
+    if (G.dice && G.dice.seq && G.dice.seq !== lastDiceSeq) {
+      lastDiceSeq = G.dice.seq;
+      if (G.phase === "playing") startDiceRollAnim();
+    }
+    if (stageEl) stageEl.classList.toggle("rolling", !!diceAnimActive);
     if (d1el && d2el) {
       const v1 = G.dice ? G.dice.d1 : 0, v2 = G.dice ? G.dice.d2 : 0;
       const key = v1 + ":" + v2 + ":" + (G.dice ? G.dice.seq : 0);
-      if (d1el.dataset.k !== key) { d1el.dataset.k = key; d1el.innerHTML = dieHtml(v1); d2el.innerHTML = dieHtml(v2); }
-      d1el.classList.toggle("rolling", !!rolling);
-      d2el.classList.toggle("rolling", !!rolling);
+      if (d1el.dataset.k !== key) { d1el.dataset.k = key; d1el.innerHTML = royalDieSvg(v1, "crown"); d2el.innerHTML = royalDieSvg(v2, "star"); }
       const sumEl = $("ttDiceSum");
       if (sumEl) {
-        if (rolling && (v1 + v2) > 0) {
+        if (diceActive && (v1 + v2) > 0) {
           sumEl.innerHTML = `<b>${v1}</b> + <b>${v2}</b> = <strong>${v1 + v2}</strong>`;
           sumEl.classList.add("show");
         } else { sumEl.classList.remove("show"); sumEl.textContent = ""; }
@@ -2512,6 +2851,8 @@
     if (window.bringToFront) window.bringToFront(win);
     if (window.playClickSfx) window.playClickSfx(true);
     if (!app.dataset.ready) { app.dataset.ready = "1"; initDOM(); }
+    ensureLobbyChannel();
+    try { DiceAudio.preload(); } catch {}
     const room = opts && opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) : "";
     if (room && !inRoom) {
       const jc = $("ttJoinCode"); if (jc) jc.value = room;
@@ -2523,9 +2864,12 @@
     win.classList.remove("open");
     document.body.classList.remove("tt-window-open");
     if (taskBtn) { taskBtn.classList.add("hidden"); taskBtn.classList.remove("pressed"); }
+    leaveLobbyChannel();
   }
   function reset() {
     teardownRoom();
+    stopDiceRollAnim();
+    leaveLobbyChannel();
     lastGameKey = ""; lastViewKey = ""; lastModalKey = "";
     close();
     render();
@@ -2564,6 +2908,16 @@
     _startGame: startGame,
     _leaveRoom: leaveRoom,
     _copyInvite: copyInvite,
+    /* v7.3 — 공개 방 대기실 · 빠른 입장 · 왕실 주사위 검증 API */
+    lobbyRooms: () => getLobbyRooms(),
+    lobbyTrack: () => lobbyTrackState(),
+    lobbyConn: () => lobbyConn,
+    _lobbyPeers: () => lobbyPeersRaw,
+    _quickMatch: quickMatch,
+    diceAnim: () => ({ active: diceAnimActive, frame: diceAnimFrame, frames: 9, seq: lastDiceSeq, d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, sheet: DICE_SHEET_URL }),
+    _royalDie: (v, emblem) => royalDieSvg(v, emblem || "crown"),
+    diceAudioLog: () => DiceAudio.log(),
+    diceAudioSources: () => Object.assign({}, DiceAudio.sources),
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
   };
   window.TravelTown = Api;

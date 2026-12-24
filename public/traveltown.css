@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.2 — 4인 실시간 멀티 세계여행 보드게임 ===== */
+/* ===== 🌍 트래블타운 v7.3 — 4인 실시간 멀티 세계여행 보드게임 ===== */
 .tt-window {
   left: calc(50% - 199px);
   top: 10px;
@@ -112,6 +112,52 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-code-input::placeholder { letter-spacing: 0; font-size: 11px; color: #8aa4c8; font-weight: 700; }
 .tt-join-row .tt-btn { flex: 0 0 auto; min-height: 38px; font-size: 12.5px; }
 .tt-landing-err { min-height: 14px; margin: 2px 0 0; font-size: 9.5px; font-weight: 700; color: #b52c2c; line-height: 1.3; }
+/* v7.3 — ⚡ 빠른 입장 + 🏠 열려 있는 방 대기실 목록 */
+.tt-btn-quick {
+  min-height: 40px; font-size: 14px; border-radius: 12px; color: #fff; border-color: #ffe0b0;
+  background: linear-gradient(180deg, #ffb347 0%, #ff7a1a 55%, #e0560c 100%);
+  box-shadow: 0 3px 0 #a53c00, inset 0 1px 0 rgba(255,255,255,.45); text-shadow: 0 1px 1px rgba(120,40,0,.35);
+}
+.tt-btn-quick small { font-size: 8.5px; font-weight: 800; opacity: .95; margin-left: 2px; text-shadow: none; }
+.tt-quick-bolt { display: inline-block; font-size: 15px; filter: drop-shadow(0 1px 1px rgba(120,40,0,.4)); }
+.tt-open-rooms {
+  width: 100%; text-align: left; background: rgba(255,255,255,.8); border: 1.5px solid #9fc4ef; border-radius: 11px;
+  padding: 4px 5px 5px; box-shadow: 0 2px 0 rgba(20,70,140,.16);
+}
+.tt-open-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 3px; padding: 0 1px; }
+.tt-open-heading { font-size: 10.5px; font-weight: 900; color: #1a4eb0; white-space: nowrap; }
+.tt-open-heading b { color: #e0560c; }
+.tt-open-live {
+  font-size: 8px; font-weight: 800; white-space: nowrap; border-radius: 999px; padding: 1px 6px; line-height: 1.35;
+  border: 1px solid #b8e6c4; background: #e9f9ee; color: #176b31;
+}
+.tt-open-live.off { background: #eef2f8; border-color: #c9d6e8; color: #6a7f9e; }
+.tt-open-live.connecting { background: #fff6d6; border-color: #f0d27a; color: #8a6414; }
+.tt-open-live.spin { animation: ttLivePulse .5s ease; }
+@keyframes ttLivePulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.tt-open-list { display: flex; flex-direction: column; gap: 3px; max-height: 108px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.tt-open-row {
+  display: flex; align-items: center; gap: 5px; flex: 0 0 auto; background: #fff; border: 1.5px solid #c4d6f0; border-left: 4px solid #3dbb5c;
+  border-radius: 8px; padding: 2px 4px 2px 5px; min-height: 34px; box-shadow: 0 1.5px 0 rgba(30,70,130,.14);
+}
+.tt-open-row.playing { border-left-color: #f79f05; }
+.tt-open-row.off { background: #f4f7fc; }
+.tt-open-info { flex: 1 1 auto; min-width: 0; text-align: left; line-height: 1.18; }
+.tt-open-name { display: flex; align-items: center; gap: 3px; min-width: 0; font-size: 9.4px; font-weight: 900; color: #14284a; white-space: nowrap; }
+.tt-open-home { flex: 0 0 auto; font-size: 9px; }
+.tt-open-title { overflow: hidden; text-overflow: ellipsis; }
+.tt-open-name small { flex: 0 0 auto; font-size: 6.8px; font-weight: 800; color: #fff; background: #5a7ea8; border-radius: 4px; padding: 0 3px; line-height: 1.45; }
+.tt-open-meta { display: flex; align-items: center; gap: 2.5px; font-size: 7.6px; font-weight: 800; color: #4a6592; white-space: nowrap; }
+.tt-open-code { color: #1a4eb0; font-size: 8.4px; letter-spacing: .6px; }
+.tt-open-st { border-radius: 999px; padding: 0 4px; font-size: 7px; line-height: 1.5; font-weight: 800; }
+.tt-open-st.waiting { background: #e9f9ee; color: #176b31; }
+.tt-open-st.playing { background: #fff1cf; color: #a55800; }
+.tt-open-join { flex: 0 0 auto; min-height: 26px; font-size: 9.5px; padding: 2px 9px; border-radius: 8px; }
+.tt-open-join.dis { background: #e6edf8; color: #5b6f92; border-color: #f2f7ff; box-shadow: 0 2px 0 #8fa3c2; opacity: .9; filter: none; font-size: 8.5px; }
+.tt-open-empty {
+  font-size: 8.8px; font-weight: 700; color: #5b7aa8; text-align: center; padding: 8px 4px; line-height: 1.35;
+  background: rgba(255,255,255,.65); border: 1px dashed #b7cdea; border-radius: 8px;
+}
 
 /* ============================================================
    로비
@@ -289,12 +335,15 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-t-city .tt-tile-ico { position: static; font-size: 10.5px; line-height: .92; margin: 0 auto; filter: drop-shadow(0 1px 1px rgba(0,0,0,.28)); }
 .tt-t-city .tt-tile-name { font-size: 6.9px; line-height: 1; letter-spacing: -.55px; max-width: calc(100% - 2px); overflow: hidden; text-align: center; }
 .tt-t-city.long .tt-tile-name { font-size: 6px; letter-spacing: -.5px; }
-.tt-t-city .tt-tile-price { font-size: 6.2px; line-height: 1; margin-bottom: 0; color: #3a5478; }
+.tt-t-city .tt-tile-price { font-size: 5.9px; line-height: 1; margin-bottom: 0; color: #3a5478; }
 .tt-t-city.owned { border-color: var(--own, #444); }
 .tt-t-city.owned::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--own, #666); z-index: 2; }
 .tt-t-city.owned::after { content: ""; position: absolute; inset: 0; background: var(--own, #666); opacity: .16; pointer-events: none; }
-.tt-tile-bld { position: absolute; bottom: 6.2px; left: 50%; top: auto; transform: translateX(-50%); font-size: 9px; line-height: 1; z-index: 3; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); }
-.tt-tile.owned.lv-3 .tt-tile-bld { font-size: 9.8px; bottom: 6.2px; }
+/* v7.3 — 건물 배지: 이모지 글리프가 가격 글자 위로 넘치지 않도록 정확한 크기 SVG 배지 */
+.tt-tile-bld { position: absolute; bottom: 6.95px; left: 50%; top: auto; transform: translateX(-50%); width: 7.5px; height: 7.5px; line-height: 0; z-index: 3; display: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+.tt-tile.owned .tt-tile-bld { display: block; }
+.tt-tile-bld svg { width: 100%; height: 100%; display: block; }
+.tt-tile.owned.lv-3 .tt-tile-bld { width: 7.8px; height: 7.8px; bottom: 6.62px; }
 .tt-tile.fest::after { opacity: .26 !important; }
 .tt-tile.up .tt-tile-price::after { content: "↑"; color: #0b8a3a; }
 .tt-tile.down .tt-tile-price::after { content: "↓"; color: #c62c2c; }
@@ -347,6 +396,19 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-die i { width: 5.5px; height: 5.5px; border-radius: 50%; background: #22324c; align-self: center; justify-self: center; box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
 .tt-die .tt-die-q { grid-area: 1 / 1 / 4 / 4; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #7a8aa4; }
 .tt-die.rolling { animation: ttDiceShake .32s linear infinite; }
+/* v7.3 — 왕실 금빛×네이비 주사위: 눈금면 SVG + 9프레임 롤링 스프라이트(3×3) */
+.tt-dice-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 42px; }
+.tt-dice-pair { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.tt-die.tt-royal { width: 37px; height: 41.6px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 8px; display: block; }
+.tt-die.tt-royal .tt-royal-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,10,40,.45)); }
+.tt-dice-anim {
+  display: none; width: 124px; height: 102px; background-image: url("/traveltown/dice/dice-sheet.png");
+  background-size: 300% 300%; background-repeat: no-repeat; background-position: 0% 0%;
+  filter: drop-shadow(0 4px 5px rgba(0,20,60,.38)); will-change: background-position;
+}
+.tt-dice-stage.rolling .tt-dice-pair { display: none; }
+.tt-dice-stage.rolling .tt-dice-anim { display: block; animation: ttDiceStageIn .16s ease both; }
+@keyframes ttDiceStageIn { 0% { transform: scale(.82); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
 .tt-dice-sum { display: none; font-size: 12px; font-weight: 900; color: #14284a; background: rgba(255,255,255,.92); border-radius: 999px; padding: 1px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.2); white-space: nowrap; letter-spacing: -.2px; }
 .tt-dice-sum.show { display: block; animation: ttDiceSumPop .3s cubic-bezier(.2,1.5,.5,1); }
 .tt-dice-sum b { color: #1a4eb0; font-size: 13.5px; }
