@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.3: ✨ 레벨업 연출을 황금 빛기둥·룬 마법진·LEVEL UP! 엠블럼으로 리뉴얼(LevelUpFx 캔버스 60fps) — 소환(다크 비네트+회전 룬 마법진) → 강림(하늘에서 꽂히는 주황-황금 빛기둥·4px 흔들림·이중 충격파·십자 반짝별) → 절정(황금 왕관·월계수 LEVEL UP! 엠블럼 펀치인·렌즈 플레어·광택 스윕) → 여운(빛기둥 소멸·별 흩어짐·보드 타일 건물 톡!) · LV0→LV1/LV1→LV2 배지·LV3 MAX! · WebAudio 강림/임팩트 사운드(levelupBeam) · 남녀 음성 유지 · reduced-motion 정지 구도
    - v8.2: 💃 실제 프레임 애니메이션(EmotionAnim) — BAD·기쁨 댄스(joy1→joy2→joy3→joy2 · 240ms/프레임 · 960ms 루프) + 바운스·±7° 힙 스웨이·스쿼시/스트레치 CSS 댄스 + ♪♫✦ 반짝 음표/별 파티클 · 절망(despair1 충격→despair2 주저앉음→despair3 바닥에 엎드림 · 잔떨림 + 세로 우울선·물방울) · 슬픔/분노(anger) 잔잔한 떨림 · 리액션 오버레이/팝/상단 HUD 칩/우승 포디움 전부 적용 · 기쁨 리액션 2.8s 유지 · 감정 프레임 54장 사전 로드/디코드로 흰 깜빡임 0 · prefers-reduced-motion 정지 프레임
    - v8.1: 🎬 입장 히어로를 AI 루프 영상(landing-hero-loop.mp4 · 822×636 · 4.375초 seamless 무음 루프 · poster=landing-hero.webp) 한 장으로 교체 — 풍차 회전·벚꽃 흔들림+꽃잎·별 반짝임·지후 주먹/하나 윙크/다니엘 카드/루나 고개·지구본 비행기까지 한 화면이 통째로 살아 움직임 · v7.9 오버레이(풍차 플레이트·SVG 바퀴·크롭 패치·별·꽃잎) 전부 제거 · muted inline autoplay · prefers-reduced-motion 이면 포스터 정지 화면 · 짧은 iPhone 화면 핏 유지
    - v8.0: ✈️ 세계여행 천천히 곡선 비행(2.6s 2차 베지어 아치 항로·점선 항로 드로잉·지면 그림자·기울기·고도 스케일·승객 아바타 알약·플레이어 색 꼬리) + 착륙 순간 흰 타이어 연기 2덩이·타일 120ms 바운스·실녹음 활주로 타이어 마찰음(plane-fly.mp3·plane-tire-land.mp3 CC0, 로컬·원격 동시 재생)
@@ -14,7 +15,7 @@
    - v7.5: 🏰 컨셉 시트의 아기자기한 건물 일러스트 4단계(buildings/land·lv1·lv2·lv3.webp) · 보드 타일 성장 스프라이트+LV 배지 · 건물 업그레이드 팝업(현재→다음 그림·건설비·통행료) · 빛기둥+황금 날개+별 축하 '레벨 업!' 오버레이 + 남녀 한국어 음성(vo_f/m_levelup.mp3)
    - v7.6: ✨ 입장(랜딩) 화면 리뉴얼 — 히어로 일러스트(landing-hero.webp: 풍차·에펠탑·열기구·콜로세움·자유의 여신상·지후·하나·다니엘·루나) · 하단 여행 데스크 스트립(landing-footer.webp: PASSPORT·지도·나침반·에어메일·쌍안경) · 반짝 광택 CTA 버튼(방 만들기·빠른 입장·혼자서 AI와) · 프로스트 열려 있는 방 카드 · 4칸 방 코드 입력 · 아바타 닉네임 패널
    - v7.7: 🎵 직접 만든 Suno BGM 'Rubato Felt Piano'(bgm/theme.mp3?v=77, -18 LUFS 루프) · 상단바 🎵 1탭 끄기/켜기 + 볼륨 슬라이더 팝오버(tt_bgm_muted/tt_bgm_vol 저장, 음성·주사위·효과음과 완전 독립, 전역 소리 끔 존중) · 메뉴/버튼 '뽁!' 클릭 효과음 · 실기기 iPhone Safari 짧은 화면(390×700/667) 입장 화면 여백 보정(하단 데스크가 초록 버튼을 가리지 않음)
-   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=82, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
+   - v7.9: ✨ 살아 움직이는 입장 화면(로고 주변 흰 별 반짝임·회전 풍차·벚꽃 흔들림+흩날리는 꽃잎·지후 주먹 펌프·하나 윙크·다니엘 카드 흔들기·루나 고개 갸우뚱) · 본판 전용 Suno BGM '야운의 드립'(bgm/ingame.mp3?v=83, -22 LUFS) 크로스페이드 · 랜덤 닉네임 6,050조합 · 짧은 iPhone 화면 초록 버튼 잘림 완전 해결 · 보드 타일 크림 카드+Jua 게임 글꼴
    - v7.8: 🚀 대기실 로비 리뉴얼(목업 965F09D2 — 히어로 배너·황금 방 코드 바[4칸 XZPY·복사/공유]·왕관 방장 좌석·캐릭터 상세 보기·양피지 방 설정·AI봇/게임시작/방나가기 버튼·산토리니 푸터) + 영화급 스타워즈 하이퍼스페이스 워프 게임 시작 오프닝(보라 워프 GIF 30fps 보간 영상 + 캔버스 별 광선 스트릭 + 터빈→스냅 붐→섬광 WebAudio + 타이틀 펀치인 + BGM 더킹, 건너뛰기·reduced-motion 지원)
 */
 (function () {
@@ -25,7 +26,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.2";
+  const VERSION = "8.3";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -105,7 +106,7 @@
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
   const BUILDING_IMG = ["/traveltown/buildings/land.webp", "/traveltown/buildings/lv1.webp", "/traveltown/buildings/lv2.webp", "/traveltown/buildings/lv3.webp"];
   const WING_IMG = "/traveltown/wings.svg";
-  const LEVELUP_HOLD_MS = 2000;            /* 빛기둥+날개+레벨 업! 축하 오버레이 유지 */
+  const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
 
   /* v7.1 — 이동/리액션 타이밍 · 표정 54종 · 남녀 음성 */
@@ -449,6 +450,22 @@
         tone(t, note.A4, 0.25, { type: "sine", to: note.E4, gain: 0.12 });
         tone(t + 0.2, note.E4, 0.4, { type: "sine", gain: 0.1, vib: 4, vibRate: 4 });
       },
+      /* 17. v8.3 — 황금 빛기둥 강림 + LEVEL UP! 임팩트 (소환 스웰 → 꽂히는 붐 → 반짝 상승 화음) · 음성보다 낮게 */
+      levelupBeam() {
+        const t = ac.currentTime + 0.02;
+        /* 빛기둥이 하늘에서 떨어지는 스웰 (0.34→0.64s) */
+        noise(t + 0.34, 0.30, { type: "bandpass", freq: 520, to: 3200, q: 0.9, gain: 0.06 });
+        tone(t + 0.34, 196, 0.30, { type: "sine", to: 660, slide: 0.27, gain: 0.07, attack: 0.1 });
+        /* 바닥 꽂힘 (t+0.63s) — 낮은 붐 + 짧은 섬광 */
+        tone(t + 0.63, 98, 0.42, { type: "sine", to: 42, slide: 0.34, gain: 0.26, attack: 0.006 });
+        tone(t + 0.63, 196, 0.2, { type: "triangle", to: 98, slide: 0.16, gain: 0.1 });
+        noise(t + 0.63, 0.22, { type: "bandpass", freq: 2400, to: 420, q: 0.7, gain: 0.09 });
+        noise(t + 0.64, 0.4, { type: "highpass", freq: 5200, q: 0.5, gain: 0.035 });
+        /* LEVEL UP! 반짝임 (t+0.90s) — 밝은 화음 + 별가루 */
+        [note.C6, note.E6, note.G6, note.C7].forEach((f, i) => tone(t + 0.9 + i * 0.05, f, 0.22 + i * 0.06, { type: "triangle", gain: 0.075 }));
+        [note.G5, note.C6].forEach((f) => tone(t + 0.92, f, 0.55, { type: "sine", gain: 0.05 }));
+        for (let i = 0; i < 5; i++) tone(t + 1.04 + i * 0.07, 2300 + Math.random() * 1500, 0.1, { type: "sine", gain: 0.028 });
+      },
       /* 16. v7.7 — 메뉴 버튼 '뽁!' (둥근 나무 방울이 톡 튀는 소리 + 살짝 늦게 따라오는 작은 뽁뽁) */
       pop() {
         const t = ac.currentTime + 0.004;
@@ -539,7 +556,7 @@
      window.__win98Muted 이면 재생하지 않고 log 에만 남깁니다. (BGM 음소거와 무관)
   ============================================================ */
   const PlaneAudio = (function () {
-    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=82", land: "/traveltown/sfx/plane-tire-land.mp3?v=82" };
+    const SRC = { fly: "/traveltown/sfx/plane-fly.mp3?v=83", land: "/traveltown/sfx/plane-tire-land.mp3?v=83" };
     const VOL = { fly: 0.82, land: 0.95 };
     const cache = {};
     const log = [];
@@ -704,7 +721,7 @@
       const pill = document.createElement("div"); pill.className = "tt-flight-pill";
       pill.style.setProperty("--pc", c.color);
       pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
-      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=82" alt="" draggable="false">`;
+      pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=83" alt="" draggable="false">`;
       L.append(shadow, trail, plane, pill);
 
       const tok = tokenOf(f.pid);
@@ -877,8 +894,8 @@
        · 전역 소리 끔(window.__win98Muted)이면 잠시 멈추고, 풀리면 사용자의 BGM 설정대로 재개
        · 캐릭터 음성(CharacterVoicePlayer)·주사위 실녹음(DiceAudio)·SFX·'뽁' 소리와 완전 독립!
   ============================================================ */
-  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=82";
-  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=82";
+  const BGM_SRC = "/traveltown/bgm/theme.mp3?v=83";
+  const BGM_INGAME_SRC = "/traveltown/bgm/ingame.mp3?v=83";
   const BGM_TRACKS = { theme: BGM_SRC, ingame: BGM_INGAME_SRC };
   const BGM_DEFAULT_VOL = 0.45;
   const BGM_XFADE_MS = 900; /* v7.9 — 랜딩/로비(theme) ↔ 본판(ingame) 크로스페이드 */
@@ -3301,8 +3318,8 @@
        · 음소거·inline autoplay, 화면이 안 보이거나 다른 화면일 때는 일시정지
   ============================================================ */
   const HERO_W = 822, HERO_H = 636;
-  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=82";
-  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=82";
+  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=83";
+  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=83";
   const LandingHero = (function () {
     let inited = false, wantPlay = false;
     const reduce = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -3441,7 +3458,7 @@
           <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
       </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=82" width="822" height="118" alt="" draggable="false"></div>`;
+      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=83" width="822" height="118" alt="" draggable="false"></div>`;
     $("ttView").appendChild(landing);
     try { LandingHero.init(); } catch {}
 
@@ -3994,58 +4011,673 @@
       }
     }, pop.holdMs || POP_MS);
   }
-  /* v7.5 — 🏰 레벨 업 축하 오버레이: 빛기둥 + 황금 날개 + 건물 팝 + ‘✨ 레벨 업!’ + LV 배지 (+LV3 별) */
-  let lastLevelUpSeq = 0, levelUpVoiceTimer = null;
-  function levelUpStarHtml(n) {
-    let h = "";
-    for (let i = 0; i < n; i++) {
-      const left = (i * 53 + 9) % 96 + 2;
-      const delay = ((i * 7) % 9) * 0.07 + 0.15;
-      const dur = 0.95 + ((i * 5) % 5) * 0.16;
-      const size = 7 + ((i * 3) % 4) * 2.5;
-      const rot = (i * 47) % 360;
-      const hue = i % 3 === 0 ? "#fff2a8" : (i % 3 === 1 ? "#ffd23f" : "#ffb01a");
-      h += `<i class="tt-lu-star" style="left:${left}%;--d:${delay.toFixed(2)}s;--t:${dur.toFixed(2)}s;--s:${size}px;--r:${rot}deg;--c:${hue}"></i>`;
+  /* ============================================================
+     ✨ v8.3 — 황금 빛기둥 · 룬 마법진 · LEVEL UP! 엠블럼 레벨업 (LevelUpFx)
+       · 0.00~0.35s 소환 : 보드 위 다크 비네트(0.5~0.6 · 보드는 보임) + 바닥 룬 마법진 펼침·회전
+       · 0.35~0.65s 강림 : 하늘에서 주황-황금 빛기둥이 꽂힘 → 4px 미세 흔들림 + 이중 충격파 + 십자 별
+       · 0.85~1.95s 절정 : 황금 왕관·월계수 LEVEL UP! 엠블럼 펀치인 + 렌즈 플레어 · 광택 스윕
+       · 1.90~2.78s 여운 : 빛기둥 가늘어지며 소멸 · 마법진/별 흩어짐 + 보드 타일 건물 톡! 튀어오름
+       · 에셋: levelup/beam.webp · magic-circle.webp = 레퍼런스 JPG(77B6B39E)의 밝기를 알파로 바꿔 검은
+         배경을 완전히 걷어낸 RGBA(캔버스 'lighter' 가산 합성) · emblem.webp = GIF(DBD823AC) 프레임 6의
+         왕관+월계수 LEVEL UP! 엠블럼 2× 업스케일(알파 스무딩 · 디프린지) RGBA
+       · prefers-reduced-motion → 절정 정지 구도, window.__win98Muted → SFX·음성 생략
+  ============================================================ */
+  const LevelUpFx = (function () {
+    const SRC = {
+      emblem: "/traveltown/levelup/emblem.webp?v=83",
+      beam: "/traveltown/levelup/beam.webp?v=83",
+      circle: "/traveltown/levelup/magic-circle.webp?v=83",
+    };
+    const imgs = {}, ready = {};
+    Object.keys(SRC).forEach((k) => {
+      const im = new Image();
+      im.decoding = "async";
+      im.onload = () => { ready[k] = true; };
+      im.onerror = () => { ready[k] = false; };
+      im.src = SRC[k];
+      imgs[k] = im;
+    });
+    /* 타임라인(ms) — 전체 2.78초 */
+    const TL = { scrimIn: 300, unfold: 360, beamStart: 360, land: 640, emblemIn: 850, settle: 1300, flare: 1030, afterglow: 1900, end: 2780 };
+    const REDUCE_T = 1500; /* 동작 줄이기: 절정 순간의 정지 구도 */
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3);
+    const easeOutQuad = (p) => 1 - (1 - p) * (1 - p);
+    const smooth = (p) => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+    function rng(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const isReduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    let root = null, stageEl = null, scrimEl = null, canvasEl = null, ctx = null, labelEl = null;
+    let tileEl = null, tilePop = false, m = null, stars = [], raf = 0, startedAt = 0, frozenAt = null, active = false, curSeq = 0, curLu = null, reducedMode = false;
+    let events = [];
+
+    function preload() { Object.keys(imgs).forEach((k) => { if (imgs[k].complete && imgs[k].naturalWidth > 0) ready[k] = true; }); }
+
+    function build(lu) {
+      const lv = Math.max(1, Math.min(3, lu.toLv || 1));
+      const fromLv = lu.fromLv != null ? Math.max(0, lu.fromLv) : Math.max(0, lv - 1);
+      const badge = lv >= 3 ? "MAX!" : "LV" + fromLv + " → LV" + lv;
+      root.innerHTML = `<div class="tt-lu-stage lv-${lv}" data-kind="levelup" data-lu-seq="${lu.seq}">
+        <div class="tt-lu-scrim"></div>
+        <canvas class="tt-lu-canvas" aria-hidden="true"></canvas>
+        <div class="tt-lu-labels">
+          <div class="tt-lu-badge"><b>${badge}</b><span>${LEVEL_NAMES[lv]}</span></div>
+          <div class="tt-lu-who">${escapeHtml(lu.name || "")}${lu.isBot ? " 🤖" : ""} · ${escapeHtml(lu.city || "")}</div>
+          ${lv >= 3 ? `<div class="tt-lu-final">🏆 최고 등급 랜드마크 완성!</div>` : ""}
+        </div>
+        <button type="button" class="tt-lu-skip" data-act="skipLevelUp">건너뛰기 ▶</button>
+      </div>`;
+      stageEl = root.querySelector(".tt-lu-stage");
+      scrimEl = root.querySelector(".tt-lu-scrim");
+      canvasEl = root.querySelector(".tt-lu-canvas");
+      labelEl = root.querySelector(".tt-lu-labels");
+      tileEl = null; tilePop = false;
+      const old = document.querySelector(".tt-tile.lu-pop"); if (old) old.classList.remove("lu-pop");
     }
-    return h;
-  }
+
+    function measure() {
+      const W = root.clientWidth || 382;
+      const H = root.clientHeight || 700;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cx = W / 2;
+      const emblemW = Math.min(W * 0.9, 356);
+      const emblemH = emblemW * (398 / 736);
+      const cyEmblem = H * 0.36;
+      const cyFloor = H * 0.70;
+      const cw = Math.min(W * 0.985, 430);
+      const s = cw / 908;
+      m = { W: W, H: H, dpr: dpr, cx: cx, emblemW: emblemW, emblemH: emblemH, cyEmblem: cyEmblem, cyFloor: cyFloor, cw: cw, s: s, R: 419 * s, floorCy: cyFloor + 10, ratio: 0.30 };
+      canvasEl.width = Math.max(1, Math.round(W * dpr));
+      canvasEl.height = Math.max(1, Math.round(H * dpr));
+      canvasEl.style.width = W + "px";
+      canvasEl.style.height = H + "px";
+      ctx = canvasEl.getContext("2d");
+      labelEl.style.top = Math.round(cyEmblem + emblemH * 0.5 - emblemH * 0.04 + 5) + "px";
+      stars = makeStars((curSeq || 1) * 7919 + 13);
+    }
+
+    function makeStars(seed) {
+      const r = rng(seed);
+      const out = [];
+      /* 강림 충돌 순간 바닥에서 솟구치는 십자 반짝별 */
+      for (let i = 0; i < 46; i++) {
+        const ox = (r() * 2 - 1) * m.R * 0.95;
+        const oy = (r() * 2 - 1) * m.R * 0.26;
+        out.push({
+          y0: m.cyFloor + oy, ox: ox, vx: (r() * 2 - 1) * 34, vy: -(58 + r() * 150), g: 14 * r(),
+          size: 2.2 + r() * 4.6, born: TL.land - 10 + r() * 170, life: 950 + r() * 1050,
+          tw: 3 + r() * 5, ph: r() * 6.28, rot: (r() * 2 - 1) * 0.35, tone: r(), long: 0.6 + r() * 0.8,
+        });
+      }
+      /* 절정: 엠블럼 주위에서 피어오르는 작은 별가루 */
+      for (let i = 0; i < 30; i++) {
+        out.push({
+          y0: m.cyEmblem + (r() * 2 - 1) * m.emblemH * 0.48, ox: (r() * 2 - 1) * m.emblemW * 0.52, vx: (r() * 2 - 1) * 12, vy: -(12 + r() * 46), g: -4 * r(),
+          size: 1.5 + r() * 3.2, born: TL.emblemIn + r() * 640, life: 760 + r() * 720,
+          tw: 4 + r() * 5, ph: r() * 6.28, rot: (r() * 2 - 1) * 0.3, tone: r(), long: 0.5 + r() * 0.7,
+        });
+      }
+      /* 여운: 흩어지며 위로 사라지는 티끌 */
+      for (let i = 0; i < 22; i++) {
+        out.push({
+          y0: m.cyFloor + (r() * 2 - 1) * m.R * 0.2, ox: (r() * 2 - 1) * m.R * 0.85, vx: (r() * 2 - 1) * 30, vy: -(24 + r() * 60), g: 0,
+          size: 1.2 + r() * 2.0, born: TL.afterglow - 260 + r() * 300, life: 650 + r() * 450,
+          tw: 4 + r() * 5, ph: r() * 6.28, rot: 0, tone: r(), long: 0.4,
+        });
+      }
+      return out;
+    }
+
+    function drawGlyph(g, i, w, h) {
+      const bits = (i * 73 + 19) & 63;
+      g.beginPath();
+      g.moveTo(0, -h); g.lineTo(0, h);
+      if (bits & 1) { g.moveTo(0, -h * 0.55); g.lineTo(w, -h * 0.15); }
+      if (bits & 2) { g.moveTo(0, -h * 0.05); g.lineTo(-w, h * 0.35); }
+      if (bits & 4) { g.moveTo(0, h * 0.15); g.lineTo(w, h * 0.55); }
+      if (bits & 8) { g.moveTo(-w, h * 0.72); g.lineTo(w, h * 0.72); }
+      if (bits & 16) { g.moveTo(-w, -h * 0.7); g.lineTo(w, -h * 0.7); }
+      if (bits & 32) { g.moveTo(w, -h * 0.32); g.lineTo(w, h * 0.3); }
+      g.stroke();
+    }
+
+    /* 바닥 룬 마법진 (원근 투영 회전): 바깥 룬·눈금 링은 시계 방향, 안쪽 별 문양은 반시계 방향 */
+    function drawRunes(g, T) {
+      const mth = m;
+      const p = clamp(T / TL.unfold, 0, 1);
+      const e = easeOutCubic(p);
+      const after = clamp((T - TL.afterglow) / 560, 0, 1);
+      const boost = 1 + 0.35 * Math.max(0, 1 - T / 760);
+      const alpha = e * (1 - after * after) * boost;
+      if (alpha <= 0.004) return;
+      const R = mth.R;
+      const spin = 0.00055 * T + 0.15;
+      const spin2 = -0.0009 * T;
+      const col = (a) => "rgba(255,205,95," + Math.min(1, a * alpha).toFixed(3) + ")";
+      g.save();
+      g.translate(mth.cx, mth.floorCy);
+      g.scale(1, mth.ratio);
+      g.globalCompositeOperation = "lighter";
+      g.lineCap = "round";
+      g.save();
+      g.rotate(spin);
+      g.strokeStyle = col(0.8);
+      g.lineWidth = 2.2;
+      g.beginPath(); g.arc(0, 0, R * 0.985, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = col(0.45);
+      g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, R * 0.935, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = col(0.75);
+      g.lineWidth = 1.8;
+      g.beginPath();
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const r1 = R * 0.94, r2 = R * (i % 4 === 0 ? 1.0 : 0.975);
+        g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+      }
+      g.stroke();
+      g.strokeStyle = col(0.92);
+      g.lineWidth = 2.0;
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2;
+        g.save();
+        g.rotate(a);
+        g.translate(R * 0.845, 0);
+        g.rotate(Math.PI / 2);
+        drawGlyph(g, i, R * 0.052, R * 0.072);
+        g.restore();
+      }
+      g.restore();
+      g.save();
+      g.rotate(spin2);
+      g.strokeStyle = col(0.7);
+      g.lineWidth = 1.8;
+      g.beginPath(); g.arc(0, 0, R * 0.6, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([R * 0.05, R * 0.035]);
+      g.strokeStyle = col(0.6);
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(0, 0, R * 0.69, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      g.strokeStyle = col(0.8);
+      g.lineWidth = 1.8;
+      g.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const a = ((i * 3) / 8) * Math.PI * 2;
+        const x = Math.cos(a) * R * 0.6, y = Math.sin(a) * R * 0.6;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+      g.restore();
+      g.restore();
+    }
+
+    /* GIF 레퍼런스 느낌의 넓은 반투명 황금 빛기둥 콘 (JPG 빛기둥 뒤에 가산) */
+    function drawCone(g, T, alpha, thin, drop) {
+      const mth = m;
+      const landed = T >= TL.land;
+      const bottom = landed ? mth.cyFloor : mth.cyFloor - drop * 0.9;
+      if (bottom <= 4) return;
+      const wBot = Math.max(mth.W * 0.3, mth.emblemW * 0.78) * (1 - 0.55 * thin);
+      const wTop = mth.W * 0.075 * (1 - 0.5 * thin);
+      const grad = g.createLinearGradient(0, 0, 0, bottom);
+      grad.addColorStop(0, "rgba(255,195,85,0)");
+      grad.addColorStop(0.3, "rgba(255,188,72," + (0.10 * alpha).toFixed(3) + ")");
+      grad.addColorStop(0.72, "rgba(255,198,86," + (0.22 * alpha).toFixed(3) + ")");
+      grad.addColorStop(1, "rgba(255,226,140," + (0.36 * alpha).toFixed(3) + ")");
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(mth.cx - wTop, 0); g.lineTo(mth.cx + wTop, 0); g.lineTo(mth.cx + wBot, bottom); g.lineTo(mth.cx - wBot, bottom);
+      g.closePath(); g.fill();
+      g.restore();
+    }
+
+    /* 수평 헤일로 링 — 빛기둥 중간(레퍼런스 JPG의 헤일로 높이) + 바닥 위를 감싸는 링 */
+    function drawHalo(g, T, bAlpha, thin, drop) {
+      const mth = m;
+      const col = (a) => "rgba(255,214,120," + Math.min(1, a * bAlpha).toFixed(3) + ")";
+      const colB = (a) => "rgba(255,250,228," + Math.min(1, a * bAlpha).toFixed(3) + ")";
+      /* (1) 빛기둥 중간 헤일로: 빛기둥과 함께 내려온다 */
+      const yMid = (215 / 520) * mth.cyFloor - drop;
+      if (yMid > -30 && yMid < mth.cyFloor) {
+        const pulse = 0.82 + 0.18 * Math.sin(T * 0.02);
+        const rx = mth.R * 0.62 * (1 - 0.25 * thin);
+        g.save();
+        g.translate(mth.cx, yMid);
+        g.globalCompositeOperation = "lighter";
+        g.strokeStyle = col(0.5 * pulse);
+        g.lineWidth = 5;
+        g.beginPath(); g.ellipse(0, 0, rx, rx * 0.15, 0, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = colB(0.85 * pulse);
+        g.lineWidth = 1.5;
+        g.beginPath(); g.ellipse(0, 0, rx, rx * 0.15, 0, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+      /* (2) 바닥 위 에너지 링: 착지 순간 팽창 → 호흡 */
+      if (T >= TL.land) {
+        const k = clamp((T - TL.land) / 520, 0, 1);
+        const e = easeOutCubic(k);
+        const rx = mth.R * (0.28 + 0.42 * e) * (1 - 0.35 * thin);
+        const yB = mth.cyFloor - 70 - 10 * e + Math.sin(T * 0.006) * 4;
+        const a = (0.55 + 0.45 * Math.sin(T * 0.011)) * (0.65 + 0.35 * e);
+        g.save();
+        g.translate(mth.cx, yB);
+        g.globalCompositeOperation = "lighter";
+        g.strokeStyle = col(a * 0.55);
+        g.lineWidth = 4.5;
+        g.beginPath(); g.ellipse(0, 0, rx, rx * 0.2, 0, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = colB(a * 0.9);
+        g.lineWidth = 1.5;
+        g.beginPath(); g.ellipse(0, 0, rx, rx * 0.2, 0, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+    }
+
+    function drawFlash(g, T) {
+      const q = (T - TL.land) / 460;
+      if (q <= 0 || q >= 1) return;
+      const mth = m;
+      const a = Math.pow(1 - q, 2);
+      const rad = mth.R * (0.35 + 1.05 * easeOutQuad(q));
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      const gr = g.createRadialGradient(mth.cx, mth.cyFloor, 0, mth.cx, mth.cyFloor, rad);
+      gr.addColorStop(0, "rgba(255,255,242," + (a * 0.95).toFixed(3) + ")");
+      gr.addColorStop(0.3, "rgba(255,226,140," + (a * 0.62).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(255,170,50,0)");
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(mth.cx, mth.cyFloor, rad, 0, Math.PI * 2); g.fill();
+      const sw = mth.W * (0.42 + 0.62 * q);
+      const sg = g.createLinearGradient(mth.cx - sw, 0, mth.cx + sw, 0);
+      sg.addColorStop(0, "rgba(255,220,140,0)");
+      sg.addColorStop(0.5, "rgba(255,250,228," + (a * 0.9).toFixed(3) + ")");
+      sg.addColorStop(1, "rgba(255,220,140,0)");
+      g.fillStyle = sg;
+      g.fillRect(mth.cx - sw, mth.cyFloor - 1.4 - 2.4 * q, sw * 2, 2.8 + 4.8 * q);
+      g.restore();
+    }
+
+    function drawShock(g, T) {
+      const mth = m;
+      const waves = [{ t0: TL.land, dur: 560, max: 2.0 }, { t0: TL.land + 100, dur: 680, max: 2.55 }, { t0: TL.land + 230, dur: 760, max: 3.1 }];
+      for (let k = 0; k < waves.length; k++) {
+        const wv = waves[k];
+        const q = (T - wv.t0) / wv.dur;
+        if (q <= 0 || q >= 1) continue;
+        const rad = mth.R * (0.32 + (wv.max - 0.32) * easeOutCubic(q));
+        const a = Math.pow(1 - q, 1.5) * (k === 0 ? 1 : 0.8);
+        g.save();
+        g.translate(mth.cx, mth.floorCy);
+        g.scale(1, mth.ratio);
+        g.globalCompositeOperation = "lighter";
+        g.strokeStyle = "rgba(255,186,64," + (a * 0.5).toFixed(3) + ")";
+        g.lineWidth = (k === 0 ? 9 : 6) * (1 - q) + 2.5;
+        g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = "rgba(255,250,224," + (a * 0.95).toFixed(3) + ")";
+        g.lineWidth = k === 0 ? 3.2 : 2.2;
+        g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+    }
+
+    function drawStar(g, x, y, r, a, tone, rot, long) {
+      if (a <= 0.01 || r <= 0.2) return;
+      const c = tone < 0.3 ? "255,246,205" : (tone < 0.62 ? "255,218,105" : "255,176,55");
+      g.save();
+      g.translate(x, y);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * 2.1);
+      gr.addColorStop(0, "rgba(" + c + "," + (a * 0.5).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(" + c + ",0)");
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(0, 0, r * 2.1, 0, Math.PI * 2); g.fill();
+      g.rotate(rot);
+      g.fillStyle = "rgba(255,252,236," + Math.min(1, a * 1.05).toFixed(3) + ")";
+      g.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4 - Math.PI / 2;
+        const rr = i % 2 === 0 ? r * ((i === 0 || i === 4) ? long + 0.5 : 1) : r * 0.14;
+        const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath(); g.fill();
+      g.restore();
+    }
+
+    function drawStars(g, T) {
+      const endFade = 1 - clamp((T - 2400) / 350, 0, 1);
+      if (endFade <= 0) return;
+      const cx = m.cx;
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        const dt = T - st.born;
+        if (dt < 0 || dt > st.life) continue;
+        const q = dt / st.life;
+        const sec = dt / 1000;
+        const x = cx + st.ox + st.vx * sec;
+        const y = st.y0 + st.vy * sec + st.g * sec * sec;
+        const tw = 0.6 + 0.4 * Math.sin(dt * 0.014 * st.tw + st.ph);
+        const a = clamp(dt / 110, 0, 1) * Math.pow(1 - q, 1.25) * tw * endFade;
+        const sz = st.size * (1 + 0.22 * Math.sin(dt * 0.01 + st.ph));
+        drawStar(g, x, y, sz, a, st.tone, st.rot + dt * 0.0006, st.long);
+      }
+      g.restore();
+    }
+
+    function drawEmblemGlow(g, a, y) {
+      const mth = m;
+      const r = mth.emblemW * 0.62;
+      const gr = g.createRadialGradient(mth.cx, y, r * 0.1, mth.cx, y, r);
+      gr.addColorStop(0, "rgba(255,214,120," + (0.42 * a).toFixed(3) + ")");
+      gr.addColorStop(0.55, "rgba(255,176,60," + (0.22 * a).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(255,150,40,0)");
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(mth.cx, y, r, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+
+    function drawFlare(g, x, y, r, a) {
+      if (a <= 0.01 || r <= 0.5) return;
+      g.save();
+      g.translate(x, y);
+      g.globalCompositeOperation = "lighter";
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * 0.55);
+      gr.addColorStop(0, "rgba(255,255,245," + (a * 0.98).toFixed(3) + ")");
+      gr.addColorStop(0.35, "rgba(255,240,180," + (a * 0.7).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(255,200,90,0)");
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(0, 0, r * 0.55, 0, Math.PI * 2); g.fill();
+      const streak = (ang, len, w) => {
+        g.save();
+        g.rotate(ang);
+        const sg = g.createLinearGradient(-len, 0, len, 0);
+        sg.addColorStop(0, "rgba(255,240,200,0)");
+        sg.addColorStop(0.5, "rgba(255,252,235," + (a * 0.95).toFixed(3) + ")");
+        sg.addColorStop(1, "rgba(255,240,200,0)");
+        g.fillStyle = sg;
+        g.beginPath();
+        g.moveTo(-len, 0); g.lineTo(0, -w); g.lineTo(len, 0); g.lineTo(0, w);
+        g.closePath(); g.fill();
+        g.restore();
+      };
+      streak(0, r * 1.9, 1.6);
+      streak(Math.PI / 2, r * 1.35, 1.4);
+      streak(Math.PI / 4, r * 0.55, 1.0);
+      streak(-Math.PI / 4, r * 0.55, 1.0);
+      g.restore();
+    }
+
+    function drawSheen(g, T, emAlpha, emY) {
+      const mth = m;
+      const p = (T - (TL.emblemIn + 230)) / 560;
+      if (p <= 0 || p >= 1) return;
+      const bx = mth.cx + (-mth.emblemW * 0.72 + p * mth.emblemW * 1.44);
+      const a = Math.sin(p * Math.PI) * emAlpha;
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = a * 0.9;
+      g.translate(bx, emY - mth.emblemH * 0.06);
+      g.rotate(0.34);
+      const wB = mth.emblemW * 0.025;
+      const hB = mth.emblemH * 0.4;
+      const grad = g.createLinearGradient(-wB * 2.4, 0, wB * 2.4, 0);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.5, "rgba(255,252,236,0.95)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(-wB * 2.4, -hB, wB * 4.8, hB * 2);
+      g.restore();
+    }
+
+    function tileRect() {
+      if (!tileEl) return null;
+      const r = tileEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
+      if (!r.width) return null;
+      return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2, w: r.width, h: r.height };
+    }
+
+    function draw(T) {
+      const mth = m;
+      if (!mth || !ctx) return;
+      const g = ctx;
+      const W = mth.W, H = mth.H, dpr = mth.dpr, cx = mth.cx, s = mth.s;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+
+      /* 다크 비네트: 소환 시 0.5~0.6 정도로 어두워지고(보드는 보임) 여운에서 풀림 */
+      let sc = smooth(clamp(T / TL.scrimIn, 0, 1));
+      if (T > TL.afterglow) sc *= 1 - Math.pow(clamp((T - TL.afterglow) / 640, 0, 1), 1.35);
+      scrimEl.style.opacity = (sc * 0.94).toFixed(3);
+
+      /* 미세 화면 흔들림 (강림 충돌 0.64~1.02s · 4px 이내) */
+      let shx = 0, shy = 0;
+      if (T >= TL.land && T < TL.land + 400) {
+        const q = 1 - (T - TL.land) / 400;
+        const amp = 4 * q * q;
+        shx = Math.sin((T - TL.land) * 0.09) * amp;
+        shy = Math.cos((T - TL.land) * 0.12) * amp * 0.8;
+      }
+      stageEl.style.transform = (shx || shy) ? "translate(" + shx.toFixed(2) + "px," + shy.toFixed(2) + "px)" : "";
+
+      /* 1) 바닥 룬 마법진 (회전) */
+      drawRunes(g, T);
+
+      /* 2) 마법진 이미지 (JPG 유래 · 가산 합성) */
+      const pIn = clamp(T / TL.unfold, 0, 1);
+      const eIn = easeOutCubic(pIn);
+      const pop = pIn < 1 ? 1 + 0.08 * Math.sin(pIn * Math.PI) : 1;
+      const cScale = (0.58 + 0.42 * eIn) * pop;
+      const afterK = clamp((T - TL.afterglow) / 560, 0, 1);
+      const cAlpha = clamp(T / 220, 0, 1) * (1 - afterK * afterK) * (0.93 + 0.07 * Math.sin(T * 0.017));
+      if (ready.circle && cAlpha > 0.003) {
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        g.globalAlpha = cAlpha;
+        g.translate(cx, mth.cyFloor);
+        g.scale(cScale, cScale);
+        g.drawImage(imgs.circle, -450 * s, -245 * s, 908 * s, 460 * s);
+        g.restore();
+      }
+
+      /* 3) 빛기둥: 0.36s 시작 → 0.64s 바닥 꽂힘, 1.90s부터 가늘어지며 소멸 */
+      const dropP = clamp((T - TL.beamStart) / (TL.land - TL.beamStart), 0, 1);
+      const beamIn = clamp((T - TL.beamStart) / 70, 0, 1);
+      const thin = clamp((T - TL.afterglow) / 640, 0, 1);
+      const bAlpha = beamIn * (1 - thin * thin);
+      if (bAlpha > 0.003) {
+        const drop = (1 - Math.pow(dropP, 2.3)) * (mth.cyFloor + 70);
+        const sxScale = 1 - 0.7 * Math.pow(thin, 1.25);
+        drawCone(g, T, bAlpha, thin, drop);
+        drawHalo(g, T, bAlpha, thin, drop);
+        if (ready.beam) {
+          g.save();
+          g.globalCompositeOperation = "lighter";
+          g.globalAlpha = bAlpha;
+          g.translate(cx, -drop);
+          g.scale(sxScale, 1);
+          g.drawImage(imgs.beam, -210 * s, 0, 420 * s, mth.cyFloor);
+          g.restore();
+        }
+      }
+
+      /* 4) 절정: LEVEL UP! 엠블럼 (펀치인 → 정착 → 여운에서 페이드) */
+      const emOut = clamp((T - 2340) / 400, 0, 1);
+      const emAlpha = clamp((T - TL.emblemIn) / 110, 0, 1) * (1 - emOut);
+      if (ready.emblem && T > TL.emblemIn - 20 && emAlpha > 0.003) {
+        const p = clamp((T - TL.emblemIn) / 460, 0, 1);
+        let eScale;
+        if (p < 0.45) eScale = 1.68 + (0.93 - 1.68) * easeOutCubic(p / 0.45);
+        else if (p < 0.74) eScale = 0.93 + (1.045 - 0.93) * easeOutCubic((p - 0.45) / 0.29);
+        else eScale = 1.045 + (1.0 - 1.045) * easeOutCubic((p - 0.74) / 0.26);
+        if (T > TL.settle) eScale *= 1 + 0.012 * Math.sin((T - TL.settle) * 0.0042);
+        const rot = T < TL.settle ? (-5 * Math.pow(1 - p, 2) * Math.PI) / 180 : 0;
+        const floatY = T > TL.settle ? Math.sin((T - TL.settle) * 0.0052) * 2.2 : 0;
+        const emY = mth.cyEmblem + floatY - emOut * 12;
+        drawEmblemGlow(g, emAlpha, emY);
+        g.save();
+        g.globalAlpha = emAlpha;
+        g.translate(cx, emY);
+        g.rotate(rot);
+        g.scale(eScale, eScale);
+        g.drawImage(imgs.emblem, -mth.emblemW / 2, -mth.emblemH / 2, mth.emblemW, mth.emblemH);
+        g.restore();
+        drawSheen(g, T, emAlpha, emY);
+      }
+
+      /* 5) 충돌 섬광·충격파 */
+      drawShock(g, T);
+      drawFlash(g, T);
+      /* 6) 렌즈 플레어 (절정) */
+      const fl = T - TL.flare;
+      if (fl > 0 && fl < 900) {
+        const q = fl / 900;
+        const k1 = Math.sin(clamp(q / 0.78, 0, 1) * Math.PI);
+        drawFlare(g, cx + mth.emblemW * 0.215, mth.cyEmblem - mth.emblemH * 0.17, mth.emblemW * 0.3 * k1, k1);
+        const k2 = Math.sin(clamp((q - 0.2) / 0.62, 0, 1) * Math.PI);
+        drawFlare(g, cx - mth.emblemW * 0.27, mth.cyEmblem + mth.emblemH * 0.12, mth.emblemW * 0.13 * k2, k2 * 0.9);
+      }
+      drawStars(g, T);
+
+      /* 7) 여운: 보드 타일 건물 톡! 튀어오름 + 금빛 링·별 */
+      if (!reducedMode && T >= TL.afterglow - 20 && !tilePop) {
+        if (!tileEl) tileEl = document.querySelector(".tt-tile[data-i='" + (curLu ? curLu.tile : -1) + "']");
+        if (tileEl) { tileEl.classList.remove("lu-pop"); void tileEl.offsetWidth; tileEl.classList.add("lu-pop"); tilePop = true; events.push({ t: Math.round(T), ev: "tilePop" }); }
+      }
+      if (tilePop && T >= TL.afterglow) {
+        const q = clamp((T - TL.afterglow) / 640, 0, 1);
+        const tr = tileRect();
+        if (tr && q < 1) {
+          const a = Math.pow(1 - q, 1.4);
+          const rr = Math.max(tr.w, tr.h) * (0.5 + 1.25 * easeOutCubic(q));
+          g.save();
+          g.globalCompositeOperation = "lighter";
+          g.translate(tr.x, tr.y);
+          const gr = g.createRadialGradient(0, 0, 0, 0, 0, rr * 1.25);
+          gr.addColorStop(0, "rgba(255,240,170," + (a * 0.55).toFixed(3) + ")");
+          gr.addColorStop(1, "rgba(255,180,60,0)");
+          g.fillStyle = gr;
+          g.beginPath(); g.arc(0, 0, rr * 1.25, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = "rgba(255,235,150," + (a * 0.95).toFixed(3) + ")";
+          g.lineWidth = 2.4 * (1 - q) + 0.6;
+          g.beginPath(); g.arc(0, 0, rr, 0, Math.PI * 2); g.stroke();
+          g.restore();
+          if (q < 0.62) {
+            const qq = q / 0.62;
+            for (let i = 0; i < 6; i++) {
+              const ang = (i / 6) * Math.PI * 2 + 0.4;
+              const dd = rr * 0.4 + rr * 0.9 * easeOutCubic(qq);
+              drawStar(g, tr.x + Math.cos(ang) * dd, tr.y + Math.sin(ang) * dd - qq * 10, 3.2 * (1 - qq * 0.5), Math.sin(qq * Math.PI) * 0.95, i % 2 ? 0.2 : 0.75, ang, 0.8);
+            }
+          }
+        }
+      }
+
+      /* 8) 라벨 (LV 배지 · 이름/도시 · 최고 등급) */
+      const labIn = clamp((T - (TL.emblemIn + 190)) / 260, 0, 1);
+      const labOut = clamp((T - 2340) / 380, 0, 1);
+      if (labelEl) {
+        labelEl.style.opacity = (labIn * (1 - labOut)).toFixed(3);
+        const ly = (1 - easeOutCubic(labIn)) * 10 - labOut * 8;
+        labelEl.style.transform = "translateX(-50%) translateY(" + ly.toFixed(1) + "px) scale(" + (0.86 + 0.14 * easeOutCubic(labIn)).toFixed(3) + ")";
+      }
+    }
+
+    function loop(now) {
+      if (!active) return;
+      const T = frozenAt != null ? frozenAt : now - startedAt;
+      draw(T);
+      if (frozenAt == null && T < TL.end) raf = requestAnimationFrame(loop);
+      else { raf = 0; if (frozenAt == null) { active = false; events.push({ t: Math.round(T), ev: "done" }); } }
+    }
+
+    function start(lu, rootEl) {
+      stop();
+      root = rootEl; curLu = lu; curSeq = lu.seq || 0;
+      events = [];
+      reducedMode = isReduced();
+      preload();
+      build(lu);
+      root.classList.toggle("tt-lu-reduced", reducedMode);
+      measure();
+      stageEl.style.transform = "";
+      if (reducedMode) {
+        frozenAt = REDUCE_T;
+        active = false;
+        draw(REDUCE_T);
+        events.push({ t: REDUCE_T, ev: "reduced-static" });
+        return;
+      }
+      active = true;
+      frozenAt = null;
+      startedAt = performance.now();
+      raf = requestAnimationFrame(loop);
+      events.push({ t: 0, ev: "start" });
+    }
+
+    function stop() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      active = false; frozenAt = null;
+      if (tileEl) tileEl.classList.remove("lu-pop");
+      const old = document.querySelector(".tt-tile.lu-pop"); if (old) old.classList.remove("lu-pop");
+      if (root) root.classList.remove("tt-lu-reduced");
+      stageEl = null; canvasEl = null; ctx = null; labelEl = null; scrimEl = null; root = null; tileEl = null; tilePop = false;
+    }
+
+    function freeze(ms) {
+      if (!active && ms == null) return false;
+      if (ms == null) { frozenAt = null; if (active && !raf) raf = requestAnimationFrame(loop); return true; }
+      if (!m) return false;
+      frozenAt = ms; draw(ms); return true;
+    }
+
+    function state() {
+      const T = active ? (frozenAt != null ? frozenAt : performance.now() - startedAt) : (frozenAt != null ? frozenAt : 0);
+      return { active: active, t: Math.round(T), frozen: frozenAt, seq: curSeq, reduced: reducedMode,
+        assets: Object.assign({}, ready), stage: !!stageEl,
+        canvas: canvasEl ? { w: canvasEl.width, h: canvasEl.height } : null,
+        metrics: m ? { W: m.W, H: m.H, cyEmblem: Math.round(m.cyEmblem), cyFloor: Math.round(m.cyFloor), emblemW: Math.round(m.emblemW), R: Math.round(m.R) } : null,
+        tilePop: tilePop, events: events.slice(-24) };
+    }
+
+    return { preload: preload, start: start, stop: stop, state: state, freeze: freeze, isReduced: isReduced, TL: TL, SRC: SRC };
+  })();
+
+  /* v8.3 — ✨ 레벨 업 연출: LevelUpFx(캔버스 60fps) + LV 배지·이름/도시 라벨 + 남녀 '레벨 업!' 음성.
+     G.levelup을 실시간 공유해 로컬·원격 모두 같은 순간에 보고 같은 성별 음성을 듣는다. 0.6초 후 건너뛰기 가능 */
+  let lastLevelUpSeq = 0, levelUpVoiceTimer = null;
   function renderLevelUp() {
     const el = $("ttLevelUp"); if (!el) return;
     const lu = G && G.levelup;
     if (!lu) {
-      if (lastLevelUpSeq) { el.hidden = true; el.classList.remove("show"); el.innerHTML = ""; el.dataset.seq = ""; lastLevelUpSeq = 0; clearTimeout(levelUpVoiceTimer); }
+      if (lastLevelUpSeq) { LevelUpFx.stop(); el.hidden = true; el.classList.remove("show"); el.innerHTML = ""; el.dataset.seq = ""; lastLevelUpSeq = 0; clearTimeout(levelUpVoiceTimer); }
       return;
     }
     if (lu.seq === lastLevelUpSeq) return;
     lastLevelUpSeq = lu.seq;
-    const lv = Math.max(1, Math.min(3, lu.toLv));
+    clearTimeout(levelUpVoiceTimer);
+    const lv = Math.max(1, Math.min(3, lu.toLv || 1));
     el.dataset.lv = String(lv);
     el.dataset.seq = String(lu.seq);
-    el.innerHTML = `<div class="tt-lu-stage lv-${lv}" data-kind="levelup">
-      <div class="tt-lu-scrim"></div>
-      <div class="tt-lu-beam"><i></i></div>
-      <div class="tt-lu-rays"></div>
-      <div class="tt-lu-core">
-        <div class="tt-lu-wings"><img src="${WING_IMG}?v=75" alt="" draggable="false"></div>
-        <div class="tt-lu-building"><span class="tt-lu-flash"></span><img src="${BUILDING_IMG[lv]}" alt="${LEVEL_NAMES[lv]}" draggable="false"></div>
-      </div>
-      <div class="tt-lu-text"><span class="tt-lu-sp">✦</span><b class="tt-lu-title">레벨 업!</b><span class="tt-lu-sp">✦</span></div>
-      <div class="tt-lu-badge"><b>LV${lv}</b><span>${LEVEL_NAMES[lv]}</span></div>
-      <div class="tt-lu-who">${escapeHtml(lu.name)}${lu.isBot ? " 🤖" : ""} · ${escapeHtml(lu.city)}</div>
-      ${lv >= 3 ? `<div class="tt-lu-stars">${levelUpStarHtml(20)}</div><div class="tt-lu-final">🏆 최고 등급 랜드마크 완성!</div>` : ""}
-      <button type="button" class="tt-lu-skip" data-act="skipLevelUp">건너뛰기 ▶</button>
-    </div>`;
     el.hidden = false;
     el.classList.remove("show");
+    LevelUpFx.start(lu, el);
     void el.offsetWidth;
     el.classList.add("show");
+    const reduced = LevelUpFx.isReduced();
+    try { SFX.unlock(); } catch {}
+    if (!reduced) { try { SFX.play("levelupBeam"); } catch {} }
     /* 음성: 업그레이드한 플레이어 캐릭터의 성별과 같은 목소리 (여성=하나·루나·하루 / 남성=지후·다니엘·렌) */
     const gender = Voice.genderOf(lu.charId);
-    clearTimeout(levelUpVoiceTimer);
     levelUpVoiceTimer = setTimeout(() => {
       Voice.play(lu.charId, "levelup", { gender: gender, lineId: "levelup", role: lu.pid === myId ? "me" : "other", text: "레벨 업!" });
-    }, 180);
+    }, reduced ? 120 : 600);
   }
+
   let lastTurnVoiceKey = "";
   function maybeTurnVoice() {
     if (!G || G.phase !== "playing") return;
@@ -4453,6 +5085,7 @@
       if (view !== "game") {
         const m = $("ttModal"); if (m) m.hidden = true; lastModalKey = "";
         const r = $("ttReact"); if (r) { r.hidden = true; r.classList.remove("show"); r.innerHTML = ""; }
+        try { LevelUpFx.stop(); } catch {}
         const lu = $("ttLevelUp"); if (lu) { lu.hidden = true; lu.classList.remove("show"); lu.innerHTML = ""; }
         const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
         lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0;
@@ -4522,6 +5155,21 @@
     stopVoice: () => Voice.stop(),
     reaction: () => (G ? G.reaction : null),
     levelUp: () => (G ? G.levelup : null),
+    /* v8.3 — 빛기둥·마법진 레벨업 연출 검증 API */
+    levelUpFx: () => LevelUpFx.state(),
+    levelUpFxSrc: () => Object.assign({}, LevelUpFx.SRC),
+    _luFreeze: (ms) => LevelUpFx.freeze(ms == null ? null : Number(ms)),
+    _debugLevelUp: (pid, idx, toLv) => {
+      if (!G || !G.players || !G.tiles) return Promise.resolve(false);
+      const p = G.players[pid] || G.players[myId] || (G.order && G.players[G.order[0]]);
+      let tIdx = (idx != null) ? Number(idx) : -1;
+      if (!TILES[tIdx] || TILES[tIdx].type !== "city") tIdx = TILES.findIndex((t) => t.type === "city");
+      if (!p || tIdx < 0) return Promise.resolve(false);
+      const lv = Math.max(1, Math.min(3, toLv || 2));
+      G.tiles[tIdx].owner = p.id; G.tiles[tIdx].level = lv;
+      publish();
+      return showLevelUp(p, tIdx, lv - 1, lv, 0).then(() => true).catch((e) => { console.warn("levelup err", e); return false; });
+    },
     timings: () => ({ hopMs: HOP_MS, rollPauseMs: ROLL_PAUSE_MS, tollHoldMs: TOLL_HOLD_MS, reactHoldMs: REACT_HOLD_MS, popMs: POP_MS, flightMs: FLIGHT_MS, flightLandMs: FLIGHT_LAND_MS }),
     _debugArrive: (pid, idx) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); p.pos = idx; publish(); return resolveArrival(p, 0).then(() => true).catch((e) => { console.warn("arrive err", e); return false; }); },
     /* v8.0 — 세계여행 곡선 비행 검증 API */
