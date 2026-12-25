@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.3: ⚡ 3바퀴 필살기(출발지 3회 통과 → 게이지 0/3→MAX! · 자동 발동 NO · 내 차례·내 화면에서만 반짝이는 ⚡ 필살기! 수동 버튼 · 봇은 45% 확률) · 🎬 6인 시네마틱 RPG 컷인(640×268 크롭 무음 H.264 MP4 + 포스터 WebP · 금속 그라데이션 ULTIMATE 타이틀 · 3.0초 · 1.2초 뒤 건너뛰기) · 🌋 열 때 지진급 다축 화면 셰이크(.tt-quake.tt-ult-shake ±10px·±0.9deg·0.85s) + 📳 navigator.vibrate([90,35,160,40,220,50,120]) + 🔊 WebAudio 서브베이스 지진 굉음·에너지 폭발 · 🎙️ 6인 전용 필살기 보이스 ult_01.mp3 · 6인 전용 효과(지후 ✈️ 전세 비행 · 하나 🛍️ 황금 쇼핑 · 다니엘 💼 적대적 인수 · 루나 🌟 콘서트 앙코르 · 렌 🧭 보물 지도 · 하루 🐾 냥펀치) · ?v=103 · update note v10.3(83)
    - v10.2: 🎙️ 4인 보이스 풀체인지(각 15줄 × 60개 재생성 — 지후=거친 부산 사투리 ko-kr-storyteller-1 · 하나=앙증맞고 밝은 소녀 Aoede 피치업 · 다니엘=나르시스트 엘리트 직장인 ko-kr-podcaster-9 · 렌=맑은 꼬마 모험가 ko-kr-assistant-3 피치업) + 😤 6인 실망/절망 6대사(지후 "아 절단났네!"·"아 이 개...!" · 하나 "아 왜!! 뭔데!!" · 다니엘 "아 뭔데!" · 루나 "아 미친!" · 렌 "아 줴줴이야!" · 하루 "아 절단났다냥!" — sad_01·sad_02·despair_01 슬롯 배치 · 루나·하루는 sad/despair 6줄만 교체) · SELECT_TEXT·welcomeText·WELCOME_MS 새 대사에 맞춤 · 🎵 보이스 src ?v=102 캐시 버스팅 · ?v=102 · update note v10.2(82)
    - v10.1: 🎨 소유 땅 6인 색·글로우 1:1 통일 — 모든 소유 도시(LV0 토지 포함)의 테두리·이름 띠·가격 바·깃발·비비드 2단 글로우와 상단 4열 보유 땅 카드의 테두리·LV 배지를 말·프로필과 같은 단일 색 소스 TOKEN_COLOR(--oc)로 교체(다니엘 골드 #ffb300·렌 #00d26a는 진한 잉크 글씨로 대비 확보 · LV3 호텔·독점 ×3은 더 강한 펄스 글로우 그대로) · 📏 소매 긴 캐릭터(하나·다니엘·루나·렌) 손 버튼 폭 미세 조정 + 굴리기💫↔라운드 N/25 알약 사이 깔끔한 간격(≥4px, 실측 ~12px) · ?v=101 · update note v10.1(81)
    - v10.0: 🎲 캐릭터 카드 꾹 누르기(450ms 롱프레스) → 그 캐릭터 능력치 상세 팝업(맨 위 강조·5칸 게이지 · iOS 콜아웃/선택 차단 · 꾹 누른 뒤 click 무시로 중복 선택·인사 0) · 🎲 랜덤 캐릭터 선택 버튼(남의 캐릭터 제외·직전 캐릭터 제외 · select_01 즉시 재생) · 안내 문구 "꾹 누르면 능력치를 볼 수 있어요!" · 주사위 표시 중 손 버튼 페이드아웃 · 짧은 탭 선택+인사 v9.9 그대로 · ?v=100 · update note v10.0(80)
@@ -44,7 +45,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.2";
+  const VERSION = "10.3";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -67,6 +68,22 @@
   /* v10.1 — 밝은 비비드 색(다니엘 골드·렌 에메랄드) 위 글씨는 진한 잉크로 대비 확보 · 나머지는 흰 글씨 */
   const TOKEN_INK = { daniel: "#2b1800", ren: "#05361c" };
   const tokenInk = (charId) => TOKEN_INK[charId] || "#ffffff";
+  /* v10.3 — ⚡ 3바퀴 필살기: 출발지 3바퀴 → 게이지 MAX! → 본인 차례·본인 화면에서 직접 탭해 발동 */
+  const ULT_COST = 3;
+  const ULT_HOLD_MS = 3000;      /* 시네마틱 컷인 길이(3.0초 = 640×268 30프레임 MP4) */
+  const ULT_SKIP_AT = 1200;      /* 컷인 시작 1.2초 뒤부터 건너뛰기 가능 */
+  const ULT_MEDIA_VER = "103";
+  const ULT_BOT_RATE = 0.45;     /* AI 봇 필살기 발동 확률 */
+  const ULT_DEFS = {
+    jihu:   { emoji: "✈️", name: "전세 비행",     title: "전세 비행!",     desc: "원하는 칸으로 즉시 이동 · 이번 턴 통행료 면제" },
+    hana:   { emoji: "🛍️", name: "황금 쇼핑",     title: "황금 쇼핑!",     desc: "보유 땅 1곳 무료 +1단계 증축 + 30,000G" },
+    daniel: { emoji: "💼", name: "적대적 인수",   title: "적대적 인수!",   desc: "상대 도시 1곳을 정가의 50%로 강제 인수" },
+    luna:   { emoji: "🌟", name: "콘서트 앙코르", title: "콘서트 앙코르!", desc: "모든 상대에게서 15,000G씩 흡수" },
+    ren:    { emoji: "🧭", name: "보물 지도",     title: "보물 지도!",     desc: "원하는 주사위 눈(2~12) 지정 + 황금 보호막 1턴" },
+    haru:   { emoji: "🐾", name: "냥펀치",        title: "냥펀치!",        desc: "1등(본인이 1등이면 2등) 보유금 20%를 빼앗기" },
+  };
+  const ultDefOf = (charId) => ULT_DEFS[charId] || ULT_DEFS.jihu;
+  const ultMediaSrc = (charId, ext) => `/traveltown/ult/ult-${CHARS[charId] ? charId : "jihu"}.${ext}?v=${ULT_MEDIA_VER}`;
   const tokenInkSh = (charId) => (TOKEN_INK[charId] ? "0 1px 0 rgba(255,255,255,.42)" : "0 1px 1px rgba(0,0,0,.55)");
 
   const GROUPS = {
@@ -1378,6 +1395,30 @@
         tone(t + 0.12, note.E7, 0.3, { type: "sine", gain: 0.09 });
         noise(t, 0.24, { freq: 7200, q: 0.8, gain: 0.05 });
       },
+      /* 24. v10.3 — ⚡ 필살기 발동: 서브베이스 지진 굉음 + 에너지 폭발 + 금속 임팩트 (필살기 보이스보다 낮게) */
+      ult() {
+        const t = ac.currentTime + 0.01;
+        /* 서브베이스 지진 굉음 */
+        tone(t, 68, 1.3, { type: "sine", to: 26, slide: 1.15, gain: 0.4, attack: 0.02 });
+        tone(t, 104, 1.05, { type: "triangle", to: 40, slide: 0.95, gain: 0.2, attack: 0.02, vib: 16, vibRate: 12 });
+        noise(t, 1.4, { type: "lowpass", freq: 260, to: 70, q: 0.8, gain: 0.3 });
+        /* 에너지 폭발 스윕 */
+        noise(t + 0.06, 0.5, { type: "bandpass", freq: 520, to: 4200, q: 0.8, gain: 0.22 });
+        noise(t + 0.10, 0.65, { type: "highpass", freq: 3600, q: 0.6, gain: 0.08 });
+        /* 상승 차지 + 금속 임팩트 화음 */
+        tone(t + 0.08, 220, 0.55, { type: "sawtooth", lp: 1400, lpTo: 5200, to: 880, slide: 0.5, gain: 0.12, attack: 0.03 });
+        tone(t + 0.42, 130.8, 0.72, { type: "sawtooth", lp: 2600, gain: 0.13, attack: 0.004 });
+        tone(t + 0.42, 196, 0.72, { type: "triangle", gain: 0.16, attack: 0.004 });
+        [note.C6, note.G6, note.C7].forEach((f, i) => tone(t + 0.44 + i * 0.05, f, 0.4, { type: "sine", gain: 0.07 }));
+        for (let i = 0; i < 4; i++) noise(t + 0.6 + i * 0.16, 0.1, { type: "bandpass", freq: 2600 - i * 300, q: 2.0, gain: 0.05 });
+      },
+      /* 25. v10.3 — 출발지 3바퀴 통과 → 필살기 게이지 한 칸 충전 */
+      ultCharge() {
+        const t = ac.currentTime + 0.01;
+        tone(t, note.A5, 0.12, { type: "triangle", gain: 0.14 });
+        tone(t + 0.08, note.E6, 0.22, { type: "triangle", gain: 0.16 });
+        noise(t, 0.18, { freq: 6200, q: 1.0, gain: 0.045 });
+      },
     };
 
     function play(type, extra) {
@@ -1932,7 +1973,7 @@
   const Voice = (function () {
     const AUDIO_BASE_PATH = "/traveltown/voice";
     const AUDIO_EXT = "mp3";
-    const AUDIO_VER = "102";   /* v10.2 — 보이스 풀체인지 캐시 버스팅 (?v=102) */
+    const AUDIO_VER = "103";   /* v10.3 — 필살기 보이스 ult_01 추가 캐시 버스팅 (?v=103) */
     const LINES = {};
     CHAR_ORDER.forEach((c) => {
       LINES[c] = {
@@ -1940,6 +1981,7 @@
         sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"],
         welcome: ["welcome_01"],   /* v9.9 — 남의 땅 도착 시 땅 주인의 "환영합니다!" (하루는 "환영합니다냥!") */
         select: ["select_01"],     /* v9.9 — 로비에서 캐릭터를 고를 때 각자의 고유 인사 */
+        ult: ["ult_01"],           /* v10.3 — ⚡ 필살기 전용 샤우팅 */
       };
     });
     const FALLBACK_TEXT = {
@@ -1991,9 +2033,9 @@
       const gender = o.gender || genderOf(char);
       let emo = (LINES[char] && LINES[char][emotion]) ? emotion : "joy";
       let lineId;
-      if (o.lineId && (/^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId) || o.lineId === "levelup" || o.lineId === "welcome_01" || o.lineId === "select_01")) {
+      if (o.lineId && (/^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId) || o.lineId === "levelup" || o.lineId === "welcome_01" || o.lineId === "select_01" || o.lineId === "ult_01")) {
         /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02 · 레벨업 levelup · 환영 welcome_01 · 선택 인사 select_01)가 최우선 */
-        emo = o.lineId === "levelup" ? "levelup" : (o.lineId === "welcome_01" ? "welcome" : (o.lineId === "select_01" ? "select" : o.lineId.split("_")[0]));
+        emo = o.lineId === "levelup" ? "levelup" : (o.lineId === "welcome_01" ? "welcome" : (o.lineId === "select_01" ? "select" : (o.lineId === "ult_01" ? "ult" : o.lineId.split("_")[0])));
         lineId = o.lineId;
       } else {
         lineId = pickLine(char, emo, null);
@@ -3407,7 +3449,7 @@
     if (action.type === "roll") {
       if (G.pending) return false;
       const p = cur();
-      if (!p || p.id !== pid || G.turnState !== "awaitRoll") return false;
+      if (!p || p.id !== pid || G.turnState !== "awaitRoll" || G.ult) return false;   /* v10.3 — 필살기 컷인 중에는 굴릴 수 없음 */
       /* v9.8 — 🎯 주사위 숫자 지정권: 다음 내 턴에 원하는 눈(1~6)을 지정해 정확히 착지 */
       let pick = null;
       if (action.pick && p.dicePick > 0) {
@@ -3428,6 +3470,21 @@
       const ok = action.type === "loan" ? takeLoan(p, idx) : repayLoan(p, idx);
       if (ok) publish();
       return ok;
+    }
+    /* v10.3 — ⚡ 필살기 수동 발동(본인 차례·awaitRoll·게이지 MAX!) · 건너뛰기(1.2초 뒤) */
+    if (action.type === "ult") {
+      const p = G.players[pid];
+      if (!p || !canUseUlt(p)) return false;
+      runUlt(p);
+      return true;
+    }
+    if (action.type === "skipUlt") {
+      if (G.ult && ultResolver && Date.now() - ultStartedAt >= ULT_SKIP_AT) {
+        clearTimeout(ultTimer);
+        const res = ultResolver; ultResolver = null; res();
+        return true;
+      }
+      return false;
     }
     if (action.type === "skipReaction") {
       if (G.reaction && reactionResolver && Date.now() - reactionStartedAt >= 900) {
@@ -3460,6 +3517,7 @@
     const p = cur();
     if (!p) return;
     if (p.bankrupt) return endTurn();
+    G.turnSeq = (G.turnSeq || 0) + 1;   /* v10.3 — 한 턴에 출발지 통과 게이지는 최대 +1 */
     G.pending = null;
     if (p.restTurns > 0) {
       p.restTurns -= 1;
@@ -3473,8 +3531,16 @@
     if (p.isBot) {
       await sleep(620);
       if (G && G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") {
-        const pk = p.dicePick > 0 ? botDicePick(p) : null;
-        submitAction(p.id, pk ? { type: "roll", pick: pk } : { type: "roll" });
+        /* v10.3 — 🤖 AI 봇도 게이지 MAX!면 45% 확률로 필살기 발동 후 주사위 굴리기 */
+        if ((p.ultCharge || 0) >= ULT_COST && !window.__ttFast && Math.random() < ULT_BOT_RATE) {
+          await runUlt(p);
+          if (!G || G.phase !== "playing") return;
+          await sleep(360);
+        }
+        if (G && G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll" && !G.pending && !G.ult) {
+          const pk = p.dicePick > 0 ? botDicePick(p) : null;
+          submitAction(p.id, pk ? { type: "roll", pick: pk } : { type: "roll" });
+        }
       }
     }
   }
@@ -3521,6 +3587,14 @@
         pushLog(`🏁 출발지 통과! ${p.name} 월급 ${fmt(START_SALARY)} 수령!`);
         setFace(p, "joy2"); fx("passGo");
         emitPop(p, "joy2", "🏁 출발지 통과!", { delta: "+" + fmt(START_SALARY), defer: true });
+        /* v10.3 — ⚡ 출발지 통과(한 바퀴) → 필살기 게이지 +1 (한 턴 중복 증가 방지) */
+        if ((p.ultCharge || 0) < ULT_COST && p._ultLapTurn !== (G.turnSeq || 0)) {
+          p._ultLapTurn = G.turnSeq || 0;
+          p.ultCharge = Math.min(ULT_COST, (p.ultCharge || 0) + 1);
+          G.fx = Object.assign({}, G.fx, { ultCharge: p.ultCharge >= ULT_COST ? "max" : "up" });
+          G.ultChargeFx = { seq: (G.ultChargeFxSeq = (G.ultChargeFxSeq || 0) + 1), pid: p.id, charge: p.ultCharge, at: Date.now() };
+          pushLog(`⚡ ${p.name}, 필살기 게이지 ${p.ultCharge}/${ULT_COST}!${p.ultCharge >= ULT_COST ? " MAX — 내 차례에 ⚡ 필살기 버튼을 직접 누르세요!" : ""}`);
+        }
       } else { fx("hop", { pid: p.id, pos: p.pos }); }
       publish();
       await sleep(HOP_MS);
@@ -3685,6 +3759,13 @@
       }
       const toll = calcToll(idx);
       if (toll <= 0) { pushLog(`🏕️ ${owner.name}의 ${tile.name} 토지 — 통행료 없음`); publish(); await sleep(300); return; }
+      /* v10.3 — ✈️ 지후 필살기 '전세 비행': 이번 턴 통행료 면제 */
+      if (p.ultTurnFree) {
+        pushLog(`✈️ 전세 비행! ${p.name}, ${tile.name} 통행료 0G (이번 턴 면제)!`);
+        setFace(p, "joy2"); fx("coinGain");
+        emitPop(p, "joy2", "✈️ 전세 비행 · 통행료 면제!", { delta: "0G", defer: true });
+        publish(); await sleep(320); return;
+      }
       /* v9.8 — 🛡️ 통행료 면제권 (천사의 후원): 다음 통행료 1회 면제 */
       if (p.tollFree > 0) {
         p.tollFree -= 1;
@@ -3803,6 +3884,7 @@
     if (act.length <= 1) { finishGame(act[0] ? act[0].id : null); return; }
     const pNow = cur();
     if (pNow && pNow.noBuildTurns > 0 && !pNow.bankrupt) pNow.noBuildTurns -= 1;
+    if (pNow && pNow.ultTurnFree) pNow.ultTurnFree = false;   /* v10.3 — 전세 비행 통행료 면제는 이번 턴까지 */
     let next = G.turnIdx, wrapped = false;
     for (let k = 0; k < G.order.length; k++) {
       next++;
@@ -3845,6 +3927,157 @@
     pushLog(w ? `🏆 최종 우승: ${w.name}! 축하합니다!` : "🏁 게임 종료!");
     fx("win");
     publish();
+  }
+
+  /* ============================================================
+     ⚡ v10.3 — 3바퀴 필살기: 수동 발동 컷인 + 6인 전용 효과
+       · canUseUlt(p): 본인 차례·awaitRoll·대기 없음·게이지 MAX! 일 때만
+       · runUlt(p): G.ult 공유(전원 컷인·셰이크·진동·보이스·SFX) → 3.0초 → 실제 효과 → awaitRoll 복귀
+  ============================================================ */
+  let ultResolver = null, ultTimer = null, ultStartedAt = 0;
+  function canUseUlt(p) {
+    if (!G || !p || p.bankrupt || G.phase !== "playing") return false;
+    const c = cur();
+    if (!c || c.id !== p.id) return false;
+    if (G.turnState !== "awaitRoll" || G.pending || G.ult || G.reaction || G.levelup || G.card) return false;
+    return (p.ultCharge || 0) >= ULT_COST;
+  }
+  function ultVibrate() {
+    /* 📳 진동 모드: 안드로이드·지원 기기에서만 작동, 아이폰·미지원 환경은 조용히 무시(에러 0) */
+    try {
+      ultVibrateLog.push({ at: Date.now(), supported: typeof navigator !== "undefined" && typeof navigator.vibrate === "function" });
+      if (ultVibrateLog.length > 40) ultVibrateLog.shift();
+      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([90, 35, 160, 40, 220, 50, 120]);
+    } catch (_) {}
+  }
+  async function runUlt(p) {
+    if (!G || !p || G.ult) return false;
+    const cid = CHARS[p.charId] ? p.charId : "jihu";
+    const def = ultDefOf(cid);
+    p.ultCharge = 0;   /* 발동 즉시 0/3 리셋 */
+    const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const hold = window.__ttFast ? 140 : (reduced ? 1200 : ULT_HOLD_MS);
+    const seq = (G.ultSeq = (G.ultSeq || 0) + 1);
+    const prevState = G.turnState;
+    G.turnState = "ult";
+    G.ult = { seq: seq, pid: p.id, name: p.name, charId: cid, isBot: !!p.isBot, emoji: def.emoji, skill: def.name, title: def.title, desc: def.desc, holdMs: hold, at: Date.now() };
+    fx("ult");
+    pushLog(`⚡ ${p.name}의 필살기 — ${def.emoji} ${def.title}`);
+    publish();
+    ultStartedAt = Date.now();
+    await new Promise((resolve) => {
+      ultResolver = resolve;
+      clearTimeout(ultTimer);
+      ultTimer = setTimeout(() => { if (ultResolver === resolve) { ultResolver = null; resolve(); } }, hold);
+    });
+    if (G && G.ult && G.ult.seq === seq) { G.ult = null; publish(); }
+    await sleep(120);
+    if (!G || G.phase !== "playing" || p.bankrupt) return false;
+    await applyUlt(p, cid);
+    if (G && G.phase === "playing") {
+      G.turnState = (cur() && cur().id === p.id && prevState === "awaitRoll") ? "awaitRoll" : (prevState === "ult" ? "awaitRoll" : prevState);
+      publish();
+    }
+    return true;
+  }
+  async function applyUlt(p, cid) {
+    if (!G || !p) return;
+    if (cid === "jihu") {
+      /* ✈️ 전세 비행: 원하는 칸 즉시 이동 + 이번 턴 통행료 면제 */
+      const idx = await pickCity(p, { purpose: "ult-flight", title: "전세 비행!", desc: "날아갈 칸을 고르세요! 즉시 이동하고 이번 턴 통행료는 무료!", filter: "anyTile" });
+      if (idx != null) {
+        p.ultTurnFree = true;
+        pushLog(`✈️ 전세 비행! ${p.name}, ${TILES[idx].name}(으)로 즉시 이동! (이번 턴 통행료 면제)`);
+        setEmotion(p, "joy");
+        fx("travel");
+        await flyTo(p, idx, 0);
+      } else pushLog("✈️ 전세 비행! 목적지를 고르지 않아 이동하지 않았습니다.");
+    } else if (cid === "hana") {
+      /* 🛍️ 황금 쇼핑: 보유 땅 1곳 무료 +1단계 증축(없으면 건너뜀) + 30,000G */
+      const ownUp = CITY_IDS.filter((i) => G.tiles[i].owner === p.id && G.tiles[i].level < 3);
+      let done = "";
+      if (ownUp.length) {
+        const idx = await pickCity(p, { purpose: "freeBuild", title: "황금 쇼핑!", desc: "무료로 +1단계 증축할 내 도시를 고르세요!", filter: "ownUpgradable" });
+        if (idx != null) { await doUpgrade(p, idx, true); done = `${TILES[idx].name} LV${G.tiles[idx].level} 무료 증축! `; }
+      }
+      give(p, 30000, "coinGain");
+      pushLog(`🛍️ 황금 쇼핑! ${p.name}, ${done}+30,000G!`);
+      emitPop(p, "joy3", "🛍️ 황금 쇼핑!", { delta: "+30,000G", defer: true });
+      publish(); await sleep(280);
+    } else if (cid === "daniel") {
+      /* 💼 적대적 인수: 상대 소유 도시 1곳(보호막 없음)을 정가의 50%로 강제 인수 (없거나 돈 부족 시 +35,000G 대체) */
+      const halfOf = (i) => Math.round((TILES[i].price * 0.5) / 100) * 100;
+      const list = CITY_IDS.filter((i) => { const st = G.tiles[i]; const o = st.owner ? G.players[st.owner] : null; return !!o && o.id !== p.id && !o.bankrupt && !(o.shield > 0) && halfOf(i) <= p.money; });
+      if (!list.length) {
+        give(p, 35000, "coinGain");
+        pushLog(`💼 적대적 인수! 인수할 상대 도시가 없어 ${p.name}, 대체 보너스 +35,000G!`);
+        emitPop(p, "joy2", "💼 적대적 인수 · 대체 보너스!", { delta: "+35,000G", defer: true });
+        publish(); await sleep(280); return;
+      }
+      const idx = await pickCity(p, { purpose: "takeover", title: "적대적 인수!", desc: "정가의 50%로 강제 인수할 상대 도시를 고르세요! (보호막 없는 도시만)", filter: "opponentNoShield", maxPay: halfOf });
+      if (idx == null) { pushLog(`💼 ${p.name}, 인수 대상이 없어 필살기가 끝났습니다.`); publish(); await sleep(200); return; }
+      const tile = TILES[idx], st = G.tiles[idx];
+      const owner = G.players[st.owner];
+      const cost = halfOf(idx);
+      if (!owner || owner.id === p.id || owner.bankrupt || owner.shield > 0 || p.money < cost) { pushLog(`💼 ${tile.name} 인수 불가 — 대상 도시가 바뀌었습니다.`); publish(); await sleep(200); return; }
+      const before = ownedGroups(p);
+      p.money -= cost; owner.money += cost;
+      st.owner = p.id; st.collateral = null; st.festivalTurns = 0; st.festivalMult = 1;
+      pushLog(`💼 적대적 인수! ${p.name}, ${owner.name}의 ${tile.name}${josaEul(tile.name)} 정가의 50% ${fmt(cost)}에 강제 인수!`);
+      setEmotion(p, "joy"); setEmotion(owner, "panic");
+      fx("buy");
+      const ng = newlyOwnedGroups(p, before);
+      if (ng.length) {
+        pushLog(`🏆 ${p.name}, ${ng.map((g) => GROUPS[g].label).join("·")} 라인 독점 완성!`);
+        setFace(p, "joy2"); emitPop(p, "joy2", `🏆 ${GROUPS[ng[0]].label} 라인 독점 완성!`, { delta: "-" + fmt(cost), defer: true, voiceLine: "joy_02" });
+      } else emitPop(p, "joy1", `💼 ${tile.name} 적대적 인수!`, { delta: "-" + fmt(cost), defer: true, voiceLine: "joy_01" });
+      publish(); await sleep(320);
+    } else if (cid === "luna") {
+      /* 🌟 콘서트 앙코르: 다른 모든 플레이어에게서 15,000G씩 흡수 (보유금 한도 내) */
+      let total = 0;
+      G.order.forEach((id) => {
+        const o = G.players[id];
+        if (!o || o.id === p.id || o.bankrupt) return;
+        const take = Math.min(15000, Math.max(0, Math.floor(o.money)));
+        if (take > 0) { o.money -= take; total += take; setEmotion(o, "sad"); }
+      });
+      p.money += total;
+      if (total > 0) {
+        pushLog(`🌟 콘서트 앙코르! ${p.name}, 모든 상대에게서 총 ${fmt(total)} 흡수!`);
+        setEmotion(p, "joy"); fx("coinGain");
+        emitPop(p, "joy3", "🌟 콘서트 앙코르!", { delta: "+" + fmt(total), defer: true });
+      } else pushLog("🌟 콘서트 앙코르! 하지만 흡수할 돈이 없었습니다.");
+      publish(); await sleep(320);
+    } else if (cid === "ren") {
+      /* 🧭 보물 지도: 원하는 주사위 눈(2~12) 지정 + 황금 보호막 1턴 */
+      p.shield = (p.shield || 0) + 1;
+      p.dicePick = (p.dicePick || 0) + 1;
+      pushLog(`🧭 보물 지도! ${p.name}, 원하는 주사위 눈을 지정할 수 있고 🛡️ 황금 보호막 1턴을 얻었습니다!`);
+      setEmotion(p, "joy"); fx("shield");
+      emitPop(p, "joy2", "🧭 보물 지도!", { defer: true });
+      publish(); await sleep(320);
+    } else if (cid === "haru") {
+      /* 🐾 냥펀치: 현재 1등(본인이 1등이면 2등) 보유금 20%를 뺏어 옴 */
+      const rk = computeRanking();
+      const alive = G.order.filter((id) => G.players[id] && !G.players[id].bankrupt);
+      let victim = null;
+      if (rk[p.id] && rk[p.id].rank === 0) {
+        const secondId = alive.find((id) => rk[id] && rk[id].rank === 1);
+        victim = secondId ? G.players[secondId] : null;
+      } else {
+        const topId = alive.find((id) => rk[id] && rk[id].rank === 0);
+        victim = topId ? G.players[topId] : null;
+      }
+      const amt = victim ? Math.floor(Math.max(0, victim.money) * 0.20) : 0;
+      if (victim && victim.id !== p.id && amt > 0) {
+        victim.money -= amt; p.money += amt;
+        pushLog(`🐾 냥펀치! ${p.name}, ${victim.name}의 보유금 20% (${fmt(amt)}) 강탈!`);
+        setEmotion(p, "joy"); setEmotion(victim, "anger");
+        fx("steal");
+        emitPop(p, "joy3", "🐾 냥펀치!", { delta: "+" + fmt(amt), defer: true });
+      } else pushLog("🐾 냥펀치! 하지만 뺏을 돈이 없었습니다.");
+      publish(); await sleep(320);
+    }
   }
 
   /* ----- v9.8 공격·역전·도움 카드 실행부 ----- */
@@ -3974,9 +4207,12 @@
   /* ----- 도시 선택·선택지 ----- */
   async function pickCity(p, opts) {
     const f = opts.filter || "own";
-    let list = CITY_IDS.filter((i) => {
+    /* v10.3 — 지후 전세 비행(anyTile)은 도시 24곳 + 이벤트 9칸 = 출발 제외 33칸 전부 */
+    const srcList = f === "anyTile" ? TILES.filter((t) => t.i !== 0).map((t) => t.i) : CITY_IDS;
+    let list = srcList.filter((i) => {
       const t = G.tiles[i];
       if (f === "any") return true;
+      if (f === "anyTile") return true;
       if (f === "own") return t.owner === p.id;
       if (f === "ownUpgradable") return t.owner === p.id && t.level < 3;
       if (f === "opponent") return !!t.owner && t.owner !== p.id;
@@ -3987,6 +4223,7 @@
     });
     if (opts.exclude) list = list.filter((i) => !opts.exclude.includes(i));
     if (opts.maxCost != null) list = list.filter((i) => takeoverCost(i) <= opts.maxCost);
+    if (opts.maxPay != null) list = list.filter((i) => opts.maxPay(i) <= p.money);   /* v10.3 — 다니엘 적대적 인수(정가 50%) */
     if (!list.length) return null;
     if (p.isBot) { await sleep(420); return botPickCity(p, opts.purpose, list); }
     const a = await waitFor(p.id, "pickCity", { purpose: opts.purpose, title: opts.title, desc: opts.desc, list });
@@ -4140,6 +4377,7 @@
     const tiers = (i) => cityValue(TILES[i].price, G.tiles[i].level) + (G.tiles[i].level * 20000);
     if (purpose === "exchange-own") { let best = list[0]; for (const i of list) if (tiers(i) < tiers(best)) best = i; return best; }
     if (purpose === "travel") { let best = list[0], bs = -1; for (const i of list) { const t = G.tiles[i]; const s = t.owner === p.id ? -50 : t.owner ? calcToll(i) : TILES[i].price * 0.6; if (s > bs) { bs = s; best = i; } } return best; }
+    if (purpose === "ult-flight") { const cities = list.filter((i) => TILES[i].type === "city"); const pool = cities.length ? cities : list; let best = pool[0], bs = -1; for (const i of pool) { const t = G.tiles[i]; const tt = TILES[i]; const s = t.owner === p.id ? -50 : t.owner ? calcToll(i) : (tt.price || 0) * 0.6; if (s > bs) { bs = s; best = i; } } return best; }
     if (purpose === "freeBuild" || purpose === "festival") { let best = list[0]; for (const i of list) if (G.tiles[i].level > G.tiles[best].level || (G.tiles[i].level === G.tiles[best].level && TILES[i].price > TILES[best].price)) best = i; return best; }
     if (purpose === "exchange-opp") { let best = list[0]; for (const i of list) if (tiers(i) > tiers(best)) best = i; return best; }
     /* v9.8 — 미사일·강제 인수: 가장 비싸고 높은 상대 도시 */
@@ -4847,6 +5085,7 @@
         pos: 0, bankrupt: false, restTurns: 0, taxFree: false, buildDiscount50: false, noBuildTurns: 0,
         /* v9.8 — 🛡️ 보호막 · 🛡️ 통행료면제 · 🎯 주사위 숫자지정 · 🤝 우정 동맹 */
         shield: 0, tollFree: 0, dicePick: 0, ally: null,
+        ultCharge: 0, ultTurnFree: false, _ultLapTurn: -1,   /* v10.3 — ⚡ 3바퀴 필살기 게이지 */
         emotion: "", emotionSeq: 0, emotionAt: 0, face: "", faceSeq: 0, faceAt: 0,
       };
     });
@@ -4863,6 +5102,8 @@
       reaction: null, reactionSeq: 0, pop: null, popSeq: 0, levelup: null, levelupSeq: 0,
       /* v9.8 — 미사일 비행·폭발 · 대지진 셰이크 · 보호막 방어 FX 동기화 상태 */
       missile: null, missileSeq: 0, shake: null, shakeSeq: 0, shieldFx: null, shieldFxSeq: 0,
+      /* v10.3 — ⚡ 필살기 컷인·게이지 충전 FX 공유 상태 */
+      ult: null, ultSeq: 0, turnSeq: 0, ultChargeFx: null, ultChargeFxSeq: 0,
     };
     lastFxSeq = 0; lastGameKey = "";
     fx("start");
@@ -5137,6 +5378,21 @@
       <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>
       <div class="tt-loan" id="ttLoan" hidden role="dialog" aria-label="담보 대출"><div class="tt-loan-cardwrap" id="ttLoanBody"></div></div>
       <div class="tt-dicepick" id="ttDicePick" hidden role="dialog" aria-label="주사위 숫자 지정권"><div class="tt-dicepick-cardwrap" id="ttDicePickBody"></div></div>
+      <div class="tt-ult" id="ttUlt" hidden aria-live="assertive" role="dialog" aria-label="필살기 컷인">
+        <div class="tt-ult-vig" aria-hidden="true"></div>
+        <div class="tt-ult-stage">
+          <div class="tt-ult-top" id="ttUltTop">✦ ULTIMATE SKILL ✦</div>
+          <div class="tt-ult-screen" id="ttUltScreen">
+            <video class="tt-ult-video" id="ttUltVideo" playsinline muted autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video>
+            <img class="tt-ult-poster" id="ttUltPoster" alt="" draggable="false">
+          </div>
+          <div class="tt-ult-titlewrap">
+            <div class="tt-ult-title" id="ttUltTitle"></div>
+            <div class="tt-ult-sub" id="ttUltSub"></div>
+          </div>
+        </div>
+        <button type="button" class="tt-ult-skip" id="ttUltSkip" hidden>건너뛰기 ▶</button>
+      </div>
       <div class="tt-warp" id="ttWarp" hidden aria-hidden="true">
         <div class="tt-warp-stage" id="ttWarpStage">
           <div class="tt-warp-shake" id="ttWarpShake">
@@ -5305,12 +5561,16 @@
     /* v9.6 — 하단 푸른 바 제거: 주사위 버튼은 보드 중앙(.tt-center-ctl) 안에 생성되므로 아래 위임 핸들러로 처리 */
     /* v9.7 — 내 차례엔 실사 버튼(#ttPressBtn), 다른 차례엔 슬림 알약(#ttRollBtn) */
     $("ttPaneGame").addEventListener("click", (e) => {
+      const ub = e.target.closest && e.target.closest("#ttUltBtn");
+      if (ub && !ub.hidden) { SFX.unlock(); guiAction({ type: "ult" }); return; }
       const pb = e.target.closest && e.target.closest("#ttPressBtn");
       if (pb && !pb.disabled) { SFX.unlock(); triggerPressRoll(); return; }
       const rb = e.target.closest && e.target.closest("#ttRollBtn");
       if (rb && !rb.disabled) { SFX.unlock(); guiAction({ type: "roll" }); }
     });
     $("ttBoardWrap").addEventListener("click", (e) => { if (e.target.closest(".tt-board")) SFX.unlock(); });
+    const ultSkipBtn = $("ttUltSkip");
+    if (ultSkipBtn) ultSkipBtn.addEventListener("click", () => { if (ultSkipBtn.hidden) return; SFX.unlock(); guiAction({ type: "skipUlt" }); });
 
     $("ttModal").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-act]"); if (!b) return;
@@ -5784,6 +6044,7 @@
       <div class="tt-center-ctl" id="ttCenterCtl">
         <div class="tt-round" id="ttRound">라운드 1</div>
         <button type="button" class="tt-btn tt-btn-roll" id="ttRollBtn">🎲 주사위 굴리기</button>
+        <button type="button" class="tt-ult-btn" id="ttUltBtn" hidden aria-label="필살기 발동"><span class="tt-ult-btn-main">⚡ 필살기!</span><small id="ttUltBtnSub">필살기</small></button>
       </div>`;
     board.appendChild(center);
     const tokens = document.createElement("div"); tokens.className = "tt-tokens"; tokens.id = "ttTokens";
@@ -6653,7 +6914,7 @@
   let lastTurnVoiceKey = "";
   function maybeTurnVoice() {
     if (!G || G.phase !== "playing") return;
-    if (G.turnState !== "awaitRoll" || G.pending || G.reaction) return;
+    if (G.turnState !== "awaitRoll" || G.pending || G.reaction || G.ult) return;
     const curP = cur();
     if (!curP || curP.id !== myId) return;
     const key = [G.room, G.round, G.turnIdx, G.dice ? G.dice.seq : 0].join("|");
@@ -6919,6 +7180,67 @@
      v9.8 — 🚀 미사일·🌀 대지진 셰이크·🛡️ 보호막 방어 FX · 🏦 담보 대출 모달 · 🎯 주사위 지정권 선택기
   ============================================================ */
   let lastMissileSeq = 0, lastMissileBoomSeq = 0, lastShakeSeq = 0, lastShieldFxSeq = 0;
+  /* v10.3 — ⚡ 필살기 컷인 컨트롤러 상태 */
+  let lastUltSeq = 0, lastUltChargeSeq = 0, ultQuakeTimer = null, ultSkipTimer = null, ultHideTimer = null;
+  const ultCutinLog = [], ultVibrateLog = [];
+  function triggerUltQuake() {
+    try {
+      app.classList.remove("tt-quake", "tt-ult-shake"); void app.offsetWidth;
+      app.classList.add("tt-quake", "tt-ult-shake");
+      clearTimeout(ultQuakeTimer);
+      ultQuakeTimer = setTimeout(() => { try { app.classList.remove("tt-quake", "tt-ult-shake"); } catch (e) {} }, 900);
+    } catch (e) {}
+  }
+  function ultCutinPlay(u) {
+    const el = $("ttUlt"); if (!el || !u) return;
+    const cid = CHARS[u.charId] ? u.charId : "jihu";
+    const def = ultDefOf(cid);
+    lastUltSeq = u.seq;
+    clearTimeout(ultHideTimer);
+    el.hidden = false;
+    el.classList.remove("out", "fallback");
+    el.classList.add("show");
+    el.dataset.char = cid; el.dataset.seq = String(u.seq);
+    el.style.setProperty("--uc", tokenColor(cid));
+    const title = $("ttUltTitle");
+    if (title) { title.textContent = def.title; title.classList.remove("in"); void title.offsetWidth; title.classList.add("in"); }
+    const sub = $("ttUltSub"); if (sub) sub.textContent = `${u.name}의 필살기 · ${def.desc}`;
+    const top = $("ttUltTop"); if (top) { top.classList.remove("in"); void top.offsetWidth; top.classList.add("in"); }
+    const skip = $("ttUltSkip");
+    if (skip) { skip.hidden = true; clearTimeout(ultSkipTimer); ultSkipTimer = setTimeout(() => { if (skip && G && G.ult && G.ult.seq === u.seq) skip.hidden = false; }, ULT_SKIP_AT); }
+    const v = $("ttUltVideo"), img = $("ttUltPoster");
+    if (v && img) {
+      const webp = ultMediaSrc(cid, "webp"), mp4 = ultMediaSrc(cid, "mp4");
+      img.src = webp; img.hidden = true;
+      try {
+        v.poster = webp; v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+        v.onerror = () => { el.classList.add("fallback"); img.hidden = false; };
+        v.src = mp4;
+        try { v.currentTime = 0; } catch (e) {}
+        const pr = v.play();
+        if (pr && pr.catch) pr.catch(() => { el.classList.add("fallback"); img.hidden = false; });
+      } catch (e) { el.classList.add("fallback"); img.hidden = false; }
+    }
+    /* 🌋 지진급 셰이크 + 📳 진동 + 🎙️ 필살기 보이스(ult_01) */
+    triggerUltQuake();
+    ultVibrate();
+    try { Voice.play(cid, "ult", { lineId: "ult_01", text: "필살기!", role: u.pid === myId ? "me" : "other" }); } catch (e) {}
+    ultCutinLog.push({ seq: u.seq, charId: cid, title: def.title, at: Date.now(), pid: u.pid, isBot: !!u.isBot, media: ultMediaSrc(cid, "mp4") });
+    if (ultCutinLog.length > 40) ultCutinLog.shift();
+  }
+  function ultCutinHide() {
+    const el = $("ttUlt"); if (!el) return;
+    clearTimeout(ultSkipTimer);
+    el.classList.remove("show");
+    el.classList.add("out");
+    clearTimeout(ultHideTimer);
+    ultHideTimer = setTimeout(() => {
+      const e = $("ttUlt"); if (e) { e.hidden = true; e.classList.remove("show", "out", "fallback"); }
+      const v = $("ttUltVideo"); if (v) { try { v.pause(); } catch (err) {} }
+      const sk = $("ttUltSkip"); if (sk) sk.hidden = true;
+    }, 260);
+  }
   let quakeShakeTimer = null, shieldBlockTimer = null;
   let loanOpen = false, lastLoanHtml = "";
   let dicePickSel = { d1: 0, d2: 0, key: "" };
@@ -6948,7 +7270,7 @@
   }
   function dicePickOpenNow() {
     const me = myPlayer(), cp = cur();
-    return !!(G && G.phase === "playing" && me && cp && cp.id === myId && cp.id === me.id && G.turnState === "awaitRoll" && !G.pending && !G.reaction && !G.levelup && !G.card && (me.dicePick || 0) > 0 && !me.isBot);
+    return !!(G && G.phase === "playing" && me && cp && cp.id === myId && cp.id === me.id && G.turnState === "awaitRoll" && !G.pending && !G.reaction && !G.levelup && !G.card && !G.ult && (me.dicePick || 0) > 0 && !me.isBot);
   }
   function renderDicePick() {
     const el = $("ttDicePick"), body = $("ttDicePickBody");
@@ -7060,6 +7382,13 @@
       lastShieldFxSeq = G.shieldFx.seq;
       playShieldBlock(G.shieldFx.tile);
     }
+    /* v10.3 — ⚡ 필살기: 게이지 충전음 · 시네마틱 컷인(전원 동기화) */
+    if (G.ultChargeFx && G.ultChargeFx.seq && G.ultChargeFx.seq !== lastUltChargeSeq) {
+      lastUltChargeSeq = G.ultChargeFx.seq;
+      try { if (!window.__win98Muted) SFX.play("ultCharge"); } catch (e) {}
+    }
+    if (G.ult && G.ult.seq && G.ult.seq !== lastUltSeq) ultCutinPlay(G.ult);
+    else if (!G.ult && lastUltSeq) { lastUltSeq = 0; ultCutinHide(); }
     try { MoneyRoller.observe(G); } catch (e) {}   /* v8.7 — 보유 금액 변화 감지 → 롤링·뱃지·틱 소리 */
     const hud = $("ttHud");
     const curP = cur();
@@ -7074,6 +7403,7 @@
       const cid = CHARS[p.charId] ? p.charId : "jihu";   /* v8.9 — charId 누락 시에도 5인 스프라이트로 안전 매핑 */
       const isCur = curP && curP.id === id && G.phase === "playing";
       const cities = CITY_IDS.filter((i) => G.tiles[i].owner === id).length;
+      const uc = p.bankrupt ? 0 : Math.max(0, Math.min(ULT_COST, p.ultCharge || 0));   /* v10.3 — ⚡ 필살기 게이지 0~3 */
       /* v8.6 — 반응은 보드를 가리지 않고 이 프로필 카드에서 인플레이스로 팝아웃한다 */
       const rx = hudReactFor(id);
       /* v8.9 — 얼굴 표정은 반응/팝 중이거나 방금 바뀐 4.5초 동안만 유효(고정 얼굴로 스프라이트가 가려지던 버그 수정) */
@@ -7105,6 +7435,7 @@
           <span class="tt-chip-name">${escapeHtml(p.name)}${(p.isBot && !/봇|bot/i.test(String(p.name || ""))) ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
         </span>
         <span class="tt-chip-money${p.bankrupt ? "" : MoneyRoller.cls(id)}" data-money-pid="${escapeHtml(id)}">${p.bankrupt ? "파산" : MoneyRoller.text(id, p.money)}</span>
+        <span class="tt-chip-ult${uc >= ULT_COST ? " max" : ""}" data-ult-pid="${escapeHtml(id)}" data-ult="${uc}" title="필살기 게이지 ${uc}/${ULT_COST}"><i class="tt-ult-bolt" aria-hidden="true">⚡</i><span class="tt-ult-segs">${[1, 2, 3].map((n) => `<i${n <= uc ? " class=\"on\"" : ""}></i>`).join("")}</span><em>${uc >= ULT_COST ? "MAX!" : uc + "/3"}</em></span>
         ${(() => { const sr = statusRowHtml(id, nowMs); if (sr.wait > statusWait) statusWait = sr.wait; return `<span class="tt-chip-status" data-status-pid="${escapeHtml(id)}">${sr.html}</span>`; })()}
         ${face !== "idle" && !rx ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
         ${reactHtml}
@@ -7192,6 +7523,9 @@
            · 어느 경우에도 인접 타일의 경계(사잇선)를 절대 침범하지 않는다 */
         const tokW = tok.clientWidth || 352, tokH = tok.clientHeight || 337;
         const colW = (tokW - 18) / 10, rowH = (tokH - 16) / 9;   /* 타일 간격 2px */
+        /* v10.3 — (#17098/#17101) 물과 기름 분리 배치: 같은 칸에 2명 이상 모이면 얼굴이 절대 가려지지 않게 톡 밀려남
+           · 2명 = 좌·우 대칭(중심 간격 1.12×지름) · 3명 = 삼각형(≥1.08×지름) · 4명 = 2×2 다이아몬드 그리드(≥1.10×지름)
+           · 모든 무리는 타일 안쪽(보드 중앙 방향) 축으로만 퍼져 보드 밖으로 넘치지 않는다 */
         const posOf = (p) => {
           const list = byPos[p.pos] || [p]; const n = Math.min(4, list.length);
           const k = Math.max(0, list.findIndex((x) => x.id === p.id));
@@ -7202,35 +7536,42 @@
           const left = tx, right = tx + colW, top = ty, bottom = ty + rowH;
           const midX = (left + right) / 2, midY = (top + bottom) / 2;
           const gap = 1.6;                  /* 타일 테두리 ↔ 첫 말 사이 여백 */
-          const step = size + 2.4;          /* 말 사이 간격 2~4px */
           const corner = (tile.r === 0 || tile.r === 8) && (tile.c === 0 || tile.c === 9);
-          let x, y, align, dir;
+          let ax, ay, inX, inY, tgX, tgY, align, dir;
           if (corner) {
             const sx = tile.c === 0 ? 1 : -1, sy = tile.r === 0 ? 1 : -1;
-            const d = (gap + r + k * step) * 0.7071;
-            x = (tile.c === 0 ? right : left) + sx * d;
-            y = (tile.r === 0 ? bottom : top) + sy * d;
+            const d = (gap + r) * 0.7071;
+            ax = (tile.c === 0 ? right : left) + sx * d;
+            ay = (tile.r === 0 ? bottom : top) + sy * d;
+            inX = sx * 0.7071; inY = sy * 0.7071; tgX = -sy * 0.7071; tgY = sx * 0.7071;
             align = "corner"; dir = (sy > 0 ? "s" : "n") + (sx > 0 ? "e" : "w");
           } else if (tile.c === 0) {
-            /* 왼쪽 열 — 타일 정중앙 Y · 보드 안쪽(오른쪽)으로 가로 나란히 */
-            x = right + gap + r + k * step; y = midY; align = "left"; dir = "w";
+            /* 왼쪽 열 — 타일 정중앙 Y · 보드 안쪽(오른쪽)으로. 여럿이면 세로로 나란히 분리 */
+            ax = right + gap + r; ay = midY; inX = 1; inY = 0; tgX = 0; tgY = 1; align = "left"; dir = "w";
           } else if (tile.c === 9) {
-            /* 오른쪽 열 — 타일 정중앙 Y · 보드 안쪽(왼쪽)으로 가로 나란히 */
-            x = left - gap - r - k * step; y = midY; align = "right"; dir = "e";
+            /* 오른쪽 열 — 타일 정중앙 Y · 보드 안쪽(왼쪽)으로. 여럿이면 세로로 나란히 분리 */
+            ax = left - gap - r; ay = midY; inX = -1; inY = 0; tgX = 0; tgY = 1; align = "right"; dir = "e";
           } else if (tile.r === 0) {
-            /* 위쪽 행 — 타일 정중앙 X · 보드 안쪽(아래)으로 줄 세움 */
-            x = midX; y = bottom + gap + r + k * step; align = "top"; dir = "n";
+            /* 위쪽 행 — 타일 정중앙 X · 보드 안쪽(아래)으로. 여럿이면 좌·우 대칭 분리 */
+            ax = midX; ay = bottom + gap + r; inX = 0; inY = 1; tgX = 1; tgY = 0; align = "top"; dir = "n";
           } else {
-            /* 아래쪽 행 — 타일 정중앙 X · 보드 안쪽(위)으로 줄 세움 */
-            x = midX; y = top - gap - r - k * step; align = "bottom"; dir = "s";
+            /* 아래쪽 행 — 타일 정중앙 X · 보드 안쪽(위)으로. 여럿이면 좌·우 대칭 분리 */
+            ax = midX; ay = top - gap - r; inX = 0; inY = -1; tgX = 1; tgY = 0; align = "bottom"; dir = "s";
           }
+          const P = (inward, tangent) => ({ x: ax + inX * inward * size + tgX * tangent * size, y: ay + inY * inward * size + tgY * tangent * size });
+          let off;
+          if (n <= 1) off = P(0, 0);
+          else if (n === 2) off = P(0.10, k === 0 ? -0.60 : 0.60);                              /* 좌·우 대칭 · 간격 1.20×지름 */
+          else if (n === 3) off = k === 0 ? P(0.06, 0) : P(1.04, k === 1 ? -0.64 : 0.64);       /* 삼각형 · 최소 간격 1.17×지름 */
+          else off = P(k < 2 ? 0.30 : 1.48, (k === 0 || k === 2) ? -0.60 : 0.60);               /* 2×2 다이아몬드 그리드 · 간격 1.18~1.20×지름 */
+          let x = off.x, y = off.y;
           /* 보드 밖으로 넘치지 않게 안쪽으로 클램프 */
           x = Math.max(r + 1, Math.min(tokW - r - 1, x));
           y = Math.max(r + 1, Math.min(tokH - r - 1, y));
           return { left: (x / tokW) * 100, top: (y / tokH) * 100, size: size, count: list.length, idx: k, align: align, dir: dir };
         };
         const existing = Array.from(tok.children);
-        const sameSet = existing.length === wanted.length && existing.every((el, idx) => el.dataset.pid === wanted[idx].id);
+        const sameSet = existing.length === wanted.length && existing.every((el, idx) => el.dataset.pid === wanted[idx]);   /* v10.3 — wanted는 id 문자열 배열(.id 아님!) · 토큰을 다시 만들지 않고 제자리에서 스프링 이동 */
         if (sameSet) {
           wanted.forEach((id) => {
             const p = G.players[id]; const c = charOf(p);
@@ -7239,6 +7580,17 @@
             const prevPos = Number(el.dataset.pos);
             const pos = posOf(p);
             const moved = prevPos !== p.pos;
+            /* v10.3 — (#17098/#17101) 새 말이 같은 칸에 들어오거나 빠지면 기존 말이 스프링처럼 톡 밀려남 (0.25s) */
+            const prevIdx = Number(el.dataset.idx), prevN = Number(el.dataset.n);
+            if (!moved && (prevIdx !== pos.idx || prevN !== pos.count)) {
+              el.style.transitionTimingFunction = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+              el.style.transitionDuration = "250ms";
+              clearTimeout(el._ttSpringT);
+              el._ttSpringT = setTimeout(() => { try { el.style.transitionTimingFunction = ""; el.style.transitionDuration = ""; } catch (e) {} }, 300);
+              el.classList.remove("tt-tok-bump"); void el.offsetWidth; el.classList.add("tt-tok-bump");
+              clearTimeout(el._ttBumpT);
+              el._ttBumpT = setTimeout(() => { try { el.classList.remove("tt-tok-bump"); } catch (e) {} }, 340);
+            }
             const wasFlying = el.classList.contains("tt-flying");
             const nowFlying = !!(G.flight && G.flight.pid === id && G.flight.seq === lastFlightSeq);
             const wrapJump = moved && Math.abs(p.pos - prevPos) > 2;
@@ -7340,7 +7692,7 @@
     /* v9.7 — 실사 버튼(#ttPressBtn): 본인 차례(awaitRoll) + 본인 화면에만! 누르는 중에는 유지 */
     const meP = myPlayer();
     const myTurnNow = !!(curP && meP && curP.id === myId && G.phase === "playing");
-    const canRoll = !!(myTurnNow && G.turnState === "awaitRoll" && !G.pending);
+    const canRoll = !!(myTurnNow && G.turnState === "awaitRoll" && !G.pending && !G.ult);
     const pickOpen = dicePickOpenNow();
     const pressActive = !!(pressAnim && pressAnim.until > Date.now());
     const showPress = ((canRoll && !pickOpen) || pressActive) && G.phase === "playing";
@@ -7367,6 +7719,7 @@
       else if (myTurn && G.pending) { label = "👇 선택지를 골라 주세요"; dis = true; }
       else if (myTurn && G.turnState === "rolling") { label = "🎲 주사위 굴리는 중…"; dis = true; }
       else if (myTurn && G.turnState === "resting") { label = "😴 이번 턴은 쉽니다"; dis = true; }
+      else if (myTurn && (G.turnState === "ult" || G.ult)) { label = "⚡ 필살기 발동 중…"; dis = true; }
       else if (curP) { label = curP.isBot ? `🤖 ${curP.name} 생각 중…` : `⏳ ${curP.name} 차례…`; dis = true; }
       rb.textContent = label;
       rb.disabled = dis;
@@ -7377,6 +7730,20 @@
     }
     const inv = $("ttInviteSmall");
     if (inv) inv.style.display = (mode === "local") ? "none" : "";
+    /* v10.3 — ⚡ 필살기 수동 발동 버튼: 게이지 MAX! + 본인 차례(awaitRoll) + 본인 화면에만 반짝이며 표시 (자동 발동 절대 NO) */
+    const ubEl = $("ttUltBtn");
+    if (ubEl) {
+      const myIdNow = !!(meP && curP && curP.id === myId);
+      const ultReady = !!(myIdNow && G.phase === "playing" && G.turnState === "awaitRoll" && !G.pending && !G.ult && meP && !meP.bankrupt && (meP.ultCharge || 0) >= ULT_COST);
+      ubEl.hidden = !ultReady;
+      if (ultReady) {
+        const ud = ultDefOf(meP.charId);
+        const subEl = $("ttUltBtnSub");
+        if (subEl) subEl.textContent = ud.name;
+        ubEl.style.setProperty("--uc", tokenColor(meP.charId));
+      }
+      ubEl.dataset.ready = ultReady ? "1" : "0";
+    }
 
     renderReaction();
     renderPop();
@@ -7497,18 +7864,20 @@
     } else if (pd.kind === "pickCity") {
       let cards = "";
       (pd.list || []).forEach((i) => {
-        const t = TILES[i]; const st = G.tiles[i]; const g = GROUPS[t.group];
+        const t = TILES[i]; const st = G.tiles[i]; const g = t.group ? GROUPS[t.group] : { color: "#7e9cc8", label: "이벤트" };
         const own = st.owner ? G.players[st.owner] : null;
         const toll = st.owner ? calcToll(i) : 0;
-        const val = cityValue(t.price, st.level);   /* v9.2 — 현재 가치 = 매입가 + 건설비 합계 (LV0 매입가 · LV1 ×1.5 · LV2 ×2.5 · LV3 ×4.5) */
+        const val = t.price ? cityValue(t.price, st.level) : 0;   /* v9.2 — 현재 가치 = 매입가 + 건설비 합계 (LV0 매입가 · LV1 ×1.5 · LV2 ×2.5 · LV3 ×4.5) */
         const pc = own ? charOf(own).color : "#9aa7bb";
-        const who = own ? (own.id === pd.pid ? "내 도시" : escapeHtml(own.name)) : "미보유";
-        cards += `<button type="button" class="tt-pick-city" data-act="pick" data-type="pickCity" data-tile="${i}" data-lv="${st.level}" data-val="${val}" data-toll="${toll}" style="--g:${g.color};--pc:${pc}" title="${escapeHtml(t.name)} · LV${st.level} ${LEVEL_NAMES[st.level]} · 가치 ${fmt(val)} · 통행료 ${own ? fmt(toll) : "없음"}">
+        const who = own ? (own.id === pd.pid ? "내 도시" : escapeHtml(own.name)) : (t.type === "city" ? "미보유" : "이벤트 칸");
+        /* v10.3 — 지후 전세 비행: 도시가 아닌 칸(찬스·세금·세계여행·행운상자·휴양지)도 고를 수 있게 표시 */
+        const nonCityNote = t.type === "tax" ? "세금 10,000G" : t.type === "chance" ? "찬스 카드" : t.type === "lucky" ? "행운상자" : t.type === "resort" ? "휴양지 +50,000G" : t.type === "travel" ? "세계여행" : "이동";
+        cards += `<button type="button" class="tt-pick-city${t.type !== "city" ? " tt-pick-special" : ""}" data-act="pick" data-type="pickCity" data-tile="${i}" data-lv="${st.level}" data-val="${val}" data-toll="${toll}" style="--g:${g.color};--pc:${pc}" title="${escapeHtml(t.name)}${t.price ? ` · LV${st.level} ${LEVEL_NAMES[st.level]} · 가치 ${fmt(val)} · 통행료 ${own ? fmt(toll) : "없음"}` : " · 이벤트 칸"}">
           <span class="tt-pick-ico">${t.icon}</span>
           <span class="tt-pick-name">${t.name}</span>
           <span class="tt-pick-owner">${who}</span>
-          <span class="tt-pick-meta"><i class="tt-pick-lv">LV${st.level}</i><b class="tt-pick-val">${fmtN(val)}G</b></span>
-          <span class="tt-pick-toll">${own ? `통행료 ${fmtN(toll)}G` : `매입가 ${fmtN(t.price)}G`}</span>
+          <span class="tt-pick-meta">${t.price ? `<i class="tt-pick-lv">LV${st.level}</i><b class="tt-pick-val">${fmtN(val)}G</b>` : `<i class="tt-pick-lv">${t.type === "start" ? "출발" : "EVENT"}</i><b class="tt-pick-val">${t.type === "resort" ? "50K" : "이벤트"}</b>`}</span>
+          <span class="tt-pick-toll">${own ? `통행료 ${fmtN(toll)}G` : (t.price ? `매입가 ${fmtN(t.price)}G` : nonCityNote)}</span>
         </button>`;
       });
       body.innerHTML = `<div class="tt-decide tt-decide-pick">
@@ -7580,6 +7949,10 @@
         const lnEl = $("ttLoan"); if (lnEl) lnEl.hidden = true;
         const lbEl = $("ttLoanBtn"); if (lbEl) lbEl.hidden = true;
         const dpEl = $("ttDicePick"); if (dpEl) dpEl.hidden = true;
+        /* v10.3 — 필살기 컷인 정리 */
+        clearTimeout(ultSkipTimer); clearTimeout(ultHideTimer);
+        const ulEl = $("ttUlt"); if (ulEl) { ulEl.hidden = true; ulEl.classList.remove("show", "out", "fallback"); }
+        lastUltSeq = 0; lastUltChargeSeq = 0;
       }
     }
     if (view === "landing") { renderLanding(); try { LandingHero.start(); } catch {} }
@@ -7633,6 +8006,7 @@
     try { LevelUpFx.stop(); } catch (e) {}
     try { MoneyRoller.reset(); } catch (e) {}
     try { MissileFx.wipe(); } catch (e) {}
+    try { clearTimeout(ultSkipTimer); clearTimeout(ultHideTimer); clearTimeout(ultQuakeTimer); app.classList.remove("tt-quake", "tt-ult-shake"); const ule = $("ttUlt"); if (ule) { ule.hidden = true; ule.classList.remove("show", "out", "fallback"); } const ulv = $("ttUltVideo"); if (ulv) { try { ulv.pause(); } catch (e2) {} } lastUltSeq = 0; } catch (e) {}
     try { loanOpen = false; lastLoanHtml = ""; const lnE = $("ttLoan"); if (lnE) lnE.hidden = true; const dpE = $("ttDicePick"); if (dpE) dpE.hidden = true; const lbE = $("ttLoanBtn"); if (lbE) lbE.hidden = true; } catch (e) {}
     try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
     try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
@@ -7950,6 +8324,33 @@
     loanState: () => ({ open: loanOpen, visible: !!($("ttLoan") && !$("ttLoan").hidden), btnVisible: !!($("ttLoanBtn") && !$("ttLoanBtn").hidden), html: $("ttLoanBody") ? $("ttLoanBody").innerText : "" }),
     dicePickState: () => { const el = $("ttDicePick"); return { open: !!(el && !el.hidden), d1: dicePickSel.d1, d2: dicePickSel.d2, selKey: dicePickSel.key, visible: !!(el && !el.hidden) }; },
     _debugGiveDicePick: (pid) => { const p = G && G.players[pid || myId]; if (!p) return false; p.dicePick = (p.dicePick || 0) + 1; publish(); return true; },
+    /* v10.3 — ⚡ 3바퀴 필살기 검증 API */
+    ultCost: () => ULT_COST,
+    ultHoldMs: () => ULT_HOLD_MS,
+    ultSkipAt: () => ULT_SKIP_AT,
+    ultBotRate: () => ULT_BOT_RATE,
+    ultDefs: () => JSON.parse(JSON.stringify(ULT_DEFS)),
+    ultSrc: (charId, ext) => ultMediaSrc(charId, ext || "mp4"),
+    ultCutinLog: () => ultCutinLog.slice(),
+    ultVibrateLog: () => ultVibrateLog.slice(),
+    ultState: () => {
+      const el = $("ttUlt"), v = $("ttUltVideo"), t = $("ttUltTitle"), sk = $("ttUltSkip"), img = $("ttUltPoster"), ub = $("ttUltBtn");
+      const me = myPlayer();
+      return {
+        active: !!(G && G.ult), ult: G && G.ult ? Object.assign({}, G.ult) : null,
+        overlayHidden: el ? !!el.hidden : null, overlayShow: el ? el.classList.contains("show") : false, overlayFallback: el ? el.classList.contains("fallback") : false,
+        title: t ? t.textContent : "", sub: $("ttUltSub") ? $("ttUltSub").textContent : "",
+        videoSrc: v ? v.getAttribute("src") : "", videoCurrent: v ? v.currentSrc : "", videoPaused: v ? !!v.paused : null, videoReady: v ? v.readyState : null, videoTime: v ? +(v.currentTime || 0).toFixed(2) : null,
+        poster: img ? img.getAttribute("src") : "", posterShown: img ? !img.hidden : null,
+        skipShown: sk ? !sk.hidden : null,
+        quakeClass: app.classList.contains("tt-quake") && app.classList.contains("tt-ult-shake"),
+        btnHidden: ub ? !!ub.hidden : null, btnText: ub ? ub.textContent : "", btnRect: (ub && !ub.hidden) ? (() => { const r = ub.getBoundingClientRect(); return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; })() : null,
+        meUlt: me ? (me.ultCharge || 0) : 0, turnState: G ? G.turnState : "", myTurn: !!(G && cur() && cur().id === myId),
+      };
+    },
+    _debugUltCharge: (pid, n) => { const p = G && G.players[pid || myId]; if (!p) return false; p.ultCharge = Math.max(0, Math.min(ULT_COST, n == null ? ULT_COST : Number(n))); publish(); return p.ultCharge; },
+    _debugUltFire: (pid) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); if (G.ult) return Promise.resolve(false); return runUlt(p).then(() => true).catch((e) => { console.warn("ult err", e); return false; }); },
+    _debugMoveSteps: (pid, n) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); return moveSteps(p, Number(n) || 0).then(() => true).catch(() => false); },
   };
   window.TravelTown = Api;
   window.__win98TravelTownSound = SFX;
