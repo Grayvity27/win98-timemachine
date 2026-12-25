@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.2: 😊 6인 전원(지후·렌·루나·하나·다니엘·하루) 3D 희·노·애·락 원형 얼굴 초상화 — 1536×2048 시트에서 검은 링 자동 원 검출(24개 중심·내부 반지름) → 원 안쪽만 안티에일리어싱 투명 클립 192px RGBA WebP 24장(portraits/{char}_{joy|anger|sad|fun}.webp · 총 207KB) · 상단 HUD 프로필 카드 왼쪽 동그란 아바타 6인 전원 통일(평소 joy / joy*·통행료 수령·우승·대박·레벨업 fun / anger·shock anger / despair*·sad·통행료 지불·파산·세금 sad → 4.5초·리액션 종료 후 joy 복귀) · 반응 중에도 원형 감정 얼굴 그대로 보이고 무테두리 3D 전신 팝아웃(SpriteAnim)은 비켜 동시 노출 · 로비/선택·좌석·상세 전신 모션 유지 · ?v=92 · update note v9.2(72)
    - v9.1: 💼 다니엘(daniel) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 지후·루나·하루와 동일 체제) · 연회색 배경은 rembg isnet-general-use 누끼+색상 알파(노란 !!·화남 마크·눈물·푸른 우울선·보라 스파클) · 어두운 그라데이션 절망(despair)은 isnet-anime 몸통·가방 + 행별 배경 기준 우울선 반투명 알파 · 보라 네온 BAD 댄스는 isnet-general-use∩isnet-anime+opening으로 캐릭터만 + 정지 가방 합성 · 오른쪽 아래 Gemini 별표 워터마크 인페인트 제거 · 다니엘 반응 매핑 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · 보유 땅 칩 레벨 표기 L0~L3 → LV0~LV3 · ?v=91 · update note v9.1(71)
    - v9.0: ✨ 지후(jihu) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 루나·하루와 동일 체제) · 보라 네온 무대 BAD 댄스는 양쪽 흰 여백 크롭 후 isnet-general-use∩isnet-anime + opening으로 네온 제거 · 화남 마크(redness)·눈물·파동선·우울선(blueness)·보라 연기(purpleness)·노란 !!·번개(yellow) 색상 알파 · 지후 반응 매핑을 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · ?v=90 · update note v9.0(70)
    - v8.9: 🏙 상단 4개 프로필 카드 바로 아래 4열 보유 땅 미니 리스트(탭 전환 없이 4명의 땅을 한눈에·열마다 세로 스크롤 max-height 58px·주인 색 왼쪽 바+짧은 도시명+L0~L3+3K/4.5K/16K 통행료·구매/레벨업 금빛 flash) · 💰 HUD 보유 금액 롤링 강화(0.95~1.25s · 40ms 스텝 "촤를르르륵" · 원래 크기 그대로 scale≤1.03 · 선명한 초록/빨강 색상 + 슬림 ±금액 미니 뱃지 + 카드 테두리 플래시 링 · moneyTick 9틱+띠링!/7틱+툭 롤링 싱크·볼륨 튜닝) · 👤 HUD 프로필 카드 5인 무테두리 스프라이트 상시 표시(반응 후 얼굴 고정 버그 수정) · ?v=89 · update note v8.9(69)
@@ -33,7 +34,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.1";
+  const VERSION = "9.2";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -130,6 +131,47 @@
   const EXPR_TO_EMOJI = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "panic", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
   const EXPR_TO_VOICE = { joy1: "joy", joy2: "joy", joy3: "joy", shock: "sad", anger: "sad", despair1: "sad", despair2: "despair", despair3: "despair" };
   const exprImg = (charId, expr) => "/traveltown/emotions/" + (CHARS[charId] ? charId : "jihu") + "/" + (EMOTIONS.includes(expr) ? expr : "idle") + ".webp";
+
+  /* ============================================================
+     v9.2 — 6인 3D 희·노·애·락 원형 얼굴 초상화 (Portraits)
+     · 원본 1536×2048 시트(6행×4열)에서 검은 링을 자동 검출해 원 안쪽만
+       안티에일리어싱 원형 클립 → 192×192 RGBA WebP 24장 (public/traveltown/portraits/)
+     · 행: jihu·ren·luna·hana·daniel·haru / 열: joy(희)·anger(노)·sad(애)·fun(락)
+     · 상단 HUD 프로필 카드 왼쪽 동그란 아바타에만 사용(로비·반응 팝아웃은 기존 3D 전신 스프라이트 그대로)
+  ============================================================ */
+  const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
+  const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
+  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=92";
+  /* 표정 → 희·노·애·락: joy*·통행료 수령 → fun · anger/shock → anger · despair*·통행료 지불·파산·세금 → sad · 기본 → joy */
+  function portraitMood(expr, side) {
+    const ex = String(expr || "idle");
+    if (side === "owner") return "fun";
+    if (ex.indexOf("joy") === 0) return "fun";
+    if (ex === "anger" || ex === "shock") return "anger";
+    if (ex.indexOf("despair") === 0 || ex === "sad") return "sad";
+    if (side === "payer") return "sad";
+    return "joy";
+  }
+  const Portraits = (function () {
+    const imgs = {}, done = {};
+    function preload() {
+      CHAR_ORDER.forEach((c) => PORTRAIT_MOODS.forEach((m) => {
+        const u = portraitUrl(c, m);
+        if (imgs[u]) return;
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => { done[u] = true; };
+        im.onerror = () => { done[u] = false; };
+        im.src = u;
+        imgs[u] = im;
+      }));
+    }
+    function state() {
+      const urls = Object.keys(imgs);
+      return { total: urls.length, loaded: urls.filter((u) => done[u] === true).length, urls: urls.slice() };
+    }
+    return { preload, state, url: portraitUrl, mood: portraitMood };
+  })();
 
   /* ============================================================
      v8.2 — 실제 프레임 애니메이션 (EmotionAnim)
@@ -4396,6 +4438,8 @@
     });
     /* v8.2 — 감정 프레임 애니메이션(EmotionAnim) 시작 + 54장 사전 로드 */
     try { EmotionAnim.start(); } catch (e) {}
+    /* v9.2 — 6인 3D 희·노·애·락 원형 초상화 24장 사전 로드 */
+    try { Portraits.preload(); } catch (e) {}
     /* v8.6 — 지후·하나·다니엘 투명 누끼 스프라이트(SpriteAnim) 시작 + 14장 시트 사전 로드/decode */
     try { SpriteAnim.start(); } catch (e) {}
   }
@@ -5474,6 +5518,7 @@
      · 땅 칩: 주인 색 왼쪽 바 + 짧은 도시명 + LV0~LV3 배지 + 통행료(3K/4.5K/16K)
      · 목록은 max-height 58px 안에서 세로 스크롤 → 보드판·하단 주사위 버튼 보호 */
   let stripFlashes = {}, stripFlashTimer = null, lastCityLv = {}, lastCityOwner = {};
+  let faceExpireTimer = null;   /* v9.2 — HUD 원형 얼굴 4.5초 만료 → joy 복귀 재렌더 */
   function fmtTollShort(n) {
     const v = Math.max(0, Math.round(Number(n) || 0));
     if (v >= 1000) { const k = Math.round((v / 1000) * 10) / 10; return String(k).replace(/\.0$/, "") + "K"; }
@@ -5524,6 +5569,7 @@
     const hud = $("ttHud");
     const curP = cur();
     let hh = "";
+    let faceExpireAt = 0;
     G.order.forEach((id) => {
       const p = G.players[id];
       const c = charOf(p);
@@ -5535,15 +5581,17 @@
       /* v8.9 — 얼굴 표정은 반응/팝 중이거나 방금 바뀐 4.5초 동안만 유효(고정 얼굴로 스프라이트가 가려지던 버그 수정) */
       const rawFace = (p.face && p.face !== "idle") ? p.face : "idle";
       const face = (rx || (rawFace !== "idle" && (Date.now() - (p.faceAt || 0)) < 4500)) ? rawFace : "idle";
-      /* v8.9 — 지후·하나·다니엘·루나·하루는 반응 여부와 무관하게 항상 무테두리 투명 스프라이트 canvas(idle)로 표시 */
-      const chipJm = sprHas(cid, "idle") ? "idle" : "";
-      const cat = (!rx && !chipJm && face !== "idle") ? eanimCat(face) : "";
-      const chipFaceAt = p.faceAt || Date.now();
-      const fNow = cat ? EmotionAnim.currentFrame(cat, face, chipFaceAt) : "idle";
-      const faceImg = exprImg(cid, fNow);
+      if (!rx && face !== "idle") {
+        const rem = 4500 - (Date.now() - (p.faceAt || 0));
+        if (rem > 0 && (!faceExpireAt || rem < faceExpireAt)) faceExpireAt = rem;
+      }
+      /* v9.2 — 왼쪽 동그란 아바타 = 6인 전원 3D 희·노·애·락 원형 얼굴 초상화
+         · 평소/대기 {char}_joy.webp · 반응·감정 중 joy*·통행료 수령→fun, anger/shock→anger, despair*·sad·통행료 지불→sad
+         · 카드 밖으로 튀어나오는 무테두리 3D 전신 팝아웃(reactHtml · SpriteAnim)은 그대로 유지 */
+      const mood = portraitMood(rx ? (rx.expr || face) : face, rx ? rx.side : "");
+      const cat = (!rx && face !== "idle") ? eanimCat(face) : "";
       const eanCls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
-      const eanAttrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(cid)}" data-expr0="${face}" data-frame="${fNow}" data-t0="${chipFaceAt}" data-eanim-where="chip"` : "";
-      const chipAv = chipJm ? `<span class="tt-chip-av jihu-av" data-tt-jihu="${chipJm}">${charCanvasHtml(cid, "idle", { t0: 0, where: "chip", aria: c.name })}</span>` : `<span class="tt-chip-av"><img src="${faceImg}" alt=""></span>`;
+      const chipAv = `<span class="tt-chip-av tt-face-av" data-mood="${mood}" data-char="${escapeHtml(cid)}"><img class="tt-face-img" src="${portraitUrl(cid, mood)}" alt="${escapeHtml(c.name)} ${MOOD_LABEL[mood]}" draggable="false"></span>`;
       let reactHtml = "";
       if (rx) {
         const rxChar = CHARS[rx.charId] ? rx.charId : cid;
@@ -5552,7 +5600,7 @@
           : `<img class="tt-chip-pop-img" src="${exprImg(rxChar, rx.expr)}" alt="">`;
         reactHtml = `<span class="tt-chip-pop" data-react-src="${rx.src}" data-react-seq="${rx.seq}" data-react-anim="${escapeHtml(rx.charId + ":" + (rx.anim || ""))}">${rxImg}<span class="tt-chip-badge ${rx.joy ? "joy" : "sad"}">${rx.delta ? `<b>${escapeHtml(rx.delta)}</b>` : ""}<small>${escapeHtml(rx.label || "")}</small></span></span>`;
       }
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""}${eanAttrs} style="--pc:${c.color}">
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""} style="--pc:${c.color}">
         ${chipAv}
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
@@ -5565,6 +5613,13 @@
     });
     hud.innerHTML = hh;
     try { MoneyRoller.bind(hud); } catch (e) {}
+    /* v9.2 — 4.5초 표정 만료 후 자연스럽게 joy(희) 기본 얼굴로 복귀하도록 재렌더 */
+    clearTimeout(faceExpireTimer);
+    if (faceExpireAt > 0) {
+      faceExpireTimer = setTimeout(() => {
+        try { if (lastViewKey === "game" && G) renderGame(); } catch (e) {}
+      }, faceExpireAt + 40);
+    }
 
     const board = $("ttBoard");
     if (board) {
@@ -6168,6 +6223,11 @@
     _emotionPreload: () => { EmotionAnim.preload(); return true; },
     _emotionTick: () => { EmotionAnim.tick(); return EmotionAnim.state(); },
     _emotionFreeze: (on) => EmotionAnim.freeze(on),
+    /* v9.2 — 6인 3D 희·노·애·락 원형 초상화 검증 API */
+    portraits: () => Portraits.state(),
+    portraitUrl: (charId, mood) => portraitUrl(charId, mood),
+    portraitMood: (expr, side) => portraitMood(expr, side),
+    _portraitsPreload: () => { Portraits.preload(); return true; },
     /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(무테두리) 검증 API */
     jihuAnim: () => JihuAnim.state(),
     jihuAnimStats: () => JihuAnim.stats(),

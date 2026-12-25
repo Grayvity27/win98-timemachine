@@ -531,6 +531,18 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-chip.dead { opacity: .5; filter: grayscale(.85); }
 .tt-chip-av { position: relative; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; overflow: hidden; border: 2px solid var(--pc); background: #eaf3ff; box-shadow: 0 1px 2px rgba(0,20,60,.25); }
 .tt-chip-av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
+/* v9.2 — 6인 전원 3D 희·노·애·락 원형 얼굴 초상화 (192px RGBA WebP · 원 안쪽 안티에일리어싱 클립)
+   · 왼쪽 동그람(32px + 2px 플레이어 색 테두리 = 36px 원) 안에서 또렷하게 · 미세 숨쉬기/표정 틸트 */
+.tt-chip-av.tt-face-av { width: 36px; height: 36px; flex: 0 0 36px; background: radial-gradient(circle at 50% 32%, #ffffff 0%, #dfeafa 100%); }
+.tt-chip-av.tt-face-av .tt-face-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none; transform-origin: 50% 56%; will-change: transform; }
+.tt-chip-av.tt-face-av[data-mood="joy"] .tt-face-img { animation: ttFaceBreath 3.2s ease-in-out infinite; }
+.tt-chip-av.tt-face-av[data-mood="fun"] .tt-face-img { animation: ttFaceFun .46s ease-in-out infinite; }
+.tt-chip-av.tt-face-av[data-mood="anger"] .tt-face-img { animation: ttFaceAnger .3s ease-in-out infinite; }
+.tt-chip-av.tt-face-av[data-mood="sad"] .tt-face-img { animation: ttFaceSad 1.4s ease-in-out infinite; }
+@keyframes ttFaceBreath { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-.3px) scale(1.035); } }
+@keyframes ttFaceFun { 0%, 100% { transform: rotate(-6deg) scale(1.05); } 50% { transform: rotate(6deg) scale(1.07) translateY(-1px); } }
+@keyframes ttFaceAnger { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 25% { transform: translate(-.8px, -.5px) rotate(-2.2deg); } 75% { transform: translate(.8px, -.5px) rotate(2.2deg); } }
+@keyframes ttFaceSad { 0%, 100% { transform: translateY(0) scale(1); opacity: 1; } 50% { transform: translateY(.8px) scale(.97); opacity: .93; } }
 .tt-chip-mood {
   position: absolute; bottom: 1px; right: 2px; font-size: 5.6px; font-weight: 900; line-height: 1.3;
   padding: 0 3px; border-radius: 999px; color: #fff; letter-spacing: -.2px; white-space: nowrap;
@@ -1781,7 +1793,10 @@ body.tt-window-open .office-helper { display: none !important; }
   background: linear-gradient(180deg, #eef2ff 0%, #c5d2ff 100%) !important;
   box-shadow: 0 0 0 2px #4a5fd0, 0 0 12px 4px rgba(110,130,255,.85), 0 2px 0 rgba(0,0,0,.28) !important;
 }
-.tt-chip.reacting .tt-chip-av { opacity: 0; }
+.tt-chip.reacting .tt-chip-av { opacity: 1; }
+/* v9.2 — 반응 중에도 왼쪽 원형 감정 얼굴(락·노·애)을 그대로 보여 주고, 무테두리 3D 전신 팝아웃은 오른쪽으로 비켜 동시 노출 */
+.tt-chip.reacting .tt-chip-pop { left: calc(50% + 30px); }
+.tt-chip.reacting:last-child .tt-chip-pop { left: calc(50% + 22px); width: 62px; height: 62px; }
 .tt-chip-pop {
   position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; z-index: 80; pointer-events: none;
   transform: translate(-50%, -52%);
@@ -2005,6 +2020,7 @@ body.tt-window-open .office-helper { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .tt-chip-money.roll-up, .tt-chip-money.roll-down, .tt-chip-money.roll-done-up, .tt-chip-money.roll-done-down { animation: none !important; }
+  .tt-chip-av.tt-face-av .tt-face-img { animation: none !important; }
   .tt-chip.money-flash-up, .tt-chip.money-flash-down, .tt-og-chip.flash { animation: none !important; }
   .tt-money-float.go { animation: none !important; opacity: 1 !important; transform: translate(-50%, -100%) translateY(-10px); }
 }
