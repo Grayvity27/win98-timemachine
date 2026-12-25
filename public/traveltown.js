@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.7: 🔴 실사 빨간 아케이드 버튼 3종(남자 지후·다니엘·렌 / 여자 하나·루나 / 고양이 하루) 누끼 스프라이트 · 내 차례에만 보드 중앙 블러 배경 위 버튼+굴리기💫 · 딸깍! ✨ 팝업+실제 클릭음 · 주사위 평소 숨김→뿅 등장→굴림→1.5초 유지→스르르 사라짐 · 상단 프로필 카드 실시간 순위 뱃지(1등👑·2등·3등·꼴찌) · 버프/디버프 미니 알약 · 보유 땅 터치 스크롤 유지·하단 페이드 힌트 · ?v=97 · update note v9.7(77)
    - v9.6: 🌟 6인 전원 100% 3D 전신 움직이는 캐릭터 완전체 — 하나(hana) 고유 GIF 6종(idle·chill·happy·sad·dance·despair · 보라 네온 무대·BD 제거) + 렌(ren) 고유 GIF 6종(idle·chill·dance·sad·despair1·despair) 누끼 스프라이트(15프레임 4×4 240px WebP ?v=96) · 로비 좌석·캐릭터 선택·상세도 하나·렌까지 3D 전신 스프라이트 캔버스(LOBBY_PORTRAIT_CHARS 해제) · 반응 매핑 6인 전원(idle=기본 · chill=통행료 수령 · dance=기쁨·우승 · sad=분노·슬픔·지불자 · despair1=멘붕 · despair=엎드려 절망) · 💬 반응 ±금액 뱃지를 캐릭터 팝아웃 아래쪽(이름·돈 행 위 경계)으로 내려 3D 전신 모션이 머리부터 발끝까지 가림 없이 선명 · ?v=96 · update note v9.6(76)
    - v9.5: 🏠 건물 입구 방향·위치 100% 통일 — lv1.webp 파일 자체를 좌우 미러(문 왼쪽 아래 = LV2·LV3와 같은 남서향 정면 · ?v=95) · 좌·우 열 건물도 지도 안쪽 오프셋/런던·홍콩 특례를 걷어내고 24개 도시 전부 타일 가로 정중앙(50%) · 도시 이름 띠 바로 위에 통일 · 좌·우 열은 바로 위 타일 가격 바·이름 띠를 가리지 않도록 건물을 타일 위쪽 빈 공간에 맞춰 contain 스케일(LV1 3.9 / LV2 4.4 / LV3 4.7cqw)
    - v9.4: 🌸 로비 하나(hana)도 3D 원형 초상화(portraits/hana_joy.webp)로 통일 → 로비 6인 100% 3D · 💬 반응 뱃지 ±금액을 카드 정중앙 기준으로 정렬·콤팩트 폭으로 다듬어 6자리 금액(-100,000G/+24,000G)까지 끝 G 잘림 0 · 🏙 24개 도시 타일 전체: 도시 이름 띠를 가격 바 바로 위(아래쪽)로 이동 · 소유 테두리·이름보다 3D 건물을 앞/위(z-index 34 > 14, 타일 배경보다 위)로 솎아 건물이 맘껏 우뚝 · 가격 바 z38 최상위 · ?v=94 · update note v9.4(74)
@@ -38,7 +39,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.6";
+  const VERSION = "9.7";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -129,6 +130,17 @@
   const POP_MS = 1500;             /* 작은 반응 팝업 */
   const FLIGHT_MS = 2600;          /* v8.0 — 세계여행 곡선 비행 활공 시간 (천천히!) */
   const FLIGHT_LAND_MS = 520;      /* 착륙연기·바운스 여운 뒤 토큰 착지 */
+  /* v9.7 — 실사 빨간 버튼 누름(15프레임 스트립 780ms) · 딸깍! · 주사위 뿅→유지 1.5초→페드아웃 */
+  const PRESS_MS = 780;            /* 버튼 꾹! 누르는 15프레임 모션 */
+  const PRESS_CLICK_AT = 240;      /* 딸깍! — 손이 버튼을 끝까지 누르는 순간 */
+  const PRESS_ROLL_AT = 400;       /* 딸깍! 직후 — 주사위가 뿅 튀어나오는 순간(딸깍 팝업이 한 박자 보이게) */
+  const CLICK_POP_MS = 900;        /* 딸깍! ✨ 팝업 유지 */
+  const DICE_HOLD_MS = 1500;       /* 주사위 눈금·합계·더블! 유지 시간 */
+  const DICE_FADE_MS = 350;        /* 스르르 페드아웃 */
+  const STATUS_OUT_MS = 1200;      /* 버프/디버프 풀림 — 뱃지를 1.2초 보여 주고 사라짐 */
+  const PRESS_IMG = { man: "/traveltown/press/btn-press-man.webp?v=97", woman: "/traveltown/press/btn-press-woman.webp?v=97", cat: "/traveltown/press/btn-press-cat.webp?v=97" };
+  const PRESS_ASPECT = { man: 304 / 404, woman: 304 / 418, cat: 304 / 245 };   /* 셀 가로/세로 */
+  const pressKindOf = (charId) => charId === "haru" ? "cat" : (charId === "hana" || charId === "luna") ? "woman" : "man";
   const GENDER = { jihu: "m", daniel: "m", ren: "m", hana: "f", luna: "f", haru: "f" };
   const EMOTIONS = ["idle", "joy1", "joy2", "joy3", "shock", "anger", "despair1", "despair2", "despair3"];
   const EXPR_LABEL = { idle: "기본", joy1: "기쁨", joy2: "기쁨", joy3: "신남", shock: "놀람", anger: "슬픔·분노", despair1: "실망", despair2: "절망", despair3: "절망" };
@@ -1279,6 +1291,49 @@
     const delay = window.__ttFast ? 4 : ROLL_PAUSE_MS;
     diceLandTimer = setTimeout(() => { diceLandTimer = null; DiceAudio.play("land"); }, delay);
   }
+
+  /* ============================================================
+     🔴 v9.7 — 실사 버튼 "딸깍!" 클릭음 (원본 3종 영상 btn-press-*-v2.mp4 의 누름 순간 오디오만 잘라 정규화)
+       · btn-click-man.mp3 / btn-click-woman.mp3 / btn-click-cat.mp3
+       · window.__win98Muted 이면 재생하지 않고 log 에만 남깁니다.
+  ============================================================ */
+  const BtnAudio = (function () {
+    const SRC = { man: "/traveltown/sfx/btn-click-man.mp3?v=97", woman: "/traveltown/sfx/btn-click-woman.mp3?v=97", cat: "/traveltown/sfx/btn-click-cat.mp3?v=97" };
+    const VOL = { man: 0.9, woman: 0.95, cat: 0.85 };
+    const cache = {};
+    const log = [];
+    const isMuted = () => !!window.__win98Muted;
+    function get(kind) {
+      if (!(kind in cache)) {
+        try {
+          const a = new Audio(SRC[kind]);
+          a.preload = "auto";
+          a.volume = VOL[kind] || 0.9;
+          cache[kind] = a;
+        } catch { cache[kind] = null; }
+      }
+      return cache[kind];
+    }
+    function play(kind) {
+      const k = SRC[kind] ? kind : "man";
+      const entry = { kind: k, src: SRC[k], at: Date.now(), muted: isMuted(), played: false, error: "" };
+      log.push(entry); if (log.length > 80) log.shift();
+      if (entry.muted) return entry;
+      try {
+        const a = get(k);
+        if (!a) return entry;
+        try { a.pause(); } catch {}
+        try { a.currentTime = 0; } catch {}
+        a.volume = VOL[k] || 0.9;
+        const pr = a.play();
+        if (pr && pr.then) pr.then(() => { entry.played = true; }).catch((e) => { entry.error = String((e && e.message) || e); });
+        else entry.played = true;
+      } catch (e) { entry.error = String((e && e.message) || e); }
+      return entry;
+    }
+    function preload() { get("man"); get("woman"); get("cat"); }
+    return { play, preload, log: () => log.slice(), last: () => log[log.length - 1] || null, sources: SRC };
+  })();
 
   /* ============================================================
      ✈️ v8.0 — 실녹음 비행기 효과음 (CC0 / Public Domain) · HTMLAudioElement
@@ -2746,6 +2801,13 @@
   /* v7.3 — 왕실 주사위 롤링 애니메이션 · 실녹음 딜레이 타이머 */
   let lastDiceSeq = 0, diceRollTimer = null, diceFrameTimer = null, diceAnimFrame = 0, diceAnimActive = false;
   let diceLandTimer = null;
+  /* v9.7 — 주사위 보임 상태머신(hidden → roll → result(1.5s) → fade(0.35s) → hidden) · 실사 버튼 누름 상태 */
+  let dicePhase = "hidden", diceHoldTimer = null, diceFadeTimer = null, diceFxSeq = 0;
+  let pressAnim = null, pressClickTimer = null, pressRollTimer = null, pressEndTimer = null;
+  /* v9.7 — 순위 뱃지·버프/디뱁프 알약 변화 감지 */
+  let lastRankMap = {};
+  const statusSeen = {}, statusGone = {}, statusAnimated = {}, statusLast = {};
+  let statusTimer = null;
   try { myId = (window.SupabaseRealtime && window.SupabaseRealtime.clientKey) || "me"; } catch {}
 
   const CONN_LABEL = {
@@ -4423,7 +4485,13 @@
       else if (id === "ttFallbackSoloBtn") goLocalSolo();
     });
     /* v9.6 — 하단 푸른 바 제거: 주사위 버튼은 보드 중앙(.tt-center-ctl) 안에 생성되므로 아래 위임 핸들러로 처리 */
-    $("ttPaneGame").addEventListener("click", (e) => { const rb = e.target.closest && e.target.closest("#ttRollBtn"); if (rb && !rb.disabled) { SFX.unlock(); guiAction({ type: "roll" }); } });
+    /* v9.7 — 내 차례엔 실사 버튼(#ttPressBtn), 다른 차례엔 슬림 알약(#ttRollBtn) */
+    $("ttPaneGame").addEventListener("click", (e) => {
+      const pb = e.target.closest && e.target.closest("#ttPressBtn");
+      if (pb && !pb.disabled) { SFX.unlock(); triggerPressRoll(); return; }
+      const rb = e.target.closest && e.target.closest("#ttRollBtn");
+      if (rb && !rb.disabled) { SFX.unlock(); guiAction({ type: "roll" }); }
+    });
     $("ttBoardWrap").addEventListener("click", (e) => { if (e.target.closest(".tt-board")) SFX.unlock(); });
 
     $("ttModal").addEventListener("click", (e) => {
@@ -4468,6 +4536,7 @@
     app.addEventListener("click", (e) => {
       const b = e.target.closest && e.target.closest("button");
       if (!b || b.disabled) return;
+      if (b.classList && b.classList.contains("tt-press-btn")) return;   /* v9.7 — 실사 버튼은 딸깍! 실제 클릭음만 */
       SFX.unlock();
       SFX.play("pop");
     }, true);
@@ -4488,13 +4557,14 @@
       }
     } catch {}
     window.addEventListener("resize", fitLandingClass);
-    window.addEventListener("orientationchange", () => setTimeout(fitLandingClass, 80));
+    window.addEventListener("resize", fitBoard);
+    window.addEventListener("orientationchange", () => setTimeout(() => { try { fitLandingClass(); } catch {} try { fitBoard(); } catch {} }, 80));
 
     window.addEventListener("keydown", (e) => {
       if (!win.classList.contains("open") || !G) return;
       if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-      const rb = $("ttRollBtn");
-      if (e.key === " " && rb && !rb.disabled) { e.preventDefault(); rb.click(); }
+      const rb = $("ttRollBtn"); const pb = $("ttPressBtn");
+      if (e.key === " " && ((pb && !pb.closest("[hidden]") && !pb.disabled) || (rb && !rb.disabled))) { e.preventDefault(); (pb && !pb.closest("[hidden]") ? pb : rb).click(); }
     });
     /* v8.2 — 감정 프레임 애니메이션(EmotionAnim) 시작 + 54장 사전 로드 */
     try { EmotionAnim.start(); } catch (e) {}
@@ -4660,8 +4730,13 @@
   }
   function startDiceRollAnim() {
     clearTimeout(diceRollTimer); clearInterval(diceFrameTimer);
-    diceAnimActive = true; diceAnimFrame = 0;
+    clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
+    const tok = ++diceFxSeq;
+    diceAnimActive = true; diceAnimFrame = 0; dicePhase = "roll";
     const stage = $("ttDiceStage"); if (stage) stage.classList.add("rolling");
+    const layer = $("ttDiceLayer"); if (layer) { layer.classList.add("show"); layer.classList.remove("fade"); }
+    const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show"); sum.innerHTML = ""; }
+    const ctr = $("ttCenter"); if (ctr) ctr.classList.add("dice-show");
     applyDiceAnimFrame(0);
     const total = window.__ttFast ? 90 : ROLL_PAUSE_MS;
     const stepMs = Math.max(40, Math.round(total / 9));
@@ -4671,19 +4746,105 @@
     }, stepMs);
     diceRollTimer = setTimeout(() => {
       clearInterval(diceFrameTimer); diceFrameTimer = null; diceRollTimer = null;
+      if (tok !== diceFxSeq) return;
       diceAnimActive = false;
       const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
+      dicePhase = "result";
+      renderDiceSum();
       render();
+      const hold = window.__ttFast ? 220 : DICE_HOLD_MS;
+      diceHoldTimer = setTimeout(() => {
+        diceHoldTimer = null;
+        if (tok !== diceFxSeq) return;
+        dicePhase = "fade";
+        const l = $("ttDiceLayer"); if (l) l.classList.add("fade");
+        diceFadeTimer = setTimeout(() => {
+          diceFadeTimer = null;
+          if (tok !== diceFxSeq) return;
+          hideDiceLayer();
+          try { if (G) render(); } catch (e) {}
+        }, window.__ttFast ? 40 : DICE_FADE_MS);
+      }, hold);
     }, total);
+  }
+  function renderDiceSum() {
+    const sumEl = $("ttDiceSum");
+    if (!sumEl || !G || !G.dice) return;
+    const v1 = G.dice.d1 || 0, v2 = G.dice.d2 || 0;
+    if (!(v1 + v2 > 0)) return;
+    const dbl = v1 === v2;
+    sumEl.innerHTML = `<b>${v1}</b> + <b>${v2}</b> = <strong>${v1 + v2}</strong>` + (dbl ? `<em class="tt-dice-dbl">더블!</em>` : "");
+    sumEl.classList.toggle("dbl", dbl);
+    sumEl.classList.add("show");
+  }
+  function hideDiceLayer() {
+    clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
+    diceAnimActive = false; dicePhase = "hidden"; diceFxSeq++;
+    const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade");
+    const stage = $("ttDiceStage"); if (stage) stage.classList.remove("rolling");
+    const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show", "dbl"); sum.innerHTML = ""; }
+    const ctr = $("ttCenter"); if (ctr) ctr.classList.remove("dice-show");
   }
   function stopDiceRollAnim() {
     clearTimeout(diceRollTimer); clearInterval(diceFrameTimer); diceRollTimer = null; diceFrameTimer = null;
-    diceAnimActive = false;
+    clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
+    diceAnimActive = false; dicePhase = "hidden"; diceFxSeq++;
     const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
+    const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade");
+    const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show", "dbl"); sum.innerHTML = ""; }
+    const ctr = $("ttCenter"); if (ctr) ctr.classList.remove("dice-show");
+  }
+  /* v9.7 — 실사 빨간 버튼 탭: 손이 꾹 내려와 [딸깍! ✨ + 실제 클릭음] → 주사위 굴림 요청 */
+  function triggerPressRoll() {
+    if (!G || G.phase !== "playing") return false;
+    const now = Date.now();
+    if (pressAnim && pressAnim.until > now) return false;
+    const me = myPlayer(), cp = cur();
+    if (!me || !cp || cp.id !== myId || G.turnState !== "awaitRoll" || G.pending) return false;
+    const kind = pressKindOf(me.charId);
+    const btn = $("ttPressBtn"), sp = $("ttPressSprite");
+    if (!btn || !sp) return false;
+    pressAnim = { kind: kind, t0: now, until: now + PRESS_MS };
+    if (sp.dataset.kind !== kind) sp.dataset.kind = kind;
+    sp.classList.remove("run"); btn.classList.remove("down");
+    void sp.offsetWidth;
+    sp.classList.add("run"); btn.classList.add("down");
+    const ctr = $("ttCenter"); if (ctr) ctr.classList.remove("clicked");
+    clearTimeout(pressClickTimer);
+    pressClickTimer = setTimeout(() => {
+      pressClickTimer = null;
+      if (!pressAnim) return;
+      BtnAudio.play(pressAnim.kind);
+      const c = $("ttCenter"); if (c) { c.classList.remove("clicked"); void c.offsetWidth; c.classList.add("clicked"); }
+    }, PRESS_CLICK_AT);
+    clearTimeout(pressRollTimer);
+    pressRollTimer = setTimeout(() => {
+      pressRollTimer = null;
+      try { if (pressAnim && G && G.phase === "playing" && cur().id === myId && G.turnState === "awaitRoll" && !G.pending) guiAction({ type: "roll" }); } catch (e) {}
+    }, PRESS_ROLL_AT);
+    clearTimeout(pressEndTimer);
+    pressEndTimer = setTimeout(() => {
+      pressEndTimer = null;
+      pressAnim = null;
+      const b = $("ttPressBtn"), s = $("ttPressSprite");
+      if (b) b.classList.remove("down");
+      if (s) s.classList.remove("run");
+      try { if (G) render(); } catch (e) {}
+    }, PRESS_MS + 30);
+    try { render(); } catch (e) {}
+    return true;
   }
 
   function buildBoardDOM() {
     lastDiceSeq = 0; stopDiceRollAnim();
+    clearTimeout(pressClickTimer); clearTimeout(pressRollTimer); clearTimeout(pressEndTimer); pressAnim = null;
+    lastRankMap = {};
+    lastHudHtml = ""; lastOwnedHtml = ""; ogScrollTops = {};
+    Object.keys(statusSeen).forEach((k) => delete statusSeen[k]);
+    Object.keys(statusGone).forEach((k) => delete statusGone[k]);
+    Object.keys(statusAnimated).forEach((k) => delete statusAnimated[k]);
+    Object.keys(statusLast).forEach((k) => delete statusLast[k]);
+    clearTimeout(statusTimer); statusTimer = null;
     const wrap = $("ttBoardWrap");
     const board = document.createElement("div"); board.className = "tt-board"; board.id = "ttBoard";
     TILES.forEach((t) => {
@@ -4711,18 +4872,29 @@
       el.innerHTML = inner;
       board.appendChild(el);
     });
-    const center = document.createElement("div"); center.className = "tt-center";
+    const center = document.createElement("div"); center.className = "tt-center"; center.id = "ttCenter";
     center.innerHTML = `
-      <div class="tt-dice-stage" id="ttDiceStage">
-        <div class="tt-dice-pair" id="ttDicePair">
-          <div class="tt-die tt-royal" id="ttDice1">${royalDieSvg(0, "crown")}</div>
-          <div class="tt-die tt-royal" id="ttDice2">${royalDieSvg(0, "star")}</div>
+      <div class="tt-dice-layer" id="ttDiceLayer" aria-hidden="true">
+        <div class="tt-dice-stage" id="ttDiceStage">
+          <div class="tt-dice-pair" id="ttDicePair">
+            <div class="tt-die tt-royal" id="ttDice1">${royalDieSvg(0, "crown")}</div>
+            <div class="tt-die tt-royal" id="ttDice2">${royalDieSvg(0, "star")}</div>
+          </div>
+          <div class="tt-dice-anim" id="ttDiceAnim" aria-hidden="true"></div>
         </div>
-        <div class="tt-dice-anim" id="ttDiceAnim" aria-hidden="true"></div>
+        <div class="tt-dice-sum" id="ttDiceSum"></div>
       </div>
-      <div class="tt-dice-sum" id="ttDiceSum"></div>
       <div class="tt-turn-banner" id="ttTurnBanner">—</div>
       <div class="tt-center-msg" id="ttMsg"></div>
+      <div class="tt-press-zone" id="ttPressZone" hidden>
+        <div class="tt-press-blur">
+          <button type="button" class="tt-press-btn" id="ttPressBtn" aria-label="주사위 굴리기">
+            <span class="tt-press-sprite" id="ttPressSprite" aria-hidden="true"></span>
+          </button>
+          <div class="tt-press-label" id="ttPressLabel">굴리기<i class="tt-press-tw">💫</i></div>
+          <span class="tt-click-pop" id="ttClickPop" aria-hidden="true">딸깍!<em class="tt-clk-stars"><i>✨</i><i>⭐</i><i>✦</i><i>💫</i></em></span>
+        </div>
+      </div>
       <div class="tt-center-ctl" id="ttCenterCtl">
         <div class="tt-round" id="ttRound">라운드 1</div>
         <button type="button" class="tt-btn tt-btn-roll" id="ttRollBtn">🎲 주사위 굴리기</button>
@@ -5590,14 +5762,38 @@
     if (v >= 1000) { const k = Math.round((v / 1000) * 10) / 10; return String(k).replace(/\.0$/, "") + "K"; }
     return String(v);
   }
+  /* v9.7 — 보유 땅 4열 스크롤 유지: 렌더때마다 innerHTML 을 김아엎으면 iOS 터치 스크롤이 맨 위로 밖다
+     · 내용이 그대로면 DOM 재생성 0 · 바뀔 때는 열별 scrollTop 을 기억해 그대로 복원 */
+  let lastOwnedHtml = "", ogScrollTops = {}, ogScrollBound = false;
+  function updateOgFade(list) {
+    if (!list) return;
+    const col = list.closest ? list.closest(".tt-og-col") : null;
+    if (!col) return;
+    const scrollable = list.scrollHeight > list.clientHeight + 1;
+    const more = scrollable && (list.scrollHeight - list.scrollTop - list.clientHeight > 2);
+    col.classList.toggle("scrollable", scrollable);
+    col.classList.toggle("more", more);
+  }
+  function bindOwnedScroll() {
+    const grid = $("ttOwnedGrid"); if (!grid || ogScrollBound) return; ogScrollBound = true;
+    grid.addEventListener("scroll", (e) => {
+      const list = e.target;
+      if (!list || !list.classList || !list.classList.contains("tt-og-list")) return;
+      const pid = list.dataset.ogList; if (pid) ogScrollTops[pid] = list.scrollTop;
+      updateOgFade(list);
+    }, true);
+  }
   function renderOwnedGrid() {
     const el = $("ttOwnedGrid"); if (!el) return;
-    if (!G || !G.players) { el.innerHTML = ""; el.style.removeProperty("--cols"); el.dataset.count = "0"; return; }
+    bindOwnedScroll();
+    if (!G || !G.players) { el.innerHTML = ""; lastOwnedHtml = ""; el.style.removeProperty("--cols"); el.dataset.count = "0"; return; }
     const ids = (G.order || []).filter((id) => G.players[id]);
     el.style.setProperty("--cols", String(Math.max(1, ids.length)));
     el.dataset.count = String(ids.length);
     const tNow = Date.now();
-    el.innerHTML = ids.map((pid) => {
+    /* 렌더 전 현재 스크롤 위치 기억 */
+    el.querySelectorAll(".tt-og-list").forEach((l) => { const pid = l.dataset.ogList; if (pid) ogScrollTops[pid] = l.scrollTop; });
+    const html = ids.map((pid) => {
       const p = G.players[pid], c = charOf(p);
       const owned = CITY_IDS.filter((i) => G.tiles[i] && G.tiles[i].owner === pid);
       if (!owned.length) return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-none">🏙 없음</div></div>`;
@@ -5609,8 +5805,186 @@
       }).join("");
       return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-list" data-og-list="${escapeHtml(pid)}">${chips}</div></div>`;
     }).join("");
+    if (html === lastOwnedHtml) {
+      /* 내용 동일 → DOM 보존(스크롤이 튕기지 않는다) · 페이드 힌트만 갱신 */
+      el.querySelectorAll(".tt-og-list").forEach((l) => updateOgFade(l));
+      return;
+    }
+    lastOwnedHtml = html;
+    el.innerHTML = html;
+    el.querySelectorAll(".tt-og-list").forEach((l) => {
+      const pid = l.dataset.ogList;
+      const st = ogScrollTops[pid] || 0;
+      if (st > 0) l.scrollTop = st;
+      updateOgFade(l);
+    });
+    try { fitBoard(); } catch (e) {}
   }
 
+  /* ============================================================
+     v9.7 — 🏆 실시간 순위 뱃지(1등👑·2등·3등·꼴찌) + 🛡 버프/디뱁프 미니 알약
+  ============================================================ */
+  function computeRanking() {
+    const out = {};
+    if (!G || !G.players) return out;
+    const ids = (G.order || []).filter((id) => G.players[id]);
+    const items = ids.map((id, i) => {
+      const p = G.players[id];
+      return { id: id, idx: i, worth: netWorth(p), money: Math.round(Number(p.money) || 0), bankrupt: !!p.bankrupt };
+    });
+    items.sort((a, b) => (a.bankrupt - b.bankrupt) || (b.worth - a.worth) || (b.money - a.money) || (a.idx - b.idx));
+    items.forEach((it, i) => { out[it.id] = { rank: i, total: items.length, worth: it.worth, money: it.money, last: i === items.length - 1 }; });
+    return out;
+  }
+  function rankBadgeHtml(pid, rk) {
+    if (!rk) return "";
+    let cls = "r3", txt = "3등";
+    if (rk.rank === 0) { cls = "r1"; txt = "👑 1등"; }
+    else if (rk.last) { cls = "last"; txt = "꼴찌"; }
+    else if (rk.rank === 1) { cls = "r2"; txt = "2등"; }
+    else { cls = "r3"; txt = "3등"; }
+    return `<span class="tt-rank ${cls}" data-rank="${rk.rank + 1}" data-rank-pid="${escapeHtml(pid)}" title="총자산 ${fmt(rk.worth)} · 현금 ${fmt(rk.money)}">${txt}</span>`;
+  }
+  /* 이 플레이어에게 지금 걸려 있는 효과 전부(실제 코드의 지속 효과만) */
+  function playerStatusList(pid) {
+    const p = G && G.players ? G.players[pid] : null;
+    const out = [];
+    if (!p || p.bankrupt) return out;
+    const add = (id, kind, icon, text) => out.push({ id: id, kind: kind, icon: icon, text: text, key: id + ":" + text });
+    if (p.restTurns > 0) add("rest", "debuff", "🔒", "쉼 " + p.restTurns + "턴");
+    if (p.noBuildTurns > 0) add("nobuild", "debuff", "🚧", "건설금지 " + p.noBuildTurns + "턴");
+    if (p.taxFree) add("taxfree", "buff", "🧾", "세금면제");
+    if (p.buildDiscount50) add("build50", "buff", "🧱", "건설 50%");
+    const cp = cur();
+    if (G.extraRoll && cp && cp.id === pid) add("extra", "buff", "🎲", "한 번 더");
+    let up = 1, upN = 0, down = 0, fest = 0, festN = 0;
+    for (const i of CITY_IDS) {
+      const t = G.tiles[i]; if (!t || t.owner !== pid) continue;
+      const tm = Number(t.tollMult) || 1;
+      if (tm > 1) { up = Math.max(up, tm); upN++; }
+      if (tm < 1) down++;
+      if (t.festivalTurns > 0) { fest = Math.max(fest, t.festivalTurns); festN++; }
+    }
+    if (up > 1) add("tollup", "buff", "✨", "×" + up + (upN > 1 ? "·" + upN + "곳" : ""));
+    if (fest > 0) add("fest", "buff", "🎉", "축제 " + fest + "턴" + (festN > 1 ? "·" + festN + "곳" : ""));
+    if (down > 0) add("tolldown", "debuff", "📉", "반값" + (down > 1 ? "·" + down + "곳" : ""));
+    if (G.global && G.global.tollTurns > 0) {
+      const gm = Number(G.global.tollMult) || 1;
+      const lab = String(G.global.label || "통행료 변동");
+      let icon = "📊", word = lab;
+      if (/호황/.test(lab)) { icon = "🏘️"; word = "호황"; }
+      else if (/불황/.test(lab)) { icon = "🏚️"; word = "불황"; }
+      else if (/급증/.test(lab)) { icon = "🧳"; word = "급증×" + gm; }
+      else if (/감소/.test(lab)) { icon = "🕊️"; word = "감소×" + gm; }
+      add("global", gm > 1 ? "buff" : "debuff", icon, word + " " + G.global.tollTurns + "턴");
+    }
+    return out;
+  }
+  function statusRowHtml(pid, now) {
+    const list = playerStatusList(pid);
+    const curFk = {};
+    const items = [];
+    list.forEach((x) => {
+      const fk = pid + "|" + x.key; curFk[fk] = 1;
+      if (!(fk in statusSeen)) { statusSeen[fk] = now; statusAnimated[fk] = false; }
+      if (statusGone[fk]) delete statusGone[fk];
+      statusLast[fk] = { kind: x.kind, icon: x.icon, text: x.text };
+      items.push({ fk: fk, kind: x.kind, icon: x.icon, text: x.text, out: false });
+    });
+    /* 방금 풀린 효과 — 1.2초 동안 줄그은 흔적을 남기고 스르르 사라짐 */
+    Object.keys(statusSeen).forEach((fk) => {
+      if (fk.indexOf(pid + "|") !== 0 || curFk[fk]) return;
+      const info = statusLast[fk];
+      if (!info) { delete statusSeen[fk]; return; }
+      if (!statusGone[fk]) statusGone[fk] = { fk: fk, pid: pid, kind: info.kind, icon: info.icon, text: info.text, until: now + STATUS_OUT_MS };
+    });
+    let wait = 0;
+    Object.keys(statusGone).forEach((fk) => {
+      const g = statusGone[fk]; if (g.pid !== pid) return;
+      if (now >= g.until) { delete statusGone[fk]; delete statusSeen[fk]; delete statusLast[fk]; delete statusAnimated[fk]; delete statusAnimated[fk + "|out"]; return; }
+      items.push({ fk: fk, kind: g.kind, icon: g.icon, text: g.text, out: true });
+      wait = Math.max(wait, g.until - now);
+    });
+    const html = items.map((it) => {
+      const fresh = !it.out && !statusAnimated[it.fk];
+      const cls = "tt-pill " + it.kind + (it.out ? " out" : "") + (fresh ? " in-" + it.kind : "");
+      return `<span class="${cls}" data-pill="${escapeHtml(it.fk)}"><i>${it.icon}</i>${it.out ? `<s>${escapeHtml(it.text)}</s>` : escapeHtml(it.text)}</span>`;
+    }).join("");
+    return { html: html, wait: wait };
+  }
+  function flashStatusPills(hud, now) {
+    if (!hud) return;
+    hud.querySelectorAll(".tt-pill").forEach((el) => {
+      const fk = el.dataset.pill; if (!fk) return;
+      try {
+        if (el.classList.contains("in-buff") && !statusAnimated[fk]) {
+          statusAnimated[fk] = true;
+          el.animate([
+            { transform: "scale(.45)", opacity: .3, filter: "brightness(2.1)" },
+            { transform: "scale(1.22)", opacity: 1, filter: "brightness(1.35)", offset: .55 },
+            { transform: "scale(1)", opacity: 1, filter: "brightness(1)" }
+          ], { duration: 620, easing: "cubic-bezier(.2,1.5,.5,1)" });
+        } else if (el.classList.contains("in-debuff") && !statusAnimated[fk]) {
+          statusAnimated[fk] = true;
+          el.animate([
+            { transform: "translateX(0) scale(.5)", opacity: .2 }, 
+            { transform: "translateX(-2.5px) scale(1.2)", opacity: 1, offset: .25 },
+            { transform: "translateX(2.5px) scale(1.12)", offset: .42 },
+            { transform: "translateX(-1.5px) scale(1.06)", offset: .58 },
+            { transform: "translateX(1.2px) scale(1)", offset: .74 },
+            { transform: "translateX(0) scale(1)", opacity: 1 }
+          ], { duration: 760, easing: "ease-out" });
+        } else if (el.classList.contains("out") && !statusAnimated[fk + "|out"]) {
+          statusAnimated[fk + "|out"] = true;
+          el.animate([
+            { opacity: 1, transform: "translateY(0) scale(1)" },
+            { opacity: 1, transform: "translateY(-1px) scale(1.06)", offset: .18 },
+            { opacity: 0, transform: "translateY(-5px) scale(.86)" }
+          ], { duration: STATUS_OUT_MS, easing: "ease-in", fill: "forwards" });
+        }
+      } catch (e) {}
+    });
+  }
+  const rankAnimated = {};
+  let lastHudHtml = "";
+  function flashRankBadges(hud) {
+    if (!hud) return;
+    hud.querySelectorAll(".tt-rank").forEach((el) => {
+      const pid = el.dataset.rankPid, rk = el.dataset.rank;
+      if (!pid) return;
+      const key = pid + ":" + rk;
+      const prev = lastRankMap[pid];
+      if (prev !== undefined && prev !== rk && !rankAnimated[key]) {
+        Object.keys(rankAnimated).forEach((k) => { if (k.indexOf(pid + ":") === 0) delete rankAnimated[k]; });
+        rankAnimated[key] = true;
+        try {
+          el.animate([
+            { transform: "scale(1)" }, { transform: "scale(1.45) rotate(-6deg)", offset: .4 },
+            { transform: "scale(.95) rotate(3deg)", offset: .7 }, { transform: "scale(1) rotate(0)" }
+          ], { duration: 560, easing: "cubic-bezier(.2,1.5,.5,1)" });
+        } catch (e) {}
+      }
+      lastRankMap[pid] = rk;
+    });
+  }
+
+  let fitBoardRaf = 0;
+  /* v9.7 — 보드판을 실제 남은 공간(보유 땅 리스트 높이·화면 높이 )에 맞춰 정확히 맞춤
+     → 하단 행 가격 바가 작업표시줄에 닿지 않고 6~8px 여유를 유지 */
+  function fitBoard() {
+    if (fitBoardRaf) return;
+    fitBoardRaf = requestAnimationFrame(() => {
+      fitBoardRaf = 0;
+      const wrap = $("ttBoardWrap"), board = $("ttBoard");
+      if (!wrap || !board) return;
+      const cs = getComputedStyle(wrap);
+      const wAvail = wrap.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+      const hAvail = wrap.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0);
+      if (wAvail <= 10 || hAvail <= 10) return;
+      const w = Math.min(wAvail, hAvail * (10 / 10.45));
+      board.style.width = (Math.floor(w * 2) / 2) + "px";
+    });
+  }
   function renderGame() {
     if (!G) return;
     if (gameKey() !== lastGameKey) {
@@ -5634,8 +6008,11 @@
     try { MoneyRoller.observe(G); } catch (e) {}   /* v8.7 — 보유 금액 변화 감지 → 롤링·뱃지·틱 소리 */
     const hud = $("ttHud");
     const curP = cur();
+    const rankMap = computeRanking();   /* v9.7 — 총자산(현금+땅·건물 가치, 동점→현금) 실시간 순위 */
+    const nowMs = Date.now();
     let hh = "";
     let faceExpireAt = 0;
+    let statusWait = 0;
     G.order.forEach((id) => {
       const p = G.players[id];
       const c = charOf(p);
@@ -5667,17 +6044,25 @@
         reactHtml = `<span class="tt-chip-pop" data-react-src="${rx.src}" data-react-seq="${rx.seq}" data-react-anim="${escapeHtml(rx.charId + ":" + (rx.anim || ""))}">${rxImg}<span class="tt-chip-badge ${rx.joy ? "joy" : "sad"}">${rx.delta ? `<b>${escapeHtml(rx.delta)}</b>` : ""}<small>${escapeHtml(rx.label || "")}</small></span></span>`;
       }
       hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""} style="--pc:${c.color}" title="${escapeHtml(p.name)} · 도시 ${cities}곳">
+        ${rankBadgeHtml(id, rankMap[id])}
         <span class="tt-chip-top">
           ${chipAv}
           <span class="tt-chip-name">${escapeHtml(p.name)}${(p.isBot && !/봇|bot/i.test(String(p.name || ""))) ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
         </span>
         <span class="tt-chip-money${p.bankrupt ? "" : MoneyRoller.cls(id)}" data-money-pid="${escapeHtml(id)}">${p.bankrupt ? "파산" : MoneyRoller.text(id, p.money)}</span>
+        ${(() => { const sr = statusRowHtml(id, nowMs); if (sr.wait > statusWait) statusWait = sr.wait; return `<span class="tt-chip-status" data-status-pid="${escapeHtml(id)}">${sr.html}</span>`; })()}
         ${face !== "idle" && !rx ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
         ${reactHtml}
       </div>`;
     });
-    hud.innerHTML = hh;
+    if (lastHudHtml !== hh) { hud.innerHTML = hh; lastHudHtml = hh; }
     try { MoneyRoller.bind(hud); } catch (e) {}
+    try { flashStatusPills(hud, nowMs); flashRankBadges(hud); } catch (e) {}
+    /* v9.7 — 방금 풀린 효과 알약이 사라질 때 한 번 더 렌더해 정리 */
+    clearTimeout(statusTimer);
+    if (statusWait > 0) {
+      statusTimer = setTimeout(() => { statusTimer = null; try { if (lastViewKey === "game" && G) renderGame(); } catch (e) {} }, statusWait + 40);
+    }
     /* v9.2 — 4.5초 표정 만료 후 자연스럽게 joy(희) 기본 얼굴로 복귀하도록 재렌더 */
     clearTimeout(faceExpireTimer);
     if (faceExpireAt > 0) {
@@ -5847,9 +6232,8 @@
       }
     }
 
-    const diceActive = G.dice && G.dice.seq && G.turnState === "rolling";
+    /* v9.7 — 주사위는 평소 숨김 · 새 주사위 seq(로컬·원격 동일) → 뿅 등장 → 굴림 → 결과 1.5초 → 스르르 사라짐 */
     const d1el = $("ttDice1"), d2el = $("ttDice2"), stageEl = $("ttDiceStage");
-    /* v7.3 — 새 주사위 굴림(로컬·원격 모두 같은 state 수신)이면 9프레임 왕실 주사위 롤링 시작 */
     if (G.dice && G.dice.seq && G.dice.seq !== lastDiceSeq) {
       lastDiceSeq = G.dice.seq;
       if (G.phase === "playing") startDiceRollAnim();
@@ -5859,13 +6243,6 @@
       const v1 = G.dice ? G.dice.d1 : 0, v2 = G.dice ? G.dice.d2 : 0;
       const key = v1 + ":" + v2 + ":" + (G.dice ? G.dice.seq : 0);
       if (d1el.dataset.k !== key) { d1el.dataset.k = key; d1el.innerHTML = royalDieSvg(v1, "crown"); d2el.innerHTML = royalDieSvg(v2, "star"); }
-      const sumEl = $("ttDiceSum");
-      if (sumEl) {
-        if (diceActive && (v1 + v2) > 0) {
-          sumEl.innerHTML = `<b>${v1}</b> + <b>${v2}</b> = <strong>${v1 + v2}</strong>`;
-          sumEl.classList.add("show");
-        } else { sumEl.classList.remove("show"); sumEl.textContent = ""; }
-      }
     }
 
     const tb = $("ttTurnBanner");
@@ -5894,10 +6271,28 @@
       effEl.classList.toggle("hot", effs.length > 0);
     }
 
+    /* v9.7 — 실사 버튼(#ttPressBtn): 본인 차례(awaitRoll) + 본인 화면에만! 누르는 중에는 유지 */
+    const meP = myPlayer();
+    const myTurnNow = !!(curP && meP && curP.id === myId && G.phase === "playing");
+    const canRoll = !!(myTurnNow && G.turnState === "awaitRoll" && !G.pending);
+    const pressActive = !!(pressAnim && pressAnim.until > Date.now());
+    const showPress = (canRoll || pressActive) && G.phase === "playing";
+    const pz = $("ttPressZone"), psp = $("ttPressSprite");
+    if (psp) {
+      const pKind = pressKindOf(meP ? meP.charId : "jihu");
+      if (psp.dataset.kind !== pKind) {
+        psp.dataset.kind = pKind;
+        psp.style.backgroundImage = `url("${PRESS_IMG[pKind]}")`;
+        psp.style.aspectRatio = pKind === "cat" ? "304 / 245" : (pKind === "woman" ? "304 / 418" : "304 / 404");
+      }
+    }
+    if (pz) pz.hidden = !showPress;
+    const ctrEl = $("ttCenter");
+    if (ctrEl) ctrEl.classList.toggle("press-on", showPress);
+
     const rb = $("ttRollBtn");
     if (rb) {
-      const me = myPlayer();
-      const myTurn = curP && me && curP.id === myId && G.phase === "playing";
+      const myTurn = myTurnNow;
       let label = "🎲 주사위 굴리기", dis = true;
       if (G.phase === "over") { label = "🏁 게임 종료"; dis = true; }
       else if (myTurn && G.turnState === "awaitRoll" && !G.pending) { label = "🎲 주사위 굴리기"; dis = false; }
@@ -5909,6 +6304,8 @@
       rb.disabled = dis;
       rb.classList.toggle("ready", !dis);
       rb.classList.toggle("myturn", !!myTurn);
+      /* 내 차례엔 실사 버튼이 주사위 굴리기를 맡는다 → 슬림 알약 숨김 */
+      rb.style.display = showPress ? "none" : "";
     }
     const inv = $("ttInviteSmall");
     if (inv) inv.style.display = (mode === "local") ? "none" : "";
@@ -5918,6 +6315,7 @@
     renderLevelUp();
     maybeTurnVoice();
     renderModal();
+    try { fitBoard(); } catch (e) {}
   }
 
   /* ---------- 모달 (구매/건설/찬스/선택/우승) ---------- */
@@ -6112,6 +6510,7 @@
     if (!app.dataset.ready) { app.dataset.ready = "1"; initDOM(); }
     ensureLobbyChannel();
     try { DiceAudio.preload(); } catch {}
+    try { BtnAudio.preload(); } catch {}
     try { fitLandingClass(); } catch {}
     try { Bgm.start(); } catch {}
     const room = opts && opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) : "";
@@ -6140,6 +6539,7 @@
     try { clearTimeout(levelUpVoiceTimer); levelUpVoiceTimer = null; } catch (e) {}
     try { clearTimeout(voiceTimer); voiceTimer = null; } catch (e) {}
     try { stopDiceRollAnim(); } catch (e) {}
+    try { clearTimeout(pressClickTimer); clearTimeout(pressRollTimer); clearTimeout(pressEndTimer); pressClickTimer = null; pressRollTimer = null; pressEndTimer = null; pressAnim = null; clearTimeout(statusTimer); statusTimer = null; } catch (e) {}
     try { Warp.cancel(); } catch (e) {}
     try { LevelUpFx.stop(); } catch (e) {}
     try { MoneyRoller.reset(); } catch (e) {}
@@ -6158,6 +6558,9 @@
       const m = $("ttModal"); if (m) m.hidden = true;
       lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0; lastModalKey = ""; lastViewKey = "";
       const os = $("ttOwnedGrid"); if (os) { os.innerHTML = ""; os.style.removeProperty("--cols"); }
+      lastHudHtml = ""; lastOwnedHtml = ""; ogScrollTops = {}
+      if (os) { os.dataset.count = "0"; }
+      const pz = $("ttPressZone"); if (pz) pz.hidden = true;
     } catch (e) {}
   }
   function reset() {
@@ -6250,6 +6653,50 @@
       return { banner: bn ? { ok: bn.complete && bn.naturalWidth > 0, w: bn.naturalWidth, h: bn.naturalHeight, src: bn.getAttribute("src") } : null,
         center: cn ? getComputedStyle(cn).backgroundImage : null, centerLogo: !!document.querySelector(".tt-center-logo") }; },
     diceAudioLog: () => DiceAudio.log(),
+    /* v9.7 — 실사 버튼 3종 · 딸깍 · 주사위 보임 상태 · 순위 뱃지 · 버프/디뱁프 알약 검증 API */
+    pressKindOf: (charId) => pressKindOf(charId),
+    pressImg: (kind) => PRESS_IMG[kind] || "",
+    pressState: () => {
+      const pz = $("ttPressZone"), sp = $("ttPressSprite"), btn = $("ttPressBtn"), cy = $("ttCenter"), pop = $("ttClickPop"), lb = $("ttPressLabel");
+      const rectOf = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1), r: +r.right.toFixed(1), b: +r.bottom.toFixed(1) }; };
+      const spCs = sp ? getComputedStyle(sp) : null;
+      return {
+        visible: !!(pz && !pz.hidden && getComputedStyle(pz).visibility !== "hidden"),
+        hiddenAttr: !!(pz && pz.hidden), kind: sp ? sp.dataset.kind || "" : "", img: spCs ? spCs.backgroundImage : "",
+        running: !!(sp && sp.classList.contains("run")), down: !!(btn && btn.classList.contains("down")),
+        animating: pressAnim ? { kind: pressAnim.kind, until: pressAnim.until } : null,
+        clicked: !!(cy && cy.classList.contains("clicked")), label: lb ? lb.textContent : "", popText: pop ? pop.textContent : "",
+        zoneRect: rectOf(pz && !pz.hidden ? pz : null), btnRect: rectOf(pz && !pz.hidden ? btn : null), spriteRect: rectOf(pz && !pz.hidden ? sp : null),
+        labelRect: rectOf(pz && !pz.hidden ? lb : null), blurRect: rectOf(pz && !pz.hidden ? pz.querySelector(".tt-press-blur") : null),
+        popRect: rectOf(pop), centerRect: rectOf($("ttCenter")), rollDisplay: rbDisplay(),
+        bgPos: spCs ? spCs.backgroundPosition : "", frame: sp ? sp.dataset.frame || "" : "",
+      };
+      function rbDisplay() { const r = $("ttRollBtn"); return r ? getComputedStyle(r).display : ""; }
+    },
+    diceState: () => {
+      const l = $("ttDiceLayer"), st = $("ttDiceStage"), sum = $("ttDiceSum"), ctr = $("ttCenter");
+      const rectOf = (e) => { if (!e || getComputedStyle(e).display === "none") return null; const r = e.getBoundingClientRect(); return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1), r: +r.right.toFixed(1), b: +r.bottom.toFixed(1) }; };
+      return { phase: dicePhase, shown: !!(l && l.classList.contains("show")), fading: !!(l && l.classList.contains("fade")), rolling: !!(st && st.classList.contains("rolling")),
+        layerShown: l ? getComputedStyle(l).display !== "none" : false, layerOpacity: l ? +getComputedStyle(l).opacity : 0,
+        sumText: sum ? sum.textContent : "", sumShown: !!(sum && sum.classList.contains("show")), sumCls: sum ? sum.className : "",
+        double: !!(sum && sum.classList.contains("dbl")), centerDiceShow: !!(ctr && ctr.classList.contains("dice-show")),
+        layerRect: rectOf(l), stageRect: rectOf(st && l && l.classList.contains("show") ? st : null), sumRect: rectOf(sum && l && l.classList.contains("show") ? sum : null),
+        d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, seq: G && G.dice ? G.dice.seq : 0 };
+    },
+    btnAudioLog: () => BtnAudio.log(),
+    btnAudioSources: () => Object.assign({}, BtnAudio.sources),
+    rankings: () => { const r = computeRanking(); const o = {}; Object.keys(r).forEach((k) => { o[k] = Object.assign({}, r[k]); }); return o; },
+    statusList: (pid) => playerStatusList(pid == null ? myId : pid),
+    statusPills: () => {
+      const out = {};
+      document.querySelectorAll(".tt-chip-status").forEach((row) => {
+        const pid = row.dataset.statusPid;
+        out[pid] = Array.from(row.querySelectorAll(".tt-pill")).map((el) => ({ text: el.textContent, cls: el.className, pid: el.dataset.pill }));
+      });
+      return out;
+    },
+    _debugStatus: () => { const o = {}; G.order.forEach((id) => { o[id] = playerStatusList(id); }); return o; },
+    _press: () => triggerPressRoll(),
     diceAudioSources: () => Object.assign({}, DiceAudio.sources),
     /* v7.7 — BGM·뽁 효과음 검증 API */
     bgm: () => Bgm.state(),

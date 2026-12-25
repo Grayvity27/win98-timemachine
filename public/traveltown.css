@@ -2195,3 +2195,214 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-board { width: min(100%, calc((100dvh - 408px) / 1.045)); }
 @media (max-height: 720px) { .tt-board { width: min(100%, calc((100dvh - 330px) / 1.045)); } }
 @media (min-height: 781px) { .tt-og-list { max-height: 148px; } }
+
+/* ============================================================
+   v9.7 — 🔴 실사 빨간 버튼 3종 + 굴리기💫 · 주사위 숨김/뿅 · 순위 뱃지 · 버프/디버프 알약
+          · 보유 땅 터치 스크롤 유지 + 하단 페이드 힌트 · 작업표시줄 여백
+============================================================ */
+
+/* ---------- (1) 보드 중앙: 실사 버튼 + 블러 + 굴리기💫 ---------- */
+.tt-center { isolation: isolate; }
+.tt-press-zone { z-index: 4; }
+.tt-press-zone { position: relative; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.tt-press-zone[hidden] { display: none !important; }
+.tt-press-blur {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 2px 12px 4px; border-radius: 26px;
+  background: radial-gradient(120% 100% at 50% 40%, rgba(255,255,255,.26) 0%, rgba(255,255,255,.10) 70%, rgba(255,255,255,.04) 100%);
+  border: 1.5px solid rgba(255,255,255,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 14px rgba(6,36,96,.28);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.tt-press-btn {
+  position: relative; display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; line-height: 0; font: inherit;
+}
+.tt-press-btn:active { transform: translateY(1px); }
+.tt-press-sprite {
+  display: block; width: 132px; aspect-ratio: 304 / 404;
+  background-repeat: no-repeat; background-size: 1500% 100%; background-position: 0% 0%;
+  filter: drop-shadow(0 4px 5px rgba(2,20,60,.45));
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0%, #000 10%);
+  mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0%, #000 10%);
+  will-change: background-position;
+}
+.tt-press-sprite[data-kind="cat"] { width: 148px; }
+.tt-press-sprite.run { animation: ttPressRun 780ms steps(14, jump-end) both; }
+@keyframes ttPressRun { 0% { background-position: 0% 0%; } 100% { background-position: 100% 0%; } }
+.tt-press-btn.down { animation: ttPressBtnSquash 780ms ease-out both; }
+@keyframes ttPressBtnSquash {
+  0% { transform: scale(1); } 26% { transform: scale(1.02, .985); }
+  46% { transform: scale(1.03, .97); } 70% { transform: scale(1.01, .995); } 100% { transform: scale(1); }
+}
+.tt-press-label {
+  display: inline-flex; align-items: baseline; gap: 1px; margin-top: -3px;
+  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-size: 16.5px; line-height: 1.05; letter-spacing: -.5px; color: #fffbe6;
+  -webkit-text-stroke: 1.7px #b45309; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #8a3d00, 0 0 8px rgba(255,214,80,.95), 0 0 15px rgba(255,160,20,.65);
+  animation: ttPressLabelGlow 1.15s ease-in-out infinite;
+}
+.tt-press-tw { font-style: normal; display: inline-block; }
+@keyframes ttPressLabelGlow {
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 2px rgba(255,220,90,.7)); transform: translateY(0) scale(1); }
+  50% { filter: brightness(1.2) drop-shadow(0 0 7px rgba(255,232,120,1)); transform: translateY(-1px) scale(1.035); }
+}
+
+/* 딸깍! ✨ — 손이 버튼을 누르는 순간 튀어오르는 만화 팝업 (별 4개 스파클) */
+.tt-click-pop {
+  position: absolute; left: 61%; top: 25%; z-index: 9; pointer-events: none; opacity: 0;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-size: 21.5px; line-height: 1; letter-spacing: -.6px; color: #fffbe0;
+  -webkit-text-stroke: 2.4px #e04a0b; paint-order: stroke fill;
+  text-shadow: 0 2.5px 0 #9a3a00, 0 0 10px rgba(255,232,120,.95), 0 0 20px rgba(255,170,30,.7);
+  transform: rotate(-8deg);
+}
+.tt-clk-stars { position: relative; display: inline-block; width: 22px; height: 22px; margin-left: 2px; font-style: normal; }
+.tt-clk-stars i { position: absolute; font-style: normal; font-size: 13px; -webkit-text-stroke: 0; text-shadow: 0 0 6px rgba(255,238,150,.95); opacity: 0; }
+.tt-clk-stars i:nth-child(1) { left: -3px; top: -12px; font-size: 15px; }
+.tt-clk-stars i:nth-child(2) { left: 11px; top: -8px; font-size: 13px; }
+.tt-clk-stars i:nth-child(3) { left: 0px; top: 3px; font-size: 10px; color: #fff6b0; }
+.tt-clk-stars i:nth-child(4) { left: 14px; top: 5px; font-size: 11px; }
+.tt-center.clicked .tt-click-pop { animation: ttClickPop 900ms cubic-bezier(.2,1.5,.5,1) both; }
+.tt-center.clicked .tt-clk-stars i { animation: ttClkStar 760ms ease-out both; }
+.tt-center.clicked .tt-clk-stars i:nth-child(2) { animation-delay: .07s; }
+.tt-center.clicked .tt-clk-stars i:nth-child(3) { animation-delay: .14s; }
+.tt-center.clicked .tt-clk-stars i:nth-child(4) { animation-delay: .2s; }
+@keyframes ttClickPop {
+  0% { opacity: 0; transform: rotate(-10deg) scale(.3); }
+  14% { opacity: 1; transform: rotate(-8deg) scale(1.28); }
+  26% { transform: rotate(-6deg) scale(1); }
+  68% { opacity: 1; transform: rotate(-6deg) scale(1.04) translateY(-2px); }
+  100% { opacity: 0; transform: rotate(-4deg) scale(1) translateY(-14px); }
+}
+@keyframes ttClkStar {
+  0% { opacity: 0; transform: scale(.2) rotate(0deg); }
+  30% { opacity: 1; transform: scale(1.35) rotate(18deg); }
+  60% { opacity: 1; transform: scale(.9) rotate(30deg); }
+  100% { opacity: 0; transform: scale(1.2) translateY(-6px) rotate(45deg); }
+}
+
+/* ---------- (2) 주사위: 평소 숨김 → 뿅 등장 → 굴림 → 1.5초 유지 → 스르르 페드아웃 ---------- */
+.tt-dice-layer {
+  position: absolute; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; pointer-events: none;
+}
+.tt-dice-layer.show { display: flex; animation: ttDiceLayerPop 260ms cubic-bezier(.2,1.7,.5,1) both; }
+.tt-dice-layer.fade { animation: ttDiceLayerFade 350ms ease-in forwards; }
+.tt-dice-layer .tt-dice-stage { min-height: 42px; }
+.tt-dice-layer.show .tt-dice-sum { display: block; }
+@keyframes ttDiceLayerPop {
+  0% { opacity: 0; transform: scale(.25) rotate(-10deg); }
+  58% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes ttDiceLayerFade {
+  0% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(.9) translateY(-5px); }
+}
+.tt-dice-sum.dbl { box-shadow: 0 0 0 1.5px #ffd23e, 0 0 10px 2px rgba(255,180,30,.85), 0 1px 3px rgba(0,20,70,.3); }
+.tt-dice-dbl {
+  display: inline-block; font-style: normal; margin-left: 5px; padding: 1px 6px 1.5px; vertical-align: 1px;
+  font-family: "TT Jua", var(--font-ui), sans-serif; font-weight: 400; font-size: 11px; line-height: 1;
+  color: #fff; background: linear-gradient(180deg, #ffad4d 0%, #ef5f10 100%); border-radius: 999px;
+  border: 1px solid #fff; text-shadow: 0 1px 0 #9a3a00; box-shadow: 0 0 8px rgba(255,150,40,.85);
+  animation: ttDoublePop .45s ease-in-out infinite alternate;
+}
+@keyframes ttDoublePop { 0% { transform: scale(1) rotate(-3deg); } 100% { transform: scale(1.12) rotate(3deg); } }
+/* 주사위가 떠 있는 2.7초 동안은 중앙 글이 깔끔하게 비워진다 (흐리지 않고 숨김) */
+.tt-center.dice-show .tt-turn-banner, .tt-center.dice-show .tt-center-msg,
+.tt-center.dice-show .tt-center-ctl, .tt-center.dice-show .tt-press-zone { visibility: hidden; }
+.tt-center.dice-show.press-on .tt-press-zone { visibility: visible; }
+
+/* ---------- (3) 상단 프로필 카드: 실시간 순위 뱃지 (우측 상단 모서리) ---------- */
+.tt-hud { padding-top: 5px; }
+.tt-rank {
+  position: absolute; top: -5px; right: -2px; z-index: 12;
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  height: 14.5px; padding: 0 4.5px; border-radius: 999px; border: 1.5px solid #fff;
+  font-size: 7.5px; font-weight: 900; letter-spacing: -.35px; line-height: 1; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 1.5px 3px rgba(0,20,60,.45);
+  transition: opacity .16s ease, transform .16s ease;
+}
+.tt-rank.r1 { color: #5a2e00; background: linear-gradient(180deg, #fff7b8 0%, #ffd53f 45%, #f59e0b 100%); text-shadow: 0 1px 0 rgba(255,255,255,.65); box-shadow: 0 0 0 1.2px #b45309, 0 0 7px rgba(255,196,0,.9), 0 1.5px 3px rgba(0,20,60,.4); }
+.tt-rank.r2 { color: #263750; background: linear-gradient(180deg, #ffffff 0%, #e2eaf4 45%, #aebeD2 100%); box-shadow: 0 0 0 1.2px #7c8ea6, 0 1.5px 3px rgba(0,20,60,.4); }
+.tt-rank.r3 { color: #fff; background: linear-gradient(180deg, #f2bd90 0%, #db8f54 45%, #b0652f 100%); text-shadow: 0 1px 0 rgba(90,40,0,.6); box-shadow: 0 0 0 1.2px #7c4318, 0 1.5px 3px rgba(0,20,60,.4); }
+.tt-rank.last { color: #4a1d5c; background: linear-gradient(180deg, #ffe6f5 0%, #f8b9de 50%, #da8ec2 100%); text-shadow: 0 1px 0 rgba(255,255,255,.6); box-shadow: 0 0 0 1.2px #9c4a80, 0 1.5px 3px rgba(0,20,60,.4); }
+/* 반응 팝아웃(오른쪽 위로 솟음)과 순위 뱃지 겹침 0 — 반응 중에는 뱃지가 살짝 숨는다 */
+.tt-chip.reacting .tt-rank { opacity: 0; transform: scale(.5); }
+.tt-chip.dead .tt-rank { filter: grayscale(.5); opacity: .8; }
+
+/* ---------- (4) 돈 행 아래 작은 상태 줄 — 버프(초록/금빛)·디뱁프(빨강/보라) 미니 알약 ---------- */
+.tt-chip-status {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5px;
+  min-height: 12.5px; margin-top: 0.5px; line-height: 1;
+}
+.tt-pill {
+  display: inline-flex; align-items: center; gap: 1px; height: 12.5px; padding: 0 3.5px 0 2.5px; border-radius: 999px;
+  font-size: 6.6px; font-weight: 900; letter-spacing: -.32px; line-height: 1; white-space: nowrap;
+  border: 1px solid transparent; font-variant-numeric: tabular-nums;
+}
+.tt-pill i { font-style: normal; font-size: 7px; line-height: 1; }
+.tt-pill.buff {
+  color: #05351a; background: linear-gradient(180deg, #f6ffe9 0%, #bff5c3 52%, #5fd884 100%);
+  border-color: #2c9a52; text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  box-shadow: 0 0 4px rgba(90,220,130,.55), inset 0 1px 0 rgba(255,255,255,.65);
+}
+.tt-pill.buff i { filter: drop-shadow(0 0 2px rgba(255,220,90,.9)); }
+.tt-pill.debuff {
+  color: #fff; background: linear-gradient(180deg, #ff8b8b 0%, #d52a44 52%, #7a2bb5 100%);
+  border-color: #7c1f3a; text-shadow: 0 1px 0 rgba(70,0,20,.65);
+  box-shadow: 0 0 4px rgba(230,70,110,.55), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.tt-pill.out { opacity: .72; filter: saturate(.35); }
+.tt-pill.out s { text-decoration: line-through; text-decoration-thickness: 1px; }
+.tt-pill.in-buff { box-shadow: 0 0 0 1px #fff, 0 0 8px rgba(110,240,140,.95); }
+.tt-pill.in-debuff { box-shadow: 0 0 0 1px #fff, 0 0 8px rgba(255,90,110,.95); }
+
+/* ---------- (5) 보유 땅 4열: iOS 터치 스크롤 유지 + 하단 페이드 힌트 ---------- */
+.tt-owned-grid { touch-action: pan-y; }
+.tt-og-col { position: relative; }
+.tt-og-list {
+  overflow-y: auto !important; overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; pointer-events: auto;
+  scrollbar-width: thin;
+}
+.tt-og-list::-webkit-scrollbar { width: 4px; }
+.tt-og-list::-webkit-scrollbar-track { background: transparent; }
+.tt-og-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.7); border-radius: 4px; }
+.tt-og-col.more::after {
+  content: ""; position: absolute; left: 0; right: 4px; bottom: 0; height: 16px; pointer-events: none; z-index: 3;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(180deg, rgba(18,63,143,0) 0%, rgba(15,54,128,.82) 62%, rgba(16,56,130,.97) 100%);
+}
+.tt-og-col.more::before {
+  content: "▾"; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+  font-size: 8px; line-height: 1; color: #ffe066; text-shadow: 0 1px 2px rgba(0,0,0,.65);
+  animation: ttOgMoreBounce .95s ease-in-out infinite;
+}
+@keyframes ttOgMoreBounce { 0%, 100% { transform: translate(-50%, 0); opacity: 1; } 50% { transform: translate(-50%, 2px); opacity: .55; } }
+
+/* ---------- (6) 보드판과 작업표시줄 사이 2~4px 여백 보정 (보드판은 JS fitBoard 로 실제 공간에 맞춤) ---------- */
+.tt-board-wrap { padding: 2px 2px 7px; }
+.tt-board { width: min(100%, calc((100dvh - 412px) / 1.045)); }
+@media (max-height: 720px) { .tt-board { width: min(100%, calc((100dvh - 334px) / 1.045)); } }
+
+/* ---------- (7) 짧은 화면(높이 ≤ 720px): 중앙 버튼·글자 아담하게 ---------- */
+@media (max-height: 720px) {
+  .tt-press-blur { padding: 1px 9px 3px; border-radius: 20px; }
+  .tt-press-sprite { width: 106px; }
+  .tt-press-sprite[data-kind="cat"] { width: 118px; }
+  .tt-press-label { font-size: 13.5px; }
+  .tt-click-pop { font-size: 16px; }
+  .tt-clk-stars { width: 16px; height: 16px; }
+  .tt-clk-stars i { font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-press-sprite.run, .tt-press-btn.down, .tt-press-label, .tt-og-col.more::before, .tt-dice-dbl { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .tt-dice-layer.show, .tt-dice-layer.fade { animation-duration: 1ms !important; }
+  .tt-center.clicked .tt-click-pop { animation-duration: 1ms !important; opacity: 1; }
+  .tt-center.clicked .tt-clk-stars i { animation-duration: 1ms !important; opacity: 1; }
+}
