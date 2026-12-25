@@ -26,7 +26,8 @@ body.tt-window-open .office-helper { display: none !important; }
   overflow: hidden;
   border-radius: 5px;
   background: linear-gradient(180deg, #e3f3ff 0%, #cfe8ff 50%, #bfe0ff 100%);
-  font-family: var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif;
+  font-synthesis-weight: none;
   color: #14284a;
 }
 
@@ -689,7 +690,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-die.tt-royal { width: 37px; height: 41.6px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 8px; display: block; }
 .tt-die.tt-royal .tt-royal-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,10,40,.45)); }
 .tt-dice-anim {
-  display: none; width: 124px; height: 102px; background-image: url("/traveltown/dice/dice-sheet.png");
+  display: none; width: 147.5px; height: 96px; background-image: url("/traveltown/dice/dice-sheet.png?v=99");
   background-size: 300% 300%; background-repeat: no-repeat; background-position: 0% 0%;
   filter: drop-shadow(0 4px 5px rgba(0,20,60,.38)); will-change: background-position;
 }
@@ -1267,6 +1268,10 @@ body.tt-window-open .office-helper { display: none !important; }
    v7.9 — 보드 타일 크림 카드 + Jua 게임 글꼴 · 살아 있는 입장 히어로 FX · 짧은 화면 히어로 핏
 ============================================================ */
 @font-face {
+  font-family: "Do Hyeon"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/traveltown/fonts/traveltown-dohyeon.woff2?v=99") format("woff2");
+}
+@font-face {
   font-family: "TT Jua"; font-style: normal; font-weight: 400; font-display: swap;
   src: url("/traveltown/fonts/traveltown-jua.woff2?v=81") format("woff2");
 }
@@ -1282,7 +1287,7 @@ body.tt-window-open .office-helper { display: none !important; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.94), inset 0 -1.5px 0 rgba(150,105,45,.16), 0 1.5px 0 rgba(0,0,0,.22);
 }
 .tt-tile-name, .tt-tile-price, .tt-tile-sub, .tt-bld-pill {
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif;
   font-weight: 400;
 }
 /* 도시 타일 — 위쪽 색 띠는 그대로, 아래 절반은 따뜻한 크림 광택 카드로 */
@@ -1566,7 +1571,7 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-board .tt-t-city .tt-tile-name {
   position: static; z-index: auto; margin: 0; padding: 0 1px; max-width: 100%;
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400;
   font-size: 2.02cqw; line-height: 1; letter-spacing: -.15px; white-space: nowrap; text-align: center;
   color: #fff; -webkit-text-stroke: .42px rgba(26,14,4,.55); paint-order: stroke fill;
   text-shadow: 0 1px 0 rgba(20,10,0,.45);
@@ -1589,7 +1594,7 @@ body.tt-window-open .office-helper { display: none !important; }
   position: absolute; left: 0; right: 0; bottom: 0; height: 3.05cqw; z-index: 30;
   display: flex; align-items: center; justify-content: center;
   margin: 0; padding: 0 1px; transform: none; overflow: visible; white-space: nowrap;
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400;
   font-size: 2.1cqw; line-height: 1; letter-spacing: -.08px; font-variant-numeric: tabular-nums;
   color: #1a2a48; text-shadow: 0 1px 0 #fff;
   background: linear-gradient(180deg, #ffffff 0%, #fcf7ec 52%, #f0e6d1 100%);
@@ -1641,7 +1646,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-board .tt-t-city .tt-bld-pill {
   position: absolute; left: 50%; right: auto; top: auto; bottom: 0.35cqw; z-index: 3; transform: translateX(-50%);
   height: auto; min-width: 3.0cqw; padding: 0 .45cqw; border-radius: 2.6px;
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400;
   font-size: 1.62cqw; line-height: 1.34; letter-spacing: -.1px; text-align: center;
   color: #5a2d00; background: linear-gradient(180deg, #fff8d2, #ffc93a); border: .5px solid #b97a00;
   box-shadow: 0 .5px 0 rgba(0,0,0,.28); white-space: nowrap;
@@ -1931,8 +1936,8 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-board .tt-t-city.owned .tt-tile-name { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.55); }
 .tt-board .tt-t-city.owned .tt-tile-price {
-  font-family: var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif !important;
-  font-weight: 900 !important; color: #fff !important; letter-spacing: -.15px;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif !important;
+  font-weight: 400 !important; color: #fff !important; letter-spacing: -.15px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--own, #444) 80%, #fff) 0%, var(--own, #444) 44%, color-mix(in srgb, var(--own, #444) 70%, #000) 100%) !important;
   border-top: 1px solid rgba(255,255,255,.6) !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.8) !important;
@@ -2227,7 +2232,7 @@ body.tt-window-open .office-helper { display: none !important; }
   mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0%, #000 10%);
   will-change: background-position;
 }
-.tt-press-sprite[data-kind="cat"] { width: 148px; }
+.tt-press-sprite[data-kind="haru"] { width: 148px; }
 .tt-press-sprite.run { animation: ttPressRun 780ms steps(14, jump-end) both; }
 @keyframes ttPressRun { 0% { background-position: 0% 0%; } 100% { background-position: 100% 0%; } }
 .tt-press-btn.down { animation: ttPressBtnSquash 780ms ease-out both; }
@@ -2237,7 +2242,7 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-press-label {
   display: inline-flex; align-items: baseline; gap: 1px; margin-top: -3px;
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400;
   font-size: 16.5px; line-height: 1.05; letter-spacing: -.5px; color: #fffbe6;
   -webkit-text-stroke: 1.7px #b45309; paint-order: stroke fill;
   text-shadow: 0 2px 0 #8a3d00, 0 0 8px rgba(255,214,80,.95), 0 0 15px rgba(255,160,20,.65);
@@ -2253,7 +2258,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-click-pop {
   position: absolute; left: 61%; top: 25%; z-index: 9; pointer-events: none; opacity: 0;
   display: inline-flex; align-items: center; white-space: nowrap;
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400;
   font-size: 21.5px; line-height: 1; letter-spacing: -.6px; color: #fffbe0;
   -webkit-text-stroke: 2.4px #e04a0b; paint-order: stroke fill;
   text-shadow: 0 2.5px 0 #9a3a00, 0 0 10px rgba(255,232,120,.95), 0 0 20px rgba(255,170,30,.7);
@@ -2305,7 +2310,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-dice-sum.dbl { box-shadow: 0 0 0 1.5px #ffd23e, 0 0 10px 2px rgba(255,180,30,.85), 0 1px 3px rgba(0,20,70,.3); }
 .tt-dice-dbl {
   display: inline-block; font-style: normal; margin-left: 5px; padding: 1px 6px 1.5px; vertical-align: 1px;
-  font-family: "TT Jua", var(--font-ui), sans-serif; font-weight: 400; font-size: 11px; line-height: 1;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400; font-size: 11px; line-height: 1;
   color: #fff; background: linear-gradient(180deg, #ffad4d 0%, #ef5f10 100%); border-radius: 999px;
   border: 1px solid #fff; text-shadow: 0 1px 0 #9a3a00; box-shadow: 0 0 8px rgba(255,150,40,.85);
   animation: ttDoublePop .45s ease-in-out infinite alternate;
@@ -2393,7 +2398,7 @@ body.tt-window-open .office-helper { display: none !important; }
 @media (max-height: 720px) {
   .tt-press-blur { padding: 1px 9px 3px; border-radius: 20px; }
   .tt-press-sprite { width: 106px; }
-  .tt-press-sprite[data-kind="cat"] { width: 118px; }
+  .tt-press-sprite[data-kind="haru"] { width: 118px; }
   .tt-press-label { font-size: 13.5px; }
   .tt-click-pop { font-size: 16px; }
   .tt-clk-stars { width: 16px; height: 16px; }
@@ -2442,7 +2447,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-board .tt-t-city.mono .tt-tile-x3 {
   display: inline-flex; align-items: center; justify-content: center; position: absolute; left: 50%; top: 0.1cqw; transform: translateX(-50%);
   z-index: 39; height: 2.7cqw; padding: 0 1.1cqw; border-radius: 999px; white-space: nowrap; pointer-events: none;
-  font-family: "TT Jua", var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-weight: 400; font-size: 2.1cqw; line-height: 1; letter-spacing: -.1px;
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-weight: 400; font-size: 2.1cqw; line-height: 1; letter-spacing: -.1px;
   color: #5a2500; background: linear-gradient(180deg, #fffbe0 0%, #ffe25c 45%, #ffb300 100%);
   border: 1px solid #fff; text-shadow: 0 1px 0 rgba(255,255,255,.7);
   box-shadow: 0 0 0 1px #b45309, 0 0 2.2cqw rgba(255,206,60,.95), inset 0 .2cqw 0 rgba(255,255,255,.75);

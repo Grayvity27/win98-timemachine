@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.9: 🔴 6인 6색 전용 실사 빨간 버튼(지후 파란 반장갑 · 하나 핑크 리본+히비스커스 꽃반지 · 다니엘 검은 정장 · 루나 라벤더 스팽글+보라 네일+자수정 반지 · 렌 올리브 그린 코트 · 하루 고양이 솜방망이 유지) — 손·메탈박스·빨간 돔 분리 누끼 15프레임 스트립(돔 눌림 20%+탄성 반동 · 780ms) · 🎙️ "환영합니다!" 6인 전원 보이스(welcome_01.mp3 · 하루 "환영합니다냥!") — 남의 땅 도착·통행료 발생 시 땅 주인 목소리 먼저 → 리액션 보이스 순차 재생 · 👋 로비 캐릭터 그리드 탭마다(고르기 전에도 · 이미 선택된 캐릭터도) 그 캐릭터 고유 인사 select_01.mp3 즉시 재생(6인 개별 대사 · v9.3 동일 음성·피치) · 🎲 새 럭셔리 왕실 주사위(금테·왕관/별 엠블럼·황금 글로우·바닥 반사 제거) 9프레임 시트 교체 · 🔤 트래블타운 전체 글꼴 Do Hyeon(도현 · OFL 자체 호스팅 woff2) 통일 · ?v=99 · update note v9.9(79)
    - v9.8: 🚀 대박 꿀잼 확장 팩 — 💎 LV3 호텔 숨쉬는 컬러 글로우 + 같은 색 그룹 독점 ×3 통행료·강렬한 글로우·×3 반짝 배지 · 🚀 미사일 폭파(포물선 비행·폭발 파티클·WebAudio 폭발음·빈 땅 초기화) · ⚡ 강제 인수권(도착 시 또는 카드 · 가치 1.5배) · 🌀 대지진(상/하/좌/우 한 줄 건물 1단계↓ · 화면 셰이크 · 보호막 방어) · 🎭 1등 소매치기(1등 현금 15% / 본인 1등이면 2등 10% 또는 +20,000G) · 🎯 주사위 숫자 지정권(다음 턴 1~6 눈·합계 2~12 지정 · 🎯 알약) · 🎪 피버 라운드(10·20라운드 전 세계 통행료 ×2 · 황금 네온 보드 · 🎪 피버 ×2 알약) · 😇 천사의 후원 · 🛡️ 황금 보호막 · 🏗️ 무료 증축 쿠폰 · 🤝 우정 동맹(2턴 서로 통행료 0원) · 🏦 담보 대출(가치 70% · 🔒 담보 · 🏦 빚 알약 5턴 · 110% 조기 상환 · 만기 은행 압류 · 긴급 담보 대출 구제 팝업) · ✈️ 세계여행 입체 여객기·뱅킹·하얀 이중 비행운·구름 통과·착륙 흔들림+타이어 연기 업그레이드 · ?v=98 · update note v9.8(78)
    - v9.7: 🔴 실사 빨간 아케이드 버튼 3종(남자 지후·다니엘·렌 / 여자 하나·루나 / 고양이 하루) 누끼 스프라이트 · 내 차례에만 보드 중앙 블러 배경 위 버튼+굴리기💫 · 딸깍! ✨ 팝업+실제 클릭음 · 주사위 평소 숨김→뿅 등장→굴림→1.5초 유지→스르르 사라짐 · 상단 프로필 카드 실시간 순위 뱃지(1등👑·2등·3등·꼴찌) · 버프/디버프 미니 알약 · 보유 땅 터치 스크롤 유지·하단 페이드 힌트 · ?v=97 · update note v9.7(77)
    - v9.6: 🌟 6인 전원 100% 3D 전신 움직이는 캐릭터 완전체 — 하나(hana) 고유 GIF 6종(idle·chill·happy·sad·dance·despair · 보라 네온 무대·BD 제거) + 렌(ren) 고유 GIF 6종(idle·chill·dance·sad·despair1·despair) 누끼 스프라이트(15프레임 4×4 240px WebP ?v=96) · 로비 좌석·캐릭터 선택·상세도 하나·렌까지 3D 전신 스프라이트 캔버스(LOBBY_PORTRAIT_CHARS 해제) · 반응 매핑 6인 전원(idle=기본 · chill=통행료 수령 · dance=기쁨·우승 · sad=분노·슬픔·지불자 · despair1=멘붕 · despair=엎드려 절망) · 💬 반응 ±금액 뱃지를 캐릭터 팝아웃 아래쪽(이름·돈 행 위 경계)으로 내려 3D 전신 모션이 머리부터 발끝까지 가림 없이 선명 · ?v=96 · update note v9.6(76)
@@ -40,7 +41,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.8";
+  const VERSION = "9.9";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -147,9 +148,15 @@
   const DICE_HOLD_MS = 1500;       /* 주사위 눈금·합계·더블! 유지 시간 */
   const DICE_FADE_MS = 350;        /* 스르르 페드아웃 */
   const STATUS_OUT_MS = 1200;      /* 버프/디버프 풀림 — 뱃지를 1.2초 보여 주고 사라짐 */
-  const PRESS_IMG = { man: "/traveltown/press/btn-press-man.webp?v=97", woman: "/traveltown/press/btn-press-woman.webp?v=97", cat: "/traveltown/press/btn-press-cat.webp?v=97" };
-  const PRESS_ASPECT = { man: 304 / 404, woman: 304 / 418, cat: 304 / 245 };   /* 셀 가로/세로 */
-  const pressKindOf = (charId) => charId === "haru" ? "cat" : (charId === "hana" || charId === "luna") ? "woman" : "man";
+  /* v9.9 — 6인 6색 전용 실사 버튼: 지후·하나·다니엘·루나·렌 신규 5종 + 하루(고양이 솜방망이, 기존 btn-press-cat.webp) 유지 */
+  const PRESS_KINDS = ["jihu", "hana", "daniel", "luna", "ren", "haru"];
+  const PRESS_IMG = {
+    jihu: "/traveltown/press/btn-press-jihu.webp?v=99", hana: "/traveltown/press/btn-press-hana.webp?v=99",
+    daniel: "/traveltown/press/btn-press-daniel.webp?v=99", luna: "/traveltown/press/btn-press-luna.webp?v=99",
+    ren: "/traveltown/press/btn-press-ren.webp?v=99", haru: "/traveltown/press/btn-press-cat.webp?v=99",
+  };
+  const PRESS_ASPECT = { jihu: 304 / 416, hana: 304 / 362, daniel: 304 / 390, luna: 304 / 387, ren: 304 / 395, haru: 304 / 245 };   /* 셀 가로/세로 */
+  const pressKindOf = (charId) => (charId && PRESS_IMG[charId]) ? charId : "jihu";
   const GENDER = { jihu: "m", daniel: "m", ren: "m", hana: "f", luna: "f", haru: "f" };
   const EMOTIONS = ["idle", "joy1", "joy2", "joy3", "shock", "anger", "despair1", "despair2", "despair3"];
   const EXPR_LABEL = { idle: "기본", joy1: "기쁨", joy2: "기쁨", joy3: "신남", shock: "놀람", anger: "슬픔·분노", despair1: "실망", despair2: "절망", despair3: "절망" };
@@ -1434,6 +1441,9 @@
   const BtnAudio = (function () {
     const SRC = { man: "/traveltown/sfx/btn-click-man.mp3?v=97", woman: "/traveltown/sfx/btn-click-woman.mp3?v=97", cat: "/traveltown/sfx/btn-click-cat.mp3?v=97" };
     const VOL = { man: 0.9, woman: 0.95, cat: 0.85 };
+    /* v9.9 — 6인 캐릭터별 클릭음 매칭: 지후·다니엘·렌=남성 / 하나·루나=여성 / 하루=고양이 */
+    const CHAR_SFX = { jihu: "man", daniel: "man", ren: "man", hana: "woman", luna: "woman", haru: "cat" };
+    const resolveKind = (kind) => SRC[kind] ? kind : (CHAR_SFX[kind] || "man");
     const cache = {};
     const log = [];
     const isMuted = () => !!window.__win98Muted;
@@ -1449,8 +1459,8 @@
       return cache[kind];
     }
     function play(kind) {
-      const k = SRC[kind] ? kind : "man";
-      const entry = { kind: k, src: SRC[k], at: Date.now(), muted: isMuted(), played: false, error: "" };
+      const k = resolveKind(kind);
+      const entry = { kind: k, char: CHAR_SFX[kind] ? kind : "", src: SRC[k], at: Date.now(), muted: isMuted(), played: false, error: "" };
       log.push(entry); if (log.length > 80) log.shift();
       if (entry.muted) return entry;
       try {
@@ -1916,11 +1926,13 @@
       LINES[c] = {
         excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"],
         sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"],
+        welcome: ["welcome_01"],   /* v9.9 — 남의 땅 도착 시 땅 주인의 "환영합니다!" (하루는 "환영합니다냥!") */
+        select: ["select_01"],     /* v9.9 — 로비에서 캐릭터를 고를 때 각자의 고유 인사 */
       };
     });
     const FALLBACK_TEXT = {
-      f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…", levelup: "레벨 업!" },
-      m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…", levelup: "레벨 업!" },
+      f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…", levelup: "레벨 업!", welcome: "환영합니다!", select: "안녕! 잘 부탁해!" },
+      m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…", levelup: "레벨 업!", welcome: "환영합니다!", select: "안녕! 잘 부탁해!" },
     };
     const CHAR_PITCH = { hana: 1.28, ren: 0.9, luna: 1.34, daniel: 0.84, jihu: 1.36, haru: 1.66 };
     let currentAudio = null;
@@ -1967,9 +1979,9 @@
       const gender = o.gender || genderOf(char);
       let emo = (LINES[char] && LINES[char][emotion]) ? emotion : "joy";
       let lineId;
-      if (o.lineId && (/^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId) || o.lineId === "levelup")) {
-        /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02 · 레벨업 levelup)가 최우선 */
-        emo = o.lineId === "levelup" ? "levelup" : o.lineId.split("_")[0];
+      if (o.lineId && (/^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId) || o.lineId === "levelup" || o.lineId === "welcome_01" || o.lineId === "select_01")) {
+        /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02 · 레벨업 levelup · 환영 welcome_01 · 선택 인사 select_01)가 최우선 */
+        emo = o.lineId === "levelup" ? "levelup" : (o.lineId === "welcome_01" ? "welcome" : (o.lineId === "select_01" ? "select" : o.lineId.split("_")[0]));
         lineId = o.lineId;
       } else {
         lineId = pickLine(char, emo, null);
@@ -3442,13 +3454,13 @@
       setEmotion(p, "rest"); pushLog(`😴 ${p.name}${josaEun(p.name)} 이번 턴을 쉽니다.`);
       fx("rest"); G.turnState = "resting"; publish();
       await sleep(p.isBot ? 600 : 1000);
-      if (G.phase !== "playing") return;
+      if (!G || G.phase !== "playing") return;
       return endTurn();
     }
     G.turnState = "awaitRoll"; publish();
     if (p.isBot) {
       await sleep(620);
-      if (G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") {
+      if (G && G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") {
         const pk = p.dicePick > 0 ? botDicePick(p) : null;
         submitAction(p.id, pk ? { type: "roll", pick: pk } : { type: "roll" });
       }
@@ -3466,13 +3478,14 @@
     pushLog(picked ? `🎯 ${p.name}, 주사위 숫자 지정! ${d1} + ${d2} = ${d1 + d2}!` : `🎲 ${p.name} 주사위 ${d1} + ${d2} = ${d1 + d2}!`);
     publish();
     await sleep(ROLL_PAUSE_MS);
+    if (!G || G.phase !== "playing") return;
     let steps = d1 + d2;
     const mv = charOf(p).stats.move;
     if (!picked && mv >= 4 && Math.random() < (mv - 3) * 0.10) { steps += 1; pushLog(`👟 ${p.name}의 이동 보너스! +1칸 (총 ${steps}칸)`); }
     await moveSteps(p, steps);
-    if (G.phase !== "playing") return;
+    if (!G || G.phase !== "playing") return;
     await resolveArrival(p, 0);
-    if (G.phase !== "playing") return;
+    if (!G || G.phase !== "playing") return;
     if (G.extraRoll) {
       G.extraRoll = false; G.turnState = "awaitRoll"; publish();
       if (p.isBot) {
@@ -4737,6 +4750,21 @@
     else showToast("자리가 이미 가득 찼어요");
   }
 
+  /* v9.9 — 로비 캐릭터 선택 인사 (select_01.mp3 · 6인 고유 대사) */
+  const SELECT_TEXT = {
+    jihu: "준비 완료! 세계 여행 출발해 볼까?",
+    hana: "우와 신난다! 같이 사진 많이 찍자!",
+    daniel: "좋은 선택입니다. 수익은 제가 챙기죠.",
+    luna: "나를 골랐어? 오늘 무대 찢어 버릴게!",
+    ren: "지도는 다 챙겼어. 모험을 시작하자!",
+    haru: "야옹! 좋은 선택이다냥, 같이 놀자냥!",
+  };
+  function playSelectVoice(charId) {
+    if (!CHARS[charId]) return null;
+    try { return Voice.play(charId, "select", { lineId: "select_01", role: "select", text: SELECT_TEXT[charId] || "" }); }
+    catch (e) { return null; }
+  }
+
   function pickChar(charId) {
     if (!L || !CHARS[charId]) return;
     if (G) return;
@@ -5142,7 +5170,10 @@
 
     $("ttCharGrid").addEventListener("click", (e) => {
       const b = e.target.closest(".tt-char"); if (!b) return;
-      SFX.unlock(); pickChar(b.dataset.char);
+      SFX.unlock();
+      /* v9.9 — 고르기 전에도 이 캐릭터 저 캐릭터 누를 때마다 그 캐릭터 고유 인사(select_01)를 즉시 재생(이전 재생 정지 · 쿨다운/상태 변경 조건 없음!) */
+      playSelectVoice(b.dataset.char);
+      pickChar(b.dataset.char);
     });
     $("ttSettings").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-key]"); if (!b) return;
@@ -5438,7 +5469,7 @@
   }
 
   /* v7.3 — 9프레임 왕실 주사위 롤링 스프라이트(3×3)를 롤 시작→눈금 확정(ROLL_PAUSE_MS) 동안 재생 */
-  const DICE_SHEET_URL = "/traveltown/dice/dice-sheet.png";
+  const DICE_SHEET_URL = "/traveltown/dice/dice-sheet.png?v=99";
   function applyDiceAnimFrame(f) {
     const el = $("ttDiceAnim"); if (!el) return;
     const col = f % 3, row = Math.floor(f / 3) % 3;
@@ -5646,7 +5677,7 @@
     } catch {}
   }
 
-  let lastReactionSeq = 0, lastPopSeq = 0, popHideTimer = null, popVoiceTimer = null, voiceTimer = null;
+  let lastReactionSeq = 0, lastPopSeq = 0, popHideTimer = null, popVoiceTimer = null, voiceTimer = null, voiceWelcomeTimer = null;
   /* v9.3 — 내 말 머리 위 반짝이는 황금 화살표(로컬 myId 기준 본인 말에만) */
   const OWN_ARROW_HTML = `<span class="tt-own-arrow" data-own-arrow="1" aria-hidden="true"><svg viewBox="0 0 24 20" focusable="false"><defs><linearGradient id="ttOwnArrowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffde0"/><stop offset=".42" stop-color="#ffdd3d"/><stop offset="1" stop-color="#f58a00"/></linearGradient></defs><path d="M4 2.6 H20 L12 17 Z" fill="url(#ttOwnArrowG)" stroke="#fff8c8" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.4 5.4 H16.6 L12 13.2 Z" fill="#fff8b8" opacity=".72"/><circle class="tt-own-sp s1" cx="2.6" cy="3.6" r="1.35" fill="#fff"/><circle class="tt-own-sp s2" cx="21.6" cy="6" r="1.15" fill="#fff"/><circle class="tt-own-sp s3" cx="19.5" cy="1.8" r=".85" fill="#fffbe0"/></svg></span>`;
   function reactionVoice(r) {
@@ -5665,8 +5696,30 @@
     const emotion = side.voiceEmotion || lineId.split("_")[0];
     return { charId: side.charId, gender: gender, emotion: emotion, lineId: lineId, role: side.pid === myId ? "me" : "other", pid: side.pid };
   }
+  /* v9.9 — 땅 주인 "환영합니다!" (하루는 "환영합니다냥!") — 통행료 도착 리액션에서 먼저 재생하고, 끝나면 리액션 보이스를 순차 재생(겹침 0) */
+  const WELCOME_MS = { jihu: 640, hana: 1010, daniel: 620, luna: 640, ren: 910, haru: 1300 };
+  const WELCOME_GAP_MS = 150;
+  const welcomeText = (charId) => (charId === "haru" ? "환영합니다냥!" : "환영합니다!");
   function playReactionVoice(r) {
     const v = reactionVoice(r);
+    /* 통행료 리액션 = 남의 땅에 도착 → 땅 주인(right) 목소리로 환영 인사 먼저 */
+    let wOwner = null;
+    if (r && r.kind === "toll" && r.right && r.right.charId) {
+      const oc = CHARS[r.right.charId] ? r.right.charId : "jihu";
+      wOwner = { charId: oc, pid: r.right.pid, role: r.right.pid === myId ? "me" : "other" };
+    }
+    if (wOwner) {
+      clearTimeout(voiceWelcomeTimer); clearTimeout(voiceTimer);
+      const wMs = WELCOME_MS[wOwner.charId] || 800;
+      voiceWelcomeTimer = setTimeout(() => {
+        Voice.play(wOwner.charId, "welcome", { lineId: "welcome_01", role: wOwner.role, text: welcomeText(wOwner.charId) });
+      }, 100);
+      if (v) {
+        const text = Voice.lines[v.charId] ? (({ f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" }, m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" } })[v.gender][v.emotion]) : "";
+        voiceTimer = setTimeout(() => { Voice.play(v.charId, v.emotion, { gender: v.gender, lineId: v.lineId, role: v.role, text: text }); }, 100 + wMs + WELCOME_GAP_MS);
+      }
+      return;
+    }
     if (!v) return;
     const text = Voice.lines[v.charId] ? (({ f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" }, m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" } })[v.gender][v.emotion]) : "";
     const delay = r.kind === "toll" ? 420 : 170;
@@ -7147,7 +7200,8 @@
       if (psp.dataset.kind !== pKind) {
         psp.dataset.kind = pKind;
         psp.style.backgroundImage = `url("${PRESS_IMG[pKind]}")`;
-        psp.style.aspectRatio = pKind === "cat" ? "304 / 245" : (pKind === "woman" ? "304 / 418" : "304 / 404");
+        const asp = PRESS_ASPECT[pKind] || PRESS_ASPECT.jihu;
+        psp.style.aspectRatio = `304 / ${Math.round(304 / asp)}`;
       }
     }
     if (pz) pz.hidden = !showPress;
@@ -7422,7 +7476,7 @@
     try { clearTimeout(popHideTimer); popHideTimer = null; } catch (e) {}
     try { clearTimeout(popVoiceTimer); popVoiceTimer = null; } catch (e) {}
     try { clearTimeout(levelUpVoiceTimer); levelUpVoiceTimer = null; } catch (e) {}
-    try { clearTimeout(voiceTimer); voiceTimer = null; } catch (e) {}
+    try { clearTimeout(voiceTimer); voiceTimer = null; clearTimeout(voiceWelcomeTimer); voiceWelcomeTimer = null; } catch (e) {}
     try { stopDiceRollAnim(); } catch (e) {}
     try { clearTimeout(pressClickTimer); clearTimeout(pressRollTimer); clearTimeout(pressEndTimer); pressClickTimer = null; pressRollTimer = null; pressEndTimer = null; pressAnim = null; clearTimeout(statusTimer); statusTimer = null; } catch (e) {}
     try { Warp.cancel(); } catch (e) {}
@@ -7543,6 +7597,12 @@
     /* v9.7 — 실사 버튼 3종 · 딸깍 · 주사위 보임 상태 · 순위 뱃지 · 버프/디뱁프 알약 검증 API */
     pressKindOf: (charId) => pressKindOf(charId),
     pressImg: (kind) => PRESS_IMG[kind] || "",
+    pressKinds: () => PRESS_KINDS.slice(),
+    pressImgAll: () => Object.assign({}, PRESS_IMG),
+    pressAspect: () => Object.assign({}, PRESS_ASPECT),
+    welcomeMs: () => Object.assign({}, WELCOME_MS),
+    selectText: () => Object.assign({}, SELECT_TEXT),
+    playSelectVoice: (charId) => playSelectVoice(charId),
     pressState: () => {
       const pz = $("ttPressZone"), sp = $("ttPressSprite"), btn = $("ttPressBtn"), cy = $("ttCenter"), pop = $("ttClickPop"), lb = $("ttPressLabel");
       const rectOf = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1), r: +r.right.toFixed(1), b: +r.bottom.toFixed(1) }; };
