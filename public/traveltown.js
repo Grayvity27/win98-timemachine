@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.3: 🎙️ 6인 전원 개별 전용 한국어 보이스 78줄(voice/{hana·ren·luna·daniel·jihu·haru}/{13줄}.mp3 · 하나=ko-kr-podcaster-4 기존 유지 · 렌=ko-kr-podcaster-9 기존 유지 · 루나=ko-kr-assistant-3 밝은 아이돌 톤 · 다니엘=ko-kr-storyteller-1 중후한 사업가 · 지후=ko-kr-assistant-5 소년 피치 · 하루=ko-kr-storyteller-9 고양이 피치 + '~냥!'/'야옹~' 말투) · CharacterVoicePlayer가 charId 기준 재생 · 🏠 실제 3D 아이소메트릭 건물 3종(LV1 빨간 지붕 별장 · LV2 파란 지붕 3층 빌딩 · LV3 돔 대저택 호텔 · 256px 투명 WebP ?v=93 · object-fit contain · 접지 그림자 · 가격 바 z-index 30 분리) · 상단 프로필 카드 반응 팝아웃 둥실둥실 제거(제자리 고정 · 스프라이트 프레임 모션만) · ±금액 뱃지 중복 제거(반응 중 MoneyRoller 미니 뱃지 숨김) · 하단 클립보드 버튼 제거 + 슬림 1줄 바(라운드·상태 문구, 내 차례일 때만 주사위 버튼 선명) + 보드판·HUD·보유 땅 리스트 최대 확대 · 로비 좌석·캐릭터 선택·상세의 렌(ren) 기본 초상화를 3D portraits/ren_joy.webp?v=93로 교체 · ?v=93 · update note v9.3(73)
    - v9.2: 😊 6인 전원(지후·렌·루나·하나·다니엘·하루) 3D 희·노·애·락 원형 얼굴 초상화 — 1536×2048 시트에서 검은 링 자동 원 검출(24개 중심·내부 반지름) → 원 안쪽만 안티에일리어싱 투명 클립 192px RGBA WebP 24장(portraits/{char}_{joy|anger|sad|fun}.webp · 총 207KB) · 상단 HUD 프로필 카드 왼쪽 동그란 아바타 6인 전원 통일(평소 joy / joy*·통행료 수령·우승·대박·레벨업 fun / anger·shock anger / despair*·sad·통행료 지불·파산·세금 sad → 4.5초·리액션 종료 후 joy 복귀) · 반응 중에도 원형 감정 얼굴 그대로 보이고 무테두리 3D 전신 팝아웃(SpriteAnim)은 비켜 동시 노출 · 로비/선택·좌석·상세 전신 모션 유지 · (#15459) 상단 HUD 프로필 카드 위·아래 2단 분리(윗줄 = 원형 얼굴+이름, 아랫줄 = 노란 글씨+빨간 외곽선 다크 와인 돈 행 · 촤를르르륵 롤링 중 + 초록/− 빨강 → 완료 후 노랑 복귀 · 반응 팝아웃·감정 뱃지는 윗줄 기준이라 돈 행을 절대 안 가림) · 하단 '여행 일지' 로그창 기본 화면에서 제거(아낀 세로 공간을 보드판·4열 보유 땅 리스트에 배분 · 중앙 상태 칩·라운드·주사위 버튼 유지) · (#15473) 말 토큰을 타일 경계가 아니라 타일 정중앙 줄에서 보드 안쪽으로 일직선 정렬(좌·우 열 가로 나란히 1→2→3→4 · 상·하 행 세로 줄 · 모서리 대각선 · 인접 타일 경계 침범 0 · 첫 말 연결 점) · (#15485) 도시 교환·선택 팝업 카드에 주인 · LV · 현재 가치 · 통행료 표시 · ?v=92 · update note v9.2(72)
    - v9.1: 💼 다니엘(daniel) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 지후·루나·하루와 동일 체제) · 연회색 배경은 rembg isnet-general-use 누끼+색상 알파(노란 !!·화남 마크·눈물·푸른 우울선·보라 스파클) · 어두운 그라데이션 절망(despair)은 isnet-anime 몸통·가방 + 행별 배경 기준 우울선 반투명 알파 · 보라 네온 BAD 댄스는 isnet-general-use∩isnet-anime+opening으로 캐릭터만 + 정지 가방 합성 · 오른쪽 아래 Gemini 별표 워터마크 인페인트 제거 · 다니엘 반응 매핑 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · 보유 땅 칩 레벨 표기 L0~L3 → LV0~LV3 · ?v=91 · update note v9.1(71)
    - v9.0: ✨ 지후(jihu) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 루나·하루와 동일 체제) · 보라 네온 무대 BAD 댄스는 양쪽 흰 여백 크롭 후 isnet-general-use∩isnet-anime + opening으로 네온 제거 · 화남 마크(redness)·눈물·파동선·우울선(blueness)·보라 연기(purpleness)·노란 !!·번개(yellow) 색상 알파 · 지후 반응 매핑을 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · ?v=90 · update note v9.0(70)
@@ -34,7 +35,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.2";
+  const VERSION = "9.3";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -112,7 +113,7 @@
   const TOLL_PCT = [0.15, 0.25, 0.5, 1.0];  /* v8.6 통행료 — 토지 15% · 주택 25% · 빌딩 50% · 호텔 100% */
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
-  const BUILDING_IMG = ["/traveltown/buildings/land.webp", "/traveltown/buildings/lv1.webp", "/traveltown/buildings/lv2.webp", "/traveltown/buildings/lv3.webp"];
+  const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=93", "/traveltown/buildings/lv1.webp?v=93", "/traveltown/buildings/lv2.webp?v=93", "/traveltown/buildings/lv3.webp?v=93"];
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
@@ -141,7 +142,10 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=92";
+  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=93";
+  /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다 */
+  const LOBBY_PORTRAIT_CHARS = ["ren"];
+  const lobbyAvatarSrc = (charId) => (LOBBY_PORTRAIT_CHARS.includes(charId) ? portraitUrl(charId, "joy") : "/traveltown/chars/" + (CHARS[charId] ? charId : "jihu") + ".png?v=84");
   /* 표정 → 희·노·애·락: joy*·통행료 수령 → fun · anger/shock → anger · despair*·통행료 지불·파산·세금 → sad · 기본 → joy */
   function portraitMood(expr, side) {
     const ex = String(expr || "idle");
@@ -781,6 +785,8 @@
       if (!delta) return;
       const el = curEl(pid); if (!el) return;
       const host = el.closest(".tt-chip"); if (!host) return;
+      /* v9.3 — 반응 중에는 리액션 뱃지(감정+±금액)가 이미 뜨므로 MoneyRoller 미니 뱃지를 겹쳐 띄우지 않는다(±금액 뱃지 중복 0) */
+      if (host.classList.contains("reacting")) { clearBadge(pid); return; }
       let b = badges[pid];
       if (b) {
         /* 같은 플레이어 뱃지가 떠 있는 중이면 하나로 재갱신 → 겹침 없음
@@ -817,6 +823,9 @@
         const pid = el.dataset.moneyPid;
         const s = st[pid]; if (!s) return;
         els[pid] = el;
+        /* v9.3 — 리액션 팝아웃이 뜬 카드에는 미니 ±금액 뱃지를 남기지 않는다 */
+        const host = el.closest ? el.closest(".tt-chip") : null;
+        if (host && host.classList.contains("reacting")) { clearBadge(pid); }
         if (s.active) {
           el.textContent = fmtMoney(valAt(s, t));
           el.classList.add(s.dir > 0 ? "roll-up" : "roll-down");
@@ -1468,34 +1477,42 @@
   })();
 
   /* ============================================================
-     🎙️ CharacterVoicePlayer v7.1 — 남녀 한국어 음성 24종 (vo_{m|f}_{emotion}_{01..03}.mp3)
-     - audioBasePath "/traveltown/voice", ext "mp3"
-     - window.__win98Muted 이면 audio.play()·speechSynthesis 폴백 모두 건너뜀
-     - lastPlayedId[gender:emotion] 로 같은 대사 연속 재생 방지
-     - 새 대사 전에 현재 오디오 pause+rewind (겹침 없음)
-     - audio.play() 거부 시 speechSynthesis pitch/rate 폴백
+     🎙️ CharacterVoicePlayer v9.3 — 6인 전원 개별 전용 한국어 보이스 78줄
+       (/traveltown/voice/{char}/{lineId}.mp3 · hana·ren·luna·daniel·jihu·haru × 13줄)
+       - charId 기준 재생 (없으면 jihu) · excited/joy/sad/despair 01~03 + levelup
+       - window.__win98Muted 이면 audio.play()·speechSynthesis 폴백 모두 건너뜀
+       - lastPlayedId[char:emotion] 로 같은 캐릭터·감정의 같은 대사 연속 재생 방지
+       - 새 대사 전에 현재 오디오 pause+rewind (겹침 없음)
+       - audio.play() 거부 시 speechSynthesis pitch/rate 폴백
   ============================================================ */
   const Voice = (function () {
     const AUDIO_BASE_PATH = "/traveltown/voice";
     const AUDIO_EXT = "mp3";
-    const LINES = {
-      f: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"] },
-      m: { excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"], sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"] },
-    };
+    const LINES = {};
+    CHAR_ORDER.forEach((c) => {
+      LINES[c] = {
+        excited: ["excited_01", "excited_02", "excited_03"], joy: ["joy_01", "joy_02", "joy_03"],
+        sad: ["sad_01", "sad_02", "sad_03"], despair: ["despair_01", "despair_02", "despair_03"], levelup: ["levelup"],
+      };
+    });
     const FALLBACK_TEXT = {
       f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…", levelup: "레벨 업!" },
       m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…", levelup: "레벨 업!" },
     };
+    const CHAR_PITCH = { hana: 1.28, ren: 0.9, luna: 1.34, daniel: 0.84, jihu: 1.36, haru: 1.66 };
     let currentAudio = null;
-    const lastPlayedId = new Map();   /* `${gender}:${emotion}` → 마지막 lineId */
+    const lastPlayedId = new Map();   /* `${char}:${emotion}` → 마지막 lineId */
     let seq = 0, lastEntry = null;
     const log = [];
     const isMuted = () => !!window.__win98Muted;
     const genderOf = (charId) => GENDER[charId] || "m";
-    function pickLine(gender, emotion, explicitId) {
-      const bank = (LINES[gender] && LINES[gender][emotion]) || LINES[gender].joy;
+    const charOfVoice = (charId) => (CHARS[charId] ? charId : "jihu");
+    const srcFor = (charId, lineId) => `${AUDIO_BASE_PATH}/${charOfVoice(charId)}/${lineId}.${AUDIO_EXT}`;
+    function pickLine(charId, emotion, explicitId) {
+      const ch = charOfVoice(charId);
+      const bank = (LINES[ch] && LINES[ch][emotion]) || LINES[ch].joy;
       if (explicitId && bank.includes(explicitId)) return explicitId;
-      const key = `${gender}:${emotion}`;
+      const key = `${ch}:${emotion}`;
       const prev = lastPlayedId.get(key);
       const pool = bank.filter((id) => id !== prev);
       return pool.length ? pool[rnd(pool.length)] : bank[0];
@@ -1507,14 +1524,14 @@
     function isPlaying() {
       try { return !!(currentAudio && !currentAudio.paused && !currentAudio.ended); } catch { return false; }
     }
-    function _speakFallback(gender, emotion, text) {
+    function _speakFallback(charId, gender, emotion, text) {
       try {
         const ss = window.speechSynthesis;
         const U = window.SpeechSynthesisUtterance;
         if (!ss || !U) return false;
         const u = new U(text || FALLBACK_TEXT[gender][emotion]);
         u.lang = "ko-KR";
-        u.pitch = Math.max(0.5, Math.min(2, (gender === "f" ? 1.25 : 0.9) + ({ excited: 0.22, joy: 0.16, sad: -0.1, despair: -0.28, levelup: 0.24 }[emotion] || 0)));
+        u.pitch = Math.max(0.5, Math.min(2, (CHAR_PITCH[charId] == null ? (gender === "f" ? 1.25 : 0.9) : CHAR_PITCH[charId]) + ({ excited: 0.16, joy: 0.12, sad: -0.08, despair: -0.2, levelup: 0.18 }[emotion] || 0)));
         u.rate = ({ excited: 1.08, joy: 1.05, sad: 0.92, despair: 0.82, levelup: 1.02 }[emotion] || 1);
         try { ss.cancel(); } catch {}
         ss.speak(u);
@@ -1523,23 +1540,24 @@
     }
     function play(charId, emotion, opts) {
       const o = opts || {};
-      const gender = o.gender || genderOf(charId);
-      let emo = (LINES[gender] && LINES[gender][emotion]) ? emotion : "joy";
+      const char = charOfVoice(charId);
+      const gender = o.gender || genderOf(char);
+      let emo = (LINES[char] && LINES[char][emotion]) ? emotion : "joy";
       let lineId;
       if (o.lineId && (/^(excited|joy|sad|despair)_0[1-3]$/.test(o.lineId) || o.lineId === "levelup")) {
         /* 명시적 lineId(예: 파산 despair_02 · 호텔 joy_03 · 통행료 sad_02 · 레벨업 levelup)가 최우선 */
         emo = o.lineId === "levelup" ? "levelup" : o.lineId.split("_")[0];
         lineId = o.lineId;
       } else {
-        lineId = pickLine(gender, emo, null);
+        lineId = pickLine(char, emo, null);
       }
-      const id = `vo_${gender}_${lineId}`;
-      const src = `${AUDIO_BASE_PATH}/${id}.${AUDIO_EXT}`;
+      const id = `${char}_${lineId}`;
+      const src = srcFor(char, lineId);
       const muted = isMuted();
-      const entry = { seq: ++seq, id, lineId, gender, emotion: emo, charId: charId || "", role: o.role || "", at: Date.now(), src, muted, played: false, fallback: false, error: "" };
+      const entry = { seq: ++seq, id, char: char, lineId, gender, emotion: emo, charId: char, role: o.role || "", at: Date.now(), src, muted, played: false, fallback: false, error: "" };
       log.push(entry); if (log.length > 120) log.shift();
       lastEntry = entry;
-      lastPlayedId.set(`${gender}:${emo}`, lineId);
+      lastPlayedId.set(`${char}:${emo}`, lineId);
       if (muted) return entry;          /* 소리 끔 — play()도 폴백도 안 함 */
       stop();                            /* 겹침 방지: 이전 대사 정지+되감기 */
       try {
@@ -1550,16 +1568,16 @@
         if (pr && pr.then) {
           pr.then(() => { entry.played = true; }).catch((err) => {
             entry.error = String((err && err.message) || err);
-            if (!isMuted()) entry.fallback = _speakFallback(gender, emo, o.text);
+            if (!isMuted()) entry.fallback = _speakFallback(char, gender, emo, o.text);
           });
         } else { entry.played = true; }
       } catch (e) {
         entry.error = String(e);
-        if (!isMuted()) entry.fallback = _speakFallback(gender, emo, o.text);
+        if (!isMuted()) entry.fallback = _speakFallback(char, gender, emo, o.text);
       }
       return entry;
     }
-    return { play, stop, isPlaying, last: () => lastEntry, log: () => log.slice(), genderOf, pickLine, lines: LINES, basePath: AUDIO_BASE_PATH, ext: AUDIO_EXT };
+    return { play, stop, isPlaying, last: () => lastEntry, log: () => log.slice(), genderOf, pickLine, lines: LINES, chars: CHAR_ORDER.slice(), srcFor, basePath: AUDIO_BASE_PATH, ext: AUDIO_EXT };
   })();
 
   /* ============================================================
@@ -4086,7 +4104,7 @@
       <div class="tt-cd-list">${CHAR_ORDER.map((cid) => {
         const c = CHARS[cid];
         return `<div class="tt-cd-row" style="--cc:${c.color}">
-          <span class="tt-cd-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${icon(cid)}" alt="" draggable="false">`}</span>
+          <span class="tt-cd-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="" draggable="false">`}</span>
           <div class="tt-cd-info">
             <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em></b>
             <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
@@ -4300,7 +4318,6 @@
       <div class="tt-bottom">
         <div class="tt-round" id="ttRound">라운드 1</div>
         <button type="button" class="tt-btn tt-btn-roll" id="ttRollBtn">🎲 주사위 굴리기</button>
-        <button type="button" class="tt-btn tt-btn-ghost" id="ttInviteSmall" title="초대 링크 복사">📋</button>
       </div>`;
     $("ttView").appendChild(game);
 
@@ -4325,7 +4342,7 @@
     $("ttSoloBtn").onclick = () => { SFX.unlock(); goLocalSolo(); };
 
     $("ttCopyInviteBtn").onclick = copyInvite;
-    $("ttInviteSmall").onclick = copyInvite;
+    /* v9.3 — 게임 하단 클립보드(일지) 버튼 제거: 로비의 초대 링크 복사 버튼은 그대로 유지 */
     /* v7.8 — 방 코드 복사 · 공유 · 캐릭터 상세 보기 · 빈 자리 초대 */
     const copyCodeBtn = $("ttCopyCodeBtn");
     if (copyCodeBtn) copyCodeBtn.onclick = copyRoomCode;
@@ -4485,7 +4502,7 @@
         const c = CHARS[s.charId];
         sh += `<div class="tt-seat ${s.isHost ? "host" : ""} ${s.isBot ? "bot" : ""} ${s.id === myId ? "me" : ""}" data-seat="${escapeHtml(s.id)}">
           ${s.isHost ? `<span class="tt-seat-crown" aria-hidden="true">👑</span>` : ""}
-          <div class="tt-seat-av${SPR_CHARS.includes(s.charId) ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (SPR_CHARS.includes(s.charId) ? charCanvasHtml(s.charId, "idle", { t0: 0, where: "seat", aria: CHARS[s.charId].name }) : `<img src="${icon(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
+          <div class="tt-seat-av${SPR_CHARS.includes(s.charId) ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (SPR_CHARS.includes(s.charId) ? charCanvasHtml(s.charId, "idle", { t0: 0, where: "seat", aria: CHARS[s.charId].name }) : `<img src="${lobbyAvatarSrc(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
           <div class="tt-seat-name">${escapeHtml(s.name || "여행자")}</div>
           <div class="tt-seat-tag">${s.isHost ? "👑 방장" : s.isBot ? "🤖 AI" : s.id === myId ? "나" : (s.online === false ? "오프라인" : "참가자")}</div>
         </div>`;
@@ -4504,7 +4521,7 @@
       const mine = (seatMe && seatMe.charId === cid) || (!seatMe && myChar === cid);
       const takenByOther = holder && !(seatMe && holder.id === seatMe.id);
       gh += `<button type="button" class="tt-char ${mine ? "sel" : ""} ${takenByOther ? "taken" : ""}" data-char="${cid}" style="--cc:${c.color}">
-        <span class="tt-char-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "select", aria: CHARS[cid].name }) : `<img src="${icon(cid)}" alt="">`}</span>
+        <span class="tt-char-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "select", aria: CHARS[cid].name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="">`}</span>
         <span class="tt-char-info">
           <span class="tt-char-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""}<em>${c.role}</em></span>
           <span class="tt-char-stats">${STAT_KEYS.map((k) => `<i title="${STAT_LABEL[k]} ${c.stats[k]}">${STAT_ICON[k]}${c.stats[k]}</i>`).join("")}</span>
@@ -4686,6 +4703,8 @@
   }
 
   let lastReactionSeq = 0, lastPopSeq = 0, popHideTimer = null, popVoiceTimer = null, voiceTimer = null;
+  /* v9.3 — 내 말 머리 위 반짝이는 황금 화살표(로컬 myId 기준 본인 말에만) */
+  const OWN_ARROW_HTML = `<span class="tt-own-arrow" data-own-arrow="1" aria-hidden="true"><svg viewBox="0 0 24 20" focusable="false"><defs><linearGradient id="ttOwnArrowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffde0"/><stop offset=".42" stop-color="#ffdd3d"/><stop offset="1" stop-color="#f58a00"/></linearGradient></defs><path d="M4 2.6 H20 L12 17 Z" fill="url(#ttOwnArrowG)" stroke="#fff8c8" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.4 5.4 H16.6 L12 13.2 Z" fill="#fff8b8" opacity=".72"/><circle class="tt-own-sp s1" cx="2.6" cy="3.6" r="1.35" fill="#fff"/><circle class="tt-own-sp s2" cx="21.6" cy="6" r="1.15" fill="#fff"/><circle class="tt-own-sp s3" cx="19.5" cy="1.8" r=".85" fill="#fffbe0"/></svg></span>`;
   function reactionVoice(r) {
     if (!r) return null;
     let side = null;
@@ -4705,7 +4724,7 @@
   function playReactionVoice(r) {
     const v = reactionVoice(r);
     if (!v) return;
-    const text = Voice.lines[v.gender] ? (({ f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" }, m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" } })[v.gender][v.emotion]) : "";
+    const text = Voice.lines[v.charId] ? (({ f: { excited: "오예! 신난다!", joy: "와아! 대박이야!", sad: "으앙… 내 돈…", despair: "안 돼… 끝인가 봐…" }, m: { excited: "좋아, 간다!", joy: "크하, 완벽해!", sad: "하… 뼈아프네.", despair: "끝났군…" } })[v.gender][v.emotion]) : "";
     const delay = r.kind === "toll" ? 420 : 170;
     clearTimeout(voiceTimer);
     voiceTimer = setTimeout(() => { Voice.play(v.charId, v.emotion, { gender: v.gender, lineId: v.lineId, role: v.role, text: text }); }, delay);
@@ -5750,6 +5769,9 @@
             el.classList.toggle("lead", pos.count > 1 && pos.idx === 0);
             el.dataset.align = pos.align; el.dataset.dir = pos.dir; el.dataset.idx = String(pos.idx); el.dataset.n = String(pos.count);
             el.classList.toggle("active", !!(curP && curP.id === id && G.phase === "playing"));
+            /* v9.3 — 내 말 위 반짝이는 황금 화살표는 게임 내내 계속(타인 말에는 없음) */
+            if (id === myId && !el.querySelector(".tt-own-arrow")) el.insertAdjacentHTML("beforeend", OWN_ARROW_HTML);
+            if (id !== myId) { const oa = el.querySelector(".tt-own-arrow"); if (oa) oa.remove(); }
             el.dataset.pos = String(p.pos);
             if (moved && !wasFlying) hopToken(el);
             const emoEl = el.querySelector(".tt-emo");
@@ -5767,7 +5789,7 @@
             const emo = p.emotion ? `<i class="tt-emo tt-emo-${p.emotion}" data-seq="${p.emotionSeq || 0}">${EMOJI[p.emotion] || ""}</i>` : "";
             const isCur = curP && curP.id === id && G.phase === "playing";
             const nowFlying = !!(G.flight && G.flight.pid === id && G.flight.seq === lastFlightSeq);
-            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${pos.count > 1 && pos.idx === 0 ? "lead" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" data-align="${pos.align}" data-dir="${pos.dir}" data-idx="${pos.idx}" data-n="${pos.count}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
+            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${pos.count > 1 && pos.idx === 0 ? "lead" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" data-align="${pos.align}" data-dir="${pos.dir}" data-idx="${pos.idx}" data-n="${pos.count}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}${id === myId ? OWN_ARROW_HTML : ""}</div>`;
           });
           tok.innerHTML = th;
         }
@@ -6123,6 +6145,9 @@
     voiceLines: () => JSON.parse(JSON.stringify(Voice.lines)),
     speakVoice: (charId, emotion, opts) => Voice.play(charId, emotion, opts),
     stopVoice: () => Voice.stop(),
+    /* v9.3 — 6인 개별 보이스 78줄 검증 API */
+    voiceChars: () => Voice.chars,
+    voiceSrcFor: (charId, lineId) => Voice.srcFor(charId, lineId),
     reaction: () => (G ? G.reaction : null),
     levelUp: () => (G ? G.levelup : null),
     /* v8.3 — 빛기둥·마법진 레벨업 연출 검증 API */
@@ -6220,6 +6245,8 @@
     portraits: () => Portraits.state(),
     portraitUrl: (charId, mood) => portraitUrl(charId, mood),
     portraitMood: (expr, side) => portraitMood(expr, side),
+    lobbyAvatarSrc: (charId) => lobbyAvatarSrc(charId),
+    buildingSrc: (lv) => BUILDING_IMG[lv] || BUILDING_IMG[1],
     _portraitsPreload: () => { Portraits.preload(); return true; },
     /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(무테두리) 검증 API */
     jihuAnim: () => JihuAnim.state(),

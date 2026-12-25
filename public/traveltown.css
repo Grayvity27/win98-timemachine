@@ -517,7 +517,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-game { background: linear-gradient(180deg, #59b4f2 0%, #2f86d8 100%); }
 
 .tt-hud {
-  flex: 0 0 auto; display: flex; gap: 3px; padding: 5px 4px 5px;
+  flex: 0 0 auto; display: flex; gap: 3px; padding: 4px 4px 4px;
   background: linear-gradient(180deg, #123f8f 0%, #1f5cc0 100%);
   border-bottom: 2px solid #ffd15c;
 }
@@ -535,18 +535,16 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-chip-av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
 /* v9.2 — 6인 전원 3D 희·노·애·락 원형 얼굴 초상화 (192px RGBA WebP · 원 안쪽 안티에일리어싱 클립)
    · 왼쪽 동그람(32px + 2px 플레이어 색 테두리 = 36px 원) 안에서 또렷하게 · 미세 숨쉬기/표정 틸트 */
-.tt-chip-av.tt-face-av { width: 36px; height: 36px; flex: 0 0 36px; background: radial-gradient(circle at 50% 32%, #ffffff 0%, #dfeafa 100%); }
-.tt-chip-av.tt-face-av .tt-face-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none; transform-origin: 50% 56%; will-change: transform; }
-.tt-chip-av.tt-face-av[data-mood="joy"] .tt-face-img { animation: ttFaceBreath 3.2s ease-in-out infinite; }
-.tt-chip-av.tt-face-av[data-mood="fun"] .tt-face-img { animation: ttFaceFun .46s ease-in-out infinite; }
-.tt-chip-av.tt-face-av[data-mood="anger"] .tt-face-img { animation: ttFaceAnger .3s ease-in-out infinite; }
-.tt-chip-av.tt-face-av[data-mood="sad"] .tt-face-img { animation: ttFaceSad 1.4s ease-in-out infinite; }
+.tt-chip-av.tt-face-av { width: 40px; height: 40px; flex: 0 0 40px; background: radial-gradient(circle at 50% 32%, #ffffff 0%, #dfeafa 100%); }
+.tt-chip-av.tt-face-av .tt-face-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none; transform-origin: 50% 56%; }
+/* v9.3 — 상단 프로필 카드 초상화는 제자리에 딱 고정(둥실둥실 CSS 모션 제거) · 움직임은 팝아웃 스프라이트 프레임 모션만 */
+.tt-chip-av.tt-face-av .tt-face-img { animation: none !important; }
 @keyframes ttFaceBreath { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-.3px) scale(1.035); } }
 @keyframes ttFaceFun { 0%, 100% { transform: rotate(-6deg) scale(1.05); } 50% { transform: rotate(6deg) scale(1.07) translateY(-1px); } }
 @keyframes ttFaceAnger { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 25% { transform: translate(-.8px, -.5px) rotate(-2.2deg); } 75% { transform: translate(.8px, -.5px) rotate(2.2deg); } }
 @keyframes ttFaceSad { 0%, 100% { transform: translateY(0) scale(1); opacity: 1; } 50% { transform: translateY(.8px) scale(.97); opacity: .93; } }
 .tt-chip-mood {
-  position: absolute; left: 24px; top: 26px; font-size: 5.6px; font-weight: 900; line-height: 1.3; z-index: 6;
+  position: absolute; left: 27px; top: 29px; font-size: 5.8px; font-weight: 900; line-height: 1.3; z-index: 6;
   padding: 0 3px; border-radius: 999px; color: #fff; letter-spacing: -.2px; white-space: nowrap;
   box-shadow: 0 1px 1px rgba(0,0,0,.25);
 }
@@ -555,12 +553,12 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-chip-mood.shock { background: linear-gradient(180deg, #3bb6c9, #1d7f9c); }
 .tt-chip.has-face .tt-chip-av { box-shadow: 0 0 0 1.5px #fff, 0 0 5px rgba(255,210,63,.9); }
 .tt-chip.has-face .tt-chip-av:not(.tt-face-av) img { animation: ttFacePop .34s cubic-bezier(.2,1.5,.5,1); }
-.tt-chip-name { font-size: 9px; font-weight: 900; color: #1c3257; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; line-height: 1.1; letter-spacing: -.35px; }
+.tt-chip-name { font-size: 9.6px; font-weight: 900; color: #1c3257; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; line-height: 1.1; letter-spacing: -.35px; }
 .tt-chip-cities { flex: 0 0 auto; font-size: 6.4px; font-weight: 800; color: #5b6f92; white-space: nowrap; }
 /* 아랫줄 돈 전용 행 — 선명한 골드 글씨(#ffe14a) + 진한 빨간 외곽선 + 다크 와인 틴트 필 */
 .tt-chip-money {
   display: block; width: 100%; box-sizing: border-box; text-align: center;
-  font-size: 11.5px; font-weight: 900; color: #ffe14a; white-space: nowrap; letter-spacing: -.35px; line-height: 1.22;
+  font-size: 12.6px; font-weight: 900; color: #ffe14a; white-space: nowrap; letter-spacing: -.35px; line-height: 1.22;
   padding: 1px 2px 1.5px; border-radius: 6px; overflow: hidden; font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, #7c1421 0%, #4d0a17 58%, #35060f 100%);
   border: 1px solid #d23038;
@@ -579,14 +577,14 @@ body.tt-window-open .office-helper { display: none !important; }
 
 .tt-board-wrap {
   flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
-  padding: 6px 4px 8px; overflow: hidden;
+  padding: 2px 2px 3px; overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 26%),
     linear-gradient(180deg, #6cc3fa 0%, #2f86d8 100%);
 }
 .tt-board {
-  /* v9.2 — 하단 여행 일지 로그창 제거(#15459)로 아낀 세로 공간을 보드 크기에 반영(짧은 화면에서도 더 큰 보드) */
-  position: relative; width: min(100%, calc((100dvh - 392px) / 0.96)); aspect-ratio: 10 / 9.6;
+  /* v9.3 — 하단 바 슬림 + HUD·보유 땅 확대에 맞춰 보드판을 화면 세로 끝까지 크게(10:10.45) */
+  position: relative; width: min(100%, calc((100dvh - 446px) / 1.045)); aspect-ratio: 10 / 10.45;
   display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(9, 1fr); gap: 2px;
   padding: 3px; border-radius: 14px; border: 3px solid #123e88;
   background: linear-gradient(180deg, #c2e8ff, #8ed2ff);
@@ -721,6 +719,29 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-token img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; border-radius: 50%; display: block; will-change: transform; }
 .tt-token.active { z-index: 8; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--pc, #ffd23f), 0 0 9px 3px #ffe066, 0 2px 4px rgba(0,0,20,.55); animation: ttTokenBob .9s ease-in-out infinite; }
+/* v9.3 — 내 말 위 반짝이는 황금 화살표: 로컬 클라이언트 본인 말(p.id===myId) 위에만 게임 내내 계속 · 내 차례엔 더 선명한 글로우 */
+.tt-token.me { z-index: 11; }
+.tt-token.me.active { z-index: 13; }
+.tt-own-arrow {
+  position: absolute; left: 50%; bottom: calc(100% + 1px); z-index: 30; pointer-events: none; display: block; line-height: 0;
+  width: calc(var(--tk, 30px) * .74); height: calc(var(--tk, 30px) * .62);
+  transform: translateX(-50%);
+  opacity: .8;
+  filter: drop-shadow(0 1px 1px rgba(60,30,0,.55)) drop-shadow(0 0 2px rgba(255,230,120,.7));
+  animation: ttOwnArrowFloat 1.5s ease-in-out infinite;
+}
+.tt-own-arrow svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tt-own-arrow .tt-own-sp { animation: ttOwnArrowSpark 1.1s ease-in-out infinite; }
+.tt-own-arrow .tt-own-sp.s2 { animation-delay: .35s; }
+.tt-own-arrow .tt-own-sp.s3 { animation-delay: .65s; }
+.tt-token.me.active .tt-own-arrow {
+  opacity: 1; width: calc(var(--tk, 30px) * .92); height: calc(var(--tk, 30px) * .78);
+  filter: drop-shadow(0 1.5px 1px rgba(80,40,0,.6)) drop-shadow(0 0 4px rgba(255,222,70,.98)) drop-shadow(0 0 9px rgba(255,185,25,.85));
+  animation: ttOwnArrowFloatHot .75s ease-in-out infinite;
+}
+@keyframes ttOwnArrowFloat { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-24%); } }
+@keyframes ttOwnArrowFloatHot { 0%, 100% { transform: translateX(-50%) translateY(0) scale(1); } 50% { transform: translateX(-50%) translateY(-28%) scale(1.06); } }
+@keyframes ttOwnArrowSpark { 0%, 100% { opacity: .95; } 50% { opacity: .15; } }
 .tt-token.fan { box-shadow: 0 0 0 1.2px rgba(255,255,255,.95), 0 1.5px 3px rgba(0,0,20,.6); }
 .tt-token.fan.active { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--pc, #ffd23f), 0 0 7px 2px #ffe066, 0 1.5px 3px rgba(0,0,20,.55); }
 .tt-token-name {
@@ -745,15 +766,16 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-emo { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 12px; line-height: 1; animation: ttEmoPop .45s cubic-bezier(.2,1.6,.5,1); filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); pointer-events: none; }
 
 .tt-bottom {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 2px 5px calc(3px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(180deg, #eaf3ff 0%, #cfe2fb 100%); border-top: 2px solid #2f6fc0;
 }
 /* v9.2 — 하단 여행 일지 로그창 제거(#15459): 기본 게임 화면에서 숨김 */
 .tt-panel { display: none !important; }
-.tt-round { font-size: 8.5px; font-weight: 900; color: #1a4eb0; background: #fff; border: 1.5px solid #9fbbe6; border-radius: 7px; padding: 3px 5px; white-space: nowrap; line-height: 1.15; text-align: center; }
+/* v9.3 — 컴팩트 슬림 1줄(라운드 · 상태/주사위) — 화면 맨 아래에 바짝 붙임 */
+.tt-round { font-size: 8px; font-weight: 900; color: #1a4eb0; background: #fff; border: 1.5px solid #9fbbe6; border-radius: 999px; padding: 2px 6px; white-space: nowrap; line-height: 1.2; text-align: center; }
 .tt-btn-roll {
   position: relative; overflow: hidden;
-  flex: 1 1 auto; min-height: 42px; font-size: 13.5px; font-weight: 900; border-radius: 12px; border: 2px solid #fff3b0;
+  flex: 1 1 auto; min-height: 30px; font-size: 12.5px; font-weight: 900; border-radius: 9px; border: 2px solid #fff3b0;
   background: linear-gradient(180deg, #fff07a 0%, #ffd23e 40%, #ffb01f 72%, #f79500 100%); color: #5a2d00;
   box-shadow: 0 3px 0 #c47a00, inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 0 rgba(196,90,0,.25), 0 0 0 0 rgba(255,214,90,0);
   letter-spacing: -.3px; white-space: nowrap;
@@ -771,7 +793,9 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-btn-roll:disabled::after { display: none; }
 @keyframes ttRollShine { 0%, 58% { left: -60%; } 100% { left: 130%; } }
-.tt-btn-roll:disabled { background: linear-gradient(180deg, #e6edf8, #c4d3e8); color: #51678c; border-color: #f2f7ff; box-shadow: 0 2px 0 #8fa3c2; opacity: 1; filter: none; text-shadow: none; }
+.tt-btn-roll:disabled { background: transparent; color: #22416e; border-color: transparent; box-shadow: none; font-size: 10.5px; font-weight: 800; opacity: 1; filter: none; text-shadow: none; }
+/* v9.3 — 내 차례일 때만 금빛 주사위 버튼이 선명하게(다른 차례엔 슬림 상태 문구만) */
+.tt-btn-roll.ready { font-size: 13px; }
 .tt-btn-roll.ready { animation: ttReadyPulse 1.05s ease-in-out infinite; }
 .tt-btn-ghost { flex: 0 0 40px; min-height: 42px; font-size: 15px; background: #fff; border: 1.5px solid #9fbbe6; border-radius: 10px; box-shadow: 0 2px 0 #9fb4d4; padding: 0; }
 
@@ -1819,12 +1843,13 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-chip.reacting .tt-chip-av { opacity: 1; }
 /* v9.2 — 반응 팝아웃은 윗줄(얼굴·이름) 영역 기준(#15459): 아랫줄 돈 행 위(43px)에서 멈춰 금액을 절대 가리지 않는다
    · 왼쪽 원형 감정 얼굴은 그대로 보이고, 무테두리 3D 전신 팝아웃은 오른쪽으로 비켜 동시 노출 · 높이 62px로 위쪽(topbar) 안에 들어온다 */
-.tt-chip.reacting .tt-chip-pop { left: calc(50% + 26px); }
-.tt-chip.reacting:last-child .tt-chip-pop { left: calc(50% + 20px); }
+.tt-chip.reacting .tt-chip-pop { left: calc(50% + 28px); }
+.tt-chip.reacting:last-child .tt-chip-pop { left: calc(50% + 22px); }
 .tt-chip-pop {
-  position: absolute; left: 50%; top: auto; bottom: calc(100% - 43px); width: 62px; height: 62px; z-index: 80; pointer-events: none;
+  position: absolute; left: 50%; top: auto; bottom: calc(100% - 40px); width: 64px; height: 64px; z-index: 80; pointer-events: none;
   transform: translate(-50%, 0);
-  animation: ttChipPopInTop .32s cubic-bezier(.2,1.5,.4,1) both, ttChipBobTop 1.35s ease-in-out .34s infinite;
+  /* v9.3 — 위아래 둥실둥실/바운스(ttChipBobTop) 제거: 제자리에 딱 고정 · 내부 스프라이트 프레임 모션만 재생 */
+  animation: ttChipPopInTop .28s cubic-bezier(.2,1.5,.4,1) both;
   filter: drop-shadow(0 5px 6px rgba(0,10,40,.55)) drop-shadow(0 0 3px rgba(255,255,255,.28));
   will-change: transform;
 }
@@ -1846,6 +1871,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-chip-badge.sad b { color: #ffd6d6; }
 @keyframes ttChipPopInTop { 0% { opacity: 0; transform: translate(-50%, 16%) scale(.42); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes ttChipBobTop { 0%, 100% { transform: translate(-50%, 0) rotate(-1.6deg); } 50% { transform: translate(-50%, -7%) rotate(1.6deg); } }
+/* v9.3 — 팝아웃·감정 뱃지가 아랫줄 돈 행을 절대 가리지 않도록 팝 하단을 돈 행 바로 위로 고정 */
 @keyframes ttChipBadgeIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.65); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 
 /* ---------- v8.9 프로필 카드 바로 아래 4열 '보유 땅' 미니 리스트 (탭 전환 없이 4명 한눈에) ---------- */
@@ -1859,14 +1885,14 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-og-col { min-width: 0; }
 .tt-og-list {
   display: flex; flex-direction: column; gap: 2px;
-  max-height: 104px; overflow-y: auto; overflow-x: hidden;
+  max-height: 118px; overflow-y: auto; overflow-x: hidden;
   scrollbar-width: thin; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding-right: 1px;
 }
 .tt-og-list::-webkit-scrollbar { width: 3px; }
 .tt-og-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.45); border-radius: 3px; }
 .tt-og-chip {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 2px; height: 20px; min-width: 0;
+  flex: 0 0 auto; display: flex; align-items: center; gap: 2px; height: 22px; min-width: 0;
   padding: 0 3px 0 4px; border-radius: 4px;
   background: linear-gradient(180deg, #fffdf4 0%, #f4ead6 100%);
   border: 1px solid color-mix(in srgb, var(--own, #666) 55%, #fff);
@@ -1874,18 +1900,18 @@ body.tt-window-open .office-helper { display: none !important; }
   box-shadow: 0 1px 0 rgba(0,0,0,.32);
   font-size: 7.4px; font-weight: 800; color: #1a2a48; white-space: nowrap; overflow: hidden;
 }
-.tt-og-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; font-size: 7.6px; font-weight: 900; letter-spacing: -.45px; }
-.tt-og-lv { flex: 0 0 auto; font-style: normal; font-size: 6.3px; font-weight: 900; color: #fff; background: var(--own, #555); border-radius: 3px; padding: 0 2px; line-height: 1.55; }
-.tt-og-toll { flex: 0 0 auto; margin-left: auto; font-style: normal; font-size: 7px; font-weight: 900; color: #8a3a00; letter-spacing: -.2px; }
+.tt-og-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; font-size: 8.3px; font-weight: 900; letter-spacing: -.45px; }
+.tt-og-lv { flex: 0 0 auto; font-style: normal; font-size: 6.8px; font-weight: 900; color: #fff; background: var(--own, #555); border-radius: 3px; padding: 0 2px; line-height: 1.55; }
+.tt-og-toll { flex: 0 0 auto; margin-left: auto; font-style: normal; font-size: 7.7px; font-weight: 900; color: #8a3a00; letter-spacing: -.2px; }
 .tt-og-chip.flash { animation: ttOgFlash .75s ease-in-out 3; }
 @keyframes ttOgFlash {
   0%, 100% { box-shadow: 0 1px 0 rgba(0,0,0,.32); transform: scale(1); }
   50% { box-shadow: 0 0 0 1.5px #ffe066, 0 0 10px 3px rgba(255,214,70,.95); transform: scale(1.03); }
 }
 .tt-og-none {
-  display: flex; align-items: center; justify-content: center; height: 20px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center; height: 22px; border-radius: 4px;
   border: 1px dashed rgba(255,255,255,.28); background: rgba(255,255,255,.06);
-  font-size: 7px; font-weight: 800; color: #b9d4f7; white-space: nowrap;
+  font-size: 7.6px; font-weight: 800; color: #b9d4f7; white-space: nowrap;
 }
 
 /* ---------- 소유 땅 한눈에: 굵은 소유자 색 테두리 + 배경 틴트 + 주인 색 가격 바 ---------- */
@@ -1937,19 +1963,25 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-board .tt-t-city.owned .tt-tile-flag { display: flex; }
 .tt-board .tt-t-city.owned.lv-0 .tt-tile-flag { width: 3.2cqw; height: 3.2cqw; right: 0.6cqw; top: 3.5cqw; }
 
-/* LV1~3 큼직하고 입체적인 2.5D 건물 — 폭은 타일 안에 머물고 높이만 위로 솟는다 (가격 바는 z 30이라 절대 안 가림) */
+/* LV1~3 실제 3D 아이소메트릭 건물 — 폭은 타일 안에 머물고 높이만 위로 솟는다 (가격 바는 z 30이라 절대 안 가림) · v9.3 새 3D 건물 비율에 맞춰 contain */
 .tt-board .tt-t-city.owned.lv-0 .tt-tile-bld { --bh: 0cqw; --bw: 0cqw; }
-.tt-board .tt-t-city.owned.lv-1 { --bh: 9.8cqw; --bw: 8.3cqw; }
-.tt-board .tt-t-city.owned.lv-2 { --bh: 11.4cqw; --bw: 8.7cqw; }
-.tt-board .tt-t-city.owned.lv-3 { --bh: 13.0cqw; --bw: 9.1cqw; }
+.tt-board .tt-t-city.owned.lv-1 { --bh: 9.6cqw; --bw: 11.0cqw; }
+.tt-board .tt-t-city.owned.lv-2 { --bh: 13.4cqw; --bw: 11.4cqw; }
+.tt-board .tt-t-city.owned.lv-3 { --bh: 14.6cqw; --bw: 13.0cqw; }
 .tt-board .tt-t-city.owned .tt-tile-bld { width: var(--bw, 8.1cqw); height: var(--bh, 8.1cqw); }
 .tt-board .tt-t-city.owned .tt-bld-img {
-  width: 100% !important; height: 100% !important; object-fit: fill !important;
+  width: 100% !important; height: 100% !important; object-fit: contain !important; object-position: 50% 100% !important;
   filter: drop-shadow(0 2px 1.6px rgba(4,14,40,.58)) drop-shadow(0 0 2px rgba(255,255,255,.35));
 }
+/* v9.3 — 새 3D 건물 접지 그림자(건물 바닥 플린스 모양에 맞춘 타원) */
+.tt-board .tt-t-city.owned.lv-1 .tt-tile-bld::before { width: 96%; height: 17%; bottom: 1.5%; }
+.tt-board .tt-t-city.owned.lv-2 .tt-tile-bld::before { width: 88%; height: 15%; bottom: 1.5%; }
+.tt-board .tt-t-city.owned.lv-3 .tt-tile-bld::before { width: 94%; height: 15%; bottom: 1.5%; }
 .tt-board .tt-t-city.owned.lv-3 .tt-bld-img {
   filter: drop-shadow(0 0 2.4px rgba(255,220,90,.98)) drop-shadow(0 2px 1.8px rgba(4,14,40,.6));
 }
+/* v9.3 — LV 배지: 건물 바닥 플린스 아래쪽 모서리에 작지만 또렷하게(가격 바 z30보다 아래) */
+.tt-board .tt-t-city.owned.lv-1 .tt-bld-pill, .tt-board .tt-t-city.owned.lv-2 .tt-bld-pill, .tt-board .tt-t-city.owned.lv-3 .tt-bld-pill { bottom: 0.1cqw; }
 /* 맨 위 행은 보드 밖 배너로 너무 솟지 않게 살짝 눌러 준다 */
 .tt-board .tt-t-city.tt-e-top .tt-tile-bld { transform: translateX(-50%) scale(.84); transform-origin: 50% 100%; }
 
@@ -1964,8 +1996,10 @@ body.tt-window-open .office-helper { display: none !important; }
 
 @media (max-height: 720px) {
   .tt-owned-grid { padding: 2px 4px 2px; }
-  .tt-og-chip { height: 17px; }
-  .tt-og-list { max-height: 55px; }
+  .tt-og-chip { height: 19px; }
+  .tt-og-none { height: 19px; }
+  .tt-og-list { max-height: 62px; }
+  .tt-board { width: min(100%, calc((100dvh - 388px) / 1.045)); }
 }
 
 /* v8.6 — 맨 위 왼쪽/오른쪽 모서리 옆 도시(런던·하노이)의 건물은 옆 타일 가격 바를 가리지 않도록 위쪽(모서리 칸)으로 솟는다 */
