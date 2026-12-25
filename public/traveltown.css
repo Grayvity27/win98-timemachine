@@ -1758,3 +1758,171 @@ body.tt-window-open .office-helper { display: none !important; }
   .tt-react-side.owner .tt-react-art.tt-jihu-art, .tt-react-solo .tt-react-art.tt-jihu-art.big,
   .tt-pop-art.tt-jihu-art, .tt-podium-av.jihu-av { animation: none !important; }
 }
+
+/* ============================================================
+   v8.6 — 하나·다니엘 누끼 모션 + 프로필 카드 인플레이스 반응 + 소유 땅 강조 + 보유 땅 미니 표 + 타일 집중 레벨업
+   · #14980: "판에서 하면 안되고 각 캐릭터 프로필에서 해야 해..전체를 하면 가리잖아"
+     → 중앙 리액션 오버레이 제거, 상단 HUD 프로필 카드에서만 캐릭터가 튀어나와 반응
+   · #14925/#14934/#14940 LV0 토지 15% 통행료 · #14872 소유 땅 구분 · #14892 랜드마크 보존 + 큰 입체 건물
+============================================================ */
+
+/* ---------- HUD 프로필 카드 반응 (인플레이스 팝아웃) ---------- */
+.tt-hud { position: relative; z-index: 36; overflow: visible; }
+.tt-chips-row { display: contents; }
+.tt-chip { overflow: visible; transition: transform .18s ease, border-color .18s ease; }
+.tt-chip.reacting { z-index: 78; transform: scale(1.05); }
+.tt-chip.reacting.react-joy {
+  border-color: #fff !important;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffe98a 100%) !important;
+  box-shadow: 0 0 0 2px #ffb300, 0 0 14px 4px rgba(255,214,70,.95), 0 2px 0 rgba(0,0,0,.28) !important;
+}
+.tt-chip.reacting.react-sad {
+  border-color: #dfe6ff !important;
+  background: linear-gradient(180deg, #eef2ff 0%, #c5d2ff 100%) !important;
+  box-shadow: 0 0 0 2px #4a5fd0, 0 0 12px 4px rgba(110,130,255,.85), 0 2px 0 rgba(0,0,0,.28) !important;
+}
+.tt-chip.reacting .tt-chip-av { opacity: 0; }
+.tt-chip-pop {
+  position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; z-index: 80; pointer-events: none;
+  transform: translate(-50%, -52%);
+  animation: ttChipPopIn .32s cubic-bezier(.2,1.5,.4,1) both, ttChipBob 1.35s ease-in-out .34s infinite;
+  filter: drop-shadow(0 5px 6px rgba(0,10,40,.55)) drop-shadow(0 0 3px rgba(255,255,255,.28));
+  will-change: transform;
+}
+.tt-chip-pop .jihu-canvas { width: 100%; height: 100%; }
+.tt-chip-pop-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 4px 5px rgba(0,10,40,.5)); }
+.tt-chip-badge {
+  position: absolute; left: 50%; top: calc(100% - 4px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; line-height: 1.05; padding: 2px 8px 2px;
+  border-radius: 999px; white-space: nowrap; font-weight: 900; z-index: 85;
+  box-shadow: 0 2px 6px rgba(0,0,20,.5), 0 0 0 1.5px rgba(255,255,255,.9);
+  animation: ttChipBadgeUp .4s cubic-bezier(.2,1.6,.4,1) .08s both;
+}
+.tt-chip-badge b { font-size: 10.5px; letter-spacing: -.3px; }
+.tt-chip-badge small { font-size: 7.2px; opacity: .95; }
+.tt-chip-badge.joy { color: #5a2500; background: linear-gradient(180deg, #fff7a8, #ffb300); }
+.tt-chip-badge.joy b { color: #a12b00; }
+.tt-chip-badge.sad { color: #fff; background: linear-gradient(180deg, #6b7cf0, #3b3fae); }
+.tt-chip-badge.sad b { color: #ffd6d6; }
+@keyframes ttChipPopIn { 0% { opacity: 0; transform: translate(-50%, -34%) scale(.42); } 100% { opacity: 1; transform: translate(-50%, -52%) scale(1); } }
+@keyframes ttChipBob { 0%, 100% { transform: translate(-50%, -52%) rotate(-1.6deg); } 50% { transform: translate(-50%, -59%) rotate(1.6deg); } }
+@keyframes ttChipBadgeUp { 0% { opacity: 0; transform: translateX(-50%) translateY(9px) scale(.65); } 100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+
+/* ---------- 프로필 바로 아래 '보유 땅' 미니 표 ---------- */
+.tt-owned-strip {
+  flex: 0 0 auto; position: relative; z-index: 20; display: flex; flex-direction: column; gap: 1px;
+  padding: 2px 6px 3px; background: linear-gradient(180deg, #0e3479 0%, #1b4fa6 100%);
+  border-bottom: 1.5px solid #6fb4ff; overflow: visible;
+}
+.tt-os-head { display: flex; align-items: center; gap: 4px; height: 14px; }
+.tt-os-title { font-size: 7.4px; font-weight: 900; color: #ffe98a; white-space: nowrap; letter-spacing: -.1px; }
+.tt-os-tabs { display: flex; gap: 2px; margin-left: auto; }
+.tt-os-tab {
+  display: inline-flex; align-items: center; gap: 2px; font-family: inherit; font-size: 6.6px; font-weight: 800;
+  color: #dbeaff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
+  padding: 0 4px; height: 13px; cursor: pointer; white-space: nowrap; touch-action: manipulation;
+}
+.tt-os-tab i { width: 6px; height: 6px; border-radius: 50%; background: var(--pc, #fff); border: 1px solid #fff; flex: 0 0 6px; }
+.tt-os-tab.on { background: #fff; color: #12335f; border-color: var(--pc, #fff); box-shadow: 0 0 0 1px var(--pc, #fff); }
+.tt-os-list { display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 20px; padding-bottom: 1px; }
+.tt-os-list::-webkit-scrollbar { display: none; }
+.tt-os-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; height: 19px; padding: 0 4px 0 5px;
+  border-radius: 5px; background: linear-gradient(180deg, #fffdf2 0%, #f3e9d2 100%);
+  border: 1.5px solid var(--own, #666); box-shadow: 0 1px 0 rgba(0,0,0,.35);
+  font-size: 7px; font-weight: 800; color: #1a2a48; white-space: nowrap;
+}
+.tt-os-chip b { font-size: 7.4px; font-weight: 900; }
+.tt-os-chip i { font-style: normal; font-size: 6.2px; font-weight: 900; color: #fff; background: var(--own, #555); border-radius: 3px; padding: 0 3px; line-height: 1.45; }
+.tt-os-chip em { font-style: normal; font-size: 6.8px; font-weight: 900; color: #8a3a00; }
+.tt-os-chip.flash { animation: ttOsFlash .75s ease-in-out 3; }
+@keyframes ttOsFlash {
+  0%, 100% { transform: scale(1); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  50% { transform: scale(1.1); box-shadow: 0 0 0 2px #ffe066, 0 0 12px 4px rgba(255,214,70,.95); }
+}
+.tt-os-empty { font-size: 7.2px; font-weight: 700; color: #bcd6f7; padding: 2px 2px; }
+
+/* ---------- 소유 땅 한눈에: 굵은 소유자 색 테두리 + 배경 틴트 + 주인 색 가격 바 ---------- */
+.tt-board .tt-t-city.owned {
+  border-width: 3px; border-color: var(--own, #444) !important;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.80) 0%, rgba(255,255,255,.20) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--own, #444) 18%, #fffdf4) 0%, color-mix(in srgb, var(--own, #444) 16%, #f6ecd6) 60%, color-mix(in srgb, var(--own, #444) 15%, #e9dcc1) 100%) !important;
+  background-size: auto !important; background-position: 0 0 !important;
+  box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--own, #444), 0 0 10px 3px color-mix(in srgb, var(--own, #444) 72%, transparent), 0 2px 2px rgba(0,0,0,.32) !important;
+  z-index: 4;
+}
+.tt-board .tt-t-city.owned::after { opacity: 0 !important; }
+.tt-board .tt-t-city.owned .tt-tile-head {
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 66%), var(--own, #444) !important;
+  box-shadow: inset 0 -1.4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.5) !important;
+}
+.tt-board .tt-t-city.owned .tt-tile-name { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.55); }
+.tt-board .tt-t-city.owned .tt-tile-price {
+  font-family: var(--font-ui), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif !important;
+  font-weight: 900 !important; color: #fff !important; letter-spacing: -.15px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--own, #444) 80%, #fff) 0%, var(--own, #444) 44%, color-mix(in srgb, var(--own, #444) 70%, #000) 100%) !important;
+  border-top: 1px solid rgba(255,255,255,.6) !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.8) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 -1px 2px rgba(0,0,0,.25) !important;
+}
+.tt-board .tt-t-city.owned .tt-tile-price::after { color: #fff36b !important; text-shadow: 0 1px 1px rgba(0,0,0,.55) !important; }
+
+/* LV0(토지): 도시 상징 랜드마크를 가운데 띠 안에 온전히 보여 주고 + 주인 깃발 */
+.tt-board .tt-t-city.owned.lv-0 .tt-tile-land {
+  display: block !important; left: 43% !important; top: 57.5% !important; transform: translate(-50%, -50%) !important;
+  font-size: 3.3cqw !important; line-height: 1 !important; opacity: 1 !important; z-index: 16 !important;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)) !important;
+}
+/* LV1~3: 도시 상징은 왼쪽 위 미니 엠블럼으로 남기고, 오른쪽 위 주인 깃발 + 큰 입체 건물 */
+.tt-board .tt-t-city.owned:not(.lv-0) .tt-tile-land {
+  display: block !important; position: absolute !important; left: 0.7cqw !important; top: 3.35cqw !important;
+  transform: none !important; font-size: 2.55cqw !important; line-height: 1 !important; opacity: .98 !important; z-index: 20 !important;
+  background: rgba(255,255,255,.9); border-radius: 50%; padding: .35cqw; line-height: 1 !important;
+  box-shadow: 0 .4px 1px rgba(0,0,0,.35); filter: none !important;
+}
+.tt-board .tt-t-city .tt-tile-flag {
+  display: none; position: absolute; right: 0.55cqw; top: 3.4cqw; z-index: 24;
+  width: 2.95cqw; height: 2.95cqw; align-items: center; justify-content: center; padding: .45cqw;
+  line-height: 0; color: #fff; background: var(--own, #444);
+  border-radius: 50%; border: .5px solid #fff; box-shadow: 0 .5px 1px rgba(0,0,0,.45); pointer-events: none;
+}
+.tt-board .tt-t-city .tt-tile-flag svg { width: 100%; height: 100%; display: block; }
+.tt-board .tt-t-city.owned .tt-tile-flag { display: flex; }
+.tt-board .tt-t-city.owned.lv-0 .tt-tile-flag { width: 3.2cqw; height: 3.2cqw; right: 0.6cqw; top: 3.5cqw; }
+
+/* LV1~3 큼직하고 입체적인 2.5D 건물 — 폭은 타일 안에 머물고 높이만 위로 솟는다 (가격 바는 z 30이라 절대 안 가림) */
+.tt-board .tt-t-city.owned.lv-0 .tt-tile-bld { --bh: 0cqw; --bw: 0cqw; }
+.tt-board .tt-t-city.owned.lv-1 { --bh: 9.8cqw; --bw: 8.3cqw; }
+.tt-board .tt-t-city.owned.lv-2 { --bh: 11.4cqw; --bw: 8.7cqw; }
+.tt-board .tt-t-city.owned.lv-3 { --bh: 13.0cqw; --bw: 9.1cqw; }
+.tt-board .tt-t-city.owned .tt-tile-bld { width: var(--bw, 8.1cqw); height: var(--bh, 8.1cqw); }
+.tt-board .tt-t-city.owned .tt-bld-img {
+  width: 100% !important; height: 100% !important; object-fit: fill !important;
+  filter: drop-shadow(0 2px 1.6px rgba(4,14,40,.58)) drop-shadow(0 0 2px rgba(255,255,255,.35));
+}
+.tt-board .tt-t-city.owned.lv-3 .tt-bld-img {
+  filter: drop-shadow(0 0 2.4px rgba(255,220,90,.98)) drop-shadow(0 2px 1.8px rgba(4,14,40,.6));
+}
+/* 맨 위 행은 보드 밖 배너로 너무 솟지 않게 살짝 눌러 준다 */
+.tt-board .tt-t-city.tt-e-top .tt-tile-bld { transform: translateX(-50%) scale(.84); transform-origin: 50% 100%; }
+
+/* ---------- v8.6 레벨업: 다크 비네트 제거(보드 100% 밝게) + 타일 위 집중 ---------- */
+.tt-lu-scrim { display: none !important; }
+.tt-lu-labels { will-change: transform, opacity; }
+.tt-lu-badge { padding: 2px 11px 2px 3px; box-shadow: 0 2px 0 #b97a00, 0 0 14px rgba(255,190,50,.95), inset 0 1px 0 #fff; }
+.tt-lu-badge b { font-size: 9.5px; padding: 1px 7px; }
+.tt-lu-badge span { font-size: 11.5px; }
+.tt-lu-who { font-size: 8.4px; }
+.tt-lu-final { font-size: 9px; }
+
+@media (max-height: 720px) {
+  .tt-owned-strip { padding: 1px 5px 2px; }
+  .tt-os-chip { height: 18px; }
+}
+
+/* v8.6 — 맨 위 왼쪽/오른쪽 모서리 옆 도시(런던·하노이)의 건물은 옆 타일 가격 바를 가리지 않도록 위쪽(모서리 칸)으로 솟는다 */
+.tt-board .tt-t-city.tt-r-1.tt-c-0 .tt-tile-bld,
+.tt-board .tt-t-city.tt-r-1.tt-c-9 .tt-tile-bld {
+  left: 50% !important; transform: translateX(-50%) scale(.84) !important; transform-origin: 50% 100%;
+}

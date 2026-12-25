@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.6: ✨ 하나·다니엘 투명 누끼 모션(하나 5종·다니엘 6종 → SpriteAnim 공용 14시트) · #14980 리액션을 보드 위가 아니라 상단 HUD 프로필 카드에서 인플레이스 팝아웃(중앙 어두운 오버레이 제거·보드 100% 밝게, ±금액·감정 뱃지 동시 반응) · LV0 토지 통행료 15% 버그 수정(TOLL_PCT [0.15,0.25,0.5,1.0]) · 소유 땅 2.6px 굵은 주인 색 테두리+틴트+주인 색 가격 바 · LV0 도시 랜드마크 보존+깃발 · LV1~3 큰 입체 건물+코너 엠블럼 · 프로필 아래 보유 땅 미니 표(도시·LV·통행료·레벨업 하이라이트) · 레벨업 빛기둥·마법진을 해당 도시 타일 위로 로컬라이즈 · 받침 자동 조사 · 게임 중 X 닫기 완전 정리 · ?v=86 · update note v8.6(66)
    - v8.5: 🕺 지후(jihu) 투명 누끼 16프레임 무테두리 풀 애니메이션(JihuAnim) — 사용자가 보낸 16프레임 GIF 3종(idle·chill·dance)의 체크무늬 배경을 외곽 플러드필 + 1px 안티에일리어싱 언매트로 깨끗이 제거하고 16프레임 바닥 앵커(발끝/의자 밑변) 정렬 → 4×4 240px 셀 WebP RGBA 시트(sprites/jihu-*.webp) · preload+decode 후 재생 · requestAnimationFrame 타이밍 + 프레임 경계 34% 짧은 알파 크로스페이드 · 무테두리(흰 사각 배경·카드 액자 제거, drop-shadow + 둥둥 바운스) · 리액션 분할/단독·미니 팝·HUD 칩·우승 포디움·로비 선택/좌석/상세 아바타 적용 · 통행료 받는 지후=chill(선글라스+포도주스 건배), 기쁨·독점·우승=dance, 기본=idle · 절망/슬픔·분노·놀람은 기존 emotions 유지 · ?v=85 · update note v8.5(65)
    - v8.3: ✨ 레벨업 연출을 황금 빛기둥·룬 마법진·LEVEL UP! 엠블럼으로 리뉴얼(LevelUpFx 캔버스 60fps) — 소환(다크 비네트+회전 룬 마법진) → 강림(하늘에서 꽂히는 주황-황금 빛기둥·4px 흔들림·이중 충격파·십자 반짝별) → 절정(황금 왕관·월계수 LEVEL UP! 엠블럼 펀치인·렌즈 플레어·광택 스윕) → 여운(빛기둥 소멸·별 흩어짐·보드 타일 건물 톡!) · LV0→LV1/LV1→LV2 배지·LV3 MAX! · WebAudio 강림/임팩트 사운드(levelupBeam) · 남녀 음성 유지 · reduced-motion 정지 구도
    - v8.2: 💃 실제 프레임 애니메이션(EmotionAnim) — BAD·기쁨 댄스(joy1→joy2→joy3→joy2 · 240ms/프레임 · 960ms 루프) + 바운스·±7° 힙 스웨이·스쿼시/스트레치 CSS 댄스 + ♪♫✦ 반짝 음표/별 파티클 · 절망(despair1 충격→despair2 주저앉음→despair3 바닥에 엎드림 · 잔떨림 + 세로 우울선·물방울) · 슬픔/분노(anger) 잔잔한 떨림 · 리액션 오버레이/팝/상단 HUD 칩/우승 포디움 전부 적용 · 기쁨 리액션 2.8s 유지 · 감정 프레임 54장 사전 로드/디코드로 흰 깜빡임 0 · prefers-reduced-motion 정지 프레임
@@ -27,7 +28,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.5";
+  const VERSION = "8.6";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -102,7 +103,7 @@
   const LEVEL_NAMES = ["토지", "주택", "빌딩", "호텔"];
   const LEVEL_ICON = ["🏕️", "🏠", "🏢", "🏨"];
   const UPGRADE_PCT = [0.5, 1.0, 2.0];      /* 0→1 주택 +50%, 1→2 빌딩 +100%, 2→3 호텔 +200% */
-  const TOLL_PCT = [0, 0.25, 0.5, 1.0];     /* 통행료 25% / 50% / 100% */
+  const TOLL_PCT = [0.15, 0.25, 0.5, 1.0];  /* v8.6 통행료 — 토지 15% · 주택 25% · 빌딩 50% · 호텔 100% */
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
   const BUILDING_IMG = ["/traveltown/buildings/land.webp", "/traveltown/buildings/lv1.webp", "/traveltown/buildings/lv2.webp", "/traveltown/buildings/lv3.webp"];
@@ -249,36 +250,69 @@
   })();
 
   /* ============================================================
-     v8.5 — 지후(jihu) 투명 누끼 16프레임 스프라이트 엔진 (JihuAnim)
-     · jihu-idle / jihu-chill / jihu-dance = 4×4(16프레임 · 셀 240px · 시트 960×960) WebP RGBA
-       — 체크무늬 배경 제거 · 1px 안티에일리어싱 언매트(흰 프린지 0) · 16프레임 바닥 앵커(발끝/의자 밑변) 정렬
-     · 모든 시트를 preload + img.decode() 완료 후 재생 → 첫 프레임 흰 깜빡임 0
-     · requestAnimationFrame 기반 정확한 프레임 타이밍 + 프레임 경계 34% 구간만 짧은 알파 크로스페이드(Canvas)
-     · GPU 합성(translateZ(0) · will-change: transform) · prefers-reduced-motion → 정지 프레임
-     · 무대: 리액션 분할/단독 · 미니 팝업 · HUD 칩 · 우승 포디움 · 캐릭터 선택/좌석/상세 아바타
+     v8.6 — 투명 누끼 스프라이트 엔진 (SpriteAnim) — 지후·하나·다니엘 공용
+     · 지후 3종(16f) · 하나 5종(idle 16 · walk 5 · happy 3 · chill 16 · dance 12)
+       · 다니엘 6종(idle 8 · walk 8 · dance 12 · chill 8 · sad 8 · despair 8)
+       = 4×N 셀(240px) WebP RGBA · 1px AA 언매트 · 하단 중앙 앵커 정렬
+     · 모든 시트를 preload + img.decode() 후 재생 → 첫 프레임 흰 깜빡임 0
+     · requestAnimationFrame 타이밍 + 프레임 경계 34% 알파 크로스페이드(Canvas)
+     · GPU 합성(translateZ(0)) · prefers-reduced-motion → 정지 프레임
+     · 무대: 로비 선택·좌석·상세 · HUD 프로필 카드(인플레이스 팝아웃) · 우승 포디움
   ============================================================ */
-  const JIHU_ANIMS = {
-    idle:  { src: "/traveltown/sprites/jihu-idle.webp?v=85",  frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
-    chill: { src: "/traveltown/sprites/jihu-chill.webp?v=85", frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
-    dance: { src: "/traveltown/sprites/jihu-dance.webp?v=85", frames: 16, cols: 4, rows: 4, cell: 240, step: 135 },
+  const SPR_CHARS = ["jihu", "hana", "daniel"];
+  const SPRITES = {
+    "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=86",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
+    "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
+    "jihu:dance":   { src: "/traveltown/sprites/jihu-dance.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 135 },
+    "hana:idle":    { src: "/traveltown/sprites/hana-idle.webp?v=86",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
+    "hana:walk":    { src: "/traveltown/sprites/hana-walk.webp?v=86",    frames: 5,  cols: 4, rows: 2, cell: 240, step: 130 },
+    "hana:happy":   { src: "/traveltown/sprites/hana-happy.webp?v=86",   frames: 3,  cols: 4, rows: 1, cell: 240, step: 210 },
+    "hana:chill":   { src: "/traveltown/sprites/hana-chill.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
+    "hana:dance":   { src: "/traveltown/sprites/hana-dance.webp?v=86",   frames: 12, cols: 4, rows: 3, cell: 240, step: 145 },
+    "daniel:idle":  { src: "/traveltown/sprites/daniel-idle.webp?v=86",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
+    "daniel:walk":  { src: "/traveltown/sprites/daniel-walk.webp?v=86",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 140 },
+    "daniel:dance": { src: "/traveltown/sprites/daniel-dance.webp?v=86", frames: 12, cols: 4, rows: 3, cell: 240, step: 130 },
+    "daniel:chill": { src: "/traveltown/sprites/daniel-chill.webp?v=86", frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
+    "daniel:sad":   { src: "/traveltown/sprites/daniel-sad.webp?v=86",   frames: 8,  cols: 4, rows: 2, cell: 240, step: 180 },
+    "daniel:despair": { src: "/traveltown/sprites/daniel-despair.webp?v=86", frames: 8, cols: 4, rows: 2, cell: 240, step: 170 },
   };
+  const sprHas = (charId, anim) => !!(charId && anim && SPRITES[charId + ":" + anim]);
   const JIHU_XFADE = 0.34; /* 프레임 경계 앞 34% 구간만 이전→다음 프레임 알파 크로스페이드 */
-  /* 지후 모션 매핑 (명확한 규칙):
-     · 통행료 분할 오버레이에서 지후가 '받는 쪽'(owner) → chill (선글라스+포도주스 건배)
-     · 기쁨/신남(joy1~3) — 독점·토지 구매·행운상자·이벤트 대박·우승 등 → dance (BAD 댄스 풀 모션)
-     · 기본/인사/로비/선택/좌석/HUD → idle
-     · 절망(despair*)·슬픔·분노(anger)·놀람(shock) → 기존 emotions 웹p 유지 */
-  function jihuAnimFor(charId, expr, ctx) {
-    if (charId !== "jihu") return "";
+  /* v8.6 — 모션 매핑 (지후·하나·다니엘 공용):
+     · 통행료 '받는 쪽'(owner) → chill (선글라스 + 포도주스 건배)
+     · 기쁨/신남(joy1~3) → dance — 지후·하나·다니엘
+     · 다니엘 절망(despair2/3) → despair, 슬픔·분노(anger/despair1)·파산 → sad
+     · 미니 팝(작은 반응) 기쁨 → 하나 happy · 다니엘 walk
+     · 기본/인사/로비/선택/좌석/HUD → idle · 나머지(놀람 등)는 기존 emotions 유지 */
+  function spriteAnimFor(charId, expr, ctx) {
+    if (!SPR_CHARS.includes(charId)) return "";
     ctx = ctx || {};
-    if (ctx.motion === "chill") return "chill";
-    if (ctx.kind === "toll" && ctx.side === "owner") return "chill";
+    if (ctx.motion && sprHas(charId, ctx.motion)) return ctx.motion;
+    if (ctx.kind === "toll" && ctx.side === "owner") return sprHas(charId, "chill") ? "chill" : "";
+    if (ctx.kind === "toll" && ctx.side === "payer") {
+      if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
+      return "";
+    }
+    if (ctx.kind === "single" || ctx.kind === "bankrupt") {
+      if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
+    }
     if (expr === "idle") return "idle";
-    if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
+    if (expr === "joy1" || expr === "joy2" || expr === "joy3") {
+      if (ctx.kind === "pop") {
+        if (charId === "hana") return "happy";
+        if (charId === "daniel") return "walk";
+      }
+      return "dance";
+    }
+    if (charId === "daniel") {
+      if (expr === "despair2" || expr === "despair3") return "despair";
+      if (expr === "despair1" || expr === "anger") return "sad";
+    }
     return "";
   }
-  const JIHU_EPOCH = Date.now();
-  const JihuAnim = (function () {
+  function jihuAnimFor(charId, expr, ctx) { return spriteAnimFor(charId, expr, ctx); }
+  const SPR_EPOCH = Date.now();
+  const SpriteAnim = (function () {
     let raf = 0, frozen = false, frozenAt = 0, reduce = false, seekMs = 0, frameOverride = null, observer = null;
     const imgs = {}, ready = {}, nodes = new Set(), log = [];
     try {
@@ -289,9 +323,9 @@
       else if (m.addListener) m.addListener(onChange);
     } catch (e) {}
     function preload() {
-      Object.keys(JIHU_ANIMS).forEach((k) => {
+      Object.keys(SPRITES).forEach((k) => {
         if (imgs[k]) return;
-        const cfg = JIHU_ANIMS[k];
+        const cfg = SPRITES[k];
         const im = new Image();
         im.decoding = "async";
         im.src = cfg.src;
@@ -304,8 +338,8 @@
       });
     }
     function whenReady() {
-      return Promise.all(Object.keys(JIHU_ANIMS).map((k) => new Promise((res) => {
-        if (!imgs[k]) { const im = new Image(); im.src = JIHU_ANIMS[k].src; imgs[k] = im; }
+      return Promise.all(Object.keys(SPRITES).map((k) => new Promise((res) => {
+        if (!imgs[k]) { const im = new Image(); im.src = SPRITES[k].src; imgs[k] = im; }
         const im = imgs[k];
         if (ready[k]) return res(true);
         let fin = false;
@@ -316,12 +350,13 @@
         setTimeout(() => { if (!fin && im.complete && im.naturalWidth > 0) ok(); }, 2500);
       })));
     }
-    function drawCell(ctx, img, idx, cell) {
-      const cfgImg = cell; const sx = (idx % 4) * cell, sy = Math.floor(idx / 4) * cell;
+    function drawCell(ctx, img, idx, cfg) {
+      const cell = cfg.cell, cols = cfg.cols;
+      const sx = (idx % cols) * cell, sy = Math.floor(idx / cols) * cell;
       ctx.drawImage(img, sx, sy, cell, cell, 0, 0, 240, 240);
     }
     function computePos(node, now) {
-      const cfg = JIHU_ANIMS[node.anim];
+      const cfg = SPRITES[node.key];
       if (frameOverride != null) return { idx: ((frameOverride % cfg.frames) + cfg.frames) % cfg.frames, frac: 0, elapsed: 0 };
       if (reduce) return { idx: 0, frac: 0, elapsed: 0 };
       const el = Math.max(0, now - node.t0 + seekMs);
@@ -330,28 +365,28 @@
       return { idx: ((fl % cfg.frames) + cfg.frames) % cfg.frames, frac: pos - fl, elapsed: el };
     }
     function drawNode(node, now) {
-      const cfg = JIHU_ANIMS[node.anim], img = imgs[node.anim]; if (!cfg || !img) return;
-      if (!ready[node.anim] || !img.naturalWidth) return;
+      const cfg = SPRITES[node.key], img = imgs[node.key]; if (!cfg || !img) return;
+      if (!ready[node.key] || !img.naturalWidth) return;
       const p = computePos(node, now || Date.now());
       const ctx = node.ctx;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, 240, 240);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-      drawCell(ctx, img, p.idx, cfg.cell);
+      drawCell(ctx, img, p.idx, cfg);
       let nf = null;
       const fadeStart = 1 - JIHU_XFADE;
       if (p.frac > fadeStart && !reduce && frameOverride == null) {
         const a = Math.min(1, (p.frac - fadeStart) / JIHU_XFADE);
         nf = (p.idx + 1) % cfg.frames;
         ctx.globalAlpha = a;
-        drawCell(ctx, img, nf, cfg.cell);
+        drawCell(ctx, img, nf, cfg);
         ctx.globalAlpha = 1;
       }
       if (node.frame !== p.idx) {
         node.frame = p.idx; node.next = nf; node.frac = +p.frac.toFixed(3);
-        log.push({ t: Date.now(), anim: node.anim, where: node.where, frame: p.idx });
-        if (log.length > 80) log.shift();
+        log.push({ t: Date.now(), anim: node.key, where: node.where, frame: p.idx });
+        if (log.length > 120) log.shift();
       } else { node.next = nf; node.frac = +p.frac.toFixed(3); }
       const ds = node.el.dataset;
       if (ds.jframe !== String(p.idx)) ds.jframe = String(p.idx);
@@ -373,26 +408,26 @@
       raf = requestAnimationFrame(loop);
     }
     function register(el) {
-      if (!el || el._jihuNode) return el && el._jihuNode;
-      const anim = el.dataset && el.dataset.jihu; if (!JIHU_ANIMS[anim]) return null;
+      if (!el || el._sprNode) return el && el._sprNode;
+      const key = el.dataset && el.dataset.spr; if (!SPRITES[key]) return null;
       let ctx = null; try { ctx = el.getContext("2d"); } catch (e) {}
       if (!ctx) return null;
       const t0 = Number(el.dataset.t0 || 0) || 0;
-      const node = { el, anim, ctx, t0: t0 || JIHU_EPOCH, where: el.dataset.jihuWhere || "", frame: -1, next: null, frac: 0 };
-      el._jihuNode = node; nodes.add(node);
+      const node = { el, key: key, anim: key.split(":")[1], char: key.split(":")[0], ctx, t0: t0 || SPR_EPOCH, where: el.dataset.sprWhere || "", frame: -1, next: null, frac: 0 };
+      el._sprNode = node; nodes.add(node);
       drawNode(node, Date.now());
       kick();
       return node;
     }
     function unregister(el) {
-      if (!el || !el._jihuNode) return;
-      nodes.delete(el._jihuNode); el._jihuNode = null;
+      if (!el || !el._sprNode) return;
+      nodes.delete(el._sprNode); el._sprNode = null;
     }
     function scan(root) {
       const r = root || document;
-      if (r.querySelectorAll) r.querySelectorAll("canvas[data-jihu]").forEach((el) => register(el));
+      if (r.querySelectorAll) r.querySelectorAll("canvas[data-spr]").forEach((el) => register(el));
       nodes.forEach((n) => { if (!n.el.isConnected) unregister(n.el); });
-      if (nodes.size) { kick(); } else if (raf && !nodes.size) { /* loop stops itself */ }
+      kick();
     }
     function start() {
       if (observer) return;
@@ -401,8 +436,8 @@
         observer = new MutationObserver((muts) => {
           let dirty = false;
           muts.forEach((m) => {
-            m.addedNodes && m.addedNodes.forEach((nd) => { if (nd.nodeType === 1) { if (nd.matches && nd.matches("canvas[data-jihu]")) { register(nd); dirty = true; } else if (nd.querySelectorAll) { nd.querySelectorAll("canvas[data-jihu]").forEach((el) => { register(el); dirty = true; }); } } });
-            m.removedNodes && m.removedNodes.forEach((nd) => { if (nd.nodeType === 1) { if (nd._jihuNode) unregister(nd); else if (nd.querySelectorAll) nd.querySelectorAll("canvas[data-jihu]").forEach((el) => unregister(el)); dirty = true; } });
+            m.addedNodes && m.addedNodes.forEach((nd) => { if (nd.nodeType === 1) { if (nd.matches && nd.matches("canvas[data-spr]")) { register(nd); dirty = true; } else if (nd.querySelectorAll) { nd.querySelectorAll("canvas[data-spr]").forEach((el) => { register(el); dirty = true; }); } } });
+            m.removedNodes && m.removedNodes.forEach((nd) => { if (nd.nodeType === 1) { if (nd._sprNode) unregister(nd); else if (nd.querySelectorAll) nd.querySelectorAll("canvas[data-spr]").forEach((el) => unregister(el)); dirty = true; } });
           });
           if (dirty) { scan(); }
         });
@@ -425,29 +460,51 @@
     }
     function seek(ms) { seekMs = Number(ms) || 0; drawAll(); return seekMs; }
     function setFrame(n) { frameOverride = (n == null || isNaN(Number(n))) ? null : Number(n); drawAll(); return frameOverride; }
-    function state() {
+    function state(charFilter) {
       const out = [];
       nodes.forEach((n) => {
         if (!n.el.isConnected) return;
+        if (charFilter && n.char !== charFilter) return;
         const r = n.el.getBoundingClientRect();
-        out.push({ anim: n.anim, where: n.where, frame: n.frame, next: n.next, frac: n.frac, t0: n.t0, ready: !!ready[n.anim], src: JIHU_ANIMS[n.anim].src, w: Math.round(r.width), h: Math.round(r.height), visible: r.width > 0 && r.height > 0 });
+        out.push({ key: n.key, char: n.char, anim: n.anim, where: n.where, frame: n.frame, next: n.next, frac: n.frac, t0: n.t0, ready: !!ready[n.key], src: SPRITES[n.key].src, frames: SPRITES[n.key].frames, w: Math.round(r.width), h: Math.round(r.height), visible: r.width > 0 && r.height > 0 });
       });
       return out;
     }
     function stats() {
-      return { running: !!raf, frozen: frozen, reduce: reduce, seekMs: seekMs, frameOverride: frameOverride, xfade: JIHU_XFADE, anims: JIHU_ANIMS, loaded: Object.keys(ready).filter((k) => ready[k]).length, total: Object.keys(JIHU_ANIMS).length, nodes: nodes.size, log: log.slice(-32) };
+      const loadedKeys = Object.keys(ready).filter((k) => ready[k]);
+      return { running: !!raf, frozen: frozen, reduce: reduce, seekMs: seekMs, frameOverride: frameOverride, xfade: JIHU_XFADE, anims: SPRITES, loaded: loadedKeys.length, total: Object.keys(SPRITES).length,
+        loadedByChar: SPR_CHARS.reduce((o, c) => { o[c] = loadedKeys.filter((k) => k.indexOf(c + ":") === 0).length; return o; }, {}), nodes: nodes.size, log: log.slice(-40) };
     }
-    return { start, stop, scan, freeze, seek, setFrame, state, stats, whenReady, preload, drawAll, anims: JIHU_ANIMS, reduce: () => reduce };
+    return { start, stop, scan, freeze, seek, setFrame, state, stats, whenReady, preload, drawAll, anims: SPRITES, reduce: () => reduce };
   })();
-  function jihuCanvasHtml(anim, opts) {
+  const JihuAnim = { state: () => SpriteAnim.state("jihu"), stats: SpriteAnim.stats, whenReady: SpriteAnim.whenReady, freeze: SpriteAnim.freeze, seek: SpriteAnim.seek, setFrame: SpriteAnim.setFrame, scan: SpriteAnim.scan };
+  function spriteCanvasHtml(charId, anim, opts) {
     const o = opts || {};
     const t0 = o.t0 == null ? 0 : Number(o.t0);
-    const aria = o.aria || "지후";
-    return `<canvas class="jihu-canvas${o.cls ? " " + o.cls : ""}" data-jihu="${anim}" data-t0="${t0}" data-jihu-where="${escapeHtml(o.where || "")}" width="240" height="240" role="img" aria-label="${escapeHtml(aria)}"></canvas>`;
+    const aria = o.aria || (CHARS[charId] ? CHARS[charId].name : "캐릭터");
+    const key = charId + ":" + anim;
+    return `<canvas class="jihu-canvas sprite-canvas${o.cls ? " " + o.cls : ""}" data-spr="${key}" data-t0="${t0}" data-spr-where="${escapeHtml(o.where || "")}" width="240" height="240" role="img" aria-label="${escapeHtml(aria)}"></canvas>`;
   }
-
+  function jihuCanvasHtml(anim, opts) { return spriteCanvasHtml("jihu", anim, opts); }
+  function charCanvasHtml(charId, anim, opts) { return spriteCanvasHtml(charId, anim, opts); }
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
   const josaRo = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return (c % 28 === 0 || c % 28 === 8) ? "로" : "으로"; };
+  /* v8.6 — 받침 자동 판별: "오사카을(를)" 대신 "오사카를", "서울을", "파리를" */
+  function hasBatchim(word) {
+    const w = String(word || "").trim();
+    if (!w) return false;
+    const code = w.charCodeAt(w.length - 1);
+    if (code < 0xac00 || code > 0xd7a3) return false;   /* 한글 음절이 아니면 받침 없음 취급 */
+    return (code - 0xac00) % 28 !== 0;
+  }
+  function josa(word, pair) {
+    const [withB, withoutB] = String(pair || "을|를").split("|");
+    return hasBatchim(word) ? withB : withoutB;
+  }
+  const josaEul = (w) => josa(w, "을|를");
+  const josaEun = (w) => josa(w, "은|는");
+  const josaI = (w) => josa(w, "이|가");
+  const josaGwa = (w) => josa(w, "과|와");
   const fmtN = (n) => Math.round(n).toLocaleString("en-US");
   const sleep = (ms) => new Promise((r) => setTimeout(r, window.__ttFast ? Math.min(ms, 4) : ms));
   const rnd = (n) => Math.floor(Math.random() * n);
@@ -2107,7 +2164,7 @@
         const victim = G.players[G.tiles[idx].owner];
         const beforeSteal = ownedGroups(p);
         G.tiles[idx].owner = p.id;
-        pushLog(`🏴‍☠️ ${p.name}, ${victim.name}의 ${TILES[idx].name}을(를) 강탈!`);
+        pushLog(`🏴‍☠️ ${p.name}, ${victim.name}의 ${TILES[idx].name}${josaEul(TILES[idx].name)} 강탈!`);
         setEmotion(p, "joy"); setEmotion(victim, "panic"); fx("travel");
         const newSteal = newlyOwnedGroups(p, beforeSteal);
         if (newSteal.length) {
@@ -2320,7 +2377,7 @@
     setFace(p, "despair3");
     await showReaction({
       kind: "bankrupt", accent: "despair", title: "💀 파산!", sub: (info.reason || "빚") + " — 모든 도시를 잃었어요",
-      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "despair3", label: "절망", delta: "파산", caption: (info.reason || "빚") + "을(를) 갚지 못했어요…", voiceEmotion: "despair", voiceLine: "despair_02" }
+      single: { pid: p.id, name: p.name, charId: p.charId, isBot: !!p.isBot, expr: "despair3", label: "절망", delta: "파산", caption: (info.reason || "빚") + josaEul(info.reason || "빚") + " 갚지 못했어요…", voiceEmotion: "despair", voiceLine: "despair_02" }
     }, 2800);
     p._bankruptShown = false;
   }
@@ -2348,7 +2405,7 @@
   }
   function calcToll(idx) {
     const t = G.tiles[idx], tile = TILES[idx];
-    if (!t.owner || t.level <= 0) return 0;
+    if (!t.owner) return 0;   /* v8.6 — 땅만 사 둔 LV0 토지도 즉시 통행료 15% 징수 */
     let m = t.tollMult || 1;
     if (t.festivalTurns > 0) m *= (t.festivalMult || 3);
     if (G.global.tollTurns > 0) m *= G.global.tollMult;
@@ -2416,7 +2473,7 @@
     G.pending = null;
     if (p.restTurns > 0) {
       p.restTurns -= 1;
-      setEmotion(p, "rest"); pushLog(`😴 ${p.name}은(는) 이번 턴을 쉽니다.`);
+      setEmotion(p, "rest"); pushLog(`😴 ${p.name}${josaEun(p.name)} 이번 턴을 쉽니다.`);
       fx("rest"); G.turnState = "resting"; publish();
       await sleep(p.isBot ? 600 : 1000);
       if (G.phase !== "playing") return;
@@ -2587,7 +2644,7 @@
         if (blocked) { pushLog(`🚧 ${p.name}, 건설 규제 중이라 짓지 못합니다.`); setFace(p, "anger"); fx("disappoint"); }
         else if (p.money < cost) { pushLog(`💸 ${p.name}, 건설 자금 부족 (${fmt(cost)})`); setFace(p, "despair1"); fx("disappoint"); }
         else await doUpgrade(p, idx);
-      } else { pushLog(`🏦 ${p.name}, ${tile.name}은(는) 그대로 두고 저축합니다.`); }
+      } else { pushLog(`🏦 ${p.name}, ${tile.name}${josaEun(tile.name)} 그대로 두고 저축합니다.`); }
       publish(); await sleep(300);
     } else {
       const owner = G.players[st.owner];
@@ -2664,7 +2721,7 @@
       if (creditor && !creditor.bankrupt) { G.tiles[i].owner = creditor.id; moved++; }
       else { G.tiles[i].owner = null; G.tiles[i].level = 0; G.tiles[i].tollMult = 1; G.tiles[i].festivalTurns = 0; }
     }
-    pushLog(`💀 ${p.name}, ${reason || "빚"}을(를) 갚지 못해 파산!${moved ? ` 도시 ${moved}곳은 ${creditor.name}에게 넘어갑니다.` : ""}`);
+    pushLog(`💀 ${p.name}, ${reason || "빚"}${josaEul(reason || "빚")} 갚지 못해 파산!${moved ? ` 도시 ${moved}곳은 ${creditor.name}에게 넘어갑니다.` : ""}`);
     fx("disappoint");
   }
 
@@ -3451,7 +3508,7 @@
     if (!seat && mode === "guest") { myChar = charId; updateTrack(); sendHello(); return; }
     if (!seat) return;
     const taken = seatOfChar(charId);
-    if (taken && taken.id !== seat.id && !taken.isBot) { showToast(`${CHARS[charId].name}은(는) ${taken.name}님이 선택했어요`); return; }
+    if (taken && taken.id !== seat.id && !taken.isBot) { showToast(`${CHARS[charId].name}${josaEun(CHARS[charId].name)} ${taken.name}님이 선택했어요`); return; }
     if (taken && taken.id !== seat.id && taken.isBot && (mode === "host" || mode === "local")) {
       const used = new Set(L.seats.map((s) => s.charId).filter(Boolean));
       const free = CHAR_ORDER.find((c) => !used.has(c));
@@ -3590,7 +3647,7 @@
       <div class="tt-cd-list">${CHAR_ORDER.map((cid) => {
         const c = CHARS[cid];
         return `<div class="tt-cd-row" style="--cc:${c.color}">
-          <span class="tt-cd-av${cid === "jihu" ? " jihu-av" : ""}">${cid === "jihu" ? jihuCanvasHtml("idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${icon(cid)}" alt="" draggable="false">`}</span>
+          <span class="tt-cd-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${icon(cid)}" alt="" draggable="false">`}</span>
           <div class="tt-cd-info">
             <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em></b>
             <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
@@ -3798,6 +3855,7 @@
     game.className = "tt-pane tt-game"; game.id = "ttPaneGame";
     game.innerHTML = `
       <div class="tt-hud" id="ttHud"></div>
+      <div class="tt-owned-strip" id="ttOwnedStrip" aria-label="보유 땅"></div>
       <div class="tt-hero-banner" id="ttHeroBanner"><img src="/traveltown/board-banner.webp" alt="트래블타운 세계여행 보드게임" draggable="false"></div>
       <div class="tt-board-wrap" id="ttBoardWrap"></div>
       <div class="tt-panel">
@@ -3813,6 +3871,8 @@
 
     $("ttCreateBtn").onclick = () => { SFX.unlock(); createRoom(); };
     $("ttQuickBtn").onclick = () => { SFX.unlock(); quickMatch(); };
+    const osEl = $("ttOwnedStrip");
+    if (osEl) osEl.addEventListener("click", (e) => { const b = e.target.closest("[data-strip-pid]"); if (b) { SFX.unlock(); SFX.play("pop"); setStripPid(b.dataset.stripPid); } });
     $("ttOpenList").addEventListener("click", (e) => {
       const b = e.target.closest("[data-join]"); if (!b || b.disabled) return;
       SFX.unlock();
@@ -3937,8 +3997,8 @@
     });
     /* v8.2 — 감정 프레임 애니메이션(EmotionAnim) 시작 + 54장 사전 로드 */
     try { EmotionAnim.start(); } catch (e) {}
-    /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(JihuAnim) 시작 + 3장 시트 사전 로드/decode */
-    try { JihuAnim.start(); } catch (e) {}
+    /* v8.6 — 지후·하나·다니엘 투명 누끼 스프라이트(SpriteAnim) 시작 + 14장 시트 사전 로드/decode */
+    try { SpriteAnim.start(); } catch (e) {}
   }
 
   /* ---------- 랜딩 ---------- */
@@ -3986,7 +4046,7 @@
         const c = CHARS[s.charId];
         sh += `<div class="tt-seat ${s.isHost ? "host" : ""} ${s.isBot ? "bot" : ""} ${s.id === myId ? "me" : ""}" data-seat="${escapeHtml(s.id)}">
           ${s.isHost ? `<span class="tt-seat-crown" aria-hidden="true">👑</span>` : ""}
-          <div class="tt-seat-av${s.charId === "jihu" ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (s.charId === "jihu" ? jihuCanvasHtml("idle", { t0: 0, where: "seat", aria: "지후" }) : `<img src="${icon(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
+          <div class="tt-seat-av${SPR_CHARS.includes(s.charId) ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (SPR_CHARS.includes(s.charId) ? charCanvasHtml(s.charId, "idle", { t0: 0, where: "seat", aria: CHARS[s.charId].name }) : `<img src="${icon(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
           <div class="tt-seat-name">${escapeHtml(s.name || "여행자")}</div>
           <div class="tt-seat-tag">${s.isHost ? "👑 방장" : s.isBot ? "🤖 AI" : s.id === myId ? "나" : (s.online === false ? "오프라인" : "참가자")}</div>
         </div>`;
@@ -4005,7 +4065,7 @@
       const mine = (seatMe && seatMe.charId === cid) || (!seatMe && myChar === cid);
       const takenByOther = holder && !(seatMe && holder.id === seatMe.id);
       gh += `<button type="button" class="tt-char ${mine ? "sel" : ""} ${takenByOther ? "taken" : ""}" data-char="${cid}" style="--cc:${c.color}">
-        <span class="tt-char-av${cid === "jihu" ? " jihu-av" : ""}">${cid === "jihu" ? jihuCanvasHtml("idle", { t0: 0, where: "select", aria: "지후" }) : `<img src="${icon(cid)}" alt="">`}</span>
+        <span class="tt-char-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "select", aria: CHARS[cid].name }) : `<img src="${icon(cid)}" alt="">`}</span>
         <span class="tt-char-info">
           <span class="tt-char-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""}<em>${c.role}</em></span>
           <span class="tt-char-stats">${STAT_KEYS.map((k) => `<i title="${STAT_LABEL[k]} ${c.stats[k]}">${STAT_ICON[k]}${c.stats[k]}</i>`).join("")}</span>
@@ -4131,13 +4191,14 @@
       if (t.type === "city") el.style.setProperty("--g", GROUPS[t.group].color);
       /* v8.4 — 타일 위치(상·하·좌·우 가장자리)에 따라 건물이 보드 안쪽으로 솟는 방향을 정한다 */
       if (t.type === "city") {
+        el.classList.add("tt-r-" + t.r, "tt-c-" + t.c);
         if (t.r === 0) el.classList.add("tt-e-top");
         else if (t.r === 8) el.classList.add("tt-e-bot");
         else if (t.c === 0) el.classList.add("tt-e-left");
         else if (t.c === 9) el.classList.add("tt-e-right");
       } else if ((t.r === 0 || t.r === 8) && (t.c === 0 || t.c === 9)) el.classList.add("tt-e-corner");
       let inner = "";
-      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span>`;
+      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="#fff"/></svg></span>`;
       else if (t.type === "tax") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">세금</span><span class="tt-tile-price">10,000</span>`;
       else if (t.type === "start") inner = `<span class="tt-tile-ico">🏁</span><span class="tt-tile-name">출발</span><span class="tt-tile-sub">→</span>`;
       else if (t.type === "travel") inner = `<span class="tt-tile-ico">✈️</span><span class="tt-tile-name">세계<br>여행</span>`;
@@ -4216,108 +4277,58 @@
       <button type="button" class="tt-react-skip" data-act="skipReaction">건너뛰기 ▶</button>
     </div>`;
   }
-  function renderReaction() {
-    const el = $("ttReact"); if (!el) return;
-    const r = G && G.reaction;
-    if (!r) {
-      if (lastReactionSeq) { el.classList.remove("show"); el.hidden = true; el.innerHTML = ""; el.dataset.seq = ""; lastReactionSeq = 0; }
-      return;
+  /* v8.6 — 리액션은 보드를 가리지 않는다: 상단 HUD 프로필 카드에서 인플레이스로 반응!
+     (사용자 요청 — "판에서 하면 안되고 각 캐릭터 프로필에서 해야 해..전체를 하면 가리잖아")
+     · 중앙 어두운 스크림 + 대형 캐릭터 오버레이 제거 → 보드는 100% 밝고 그대로
+     · 통행료 지불자/수령자 등 해당 플레이어의 프로필 카드만 빛나는 테두리 + 살짝 확대
+     · 카드 밖으로 튀어나온 무테두리 투명 누끼 스프라이트(64~78px) + 금액·감정 뱃지 팝 */
+  function hudReactFor(pid) {
+    if (!G) return null;
+    const r = G.reaction;
+    if (r) {
+      let s = null, side = "";
+      if (r.kind === "toll" && r.left && r.right) {
+        if (r.left.pid === pid) { s = r.left; side = "payer"; }
+        else if (r.right.pid === pid) { s = r.right; side = "owner"; }
+      } else {
+        const one = r.single || r.left || r.right;
+        if (one && one.pid === pid) { s = one; side = "solo"; }
+      }
+      if (s) {
+        const kind = r.kind === "toll" ? "toll" : "single";
+        const anim = spriteAnimFor(s.charId, s.expr, { kind: kind, side: side, motion: s.motion });
+        const joy = side === "owner" || (s.expr && String(s.expr).indexOf("joy") === 0) || r.kind === "joy";
+        const lbl = (s.label || (side === "payer" ? "슬픔" : "기쁨"));
+        const tag = side === "payer" ? "노·" + lbl : (joy ? "희·" + lbl : "노·" + lbl);
+        return { src: "reaction", seq: r.seq, at: r.at || Date.now(), pid: s.pid, charId: s.charId, expr: s.expr || "idle", label: tag, delta: s.delta || "", joy: joy, anim: anim, caption: r.title || "", side: side };
+      }
     }
+    const pop = G.pop;
+    if (pop && pop.pid === pid && (Date.now() - (pop.at || 0)) <= (pop.holdMs || POP_MS) + 80) {
+      const joy = !!(pop.expr && String(pop.expr).indexOf("joy") === 0);
+      const anim = spriteAnimFor(pop.charId, pop.expr, { kind: "pop", motion: pop.motion });
+      return { src: "pop", seq: 100000 + (pop.seq || 0), at: pop.at || Date.now(), pid: pop.pid, charId: pop.charId, expr: pop.expr || "idle", label: (joy ? "희·" : (pop.expr === "idle" ? "" : "노·")) + (EXPR_LABEL[pop.expr] || ""), delta: pop.delta || "", joy: joy, anim: anim, caption: pop.title || "", side: "pop" };
+    }
+    return null;
+  }
+  function renderReaction() {
+    /* v8.6 — 중앙 리액션 오버레이는 더 이상 그리지 않는다(보드 가림 0). 음성만 재생하고 HUD 카드가 반응한다 */
+    const el = $("ttReact");
+    if (el && !el.hidden) { el.hidden = true; el.classList.remove("show"); el.innerHTML = ""; el.dataset.seq = ""; }
+    const r = G && G.reaction;
+    if (!r) { if (lastReactionSeq) lastReactionSeq = 0; return; }
     if (r.seq === lastReactionSeq) return;
     lastReactionSeq = r.seq;
-    const botTag = (s) => s && s.isBot ? " 🤖" : "";
-    const t0 = r.at || Date.now();
-    const art = (s, big, side) => {
-      const jm = jihuAnimFor(s.charId, s.expr, { kind: r.kind, side: side });
-      if (jm) {
-        /* v8.5 — 지후는 무테두리 투명 16프레임 스프라이트(누끼)가 둥둥 떠서 움직인다 */
-        const fx = jm === "dance" ? EANIM_FX_JOY : "";
-        return `<div class="tt-react-art tt-jihu-art jihu-${jm}${big ? " big" : ""} expr-${s.expr}" data-tt-jihu="${jm}" data-expr="${s.expr}">${jihuCanvasHtml(jm, { t0: t0, where: "reaction", aria: s.label || "지후" })}${fx}</div>`;
-      }
-      const cat = eanimCat(s.expr);
-      const cls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
-      const attrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(s.charId || "jihu")}" data-expr0="${s.expr}" data-frame="${s.expr}" data-t0="${t0}" data-eanim-where="reaction"` : "";
-      const fxs = cat === "joy" ? EANIM_FX_JOY : (cat === "despair" ? EANIM_FX_DESPAIR : "");
-      return `<div class="tt-react-art${big ? " big" : ""}${cls} expr-${s.expr}"${attrs}><img src="${exprImg(s.charId, s.expr)}" alt="${escapeHtml(s.label || "")}" draggable="false">${fxs}</div>`;
-    };
-    let inner = "";
-    if (r.kind === "toll" && r.left && r.right) {
-      const leftJ = !!jihuAnimFor(r.left.charId, r.left.expr, { kind: "toll", side: "payer" });
-      const rightJ = !!jihuAnimFor(r.right.charId, r.right.expr, { kind: "toll", side: "owner" });
-      inner = `<div class="tt-react-card tt-react-toll${(leftJ || rightJ) ? " jihu-free" : ""}" data-kind="toll">
-        <div class="tt-react-head"><span class="tt-react-icon">💸</span><div class="tt-react-headtxt"><b class="tt-react-title">${escapeHtml(r.title || "통행료 지불!")}</b><small class="tt-react-sub">${escapeHtml(r.sub || "")}</small></div></div>
-        <div class="tt-react-split">
-          <div class="tt-react-side payer${leftJ ? " with-jihu" : ""}" data-pid="${escapeHtml(r.left.pid || "")}" data-expr="${r.left.expr}">
-            <div class="tt-react-tag no">😱 노 · ${escapeHtml(r.left.label || "슬픔")}</div>
-            ${art(r.left, false, "payer")}
-            <div class="tt-react-name">${escapeHtml(r.left.name)}${botTag(r.left)}</div>
-            <div class="tt-react-delta neg">${escapeHtml(r.left.delta || "")}</div>
-            <div class="tt-react-cap">${escapeHtml(r.left.caption || "")}</div>
-          </div>
-          <div class="tt-react-arrow">→</div>
-          <div class="tt-react-side owner${rightJ ? " with-jihu" : ""}" data-pid="${escapeHtml(r.right.pid || "")}" data-expr="${r.right.expr}">
-            <div class="tt-react-tag yes">🎉 희 · ${escapeHtml(r.right.label || "기쁨")}</div>
-            ${art(r.right, false, "owner")}
-            <div class="tt-react-name">${escapeHtml(r.right.name)}${botTag(r.right)}</div>
-            <div class="tt-react-delta pos">${escapeHtml(r.right.delta || "")}</div>
-            <div class="tt-react-cap">${escapeHtml(r.right.caption || "")}</div>
-          </div>
-        </div>
-        ${reactFootHtml(r)}
-      </div>`;
-    } else {
-      const s = r.single || r.left || r.right;
-      if (!s) { el.hidden = true; return; }
-      const mood = r.kind === "joy" ? "joy" : "sad";
-      const soloJ = !!jihuAnimFor(s.charId, s.expr, { kind: r.kind, side: "solo", motion: s.motion });
-      inner = `<div class="tt-react-card tt-react-single ${mood}${soloJ ? " jihu-free" : ""}" data-kind="${escapeHtml(r.kind || "event")}">
-        <div class="tt-react-head"><span class="tt-react-icon">${mood === "joy" ? "🎉" : "💧"}</span><div class="tt-react-headtxt"><b class="tt-react-title">${escapeHtml(r.title || "")}</b><small class="tt-react-sub">${escapeHtml(r.sub || "")}</small></div></div>
-        <div class="tt-react-solo${soloJ ? " with-jihu" : ""}" data-pid="${escapeHtml(s.pid || "")}" data-expr="${s.expr}">
-          <div class="tt-react-tag ${mood === "joy" ? "yes" : "no"}">${mood === "joy" ? "희" : "노"} · ${escapeHtml(s.label || "")}</div>
-          ${art(s, true, "solo")}
-          <div class="tt-react-name">${escapeHtml(s.name)}${botTag(s)}</div>
-          <div class="tt-react-delta ${mood === "joy" ? "pos" : "neg"}">${escapeHtml(s.delta || "")}</div>
-          <div class="tt-react-cap">${escapeHtml(s.caption || "")}</div>
-        </div>
-        ${reactFootHtml(r)}
-      </div>`;
-    }
-    el.innerHTML = inner;
-    el.dataset.seq = String(r.seq);
-    el.dataset.kind = r.kind || "";
-    el.hidden = false;
-    el.classList.remove("show");
-    void el.offsetWidth;
-    el.classList.add("show");
     playReactionVoice(r);
   }
   function renderPop() {
-    const el = $("ttPop"); if (!el) return;
+    /* v8.6 — 미니 팝업도 중앙에 띄우지 않고 HUD 프로필 카드에서 팝아웃 반응 + 음성만 */
+    const el = $("ttPop");
+    if (el && !el.hidden) { el.hidden = true; el.innerHTML = ""; el.classList.remove("show"); }
     const pop = G && G.pop;
-    if (!pop) { el.hidden = true; el.innerHTML = ""; el.classList.remove("show"); lastPopSeq = 0; return; }
+    if (!pop) { lastPopSeq = 0; return; }
     if (pop.seq === lastPopSeq) return;
     lastPopSeq = pop.seq;
-    const mood = pop.expr && pop.expr.startsWith("joy") ? "joy" : "sad";
-    const pJm = jihuAnimFor(pop.charId, pop.expr, { kind: "pop", motion: pop.motion });
-    let popArt;
-    if (pJm) {
-      /* v8.5 — 지후 미니 리액션 팝업: 동그라미 액자 없이 투명 누끼 캐릭터가 통통 튀듯 */
-      popArt = `<div class="tt-pop-art tt-jihu-art jihu-${pJm} expr-${pop.expr}" data-tt-jihu="${pJm}">${jihuCanvasHtml(pJm, { t0: pop.at || Date.now(), where: "pop" })}${pJm === "dance" ? EANIM_FX_JOY : ""}</div>`;
-    } else {
-      const pCat = eanimCat(pop.expr);
-      const pCls = (pCat && pCat !== "shock") ? " eanim eanim-" + pCat : "";
-      const pAttrs = pCat ? ` data-eanim="${pCat}" data-char="${escapeHtml(pop.charId || "jihu")}" data-expr0="${pop.expr}" data-frame="${pop.expr}" data-t0="${pop.at || Date.now()}" data-eanim-where="pop"` : "";
-      const pFx = pCat === "joy" ? EANIM_FX_JOY : (pCat === "despair" ? EANIM_FX_DESPAIR : "");
-      popArt = `<div class="tt-pop-art${pCls} expr-${pop.expr}"${pAttrs}><img src="${exprImg(pop.charId, pop.expr)}" alt="" draggable="false">${pFx}</div>`;
-    }
-    el.innerHTML = `<div class="tt-pop-card ${mood} ${pop.expr === "shock" ? "shock" : ""}${pJm ? " jihu-free" : ""}" data-expr="${pop.expr}">
-      ${popArt}
-      <div class="tt-pop-body"><b>${escapeHtml(pop.title || "")}</b><small>${escapeHtml(pop.name || "")}${pop.delta ? " · " + escapeHtml(pop.delta) : ""}</small></div>
-    </div>`;
-    el.hidden = false;
-    el.classList.remove("show");
-    void el.offsetWidth;
-    el.classList.add("show");
     /* v7.2 — 토지 구매 joy_01 / 라인 독점 joy_02 등 팝업 전용 음성 */
     if (pop.voiceLine) {
       const pEmo = pop.voiceEmotion || pop.voiceLine.split("_")[0];
@@ -4330,11 +4341,12 @@
     clearTimeout(popHideTimer);
     popHideTimer = setTimeout(() => {
       if (G && G.pop && G.pop.seq === pop.seq) {
-        el.classList.remove("show");
-        setTimeout(() => { if (!G || !G.pop || G.pop.seq === pop.seq) el.hidden = true; }, 240);
+        G.pop = null;
+        try { if (lastViewKey === "game") renderGame(); } catch (e) {}
       }
     }, pop.holdMs || POP_MS);
   }
+
   /* ============================================================
      ✨ v8.3 — 황금 빛기둥 · 룬 마법진 · LEVEL UP! 엠블럼 레벨업 (LevelUpFx)
        · 0.00~0.35s 소환 : 보드 위 다크 비네트(0.5~0.6 · 보드는 보임) + 바닥 룬 마법진 펼침·회전
@@ -4400,51 +4412,67 @@
     }
 
     function measure() {
+      /* v8.6 — 전체 화면이 아니라 '업그레이드된 도시 타일'의 실제 화면 좌표(중심)에 집중 */
       const W = root.clientWidth || 382;
       const H = root.clientHeight || 700;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cx = W / 2;
-      const emblemW = Math.min(W * 0.9, 356);
+      const tile = curLu && curLu.tile != null ? document.querySelector(`.tt-tile[data-i="${curLu.tile}"]`) : null;
+      const rr = root.getBoundingClientRect();
+      let tx = W / 2, ty = H * 0.42, tw = 40, th = 40, hasTile = false;
+      if (tile) {
+        const r = tile.getBoundingClientRect();
+        if (r.width > 4) { tx = r.left - rr.left + r.width / 2; ty = r.top - rr.top + r.height / 2; tw = r.width; th = r.height; hasTile = true; }
+      }
+      const cx = Math.max(46, Math.min(W - 46, tx));
+      const cyFloor = ty + th * 0.30;
+      const R = Math.max(24, tw * 0.86);
+      const emblemW = Math.min(W * 0.9, Math.max(100, tw * 2.85));
       const emblemH = emblemW * (398 / 736);
-      const cyEmblem = H * 0.36;
-      const cyFloor = H * 0.70;
-      const cw = Math.min(W * 0.985, 430);
-      const s = cw / 908;
-      m = { W: W, H: H, dpr: dpr, cx: cx, emblemW: emblemW, emblemH: emblemH, cyEmblem: cyEmblem, cyFloor: cyFloor, cw: cw, s: s, R: 419 * s, floorCy: cyFloor + 10, ratio: 0.30 };
+      let cyEmblem = cyFloor - th * 0.98;
+      cyEmblem = Math.max(emblemH / 2 + 4, Math.min(H - emblemH / 2 - 34, cyEmblem));
+      const beamBot = tw * 1.30, beamTop = tw * 0.30, beamH = th * 2.05;
+      const circleW = tw * 2.2, circleH = circleW * (460 / 908);
+      const beamImgW = tw * 2.1;
+      m = { W: W, H: H, dpr: dpr, cx: cx, emblemW: emblemW, emblemH: emblemH, cyEmblem: cyEmblem, cyFloor: cyFloor, R: R, ratio: 0.34,
+        beamBot: beamBot, beamTop: beamTop, beamH: beamH, circleW: circleW, circleH: circleH, cs: circleW / 908, beamImgW: beamImgW,
+        tile: hasTile, tileRect: { x: tx, y: ty, w: tw, h: th }, tileBottom: ty + th / 2, tileTop: ty - th / 2 };
       canvasEl.width = Math.max(1, Math.round(W * dpr));
       canvasEl.height = Math.max(1, Math.round(H * dpr));
       canvasEl.style.width = W + "px";
       canvasEl.style.height = H + "px";
       ctx = canvasEl.getContext("2d");
-      labelEl.style.top = Math.round(cyEmblem + emblemH * 0.5 - emblemH * 0.04 + 5) + "px";
+      labelEl.style.left = Math.round(Math.max(86, Math.min(W - 86, cx))) + "px";
+      labelEl.style.width = "172px";
+      labelEl.style.top = Math.round(Math.min(H - 92, m.tileBottom + 3)) + "px";
       stars = makeStars((curSeq || 1) * 7919 + 13);
     }
 
     function makeStars(seed) {
       const r = rng(seed);
       const out = [];
-      /* 강림 충돌 순간 바닥에서 솟구치는 십자 반짝별 */
-      for (let i = 0; i < 46; i++) {
+      /* 강림 충돌 순간 바닥에서 솟구치는 십자 반짝별 (v8.6 타일 크기에 맞춰 속도 스케일) */
+      const k = Math.max(0.25, m.R / 150);
+      for (let i = 0; i < 30; i++) {
         const ox = (r() * 2 - 1) * m.R * 0.95;
         const oy = (r() * 2 - 1) * m.R * 0.26;
         out.push({
-          y0: m.cyFloor + oy, ox: ox, vx: (r() * 2 - 1) * 34, vy: -(58 + r() * 150), g: 14 * r(),
+          y0: m.cyFloor + oy, ox: ox, vx: (r() * 2 - 1) * 34 * k, vy: -(58 + r() * 150) * k, g: 14 * r() * k,
           size: 2.2 + r() * 4.6, born: TL.land - 10 + r() * 170, life: 950 + r() * 1050,
           tw: 3 + r() * 5, ph: r() * 6.28, rot: (r() * 2 - 1) * 0.35, tone: r(), long: 0.6 + r() * 0.8,
         });
       }
       /* 절정: 엠블럼 주위에서 피어오르는 작은 별가루 */
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 20; i++) {
         out.push({
-          y0: m.cyEmblem + (r() * 2 - 1) * m.emblemH * 0.48, ox: (r() * 2 - 1) * m.emblemW * 0.52, vx: (r() * 2 - 1) * 12, vy: -(12 + r() * 46), g: -4 * r(),
+          y0: m.cyEmblem + (r() * 2 - 1) * m.emblemH * 0.48, ox: (r() * 2 - 1) * m.emblemW * 0.52, vx: (r() * 2 - 1) * 12 * k, vy: -(12 + r() * 46) * k, g: -4 * r() * k,
           size: 1.5 + r() * 3.2, born: TL.emblemIn + r() * 640, life: 760 + r() * 720,
           tw: 4 + r() * 5, ph: r() * 6.28, rot: (r() * 2 - 1) * 0.3, tone: r(), long: 0.5 + r() * 0.7,
         });
       }
       /* 여운: 흩어지며 위로 사라지는 티끌 */
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 14; i++) {
         out.push({
-          y0: m.cyFloor + (r() * 2 - 1) * m.R * 0.2, ox: (r() * 2 - 1) * m.R * 0.85, vx: (r() * 2 - 1) * 30, vy: -(24 + r() * 60), g: 0,
+          y0: m.cyFloor + (r() * 2 - 1) * m.R * 0.2, ox: (r() * 2 - 1) * m.R * 0.85, vx: (r() * 2 - 1) * 30 * k, vy: -(24 + r() * 60) * k, g: 0,
           size: 1.2 + r() * 2.0, born: TL.afterglow - 260 + r() * 300, life: 650 + r() * 450,
           tw: 4 + r() * 5, ph: r() * 6.28, rot: 0, tone: r(), long: 0.4,
         });
@@ -4541,22 +4569,23 @@
       const mth = m;
       const landed = T >= TL.land;
       const bottom = landed ? mth.cyFloor : mth.cyFloor - drop * 0.9;
-      if (bottom <= 4) return;
-      const wBot = Math.max(mth.W * 0.3, mth.emblemW * 0.78) * (1 - 0.55 * thin);
-      const wTop = mth.W * 0.034 * (1 - 0.5 * thin);
-      const layers = [[1.0, 0.05], [0.82, 0.065], [0.64, 0.08], [0.47, 0.095], [0.32, 0.11]];
+      const topY = mth.cyFloor - mth.beamH;
+      if (bottom <= topY + 8) return;
+      const wBot = mth.beamBot * (1 - 0.55 * thin);
+      const wTop = mth.beamTop * (1 - 0.5 * thin);
+      const layers = [[1.0, 0.08], [0.82, 0.10], [0.64, 0.12], [0.47, 0.14], [0.32, 0.16]];
       g.save();
       g.globalCompositeOperation = "lighter";
       for (let i = 0; i < layers.length; i++) {
         const w = layers[i][0], peak = layers[i][1] * alpha;
-        const grad = g.createLinearGradient(0, 0, 0, bottom);
+        const grad = g.createLinearGradient(0, topY, 0, bottom);
         grad.addColorStop(0, "rgba(255,195,85,0)");
         grad.addColorStop(0.3, "rgba(255,188,72," + (peak * 0.28).toFixed(3) + ")");
         grad.addColorStop(0.72, "rgba(255,198,86," + (peak * 0.62).toFixed(3) + ")");
         grad.addColorStop(1, "rgba(255,226,140," + peak.toFixed(3) + ")");
         g.fillStyle = grad;
         g.beginPath();
-        g.moveTo(mth.cx - wTop * w, 0); g.lineTo(mth.cx + wTop * w, 0);
+        g.moveTo(mth.cx - wTop * w, topY); g.lineTo(mth.cx + wTop * w, topY);
         g.lineTo(mth.cx + wBot * w, bottom); g.lineTo(mth.cx - wBot * w, bottom);
         g.closePath(); g.fill();
       }
@@ -4569,7 +4598,7 @@
       const col = (a) => "rgba(255,214,120," + Math.min(1, a * bAlpha).toFixed(3) + ")";
       const colB = (a) => "rgba(255,250,228," + Math.min(1, a * bAlpha).toFixed(3) + ")";
       /* (1) 빛기둥 중간 헤일로: 빛기둥과 함께 내려온다 */
-      const yMid = (215 / 520) * mth.cyFloor - drop;
+      const yMid = mth.cyFloor - mth.beamH * 0.45 - drop;
       if (yMid > -30 && yMid < mth.cyFloor) {
         const pulse = 0.82 + 0.18 * Math.sin(T * 0.02);
         const rx = mth.R * 0.62 * (1 - 0.25 * thin);
@@ -4618,7 +4647,7 @@
       gr.addColorStop(1, "rgba(255,170,50,0)");
       g.fillStyle = gr;
       g.beginPath(); g.arc(mth.cx, mth.cyFloor, rad, 0, Math.PI * 2); g.fill();
-      const sw = mth.W * (0.42 + 0.62 * q);
+      const sw = mth.R * 2.6 * (0.42 + 0.62 * q);
       const sg = g.createLinearGradient(mth.cx - sw, 0, mth.cx + sw, 0);
       sg.addColorStop(0, "rgba(255,220,140,0)");
       sg.addColorStop(0.5, "rgba(255,250,228," + (a * 0.9).toFixed(3) + ")");
@@ -4781,7 +4810,7 @@
       /* 다크 비네트: 소환 시 0.5~0.6 정도로 어두워지고(보드는 보임) 여운에서 풀림 */
       let sc = smooth(clamp(T / TL.scrimIn, 0, 1));
       if (T > TL.afterglow) sc *= 1 - Math.pow(clamp((T - TL.afterglow) / 640, 0, 1), 1.35);
-      scrimEl.style.opacity = (sc * 0.94).toFixed(3);
+      scrimEl.style.opacity = "0";   /* v8.6 — 보드가 어두워지지 않도록 다크 비네트 제거 */
 
       /* 미세 화면 흔들림 (강림 충돌 0.64~1.02s · 4px 이내) */
       let shx = 0, shy = 0;
@@ -4809,7 +4838,7 @@
         g.globalAlpha = cAlpha;
         g.translate(cx, mth.cyFloor);
         g.scale(cScale, cScale);
-        g.drawImage(imgs.circle, -450 * s, -245 * s, 908 * s, 460 * s);
+        g.drawImage(imgs.circle, -mth.circleW / 2, -mth.circleH / 2, mth.circleW, mth.circleH);
         g.restore();
       }
 
@@ -4819,7 +4848,7 @@
       const thin = clamp((T - TL.afterglow) / 640, 0, 1);
       const bAlpha = beamIn * (1 - thin * thin);
       if (bAlpha > 0.003) {
-        const drop = (1 - Math.pow(dropP, 2.3)) * (mth.cyFloor + 70);
+        const drop = (1 - Math.pow(dropP, 2.3)) * (mth.beamH + 24);
         const sxScale = 1 - 0.7 * Math.pow(thin, 1.25);
         drawCone(g, T, bAlpha, thin, drop);
         drawHalo(g, T, bAlpha, thin, drop);
@@ -4827,9 +4856,9 @@
           g.save();
           g.globalCompositeOperation = "lighter";
           g.globalAlpha = bAlpha;
-          g.translate(cx, -drop);
+          g.translate(cx, mth.cyFloor - mth.beamH - drop);
           g.scale(sxScale, 1);
-          g.drawImage(imgs.beam, -210 * s, 0, 420 * s, mth.cyFloor);
+          g.drawImage(imgs.beam, -mth.beamImgW / 2, 0, mth.beamImgW, mth.beamH);
           g.restore();
         }
       }
@@ -4969,7 +4998,7 @@
       return { active: active, t: Math.round(T), frozen: frozenAt, seq: curSeq, reduced: reducedMode,
         assets: Object.assign({}, ready), stage: !!stageEl,
         canvas: canvasEl ? { w: canvasEl.width, h: canvasEl.height } : null,
-        metrics: m ? { W: m.W, H: m.H, cyEmblem: Math.round(m.cyEmblem), cyFloor: Math.round(m.cyFloor), emblemW: Math.round(m.emblemW), R: Math.round(m.R) } : null,
+        metrics: m ? { W: m.W, H: m.H, cx: Math.round(m.cx), cyEmblem: Math.round(m.cyEmblem), cyFloor: Math.round(m.cyFloor), emblemW: Math.round(m.emblemW), emblemH: Math.round(m.emblemH), R: Math.round(m.R), tile: m.tile, tileRect: m.tileRect ? { x: Math.round(m.tileRect.x), y: Math.round(m.tileRect.y), w: Math.round(m.tileRect.w), h: Math.round(m.tileRect.h) } : null } : null,
         tilePop: tilePop, events: events.slice(-24) };
     }
 
@@ -5027,6 +5056,33 @@
     }
   }
 
+  /* v8.6 — 프로필 바로 아래 '보유 땅' 미니 표 (도시명 · LV · 현재 통행료, 레벨업 시 잠깐 하이라이트) */
+  let stripPid = null, stripFlash = null, stripFlashTimer = null, lastCityLv = {};
+  function setStripPid(pid) { stripPid = pid; renderOwnedStrip(); }
+  function renderOwnedStrip() {
+    const el = $("ttOwnedStrip"); if (!el) return;
+    if (!G || !G.players) { el.innerHTML = ""; return; }
+    const ids = (G.order || []).filter((id) => G.players[id]);
+    let pid = (stripPid && G.players[stripPid]) ? stripPid : myId;
+    if (!G.players[pid]) pid = ids[0];
+    const p = G.players[pid]; if (!p) { el.innerHTML = ""; return; }
+    const c = charOf(p);
+    const owned = CITY_IDS.filter((i) => G.tiles[i] && G.tiles[i].owner === pid);
+    const tabs = ids.map((id) => {
+      const q = G.players[id], qc = charOf(q);
+      return `<button type="button" class="tt-os-tab${id === pid ? " on" : ""}" data-strip-pid="${escapeHtml(id)}" style="--pc:${qc.color}" aria-pressed="${id === pid}"><i></i>${escapeHtml(q.name)}</button>`;
+    }).join("");
+    let chips = owned.map((i) => {
+      const t = G.tiles[i], tile = TILES[i];
+      const toll = calcToll(i);
+      const fl = stripFlash && stripFlash.i === i && Date.now() < stripFlash.until;
+      return `<span class="tt-os-chip${fl ? " flash" : ""}" data-i="${i}" data-lv="${t.level}" style="--own:${c.color}"><b>${tile.icon} ${escapeHtml(tile.name)}</b><i>LV${t.level}</i><em>${toll > 0 ? fmtN(toll) : "—"}</em></span>`;
+    }).join("");
+    if (!owned.length) chips = `<span class="tt-os-empty">아직 보유한 땅이 없어요</span>`;
+    el.innerHTML = `<span class="tt-os-head"><span class="tt-os-title">🏙 보유 땅</span><span class="tt-os-tabs">${tabs}</span></span><span class="tt-os-list" id="ttOsList">${chips}</span>`;
+    el.dataset.pid = pid;
+  }
+
   function renderGame() {
     if (!G) return;
     if (gameKey() !== lastGameKey) {
@@ -5034,6 +5090,7 @@
       buildBoardDOM();
       lastFxSeq = 0;
       lastFlightSeq = 0;
+      lastCityLv = {}; stripFlash = null; stripPid = null;
       PlaneAudio.preload();
     }
     if (G.fx && G.fx.seq && G.fx.seq !== lastFxSeq) {
@@ -5054,22 +5111,32 @@
       const isCur = curP && curP.id === id && G.phase === "playing";
       const cities = CITY_IDS.filter((i) => G.tiles[i].owner === id).length;
       const face = (p.face && p.face !== "idle") ? p.face : "idle";
-      const chipJm = jihuAnimFor(p.charId, face, { kind: "chip" });
-      const cat = (!chipJm && face !== "idle") ? eanimCat(face) : "";
+      /* v8.6 — 반응은 보드를 가리지 않고 이 프로필 카드에서 인플레이스로 팝아웃한다 */
+      const rx = hudReactFor(id);
+      const chipJm = (face === "idle" && sprHas(p.charId, "idle")) ? "idle" : "";
+      const cat = (!rx && !chipJm && face !== "idle") ? eanimCat(face) : "";
       const chipFaceAt = p.faceAt || Date.now();
       const fNow = cat ? EmotionAnim.currentFrame(cat, face, chipFaceAt) : "idle";
       const faceImg = exprImg(p.charId, fNow);
       const eanCls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
       const eanAttrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(p.charId || "jihu")}" data-expr0="${face}" data-frame="${fNow}" data-t0="${chipFaceAt}" data-eanim-where="chip"` : "";
-      const chipAv = chipJm ? `<span class="tt-chip-av jihu-av" data-tt-jihu="${chipJm}">${jihuCanvasHtml(chipJm, { t0: face === "idle" ? 0 : chipFaceAt, where: "chip" })}</span>` : `<span class="tt-chip-av"><img src="${faceImg}" alt=""></span>`;
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${eanAttrs} style="--pc:${c.color}">
+      const chipAv = chipJm ? `<span class="tt-chip-av jihu-av" data-tt-jihu="${chipJm}">${charCanvasHtml(p.charId, "idle", { t0: 0, where: "chip", aria: c.name })}</span>` : `<span class="tt-chip-av"><img src="${faceImg}" alt=""></span>`;
+      let reactHtml = "";
+      if (rx) {
+        const rxImg = rx.anim
+          ? charCanvasHtml(rx.charId, rx.anim, { t0: rx.at, where: rx.src, aria: c.name })
+          : `<img class="tt-chip-pop-img" src="${exprImg(rx.charId, rx.expr)}" alt="">`;
+        reactHtml = `<span class="tt-chip-pop" data-react-src="${rx.src}" data-react-seq="${rx.seq}" data-react-anim="${escapeHtml(rx.charId + ":" + (rx.anim || ""))}">${rxImg}<span class="tt-chip-badge ${rx.joy ? "joy" : "sad"}">${rx.delta ? `<b>${escapeHtml(rx.delta)}</b>` : ""}<small>${escapeHtml(rx.label || "")}</small></span></span>`;
+      }
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""}${eanAttrs} style="--pc:${c.color}">
         ${chipAv}
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
           <span class="tt-chip-money">${p.bankrupt ? "파산" : fmt(p.money)}</span>
         </span>
         <span class="tt-chip-cities">🏙${cities}</span>
-        ${face !== "idle" ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
+        ${face !== "idle" && !rx ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
+        ${reactHtml}
       </div>`;
     });
     hud.innerHTML = hh;
@@ -5084,14 +5151,23 @@
         el.classList.toggle("owned", !!ownP);
         el.classList.remove("lv-0", "lv-1", "lv-2", "lv-3");
         if (ownP) { el.classList.add("lv-" + st.level); el.style.setProperty("--own", charOf(ownP).color); }
+        /* v8.6 — 보유 땅 미니 표: 레벨업 순간 그 도시 칩을 잠깐 하이라이트 */
+        const prevLv = lastCityLv[i];
+        if (ownP && prevLv != null && st.level > prevLv) {
+          stripFlash = { i: i, lv: st.level, until: Date.now() + 2300 };
+          clearTimeout(stripFlashTimer);
+          stripFlashTimer = setTimeout(() => { stripFlash = null; try { if (lastViewKey === "game" && G) renderOwnedStrip(); } catch (e) {} }, 2350);
+        }
+        lastCityLv[i] = st.level;
         const bld = el.querySelector(".tt-tile-bld");
         if (bld) {
-          /* v7.5 — 타일 위 실제 건물 일러스트 스프라이트(단계별 점점 크게) + LV 배지 */
+          /* v8.6 — LV0(토지)은 도시 상징 랜드마크를 그대로 두고 깃발·테두리·색 가격 바로 표시.
+             LV1~3만 큼직한 2.5D 입체 건물 + 상징 미니 엠블럼(tt-tile-land)을 코너에 남긴다 */
           const bkey = ownP ? (st.level + ":" + (ownP.charId || "")) : "";
           if (bld.dataset.k !== bkey) {
             bld.dataset.k = bkey;
-            bld.innerHTML = ownP
-              ? `<img class="tt-bld-img" src="${BUILDING_IMG[st.level]}" alt="${LEVEL_NAMES[st.level]}" draggable="false">` + (st.level > 0 ? `<span class="tt-bld-pill">LV${st.level}</span>` : "")
+            bld.innerHTML = (ownP && st.level > 0)
+              ? `<img class="tt-bld-img" src="${BUILDING_IMG[st.level]}" alt="${LEVEL_NAMES[st.level]}" draggable="false"><span class="tt-bld-pill">LV${st.level}</span>`
               : "";
           }
         }
@@ -5099,6 +5175,7 @@
         el.classList.toggle("up", !!(st.tollMult && st.tollMult > 1));
         el.classList.toggle("down", !!(st.tollMult && st.tollMult < 1));
       }
+      renderOwnedStrip();
       const tok = $("ttTokens");
       if (tok) {
         const byPos = {};
@@ -5332,8 +5409,8 @@
       });
       body.innerHTML = `<div class="tt-podium">
         <div class="tt-podium-crown">🏆</div>
-        ${w ? (w.charId === "jihu"
-          ? `<span class="tt-podium-av jihu-av" data-tt-jihu="dance">${jihuCanvasHtml("dance", { t0: overShownAt, where: "podium", aria: "우승" })}</span><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`
+        ${w ? (SPR_CHARS.includes(w.charId)
+          ? `<span class="tt-podium-av jihu-av" data-tt-jihu="dance">${charCanvasHtml(w.charId, "dance", { t0: overShownAt, where: "podium", aria: "우승" })}</span><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`
           : `<img class="tt-podium-av eanim-joy" data-eanim="joy" data-char="${escapeHtml(w.charId || "jihu")}" data-expr0="joy3" data-frame="joy3" data-t0="${overShownAt}" data-eanim-where="podium" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`)
           : `<div class="tt-podium-name">게임 종료</div>`}
         <div class="tt-ranking">${rh}</div>
@@ -5491,13 +5568,43 @@
     } else render();
   }
   function minimize() { win.classList.remove("open"); document.body.classList.remove("tt-window-open"); if (taskBtn) taskBtn.classList.remove("pressed"); try { Bgm.stop(); } catch {} try { closeBgmPop(); } catch {} }
+  /* v8.6 — 게임 중 X를 눌러도 즉시 깔끔하게 닫힘: 대기 중인 반응·레벨업·선택·타이머·RAF·워프·비행·
+     BGM·실시간 채널을 모두 정리하고 바탕화면으로 돌아간다 ("X 누르면 게임에서 안 나가" 수정) */
   function close() {
-    win.classList.remove("open");
-    document.body.classList.remove("tt-window-open");
+    try { win.classList.remove("open"); } catch (e) {}
+    try { document.body.classList.remove("tt-window-open"); } catch (e) {}
     if (taskBtn) { taskBtn.classList.add("hidden"); taskBtn.classList.remove("pressed"); }
-    try { Bgm.stop(); } catch {}
-    try { closeBgmPop(); } catch {}
-    leaveLobbyChannel();
+    /* 대기 중인 게임 흐름 해제 */
+    try { G && (G.reaction = null); } catch (e) {}
+    try { G && (G.levelup = null); } catch (e) {}
+    try { G && (G.pending = null); } catch (e) {}
+    try { G && (G.pop = null); } catch (e) {}
+    try { clearTimeout(reactionTimer); reactionTimer = null; if (reactionResolver) { const r = reactionResolver; reactionResolver = null; r(); } } catch (e) {}
+    try { clearTimeout(levelupTimer); levelupTimer = null; if (levelupResolver) { const r = levelupResolver; levelupResolver = null; r(); } } catch (e) {}
+    try { clearTimeout(pendingTimer); pendingTimer = null; pendingResolver = null; } catch (e) {}
+    try { clearTimeout(popHideTimer); popHideTimer = null; } catch (e) {}
+    try { clearTimeout(popVoiceTimer); popVoiceTimer = null; } catch (e) {}
+    try { clearTimeout(levelUpVoiceTimer); levelUpVoiceTimer = null; } catch (e) {}
+    try { clearTimeout(voiceTimer); voiceTimer = null; } catch (e) {}
+    try { stopDiceRollAnim(); } catch (e) {}
+    try { Warp.cancel(); } catch (e) {}
+    try { LevelUpFx.stop(); } catch (e) {}
+    try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
+    try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
+    try { Voice.stop(); } catch (e) {}
+    try { Bgm.stop(); } catch (e) {}
+    try { LandingHero.stop(); } catch (e) {}
+    try { closeBgmPop(); } catch (e) {}
+    try { teardownRoom(); } catch (e) {}
+    try { leaveLobbyChannel(); } catch (e) {}
+    try {
+      const r = $("ttReact"); if (r) { r.hidden = true; r.classList.remove("show"); r.innerHTML = ""; r.dataset.seq = ""; }
+      const lu = $("ttLevelUp"); if (lu) { lu.hidden = true; lu.classList.remove("show"); lu.innerHTML = ""; lu.dataset.seq = ""; }
+      const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
+      const m = $("ttModal"); if (m) m.hidden = true;
+      lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0; lastModalKey = ""; lastViewKey = "";
+      const os = $("ttOwnedStrip"); if (os) os.innerHTML = "";
+    } catch (e) {}
   }
   function reset() {
     teardownRoom();
@@ -5630,13 +5737,29 @@
     /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(무테두리) 검증 API */
     jihuAnim: () => JihuAnim.state(),
     jihuAnimStats: () => JihuAnim.stats(),
-    jihuAnims: () => Object.keys(JIHU_ANIMS).reduce((o, k) => { o[k] = Object.assign({}, JIHU_ANIMS[k]); return o; }, {}),
+    jihuAnims: () => Object.keys(SPRITES).filter((k) => k.indexOf("jihu:") === 0).reduce((o, k) => { o[k.split(":")[1]] = Object.assign({}, SPRITES[k]); return o; }, {}),
     jihuMotionFor: (charId, expr, ctx) => jihuAnimFor(charId, expr, ctx || {}),
     _jihuReady: () => JihuAnim.whenReady(),
     _jihuFreeze: (on) => JihuAnim.freeze(on),
     _jihuSeek: (ms) => JihuAnim.seek(ms),
     _jihuFrame: (n) => JihuAnim.setFrame(n),
     _jihuScan: () => { JihuAnim.scan(); return JihuAnim.state(); },
+    /* v8.6 — 지후·하나·다니엘 공용 투명 누끼 스프라이트(SpriteAnim) 검증 API */
+    spriteAnim: (char) => SpriteAnim.state(char || null),
+    spriteAnimStats: () => SpriteAnim.stats(),
+    spriteAnims: () => Object.keys(SPRITES).reduce((o, k) => { o[k] = Object.assign({}, SPRITES[k]); return o; }, {}),
+    spriteMotionFor: (charId, expr, ctx) => spriteAnimFor(charId, expr, ctx || {}),
+    spriteHas: (charId, anim) => sprHas(charId, anim),
+    _sprReady: () => SpriteAnim.whenReady(),
+    _sprFreeze: (on) => SpriteAnim.freeze(on),
+    _sprSeek: (ms) => SpriteAnim.seek(ms),
+    _sprFrame: (n) => SpriteAnim.setFrame(n),
+    _sprScan: () => { SpriteAnim.scan(); return SpriteAnim.state(); },
+    _stripPid: (pid) => { setStripPid(pid); return true; },
+    tollPct: () => TOLL_PCT.slice(),
+    calcToll: (idx) => calcToll(Number(idx)),
+    hasBatchim: (w) => hasBatchim(w),
+    _josa: (w, pair) => josa(w, pair || "을|를"),
     _debugReaction: (payload, holdMs) => {
       if (!G) return false;
       showReaction(payload || {}, holdMs || TOLL_HOLD_MS).catch(() => {});
@@ -5670,5 +5793,10 @@
   if (taskBtn) taskBtn.onclick = () => { if (win.classList.contains("open")) minimize(); else open(); };
   const minBtn = $("ttMinBtn"), closeBtn = $("ttCloseBtn");
   if (minBtn) minBtn.onclick = minimize;
-  if (closeBtn) closeBtn.onclick = close;
+  if (closeBtn) {
+    closeBtn.onclick = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (err) {} close(); };
+    /* 터치·드래그 제스처 중에도 클릭이 씹히지 않도록 pointerup/touchend 보강 (close는 여러 번 불려도 안전) */
+    closeBtn.addEventListener("pointerup", (e) => { try { e.stopPropagation(); } catch (err) {} });
+    closeBtn.addEventListener("touchend", (e) => { try { if (win.classList.contains("open")) { e.preventDefault(); e.stopPropagation(); close(); } } catch (err) {} }, { passive: false });
+  }
 })();
