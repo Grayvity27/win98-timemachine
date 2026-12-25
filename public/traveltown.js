@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.2: 🎙️ 4인 보이스 풀체인지(각 15줄 × 60개 재생성 — 지후=거친 부산 사투리 ko-kr-storyteller-1 · 하나=앙증맞고 밝은 소녀 Aoede 피치업 · 다니엘=나르시스트 엘리트 직장인 ko-kr-podcaster-9 · 렌=맑은 꼬마 모험가 ko-kr-assistant-3 피치업) + 😤 6인 실망/절망 6대사(지후 "아 절단났네!"·"아 이 개...!" · 하나 "아 왜!! 뭔데!!" · 다니엘 "아 뭔데!" · 루나 "아 미친!" · 렌 "아 줴줴이야!" · 하루 "아 절단났다냥!" — sad_01·sad_02·despair_01 슬롯 배치 · 루나·하루는 sad/despair 6줄만 교체) · SELECT_TEXT·welcomeText·WELCOME_MS 새 대사에 맞춤 · 🎵 보이스 src ?v=102 캐시 버스팅 · ?v=102 · update note v10.2(82)
    - v10.1: 🎨 소유 땅 6인 색·글로우 1:1 통일 — 모든 소유 도시(LV0 토지 포함)의 테두리·이름 띠·가격 바·깃발·비비드 2단 글로우와 상단 4열 보유 땅 카드의 테두리·LV 배지를 말·프로필과 같은 단일 색 소스 TOKEN_COLOR(--oc)로 교체(다니엘 골드 #ffb300·렌 #00d26a는 진한 잉크 글씨로 대비 확보 · LV3 호텔·독점 ×3은 더 강한 펄스 글로우 그대로) · 📏 소매 긴 캐릭터(하나·다니엘·루나·렌) 손 버튼 폭 미세 조정 + 굴리기💫↔라운드 N/25 알약 사이 깔끔한 간격(≥4px, 실측 ~12px) · ?v=101 · update note v10.1(81)
    - v10.0: 🎲 캐릭터 카드 꾹 누르기(450ms 롱프레스) → 그 캐릭터 능력치 상세 팝업(맨 위 강조·5칸 게이지 · iOS 콜아웃/선택 차단 · 꾹 누른 뒤 click 무시로 중복 선택·인사 0) · 🎲 랜덤 캐릭터 선택 버튼(남의 캐릭터 제외·직전 캐릭터 제외 · select_01 즉시 재생) · 안내 문구 "꾹 누르면 능력치를 볼 수 있어요!" · 주사위 표시 중 손 버튼 페이드아웃 · 짧은 탭 선택+인사 v9.9 그대로 · ?v=100 · update note v10.0(80)
    - v9.9: 🔴 6인 6색 전용 실사 빨간 버튼(지후 파란 반장갑 · 하나 핑크 리본+히비스커스 꽃반지 · 다니엘 검은 정장 · 루나 라벤더 스팽글+보라 네일+자수정 반지 · 렌 올리브 그린 코트 · 하루 고양이 솜방망이 유지) — 손·메탈박스·빨간 돔 분리 누끼 15프레임 스트립(돔 눌림 20%+탄성 반동 · 780ms) · 🎙️ "환영합니다!" 6인 전원 보이스(welcome_01.mp3 · 하루 "환영합니다냥!") — 남의 땅 도착·통행료 발생 시 땅 주인 목소리 먼저 → 리액션 보이스 순차 재생 · 👋 로비 캐릭터 그리드 탭마다(고르기 전에도 · 이미 선택된 캐릭터도) 그 캐릭터 고유 인사 select_01.mp3 즉시 재생(6인 개별 대사 · v9.3 동일 음성·피치) · 🎲 새 럭셔리 왕실 주사위(금테·왕관/별 엠블럼·황금 글로우·바닥 반사 제거) 9프레임 시트 교체 · 🔤 트래블타운 전체 글꼴 Do Hyeon(도현 · OFL 자체 호스팅 woff2) 통일 · ?v=99 · update note v9.9(79)
@@ -43,7 +44,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.1";
+  const VERSION = "10.2";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -1931,6 +1932,7 @@
   const Voice = (function () {
     const AUDIO_BASE_PATH = "/traveltown/voice";
     const AUDIO_EXT = "mp3";
+    const AUDIO_VER = "102";   /* v10.2 — 보이스 풀체인지 캐시 버스팅 (?v=102) */
     const LINES = {};
     CHAR_ORDER.forEach((c) => {
       LINES[c] = {
@@ -1952,7 +1954,7 @@
     const isMuted = () => !!window.__win98Muted;
     const genderOf = (charId) => GENDER[charId] || "m";
     const charOfVoice = (charId) => (CHARS[charId] ? charId : "jihu");
-    const srcFor = (charId, lineId) => `${AUDIO_BASE_PATH}/${charOfVoice(charId)}/${lineId}.${AUDIO_EXT}`;
+    const srcFor = (charId, lineId) => `${AUDIO_BASE_PATH}/${charOfVoice(charId)}/${lineId}.${AUDIO_EXT}?v=${AUDIO_VER}`;
     function pickLine(charId, emotion, explicitId) {
       const ch = charOfVoice(charId);
       const bank = (LINES[ch] && LINES[ch][emotion]) || LINES[ch].joy;
@@ -4762,11 +4764,11 @@
 
   /* v9.9 — 로비 캐릭터 선택 인사 (select_01.mp3 · 6인 고유 대사) */
   const SELECT_TEXT = {
-    jihu: "준비 완료! 세계 여행 출발해 볼까?",
-    hana: "우와 신난다! 같이 사진 많이 찍자!",
-    daniel: "좋은 선택입니다. 수익은 제가 챙기죠.",
+    jihu: "야! 준비 다 됐다 아이가! 뭐 하노, 빨리 가자! 오늘 판 내가 다 쓸어 버린다!",
+    hana: "우와! 나랑 같이 여행 갈래? 사진 많이 찍자! 응?",
+    daniel: "<laugh> 역시 나를 고를 줄 알았어. 수익도, 비주얼도 완벽하니까.",
     luna: "나를 골랐어? 오늘 무대 찢어 버릴게!",
-    ren: "지도는 다 챙겼어. 모험을 시작하자!",
+    ren: "지도 다 챙겼어! 얼른 모험 떠나자! 진짜 재밌겠다!",
     haru: "야옹! 좋은 선택이다냥, 같이 놀자냥!",
   };
   function playSelectVoice(charId) {
@@ -5832,9 +5834,17 @@
     return { charId: side.charId, gender: gender, emotion: emotion, lineId: lineId, role: side.pid === myId ? "me" : "other", pid: side.pid };
   }
   /* v9.9 — 땅 주인 "환영합니다!" (하루는 "환영합니다냥!") — 통행료 도착 리액션에서 먼저 재생하고, 끝나면 리액션 보이스를 순차 재생(겹침 0) */
-  const WELCOME_MS = { jihu: 640, hana: 1010, daniel: 620, luna: 640, ren: 910, haru: 1300 };
+  const WELCOME_MS = { jihu: 4040, hana: 3340, daniel: 4110, luna: 640, ren: 3030, haru: 1300 };   /* v10.2 — 지후·하나·다니엘·렌 새 welcome_01 실측 길이(ms) */
   const WELCOME_GAP_MS = 150;
-  const welcomeText = (charId) => (charId === "haru" ? "환영합니다냥!" : "환영합니다!");
+  const WELCOME_TEXT = {
+    jihu: "어이구, 반갑다 아이가! 통행료 챙겨 놨나? 얼른 내라!",
+    hana: "어서 와! 내 땅에 왔으니까 환영해! 통행료도 내고!",
+    daniel: "환영합니다. 제 안목에 감탄하셨나요? 통행료는 정직하게 내시죠.",
+    luna: "환영합니다!",
+    ren: "우와, 환영합니다! 여기 내 땅이야! 통행료 내야 해!",
+    haru: "환영합니다냥!",
+  };
+  const welcomeText = (charId) => WELCOME_TEXT[charId] || "환영합니다!";
   function playReactionVoice(r) {
     const v = reactionVoice(r);
     /* 통행료 리액션 = 남의 땅에 도착 → 땅 주인(right) 목소리로 환영 인사 먼저 */
