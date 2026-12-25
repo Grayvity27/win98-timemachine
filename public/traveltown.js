@@ -1,5 +1,5 @@
 /* ===== 🌍 트래블타운 v9.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
-   - v9.2: 😊 6인 전원(지후·렌·루나·하나·다니엘·하루) 3D 희·노·애·락 원형 얼굴 초상화 — 1536×2048 시트에서 검은 링 자동 원 검출(24개 중심·내부 반지름) → 원 안쪽만 안티에일리어싱 투명 클립 192px RGBA WebP 24장(portraits/{char}_{joy|anger|sad|fun}.webp · 총 207KB) · 상단 HUD 프로필 카드 왼쪽 동그란 아바타 6인 전원 통일(평소 joy / joy*·통행료 수령·우승·대박·레벨업 fun / anger·shock anger / despair*·sad·통행료 지불·파산·세금 sad → 4.5초·리액션 종료 후 joy 복귀) · 반응 중에도 원형 감정 얼굴 그대로 보이고 무테두리 3D 전신 팝아웃(SpriteAnim)은 비켜 동시 노출 · 로비/선택·좌석·상세 전신 모션 유지 · ?v=92 · update note v9.2(72)
+   - v9.2: 😊 6인 전원(지후·렌·루나·하나·다니엘·하루) 3D 희·노·애·락 원형 얼굴 초상화 — 1536×2048 시트에서 검은 링 자동 원 검출(24개 중심·내부 반지름) → 원 안쪽만 안티에일리어싱 투명 클립 192px RGBA WebP 24장(portraits/{char}_{joy|anger|sad|fun}.webp · 총 207KB) · 상단 HUD 프로필 카드 왼쪽 동그란 아바타 6인 전원 통일(평소 joy / joy*·통행료 수령·우승·대박·레벨업 fun / anger·shock anger / despair*·sad·통행료 지불·파산·세금 sad → 4.5초·리액션 종료 후 joy 복귀) · 반응 중에도 원형 감정 얼굴 그대로 보이고 무테두리 3D 전신 팝아웃(SpriteAnim)은 비켜 동시 노출 · 로비/선택·좌석·상세 전신 모션 유지 · (#15459) 상단 HUD 프로필 카드 위·아래 2단 분리(윗줄 = 원형 얼굴+이름, 아랫줄 = 노란 글씨+빨간 외곽선 다크 와인 돈 행 · 촤를르르륵 롤링 중 + 초록/− 빨강 → 완료 후 노랑 복귀 · 반응 팝아웃·감정 뱃지는 윗줄 기준이라 돈 행을 절대 안 가림) · 하단 '여행 일지' 로그창 기본 화면에서 제거(아낀 세로 공간을 보드판·4열 보유 땅 리스트에 배분 · 중앙 상태 칩·라운드·주사위 버튼 유지) · (#15473) 말 토큰을 타일 경계가 아니라 타일 정중앙 줄에서 보드 안쪽으로 일직선 정렬(좌·우 열 가로 나란히 1→2→3→4 · 상·하 행 세로 줄 · 모서리 대각선 · 인접 타일 경계 침범 0 · 첫 말 연결 점) · (#15485) 도시 교환·선택 팝업 카드에 주인 · LV · 현재 가치 · 통행료 표시 · ?v=92 · update note v9.2(72)
    - v9.1: 💼 다니엘(daniel) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 지후·루나·하루와 동일 체제) · 연회색 배경은 rembg isnet-general-use 누끼+색상 알파(노란 !!·화남 마크·눈물·푸른 우울선·보라 스파클) · 어두운 그라데이션 절망(despair)은 isnet-anime 몸통·가방 + 행별 배경 기준 우울선 반투명 알파 · 보라 네온 BAD 댄스는 isnet-general-use∩isnet-anime+opening으로 캐릭터만 + 정지 가방 합성 · 오른쪽 아래 Gemini 별표 워터마크 인페인트 제거 · 다니엘 반응 매핑 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · 보유 땅 칩 레벨 표기 L0~L3 → LV0~LV3 · ?v=91 · update note v9.1(71)
    - v9.0: ✨ 지후(jihu) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 루나·하루와 동일 체제) · 보라 네온 무대 BAD 댄스는 양쪽 흰 여백 크롭 후 isnet-general-use∩isnet-anime + opening으로 네온 제거 · 화남 마크(redness)·눈물·파동선·우울선(blueness)·보라 연기(purpleness)·노란 !!·번개(yellow) 색상 알파 · 지후 반응 매핑을 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · ?v=90 · update note v9.0(70)
    - v8.9: 🏙 상단 4개 프로필 카드 바로 아래 4열 보유 땅 미니 리스트(탭 전환 없이 4명의 땅을 한눈에·열마다 세로 스크롤 max-height 58px·주인 색 왼쪽 바+짧은 도시명+L0~L3+3K/4.5K/16K 통행료·구매/레벨업 금빛 flash) · 💰 HUD 보유 금액 롤링 강화(0.95~1.25s · 40ms 스텝 "촤를르르륵" · 원래 크기 그대로 scale≤1.03 · 선명한 초록/빨강 색상 + 슬림 ±금액 미니 뱃지 + 카드 테두리 플래시 링 · moneyTick 9틱+띠링!/7틱+툭 롤링 싱크·볼륨 튜닝) · 👤 HUD 프로필 카드 5인 무테두리 스프라이트 상시 표시(반응 후 얼굴 고정 버그 수정) · ?v=89 · update note v8.9(69)
@@ -4297,10 +4297,6 @@
       <div class="tt-owned-grid" id="ttOwnedGrid" aria-label="보유 땅"></div>
       <div class="tt-hero-banner" id="ttHeroBanner"><img src="/traveltown/board-banner.webp" alt="트래블타운 세계여행 보드게임" draggable="false"></div>
       <div class="tt-board-wrap" id="ttBoardWrap"></div>
-      <div class="tt-panel">
-        <div class="tt-panel-head"><span class="tt-panel-title">📜 여행 일지</span><span class="tt-effects" id="ttEffects"></span></div>
-        <div class="tt-log" id="ttLog"></div>
-      </div>
       <div class="tt-bottom">
         <div class="tt-round" id="ttRound">라운드 1</div>
         <button type="button" class="tt-btn tt-btn-roll" id="ttRollBtn">🎲 주사위 굴리기</button>
@@ -5600,13 +5596,12 @@
           : `<img class="tt-chip-pop-img" src="${exprImg(rxChar, rx.expr)}" alt="">`;
         reactHtml = `<span class="tt-chip-pop" data-react-src="${rx.src}" data-react-seq="${rx.seq}" data-react-anim="${escapeHtml(rx.charId + ":" + (rx.anim || ""))}">${rxImg}<span class="tt-chip-badge ${rx.joy ? "joy" : "sad"}">${rx.delta ? `<b>${escapeHtml(rx.delta)}</b>` : ""}<small>${escapeHtml(rx.label || "")}</small></span></span>`;
       }
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""} style="--pc:${c.color}">
-        ${chipAv}
-        <span class="tt-chip-body">
-          <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
-          <span class="tt-chip-money${p.bankrupt ? "" : MoneyRoller.cls(id)}" data-money-pid="${escapeHtml(id)}">${p.bankrupt ? "파산" : MoneyRoller.text(id, p.money)}</span>
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""} style="--pc:${c.color}" title="${escapeHtml(p.name)} · 도시 ${cities}곳">
+        <span class="tt-chip-top">
+          ${chipAv}
+          <span class="tt-chip-name">${escapeHtml(p.name)}${(p.isBot && !/봇|bot/i.test(String(p.name || ""))) ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
         </span>
-        <span class="tt-chip-cities">🏙${cities}</span>
+        <span class="tt-chip-money${p.bankrupt ? "" : MoneyRoller.cls(id)}" data-money-pid="${escapeHtml(id)}">${p.bankrupt ? "파산" : MoneyRoller.text(id, p.money)}</span>
         ${face !== "idle" && !rx ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
         ${reactHtml}
       </div>`;
@@ -5668,60 +5663,51 @@
         G.order.forEach((id) => { const p = G.players[id]; if (p.bankrupt) return; (byPos[p.pos] = byPos[p.pos] || []).push(p); });
         const wanted = G.order.filter((id) => !G.players[id].bankrupt);
         /* v7.2 — 한 칸에 1명이면 30px 큼직하게, 2~4명이면 22~25px로 부채꼴 팬아웃 */
-        const FAN_SIZE = { 1: 30, 2: 25, 3: 24, 4: 23 };
-        /* v8.4 — 말 토큰이 타일의 가격 바·도시명·입체 건물을 가리지 않도록, 타일 안쪽 가장자리 옆으로 살짝 비켜 선다 */
+        /* v7.2 — 한 칸에 1명이면 30px 큼직하게, 2~4명이면 컴팩트하게 나란히 */
+        const FAN_SIZE = { 1: 30, 2: 25, 3: 23, 4: 21 };
+        /* v9.2 — (#15473) 말 토큰을 타일 옆·아래 경계선 위가 아니라 타일 정중앙 줄에서 보드 안쪽으로 일직선 정렬
+           · 좌·우 열: 타일 정중앙 Y 그대로 유지 → 보드 안쪽으로 1번→2번→3번→4번 가로로 나란히
+           · 위·아래 행: 타일 정중앙 X 그대로 유지 → 보드 안쪽(아래·위)으로 줄 세움
+           · 모서리: 해당 모서리에서 보드 중앙을 향하는 대각선
+           · 어느 경우에도 인접 타일의 경계(사잇선)를 절대 침범하지 않는다 */
         const tokW = tok.clientWidth || 352, tokH = tok.clientHeight || 337;
         const colW = (tokW - 18) / 10, rowH = (tokH - 16) / 9;   /* 타일 간격 2px */
-        const cq = tokW / 100;                                    /* 1cqw ≒ 보드 타일 단위(px) */
-        const pricePx = 3.05 * cq;                                /* 하단 가격 바 높이 */
-        const BH = [0, 8.1, 9.5, 10.9];                           /* LV1·LV2·LV3 건물 높이(cqw) */
         const posOf = (p) => {
           const list = byPos[p.pos] || [p]; const n = Math.min(4, list.length);
           const k = Math.max(0, list.findIndex((x) => x.id === p.id));
           const tile = TILES[p.pos];
-          const size = FAN_SIZE[n], r = size / 2;
+          /* 작은 화면에서도 말이 타일 행 높이를 넘지 않도록 상한 */
+          const size = Math.max(18, Math.min(FAN_SIZE[n], rowH - 2)), r = size / 2;
           const tx = tile.c * (colW + 2), ty = tile.r * (rowH + 2);
           const left = tx, right = tx + colW, top = ty, bottom = ty + rowH;
           const midX = (left + right) / 2, midY = (top + bottom) / 2;
-          const gap = 1.2;
-          const spac = n === 1 ? 0 : (n === 2 ? size * 0.78 : n === 3 ? size * 0.72 : size * 0.64);
-          const t = n === 1 ? 0 : (k - (n - 1) / 2) * spac;
+          const gap = 1.6;                  /* 타일 테두리 ↔ 첫 말 사이 여백 */
+          const step = size + 2.4;          /* 말 사이 간격 2~4px */
           const corner = (tile.r === 0 || tile.r === 8) && (tile.c === 0 || tile.c === 9);
-          let x, y;
+          let x, y, align, dir;
           if (corner) {
-            /* 출발·세계여행·휴양지·행운상자 모서리 칸: 보드 중앙 쪽 대각선으로 살짝 비켜 */
-            x = (tile.c === 0 ? right + gap + r : left - gap - r) + t;
-            y = (tile.r === 0 ? bottom + gap + r : top - gap - r);
-          } else if (tile.r === 0) {
-            x = midX + t; y = bottom + gap + r;
-          } else if (tile.r === 8) {
-            /* 하단 행: 건물이 타일 위(보드 안쪽)로 솟으므로 말은 건물 지붕 바로 위에 서서 건물·가격을 가리지 않는다 */
-            const st = G.tiles && G.tiles[p.pos]; const bh = st && st.owner ? (BH[st.level] || 0) : 0;
-            x = midX + (n === 1 ? (bh ? 0 : size * 0.46) : t * 0.9);
-            y = bh ? (top + rowH - 1.5 - (3.65 + bh) * cq - gap - r) : (top - gap - r);
+            const sx = tile.c === 0 ? 1 : -1, sy = tile.r === 0 ? 1 : -1;
+            const d = (gap + r + k * step) * 0.7071;
+            x = (tile.c === 0 ? right : left) + sx * d;
+            y = (tile.r === 0 ? bottom : top) + sy * d;
+            align = "corner"; dir = (sy > 0 ? "s" : "n") + (sx > 0 ? "e" : "w");
           } else if (tile.c === 0) {
-            if (tile.r === 7) {
-              const st = G.tiles && G.tiles[p.pos]; const bh = st && st.owner ? (BH[st.level] || 0) : 0;
-              x = right + gap + r + t * 0.35;
-              y = bh ? (top + rowH - pricePx - bh * cq - gap - r - Math.abs(t) * 0.35) : midY;
-            } else {
-              x = right + gap + r + t * 0.3;
-              y = bottom + gap + r * 0.45 + t;
-            }
+            /* 왼쪽 열 — 타일 정중앙 Y · 보드 안쪽(오른쪽)으로 가로 나란히 */
+            x = right + gap + r + k * step; y = midY; align = "left"; dir = "w";
+          } else if (tile.c === 9) {
+            /* 오른쪽 열 — 타일 정중앙 Y · 보드 안쪽(왼쪽)으로 가로 나란히 */
+            x = left - gap - r - k * step; y = midY; align = "right"; dir = "e";
+          } else if (tile.r === 0) {
+            /* 위쪽 행 — 타일 정중앙 X · 보드 안쪽(아래)으로 줄 세움 */
+            x = midX; y = bottom + gap + r + k * step; align = "top"; dir = "n";
           } else {
-            if (tile.r === 7) {
-              const st = G.tiles && G.tiles[p.pos]; const bh = st && st.owner ? (BH[st.level] || 0) : 0;
-              x = left - gap - r + t * 0.35;
-              y = bh ? (top + rowH - pricePx - bh * cq - gap - r - Math.abs(t) * 0.35) : midY;
-            } else {
-              x = left - gap - r + t * 0.3;
-              y = bottom + gap + r * 0.45 + t;
-            }
+            /* 아래쪽 행 — 타일 정중앙 X · 보드 안쪽(위)으로 줄 세움 */
+            x = midX; y = top - gap - r - k * step; align = "bottom"; dir = "s";
           }
           /* 보드 밖으로 넘치지 않게 안쪽으로 클램프 */
           x = Math.max(r + 1, Math.min(tokW - r - 1, x));
           y = Math.max(r + 1, Math.min(tokH - r - 1, y));
-          return { left: (x / tokW) * 100, top: (y / tokH) * 100, size: size, count: list.length };
+          return { left: (x / tokW) * 100, top: (y / tokH) * 100, size: size, count: list.length, idx: k, align: align, dir: dir };
         };
         const existing = Array.from(tok.children);
         const sameSet = existing.length === wanted.length && existing.every((el, idx) => el.dataset.pid === wanted[idx].id);
@@ -5761,6 +5747,8 @@
             el.style.setProperty("--pc", c.color);
             el.style.setProperty("--tk", pos.size + "px");
             el.classList.toggle("fan", pos.count > 1);
+            el.classList.toggle("lead", pos.count > 1 && pos.idx === 0);
+            el.dataset.align = pos.align; el.dataset.dir = pos.dir; el.dataset.idx = String(pos.idx); el.dataset.n = String(pos.count);
             el.classList.toggle("active", !!(curP && curP.id === id && G.phase === "playing"));
             el.dataset.pos = String(p.pos);
             if (moved && !wasFlying) hopToken(el);
@@ -5779,7 +5767,7 @@
             const emo = p.emotion ? `<i class="tt-emo tt-emo-${p.emotion}" data-seq="${p.emotionSeq || 0}">${EMOJI[p.emotion] || ""}</i>` : "";
             const isCur = curP && curP.id === id && G.phase === "playing";
             const nowFlying = !!(G.flight && G.flight.pid === id && G.flight.seq === lastFlightSeq);
-            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
+            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${pos.count > 1 && pos.idx === 0 ? "lead" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" data-align="${pos.align}" data-dir="${pos.dir}" data-idx="${pos.idx}" data-n="${pos.count}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}</div>`;
           });
           tok.innerHTML = th;
         }
@@ -5971,10 +5959,15 @@
         const t = TILES[i]; const st = G.tiles[i]; const g = GROUPS[t.group];
         const own = st.owner ? G.players[st.owner] : null;
         const toll = st.owner ? calcToll(i) : 0;
-        cards += `<button type="button" class="tt-pick-city" data-act="pick" data-type="pickCity" data-tile="${i}" style="--g:${g.color}">
+        const val = cityValue(t.price, st.level);   /* v9.2 — 현재 가치 = 매입가 + 건설비 합계 (LV0 매입가 · LV1 ×1.5 · LV2 ×2.5 · LV3 ×4.5) */
+        const pc = own ? charOf(own).color : "#9aa7bb";
+        const who = own ? (own.id === pd.pid ? "내 도시" : escapeHtml(own.name)) : "미보유";
+        cards += `<button type="button" class="tt-pick-city" data-act="pick" data-type="pickCity" data-tile="${i}" data-lv="${st.level}" data-val="${val}" data-toll="${toll}" style="--g:${g.color};--pc:${pc}" title="${escapeHtml(t.name)} · LV${st.level} ${LEVEL_NAMES[st.level]} · 가치 ${fmt(val)} · 통행료 ${own ? fmt(toll) : "없음"}">
           <span class="tt-pick-ico">${t.icon}</span>
           <span class="tt-pick-name">${t.name}</span>
-          <span class="tt-pick-sub">${own ? (own.id === pd.pid ? `내 도시 · ${LEVEL_NAMES[st.level]}` : `${escapeHtml(own.name)} · ${fmtN(toll)}G`) : `미보유 · ${fmtN(t.price)}`}</span>
+          <span class="tt-pick-owner">${who}</span>
+          <span class="tt-pick-meta"><i class="tt-pick-lv">LV${st.level}</i><b class="tt-pick-val">${fmtN(val)}G</b></span>
+          <span class="tt-pick-toll">${own ? `통행료 ${fmtN(toll)}G` : `매입가 ${fmtN(t.price)}G`}</span>
         </button>`;
       });
       body.innerHTML = `<div class="tt-decide tt-decide-pick">
