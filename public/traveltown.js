@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.5: 🏠 건물 입구 방향·위치 100% 통일 — lv1.webp 파일 자체를 좌우 미러(문 왼쪽 아래 = LV2·LV3와 같은 남서향 정면 · ?v=95) · 좌·우 열 건물도 지도 안쪽 오프셋/런던·홍콩 특례를 걷어내고 24개 도시 전부 타일 가로 정중앙(50%) · 도시 이름 띠 바로 위에 통일 · 좌·우 열은 바로 위 타일 가격 바·이름 띠를 가리지 않도록 건물을 타일 위쪽 빈 공간에 맞춰 contain 스케일(LV1 3.9 / LV2 4.4 / LV3 4.7cqw)
    - v9.4: 🌸 로비 하나(hana)도 3D 원형 초상화(portraits/hana_joy.webp)로 통일 → 로비 6인 100% 3D · 💬 반응 뱃지 ±금액을 카드 정중앙 기준으로 정렬·콤팩트 폭으로 다듬어 6자리 금액(-100,000G/+24,000G)까지 끝 G 잘림 0 · 🏙 24개 도시 타일 전체: 도시 이름 띠를 가격 바 바로 위(아래쪽)로 이동 · 소유 테두리·이름보다 3D 건물을 앞/위(z-index 34 > 14, 타일 배경보다 위)로 솎아 건물이 맘껏 우뚝 · 가격 바 z38 최상위 · ?v=94 · update note v9.4(74)
    - v9.3: 🎙️ 6인 전원 개별 전용 한국어 보이스 78줄(voice/{hana·ren·luna·daniel·jihu·haru}/{13줄}.mp3 · 하나=ko-kr-podcaster-4 기존 유지 · 렌=ko-kr-podcaster-9 기존 유지 · 루나=ko-kr-assistant-3 밝은 아이돌 톤 · 다니엘=ko-kr-storyteller-1 중후한 사업가 · 지후=ko-kr-assistant-5 소년 피치 · 하루=ko-kr-storyteller-9 고양이 피치 + '~냥!'/'야옹~' 말투) · CharacterVoicePlayer가 charId 기준 재생 · 🏠 실제 3D 아이소메트릭 건물 3종(LV1 빨간 지붕 별장 · LV2 파란 지붕 3층 빌딩 · LV3 돔 대저택 호텔 · 256px 투명 WebP ?v=93 · object-fit contain · 접지 그림자 · 가격 바 z-index 30 분리) · 상단 프로필 카드 반응 팝아웃 둥실둥실 제거(제자리 고정 · 스프라이트 프레임 모션만) · ±금액 뱃지 중복 제거(반응 중 MoneyRoller 미니 뱃지 숨김) · 하단 클립보드 버튼 제거 + 슬림 1줄 바(라운드·상태 문구, 내 차례일 때만 주사위 버튼 선명) + 보드판·HUD·보유 땅 리스트 최대 확대 · 로비 좌석·캐릭터 선택·상세의 렌(ren) 기본 초상화를 3D portraits/ren_joy.webp?v=93로 교체 · ?v=93 · update note v9.3(73)
    - v9.2: 😊 6인 전원(지후·렌·루나·하나·다니엘·하루) 3D 희·노·애·락 원형 얼굴 초상화 — 1536×2048 시트에서 검은 링 자동 원 검출(24개 중심·내부 반지름) → 원 안쪽만 안티에일리어싱 투명 클립 192px RGBA WebP 24장(portraits/{char}_{joy|anger|sad|fun}.webp · 총 207KB) · 상단 HUD 프로필 카드 왼쪽 동그란 아바타 6인 전원 통일(평소 joy / joy*·통행료 수령·우승·대박·레벨업 fun / anger·shock anger / despair*·sad·통행료 지불·파산·세금 sad → 4.5초·리액션 종료 후 joy 복귀) · 반응 중에도 원형 감정 얼굴 그대로 보이고 무테두리 3D 전신 팝아웃(SpriteAnim)은 비켜 동시 노출 · 로비/선택·좌석·상세 전신 모션 유지 · (#15459) 상단 HUD 프로필 카드 위·아래 2단 분리(윗줄 = 원형 얼굴+이름, 아랫줄 = 노란 글씨+빨간 외곽선 다크 와인 돈 행 · 촤를르르륵 롤링 중 + 초록/− 빨강 → 완료 후 노랑 복귀 · 반응 팝아웃·감정 뱃지는 윗줄 기준이라 돈 행을 절대 안 가림) · 하단 '여행 일지' 로그창 기본 화면에서 제거(아낀 세로 공간을 보드판·4열 보유 땅 리스트에 배분 · 중앙 상태 칩·라운드·주사위 버튼 유지) · (#15473) 말 토큰을 타일 경계가 아니라 타일 정중앙 줄에서 보드 안쪽으로 일직선 정렬(좌·우 열 가로 나란히 1→2→3→4 · 상·하 행 세로 줄 · 모서리 대각선 · 인접 타일 경계 침범 0 · 첫 말 연결 점) · (#15485) 도시 교환·선택 팝업 카드에 주인 · LV · 현재 가치 · 통행료 표시 · ?v=92 · update note v9.2(72)
@@ -36,7 +37,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.4";
+  const VERSION = "9.5";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -114,7 +115,7 @@
   const TOLL_PCT = [0.15, 0.25, 0.5, 1.0];  /* v8.6 통행료 — 토지 15% · 주택 25% · 빌딩 50% · 호텔 100% */
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
-  const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=94", "/traveltown/buildings/lv1.webp?v=94", "/traveltown/buildings/lv2.webp?v=94", "/traveltown/buildings/lv3.webp?v=94"];
+  const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=95", "/traveltown/buildings/lv1.webp?v=95", "/traveltown/buildings/lv2.webp?v=95", "/traveltown/buildings/lv3.webp?v=95"];
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
@@ -143,7 +144,7 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=94";
+  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=95";
   /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다
      v9.4 — 하나(hana)도 로비에서는 3D 원형 초상화(hana_joy)로 통일 → 로비 6인 100% 3D */
   const LOBBY_PORTRAIT_CHARS = ["ren", "hana"];
