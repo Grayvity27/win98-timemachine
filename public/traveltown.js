@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.5: 🕺 지후(jihu) 투명 누끼 16프레임 무테두리 풀 애니메이션(JihuAnim) — 사용자가 보낸 16프레임 GIF 3종(idle·chill·dance)의 체크무늬 배경을 외곽 플러드필 + 1px 안티에일리어싱 언매트로 깨끗이 제거하고 16프레임 바닥 앵커(발끝/의자 밑변) 정렬 → 4×4 240px 셀 WebP RGBA 시트(sprites/jihu-*.webp) · preload+decode 후 재생 · requestAnimationFrame 타이밍 + 프레임 경계 34% 짧은 알파 크로스페이드 · 무테두리(흰 사각 배경·카드 액자 제거, drop-shadow + 둥둥 바운스) · 리액션 분할/단독·미니 팝·HUD 칩·우승 포디움·로비 선택/좌석/상세 아바타 적용 · 통행료 받는 지후=chill(선글라스+포도주스 건배), 기쁨·독점·우승=dance, 기본=idle · 절망/슬픔·분노·놀람은 기존 emotions 유지 · ?v=85 · update note v8.5(65)
    - v8.3: ✨ 레벨업 연출을 황금 빛기둥·룬 마법진·LEVEL UP! 엠블럼으로 리뉴얼(LevelUpFx 캔버스 60fps) — 소환(다크 비네트+회전 룬 마법진) → 강림(하늘에서 꽂히는 주황-황금 빛기둥·4px 흔들림·이중 충격파·십자 반짝별) → 절정(황금 왕관·월계수 LEVEL UP! 엠블럼 펀치인·렌즈 플레어·광택 스윕) → 여운(빛기둥 소멸·별 흩어짐·보드 타일 건물 톡!) · LV0→LV1/LV1→LV2 배지·LV3 MAX! · WebAudio 강림/임팩트 사운드(levelupBeam) · 남녀 음성 유지 · reduced-motion 정지 구도
    - v8.2: 💃 실제 프레임 애니메이션(EmotionAnim) — BAD·기쁨 댄스(joy1→joy2→joy3→joy2 · 240ms/프레임 · 960ms 루프) + 바운스·±7° 힙 스웨이·스쿼시/스트레치 CSS 댄스 + ♪♫✦ 반짝 음표/별 파티클 · 절망(despair1 충격→despair2 주저앉음→despair3 바닥에 엎드림 · 잔떨림 + 세로 우울선·물방울) · 슬픔/분노(anger) 잔잔한 떨림 · 리액션 오버레이/팝/상단 HUD 칩/우승 포디움 전부 적용 · 기쁨 리액션 2.8s 유지 · 감정 프레임 54장 사전 로드/디코드로 흰 깜빡임 0 · prefers-reduced-motion 정지 프레임
    - v8.1: 🎬 입장 히어로를 AI 루프 영상(landing-hero-loop.mp4 · 822×636 · 4.375초 seamless 무음 루프 · poster=landing-hero.webp) 한 장으로 교체 — 풍차 회전·벚꽃 흔들림+꽃잎·별 반짝임·지후 주먹/하나 윙크/다니엘 카드/루나 고개·지구본 비행기까지 한 화면이 통째로 살아 움직임 · v7.9 오버레이(풍차 플레이트·SVG 바퀴·크롭 패치·별·꽃잎) 전부 제거 · muted inline autoplay · prefers-reduced-motion 이면 포스터 정지 화면 · 짧은 iPhone 화면 핏 유지
@@ -26,7 +27,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.4";
+  const VERSION = "8.5";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -246,6 +247,204 @@
     }
     return { start, stop, tick, preload, state, stats, freeze, currentFrame, frameAt: eanimFrameAt, cat: eanimCat, reduce: () => reduce };
   })();
+
+  /* ============================================================
+     v8.5 — 지후(jihu) 투명 누끼 16프레임 스프라이트 엔진 (JihuAnim)
+     · jihu-idle / jihu-chill / jihu-dance = 4×4(16프레임 · 셀 240px · 시트 960×960) WebP RGBA
+       — 체크무늬 배경 제거 · 1px 안티에일리어싱 언매트(흰 프린지 0) · 16프레임 바닥 앵커(발끝/의자 밑변) 정렬
+     · 모든 시트를 preload + img.decode() 완료 후 재생 → 첫 프레임 흰 깜빡임 0
+     · requestAnimationFrame 기반 정확한 프레임 타이밍 + 프레임 경계 34% 구간만 짧은 알파 크로스페이드(Canvas)
+     · GPU 합성(translateZ(0) · will-change: transform) · prefers-reduced-motion → 정지 프레임
+     · 무대: 리액션 분할/단독 · 미니 팝업 · HUD 칩 · 우승 포디움 · 캐릭터 선택/좌석/상세 아바타
+  ============================================================ */
+  const JIHU_ANIMS = {
+    idle:  { src: "/traveltown/sprites/jihu-idle.webp?v=85",  frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
+    chill: { src: "/traveltown/sprites/jihu-chill.webp?v=85", frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
+    dance: { src: "/traveltown/sprites/jihu-dance.webp?v=85", frames: 16, cols: 4, rows: 4, cell: 240, step: 135 },
+  };
+  const JIHU_XFADE = 0.34; /* 프레임 경계 앞 34% 구간만 이전→다음 프레임 알파 크로스페이드 */
+  /* 지후 모션 매핑 (명확한 규칙):
+     · 통행료 분할 오버레이에서 지후가 '받는 쪽'(owner) → chill (선글라스+포도주스 건배)
+     · 기쁨/신남(joy1~3) — 독점·토지 구매·행운상자·이벤트 대박·우승 등 → dance (BAD 댄스 풀 모션)
+     · 기본/인사/로비/선택/좌석/HUD → idle
+     · 절망(despair*)·슬픔·분노(anger)·놀람(shock) → 기존 emotions 웹p 유지 */
+  function jihuAnimFor(charId, expr, ctx) {
+    if (charId !== "jihu") return "";
+    ctx = ctx || {};
+    if (ctx.motion === "chill") return "chill";
+    if (ctx.kind === "toll" && ctx.side === "owner") return "chill";
+    if (expr === "idle") return "idle";
+    if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
+    return "";
+  }
+  const JIHU_EPOCH = Date.now();
+  const JihuAnim = (function () {
+    let raf = 0, frozen = false, frozenAt = 0, reduce = false, seekMs = 0, frameOverride = null, observer = null;
+    const imgs = {}, ready = {}, nodes = new Set(), log = [];
+    try {
+      const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+      reduce = m.matches;
+      const onChange = () => { reduce = m.matches; drawAll(); };
+      if (m.addEventListener) m.addEventListener("change", onChange);
+      else if (m.addListener) m.addListener(onChange);
+    } catch (e) {}
+    function preload() {
+      Object.keys(JIHU_ANIMS).forEach((k) => {
+        if (imgs[k]) return;
+        const cfg = JIHU_ANIMS[k];
+        const im = new Image();
+        im.decoding = "async";
+        im.src = cfg.src;
+        imgs[k] = im; ready[k] = false;
+        const done = () => { if (!ready[k]) { ready[k] = true; drawAll(); } };
+        try {
+          if (im.decode) im.decode().then(done).catch(() => { if (im.complete && im.naturalWidth > 0) done(); });
+          else im.onload = done;
+        } catch (e) { im.onload = done; }
+      });
+    }
+    function whenReady() {
+      return Promise.all(Object.keys(JIHU_ANIMS).map((k) => new Promise((res) => {
+        if (!imgs[k]) { const im = new Image(); im.src = JIHU_ANIMS[k].src; imgs[k] = im; }
+        const im = imgs[k];
+        if (ready[k]) return res(true);
+        let fin = false;
+        const ok = () => { if (fin) return; fin = true; ready[k] = true; res(true); };
+        const bad = () => { if (fin) return; fin = true; res(false); };
+        im.addEventListener("load", ok); im.addEventListener("error", bad);
+        try { if (im.decode) im.decode().then(ok, bad); } catch (e) {}
+        setTimeout(() => { if (!fin && im.complete && im.naturalWidth > 0) ok(); }, 2500);
+      })));
+    }
+    function drawCell(ctx, img, idx, cell) {
+      const cfgImg = cell; const sx = (idx % 4) * cell, sy = Math.floor(idx / 4) * cell;
+      ctx.drawImage(img, sx, sy, cell, cell, 0, 0, 240, 240);
+    }
+    function computePos(node, now) {
+      const cfg = JIHU_ANIMS[node.anim];
+      if (frameOverride != null) return { idx: ((frameOverride % cfg.frames) + cfg.frames) % cfg.frames, frac: 0, elapsed: 0 };
+      if (reduce) return { idx: 0, frac: 0, elapsed: 0 };
+      const el = Math.max(0, now - node.t0 + seekMs);
+      const pos = el / cfg.step;
+      const fl = Math.floor(pos);
+      return { idx: ((fl % cfg.frames) + cfg.frames) % cfg.frames, frac: pos - fl, elapsed: el };
+    }
+    function drawNode(node, now) {
+      const cfg = JIHU_ANIMS[node.anim], img = imgs[node.anim]; if (!cfg || !img) return;
+      if (!ready[node.anim] || !img.naturalWidth) return;
+      const p = computePos(node, now || Date.now());
+      const ctx = node.ctx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, 240, 240);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      drawCell(ctx, img, p.idx, cfg.cell);
+      let nf = null;
+      const fadeStart = 1 - JIHU_XFADE;
+      if (p.frac > fadeStart && !reduce && frameOverride == null) {
+        const a = Math.min(1, (p.frac - fadeStart) / JIHU_XFADE);
+        nf = (p.idx + 1) % cfg.frames;
+        ctx.globalAlpha = a;
+        drawCell(ctx, img, nf, cfg.cell);
+        ctx.globalAlpha = 1;
+      }
+      if (node.frame !== p.idx) {
+        node.frame = p.idx; node.next = nf; node.frac = +p.frac.toFixed(3);
+        log.push({ t: Date.now(), anim: node.anim, where: node.where, frame: p.idx });
+        if (log.length > 80) log.shift();
+      } else { node.next = nf; node.frac = +p.frac.toFixed(3); }
+      const ds = node.el.dataset;
+      if (ds.jframe !== String(p.idx)) ds.jframe = String(p.idx);
+      if (ds.jnext !== String(nf == null ? "" : nf)) ds.jnext = nf == null ? "" : String(nf);
+    }
+    function drawAll() {
+      if (!nodes.size) return;
+      const now = Date.now();
+      nodes.forEach((n) => { if (n.el.isConnected) drawNode(n, now); });
+    }
+    function loop() {
+      raf = 0;
+      if (!nodes.size) return;
+      if (!frozen && !reduce) drawAll();
+      if (nodes.size && !frozen && !reduce) raf = requestAnimationFrame(loop);
+    }
+    function kick() {
+      if (raf || frozen || reduce) return;
+      raf = requestAnimationFrame(loop);
+    }
+    function register(el) {
+      if (!el || el._jihuNode) return el && el._jihuNode;
+      const anim = el.dataset && el.dataset.jihu; if (!JIHU_ANIMS[anim]) return null;
+      let ctx = null; try { ctx = el.getContext("2d"); } catch (e) {}
+      if (!ctx) return null;
+      const t0 = Number(el.dataset.t0 || 0) || 0;
+      const node = { el, anim, ctx, t0: t0 || JIHU_EPOCH, where: el.dataset.jihuWhere || "", frame: -1, next: null, frac: 0 };
+      el._jihuNode = node; nodes.add(node);
+      drawNode(node, Date.now());
+      kick();
+      return node;
+    }
+    function unregister(el) {
+      if (!el || !el._jihuNode) return;
+      nodes.delete(el._jihuNode); el._jihuNode = null;
+    }
+    function scan(root) {
+      const r = root || document;
+      if (r.querySelectorAll) r.querySelectorAll("canvas[data-jihu]").forEach((el) => register(el));
+      nodes.forEach((n) => { if (!n.el.isConnected) unregister(n.el); });
+      if (nodes.size) { kick(); } else if (raf && !nodes.size) { /* loop stops itself */ }
+    }
+    function start() {
+      if (observer) return;
+      preload();
+      try {
+        observer = new MutationObserver((muts) => {
+          let dirty = false;
+          muts.forEach((m) => {
+            m.addedNodes && m.addedNodes.forEach((nd) => { if (nd.nodeType === 1) { if (nd.matches && nd.matches("canvas[data-jihu]")) { register(nd); dirty = true; } else if (nd.querySelectorAll) { nd.querySelectorAll("canvas[data-jihu]").forEach((el) => { register(el); dirty = true; }); } } });
+            m.removedNodes && m.removedNodes.forEach((nd) => { if (nd.nodeType === 1) { if (nd._jihuNode) unregister(nd); else if (nd.querySelectorAll) nd.querySelectorAll("canvas[data-jihu]").forEach((el) => unregister(el)); dirty = true; } });
+          });
+          if (dirty) { scan(); }
+        });
+        observer.observe(app, { childList: true, subtree: true });
+      } catch (e) {}
+      scan();
+    }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function freeze(on) {
+      const next = !!on;
+      if (next === frozen) return frozen;
+      if (next) { frozen = true; frozenAt = Date.now(); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+      else {
+        const dt = frozenAt ? (Date.now() - frozenAt) : 0;
+        frozen = false; frozenAt = 0;
+        if (dt > 0) nodes.forEach((n) => { if (n.t0) n.t0 += dt; });
+        drawAll(); kick();
+      }
+      return frozen;
+    }
+    function seek(ms) { seekMs = Number(ms) || 0; drawAll(); return seekMs; }
+    function setFrame(n) { frameOverride = (n == null || isNaN(Number(n))) ? null : Number(n); drawAll(); return frameOverride; }
+    function state() {
+      const out = [];
+      nodes.forEach((n) => {
+        if (!n.el.isConnected) return;
+        const r = n.el.getBoundingClientRect();
+        out.push({ anim: n.anim, where: n.where, frame: n.frame, next: n.next, frac: n.frac, t0: n.t0, ready: !!ready[n.anim], src: JIHU_ANIMS[n.anim].src, w: Math.round(r.width), h: Math.round(r.height), visible: r.width > 0 && r.height > 0 });
+      });
+      return out;
+    }
+    function stats() {
+      return { running: !!raf, frozen: frozen, reduce: reduce, seekMs: seekMs, frameOverride: frameOverride, xfade: JIHU_XFADE, anims: JIHU_ANIMS, loaded: Object.keys(ready).filter((k) => ready[k]).length, total: Object.keys(JIHU_ANIMS).length, nodes: nodes.size, log: log.slice(-32) };
+    }
+    return { start, stop, scan, freeze, seek, setFrame, state, stats, whenReady, preload, drawAll, anims: JIHU_ANIMS, reduce: () => reduce };
+  })();
+  function jihuCanvasHtml(anim, opts) {
+    const o = opts || {};
+    const t0 = o.t0 == null ? 0 : Number(o.t0);
+    const aria = o.aria || "지후";
+    return `<canvas class="jihu-canvas${o.cls ? " " + o.cls : ""}" data-jihu="${anim}" data-t0="${t0}" data-jihu-where="${escapeHtml(o.where || "")}" width="240" height="240" role="img" aria-label="${escapeHtml(aria)}"></canvas>`;
+  }
 
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
   const josaRo = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return (c % 28 === 0 || c % 28 === 8) ? "로" : "으로"; };
@@ -2111,7 +2310,7 @@
     const o = opts || {};
     setFace(p, expr);
     G.popSeq = (G.popSeq || 0) + 1;
-    G.pop = { seq: G.popSeq, pid: p.id, charId: p.charId, name: p.name, isBot: !!p.isBot, expr: expr, title: title, delta: o.delta || "", holdMs: o.holdMs || POP_MS, at: Date.now(), voiceEmotion: o.voiceEmotion || null, voiceLine: o.voiceLine || null };
+    G.pop = { seq: G.popSeq, pid: p.id, charId: p.charId, name: p.name, isBot: !!p.isBot, expr: expr, title: title, delta: o.delta || "", holdMs: o.holdMs || POP_MS, at: Date.now(), voiceEmotion: o.voiceEmotion || null, voiceLine: o.voiceLine || null, motion: o.motion || null };
     if (!o.defer) publish();
   }
   async function maybeBankruptReaction(p) {
@@ -2318,7 +2517,7 @@
       pushLog(`🏝️ ${p.name}, 휴양지에서 재충전! 보너스 50,000G!`);
       give(p, 50000, "coinGain");
       fx("travel");
-      emitPop(p, "joy2", "🏝️ 휴양지 보너스!", { delta: "+50,000G", defer: true });
+      emitPop(p, "joy2", "🏝️ 휴양지 보너스!", { delta: "+50,000G", defer: true, motion: "chill" });
       publish(); await sleep(450);
     }
   }
@@ -3391,7 +3590,7 @@
       <div class="tt-cd-list">${CHAR_ORDER.map((cid) => {
         const c = CHARS[cid];
         return `<div class="tt-cd-row" style="--cc:${c.color}">
-          <span class="tt-cd-av"><img src="${icon(cid)}" alt="" draggable="false"></span>
+          <span class="tt-cd-av${cid === "jihu" ? " jihu-av" : ""}">${cid === "jihu" ? jihuCanvasHtml("idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${icon(cid)}" alt="" draggable="false">`}</span>
           <div class="tt-cd-info">
             <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em></b>
             <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
@@ -3738,6 +3937,8 @@
     });
     /* v8.2 — 감정 프레임 애니메이션(EmotionAnim) 시작 + 54장 사전 로드 */
     try { EmotionAnim.start(); } catch (e) {}
+    /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(JihuAnim) 시작 + 3장 시트 사전 로드/decode */
+    try { JihuAnim.start(); } catch (e) {}
   }
 
   /* ---------- 랜딩 ---------- */
@@ -3785,7 +3986,7 @@
         const c = CHARS[s.charId];
         sh += `<div class="tt-seat ${s.isHost ? "host" : ""} ${s.isBot ? "bot" : ""} ${s.id === myId ? "me" : ""}" data-seat="${escapeHtml(s.id)}">
           ${s.isHost ? `<span class="tt-seat-crown" aria-hidden="true">👑</span>` : ""}
-          <div class="tt-seat-av" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? `<img src="${icon(s.charId)}" alt="" draggable="false">` : `<span>?</span>`}</div>
+          <div class="tt-seat-av${s.charId === "jihu" ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (s.charId === "jihu" ? jihuCanvasHtml("idle", { t0: 0, where: "seat", aria: "지후" }) : `<img src="${icon(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
           <div class="tt-seat-name">${escapeHtml(s.name || "여행자")}</div>
           <div class="tt-seat-tag">${s.isHost ? "👑 방장" : s.isBot ? "🤖 AI" : s.id === myId ? "나" : (s.online === false ? "오프라인" : "참가자")}</div>
         </div>`;
@@ -3804,7 +4005,7 @@
       const mine = (seatMe && seatMe.charId === cid) || (!seatMe && myChar === cid);
       const takenByOther = holder && !(seatMe && holder.id === seatMe.id);
       gh += `<button type="button" class="tt-char ${mine ? "sel" : ""} ${takenByOther ? "taken" : ""}" data-char="${cid}" style="--cc:${c.color}">
-        <span class="tt-char-av"><img src="${icon(cid)}" alt=""></span>
+        <span class="tt-char-av${cid === "jihu" ? " jihu-av" : ""}">${cid === "jihu" ? jihuCanvasHtml("idle", { t0: 0, where: "select", aria: "지후" }) : `<img src="${icon(cid)}" alt="">`}</span>
         <span class="tt-char-info">
           <span class="tt-char-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""}<em>${c.role}</em></span>
           <span class="tt-char-stats">${STAT_KEYS.map((k) => `<i title="${STAT_LABEL[k]} ${c.stats[k]}">${STAT_ICON[k]}${c.stats[k]}</i>`).join("")}</span>
@@ -4026,7 +4227,13 @@
     lastReactionSeq = r.seq;
     const botTag = (s) => s && s.isBot ? " 🤖" : "";
     const t0 = r.at || Date.now();
-    const art = (s, big) => {
+    const art = (s, big, side) => {
+      const jm = jihuAnimFor(s.charId, s.expr, { kind: r.kind, side: side });
+      if (jm) {
+        /* v8.5 — 지후는 무테두리 투명 16프레임 스프라이트(누끼)가 둥둥 떠서 움직인다 */
+        const fx = jm === "dance" ? EANIM_FX_JOY : "";
+        return `<div class="tt-react-art tt-jihu-art jihu-${jm}${big ? " big" : ""} expr-${s.expr}" data-tt-jihu="${jm}" data-expr="${s.expr}">${jihuCanvasHtml(jm, { t0: t0, where: "reaction", aria: s.label || "지후" })}${fx}</div>`;
+      }
       const cat = eanimCat(s.expr);
       const cls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
       const attrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(s.charId || "jihu")}" data-expr0="${s.expr}" data-frame="${s.expr}" data-t0="${t0}" data-eanim-where="reaction"` : "";
@@ -4035,20 +4242,22 @@
     };
     let inner = "";
     if (r.kind === "toll" && r.left && r.right) {
-      inner = `<div class="tt-react-card tt-react-toll" data-kind="toll">
+      const leftJ = !!jihuAnimFor(r.left.charId, r.left.expr, { kind: "toll", side: "payer" });
+      const rightJ = !!jihuAnimFor(r.right.charId, r.right.expr, { kind: "toll", side: "owner" });
+      inner = `<div class="tt-react-card tt-react-toll${(leftJ || rightJ) ? " jihu-free" : ""}" data-kind="toll">
         <div class="tt-react-head"><span class="tt-react-icon">💸</span><div class="tt-react-headtxt"><b class="tt-react-title">${escapeHtml(r.title || "통행료 지불!")}</b><small class="tt-react-sub">${escapeHtml(r.sub || "")}</small></div></div>
         <div class="tt-react-split">
-          <div class="tt-react-side payer" data-pid="${escapeHtml(r.left.pid || "")}" data-expr="${r.left.expr}">
+          <div class="tt-react-side payer${leftJ ? " with-jihu" : ""}" data-pid="${escapeHtml(r.left.pid || "")}" data-expr="${r.left.expr}">
             <div class="tt-react-tag no">😱 노 · ${escapeHtml(r.left.label || "슬픔")}</div>
-            ${art(r.left)}
+            ${art(r.left, false, "payer")}
             <div class="tt-react-name">${escapeHtml(r.left.name)}${botTag(r.left)}</div>
             <div class="tt-react-delta neg">${escapeHtml(r.left.delta || "")}</div>
             <div class="tt-react-cap">${escapeHtml(r.left.caption || "")}</div>
           </div>
           <div class="tt-react-arrow">→</div>
-          <div class="tt-react-side owner" data-pid="${escapeHtml(r.right.pid || "")}" data-expr="${r.right.expr}">
+          <div class="tt-react-side owner${rightJ ? " with-jihu" : ""}" data-pid="${escapeHtml(r.right.pid || "")}" data-expr="${r.right.expr}">
             <div class="tt-react-tag yes">🎉 희 · ${escapeHtml(r.right.label || "기쁨")}</div>
-            ${art(r.right)}
+            ${art(r.right, false, "owner")}
             <div class="tt-react-name">${escapeHtml(r.right.name)}${botTag(r.right)}</div>
             <div class="tt-react-delta pos">${escapeHtml(r.right.delta || "")}</div>
             <div class="tt-react-cap">${escapeHtml(r.right.caption || "")}</div>
@@ -4060,11 +4269,12 @@
       const s = r.single || r.left || r.right;
       if (!s) { el.hidden = true; return; }
       const mood = r.kind === "joy" ? "joy" : "sad";
-      inner = `<div class="tt-react-card tt-react-single ${mood}" data-kind="${escapeHtml(r.kind || "event")}">
+      const soloJ = !!jihuAnimFor(s.charId, s.expr, { kind: r.kind, side: "solo", motion: s.motion });
+      inner = `<div class="tt-react-card tt-react-single ${mood}${soloJ ? " jihu-free" : ""}" data-kind="${escapeHtml(r.kind || "event")}">
         <div class="tt-react-head"><span class="tt-react-icon">${mood === "joy" ? "🎉" : "💧"}</span><div class="tt-react-headtxt"><b class="tt-react-title">${escapeHtml(r.title || "")}</b><small class="tt-react-sub">${escapeHtml(r.sub || "")}</small></div></div>
-        <div class="tt-react-solo" data-pid="${escapeHtml(s.pid || "")}" data-expr="${s.expr}">
+        <div class="tt-react-solo${soloJ ? " with-jihu" : ""}" data-pid="${escapeHtml(s.pid || "")}" data-expr="${s.expr}">
           <div class="tt-react-tag ${mood === "joy" ? "yes" : "no"}">${mood === "joy" ? "희" : "노"} · ${escapeHtml(s.label || "")}</div>
-          ${art(s, true)}
+          ${art(s, true, "solo")}
           <div class="tt-react-name">${escapeHtml(s.name)}${botTag(s)}</div>
           <div class="tt-react-delta ${mood === "joy" ? "pos" : "neg"}">${escapeHtml(s.delta || "")}</div>
           <div class="tt-react-cap">${escapeHtml(s.caption || "")}</div>
@@ -4088,12 +4298,20 @@
     if (pop.seq === lastPopSeq) return;
     lastPopSeq = pop.seq;
     const mood = pop.expr && pop.expr.startsWith("joy") ? "joy" : "sad";
-    const pCat = eanimCat(pop.expr);
-    const pCls = (pCat && pCat !== "shock") ? " eanim eanim-" + pCat : "";
-    const pAttrs = pCat ? ` data-eanim="${pCat}" data-char="${escapeHtml(pop.charId || "jihu")}" data-expr0="${pop.expr}" data-frame="${pop.expr}" data-t0="${pop.at || Date.now()}" data-eanim-where="pop"` : "";
-    const pFx = pCat === "joy" ? EANIM_FX_JOY : (pCat === "despair" ? EANIM_FX_DESPAIR : "");
-    el.innerHTML = `<div class="tt-pop-card ${mood} ${pop.expr === "shock" ? "shock" : ""}" data-expr="${pop.expr}">
-      <div class="tt-pop-art${pCls} expr-${pop.expr}"${pAttrs}><img src="${exprImg(pop.charId, pop.expr)}" alt="" draggable="false">${pFx}</div>
+    const pJm = jihuAnimFor(pop.charId, pop.expr, { kind: "pop", motion: pop.motion });
+    let popArt;
+    if (pJm) {
+      /* v8.5 — 지후 미니 리액션 팝업: 동그라미 액자 없이 투명 누끼 캐릭터가 통통 튀듯 */
+      popArt = `<div class="tt-pop-art tt-jihu-art jihu-${pJm} expr-${pop.expr}" data-tt-jihu="${pJm}">${jihuCanvasHtml(pJm, { t0: pop.at || Date.now(), where: "pop" })}${pJm === "dance" ? EANIM_FX_JOY : ""}</div>`;
+    } else {
+      const pCat = eanimCat(pop.expr);
+      const pCls = (pCat && pCat !== "shock") ? " eanim eanim-" + pCat : "";
+      const pAttrs = pCat ? ` data-eanim="${pCat}" data-char="${escapeHtml(pop.charId || "jihu")}" data-expr0="${pop.expr}" data-frame="${pop.expr}" data-t0="${pop.at || Date.now()}" data-eanim-where="pop"` : "";
+      const pFx = pCat === "joy" ? EANIM_FX_JOY : (pCat === "despair" ? EANIM_FX_DESPAIR : "");
+      popArt = `<div class="tt-pop-art${pCls} expr-${pop.expr}"${pAttrs}><img src="${exprImg(pop.charId, pop.expr)}" alt="" draggable="false">${pFx}</div>`;
+    }
+    el.innerHTML = `<div class="tt-pop-card ${mood} ${pop.expr === "shock" ? "shock" : ""}${pJm ? " jihu-free" : ""}" data-expr="${pop.expr}">
+      ${popArt}
       <div class="tt-pop-body"><b>${escapeHtml(pop.title || "")}</b><small>${escapeHtml(pop.name || "")}${pop.delta ? " · " + escapeHtml(pop.delta) : ""}</small></div>
     </div>`;
     el.hidden = false;
@@ -4836,14 +5054,16 @@
       const isCur = curP && curP.id === id && G.phase === "playing";
       const cities = CITY_IDS.filter((i) => G.tiles[i].owner === id).length;
       const face = (p.face && p.face !== "idle") ? p.face : "idle";
-      const cat = face !== "idle" ? eanimCat(face) : "";
+      const chipJm = jihuAnimFor(p.charId, face, { kind: "chip" });
+      const cat = (!chipJm && face !== "idle") ? eanimCat(face) : "";
       const chipFaceAt = p.faceAt || Date.now();
       const fNow = cat ? EmotionAnim.currentFrame(cat, face, chipFaceAt) : "idle";
       const faceImg = exprImg(p.charId, fNow);
       const eanCls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
       const eanAttrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(p.charId || "jihu")}" data-expr0="${face}" data-frame="${fNow}" data-t0="${chipFaceAt}" data-eanim-where="chip"` : "";
+      const chipAv = chipJm ? `<span class="tt-chip-av jihu-av" data-tt-jihu="${chipJm}">${jihuCanvasHtml(chipJm, { t0: face === "idle" ? 0 : chipFaceAt, where: "chip" })}</span>` : `<span class="tt-chip-av"><img src="${faceImg}" alt=""></span>`;
       hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${eanAttrs} style="--pc:${c.color}">
-        <span class="tt-chip-av"><img src="${faceImg}" alt=""></span>
+        ${chipAv}
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
           <span class="tt-chip-money">${p.bankrupt ? "파산" : fmt(p.money)}</span>
@@ -5112,8 +5332,10 @@
       });
       body.innerHTML = `<div class="tt-podium">
         <div class="tt-podium-crown">🏆</div>
-        ${w ? `<img class="tt-podium-av eanim-joy" data-eanim="joy" data-char="${escapeHtml(w.charId || "jihu")}" data-expr0="joy3" data-frame="joy3" data-t0="${overShownAt}" data-eanim-where="podium" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div>
-        <div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>` : `<div class="tt-podium-name">게임 종료</div>`}
+        ${w ? (w.charId === "jihu"
+          ? `<span class="tt-podium-av jihu-av" data-tt-jihu="dance">${jihuCanvasHtml("dance", { t0: overShownAt, where: "podium", aria: "우승" })}</span><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`
+          : `<img class="tt-podium-av eanim-joy" data-eanim="joy" data-char="${escapeHtml(w.charId || "jihu")}" data-expr0="joy3" data-frame="joy3" data-t0="${overShownAt}" data-eanim-where="podium" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`)
+          : `<div class="tt-podium-name">게임 종료</div>`}
         <div class="tt-ranking">${rh}</div>
         <div class="tt-modal-btns">
           ${isHost ? `<button type="button" class="tt-btn tt-btn-gold" data-act="again">🔁 다시 하기</button>` : ""}
@@ -5405,6 +5627,41 @@
     _emotionPreload: () => { EmotionAnim.preload(); return true; },
     _emotionTick: () => { EmotionAnim.tick(); return EmotionAnim.state(); },
     _emotionFreeze: (on) => EmotionAnim.freeze(on),
+    /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(무테두리) 검증 API */
+    jihuAnim: () => JihuAnim.state(),
+    jihuAnimStats: () => JihuAnim.stats(),
+    jihuAnims: () => Object.keys(JIHU_ANIMS).reduce((o, k) => { o[k] = Object.assign({}, JIHU_ANIMS[k]); return o; }, {}),
+    jihuMotionFor: (charId, expr, ctx) => jihuAnimFor(charId, expr, ctx || {}),
+    _jihuReady: () => JihuAnim.whenReady(),
+    _jihuFreeze: (on) => JihuAnim.freeze(on),
+    _jihuSeek: (ms) => JihuAnim.seek(ms),
+    _jihuFrame: (n) => JihuAnim.setFrame(n),
+    _jihuScan: () => { JihuAnim.scan(); return JihuAnim.state(); },
+    _debugReaction: (payload, holdMs) => {
+      if (!G) return false;
+      showReaction(payload || {}, holdMs || TOLL_HOLD_MS).catch(() => {});
+      return true;
+    },
+    /* v8.5 — 지후 3종 모션 라이브 확인용 반응 페이로드 (dance = 단독 기쁨 / chill = 통행료 수령자 / idle = 기본) */
+    _debugJihuReaction: (mode) => {
+      if (!G) return false;
+      const p = G.players[myId] || (G.order && G.players[G.order[0]]);
+      if (!p) return false;
+      if (mode === "chill") {
+        const other = G.order.map((id) => G.players[id]).find((x) => x && x.id !== p.id) || p;
+        showReaction({
+          kind: "toll", accent: "toll", title: "💸 파리 통행료!", sub: `${other.name} → ${p.name}`,
+          left: { pid: other.id, name: other.name, charId: other.charId, isBot: !!other.isBot, expr: "despair2", label: "절망", delta: "-40,000G", caption: "파리 호텔 · " + p.name + "의 도시", voiceSkip: true },
+          right: { pid: p.id, name: p.name, charId: "jihu", isBot: !!p.isBot, expr: "joy3", label: "신남", delta: "+40,000G", caption: "파리 통행료 수령", voiceSkip: true },
+        }, TOLL_HOLD_MS).catch(() => {});
+      } else {
+        showReaction({
+          kind: "joy", accent: "joy", title: mode === "idle" ? "🏁 출발!" : "🎁 행운상자 대박!", sub: `${p.name}${p.isBot ? " 🤖" : ""}`,
+          single: { pid: p.id, name: p.name, charId: "jihu", isBot: !!p.isBot, expr: mode === "idle" ? "idle" : "joy3", label: mode === "idle" ? "기본" : "신남", delta: mode === "idle" ? "" : "+200,000G", caption: mode === "idle" ? "지후 기본 대기" : "행운상자를 열었어요!", voiceSkip: true },
+        }, 2600).catch(() => {});
+      }
+      return true;
+    },
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
   };
   window.TravelTown = Api;

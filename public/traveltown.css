@@ -1631,3 +1631,130 @@ body.tt-window-open .office-helper { display: none !important; }
   70% { opacity: 1; transform: scale(1.06); filter: blur(0); }
   100% { opacity: 0; transform: scale(2.4); filter: blur(3px); }
 }
+
+/* ============================================================
+   v8.5 — 🕺 지후(jihu) 투명 누끼 16프레임 무테두리 스프라이트 (JihuAnim)
+   · jihu-idle / jihu-chill / jihu-dance (4×4 · 240px 셀 WebP RGBA)를 Canvas로 재생
+   · "지금은 너무 카드야..." → 흰 사각 배경·굵은 카드 테두리·액자 박스를 걷어내고
+     drop-shadow만 살짝 얹힌 투명 누끼 캐릭터가 화면 위에 크게 떠서 둥둥 움직인다.
+   · GPU 합성(translateZ(0) · will-change: transform)
+============================================================ */
+.jihu-canvas {
+  display: block; width: 100%; height: 100%; pointer-events: none;
+  -webkit-user-select: none; user-select: none; image-rendering: auto;
+  transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  will-change: transform;
+}
+
+/* ---------- 무테두리 공통 ---------- */
+.tt-react-art.tt-jihu-art,
+.tt-pop-art.tt-jihu-art {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; overflow: visible !important;
+  transform: translateZ(0); will-change: transform;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 16, .55)) drop-shadow(0 0 3px rgba(255, 255, 255, .16));
+}
+
+/* ---------- 리액션 오버레이: 크게 떠서 움직이는 지후 ---------- */
+.tt-react-art.tt-jihu-art {
+  width: var(--jihu-w, 132px); height: auto !important; aspect-ratio: 1 / 1;
+  max-width: none !important; margin: 2px auto 0;
+  animation: ttJihuBob 2.6s ease-in-out infinite;
+}
+.tt-react-art.tt-jihu-art.big {
+  width: var(--jihu-wb, 196px); height: auto !important; aspect-ratio: 1 / 1; max-width: none !important;
+  margin: 2px auto 0;
+}
+.tt-react-side.owner .tt-react-art.tt-jihu-art,
+.tt-react-solo .tt-react-art.tt-jihu-art.big,
+.tt-react-side.payer .tt-react-art.tt-jihu-art { animation: ttJihuBob 2.6s ease-in-out infinite; }
+.tt-react-art.tt-jihu-art.jihu-chill { animation: ttJihuChill 3.2s ease-in-out infinite; }
+.tt-react-art.tt-jihu-art .tt-art-fx { z-index: 4; }
+
+/* "카드" 걷어내기 — 지후가 나오는 리액션 카드/사이드/솔로 박스는 배경·테두리 없이 스크림 위에 바로 */
+.tt-react-card.jihu-free { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.tt-react-card.jihu-free .tt-react-head { margin-bottom: 0; }
+.tt-react-card.jihu-free .tt-react-title { color: #fff; text-shadow: 0 2px 0 rgba(8, 10, 40, .72), 0 0 14px rgba(120, 160, 255, .55); }
+.tt-react-card.jihu-free .tt-react-sub { color: #e6edff; text-shadow: 0 1px 2px rgba(0, 0, 20, .6); }
+.tt-react-card.tt-react-single.joy.jihu-free .tt-react-title { color: #fff7cc; text-shadow: 0 2px 0 #7a3a00, 0 0 16px rgba(255, 200, 80, .75); }
+.tt-react-card.tt-react-single.joy.jihu-free .tt-react-sub { color: #fff0c2; }
+.tt-react-card.jihu-free .tt-react-name { text-shadow: 0 1px 2px rgba(0, 0, 30, .75); color: #fff; }
+.tt-react-card.jihu-free .tt-react-cap { color: #eaf0ff; text-shadow: 0 1px 2px rgba(0, 0, 20, .65); }
+.tt-react-card.tt-react-single.joy.jihu-free .tt-react-delta.pos { color: #fff36b; text-shadow: 0 2px 0 #8a3d00, 0 0 10px rgba(255, 220, 60, .65); }
+.tt-react-card.tt-react-single.joy.jihu-free .tt-react-bar { background: rgba(255, 255, 255, .24); }
+.tt-react-card.tt-react-single.joy.jihu-free .tt-react-bar i { background: #ffe066; }
+.tt-react-card.jihu-free .tt-react-skip { box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.tt-react-side.with-jihu,
+.tt-react-solo.with-jihu { background: transparent !important; border-color: transparent !important; }
+.tt-react-side.with-jihu { padding-left: 0; padding-right: 0; }
+.tt-react-solo.with-jihu { padding: 2px 2px 4px; }
+.tt-react-card.tt-react-toll.jihu-free .tt-react-side.payer:not(.with-jihu) { background: linear-gradient(180deg, rgba(66, 88, 205, .42), rgba(30, 30, 96, .5)); }
+.tt-react-card.tt-react-toll.jihu-free .tt-react-side.owner:not(.with-jihu) { background: linear-gradient(180deg, rgba(255, 205, 70, .30), rgba(255, 140, 0, .24)); }
+.tt-react-card.jihu-free .tt-react-tag { box-shadow: 0 1.5px 0 rgba(0, 0, 0, .35), 0 0 0 1.5px rgba(255, 255, 255, .35); }
+
+@keyframes ttJihuBob {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.1deg) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) rotate(1.1deg) scale(1.015); }
+}
+@keyframes ttJihuChill {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.4deg) scale(1); }
+  50% { transform: translate3d(0, -5px, 0) rotate(1.4deg) scale(1.02); }
+}
+
+/* ---------- 미니 리액션 팝업 ---------- */
+.tt-pop-art.tt-jihu-art {
+  width: 52px; height: 52px; flex: 0 0 52px; border: 0 !important; background: transparent !important;
+  border-radius: 0 !important; box-shadow: none !important; overflow: visible !important;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 30, .38));
+  animation: ttJihuPopBob 1.5s ease-in-out infinite;
+}
+@keyframes ttJihuPopBob {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -3px, 0) scale(1.04); }
+}
+.tt-pop-card.jihu-free { padding: 2px 11px 2px 3px; }
+
+/* ---------- HUD 칩 아바타 ---------- */
+.tt-chip-av.jihu-av {
+  width: 34px; height: 34px; flex: 0 0 34px; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; overflow: visible !important;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 20, 60, .4));
+}
+.tt-chip.has-face .tt-chip-av.jihu-av { box-shadow: none !important; filter: drop-shadow(0 0 4px rgba(255, 210, 63, .95)); }
+
+/* ---------- 우승 포디움 ---------- */
+.tt-podium-av.jihu-av {
+  display: inline-block; width: 112px; height: 112px; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; overflow: visible !important;
+  object-fit: contain; filter: drop-shadow(0 5px 7px rgba(100, 60, 0, .38));
+  animation: ttJihuBob 2.4s ease-in-out infinite; transform: translateZ(0); will-change: transform;
+}
+
+/* ---------- 로비/선택/좌석/상세 아바타: 동그라미 액자 없이 ---------- */
+.tt-char-av.jihu-av {
+  width: 40px; height: 40px; flex: 0 0 40px; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; overflow: visible !important;
+  filter: drop-shadow(0 2px 2.5px rgba(20, 60, 120, .38));
+}
+.tt-seat-av.jihu-av {
+  width: 46px; height: 46px; background: transparent !important; border-radius: 0 !important;
+  box-shadow: none !important; overflow: visible !important;
+  filter: drop-shadow(0 2px 3px rgba(20, 50, 100, .38));
+}
+.tt-cd-av.jihu-av {
+  width: 42px; height: 42px; flex: 0 0 42px; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; overflow: visible !important;
+  filter: drop-shadow(0 1px 2px rgba(20, 60, 120, .32));
+}
+.tt-char-av.jihu-av .jihu-canvas, .tt-seat-av.jihu-av .jihu-canvas, .tt-cd-av.jihu-av .jihu-canvas { width: 100%; height: 100%; }
+
+@media (max-height: 700px) {
+  .tt-react-art.tt-jihu-art { width: var(--jihu-w, 120px); height: auto !important; }
+  .tt-react-art.tt-jihu-art.big { width: var(--jihu-wb, 172px); height: auto !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-react-art.tt-jihu-art, .tt-react-art.tt-jihu-art.big, .tt-react-art.tt-jihu-art.jihu-chill,
+  .tt-react-side.owner .tt-react-art.tt-jihu-art, .tt-react-solo .tt-react-art.tt-jihu-art.big,
+  .tt-pop-art.tt-jihu-art, .tt-podium-av.jihu-av { animation: none !important; }
+}
