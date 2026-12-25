@@ -625,9 +625,9 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-t-city .tt-tile-name { font-size: 6.9px; line-height: 1; letter-spacing: -.55px; max-width: calc(100% - 2px); overflow: hidden; text-align: center; }
 .tt-t-city.long .tt-tile-name { font-size: 6px; letter-spacing: -.5px; }
 .tt-t-city .tt-tile-price { font-size: 5.9px; line-height: 1; margin-bottom: 0; color: #3a5478; }
-.tt-t-city.owned { border-color: var(--own, #444); }
-.tt-t-city.owned::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--own, #666); z-index: 2; }
-.tt-t-city.owned::after { content: ""; position: absolute; inset: 0; background: var(--own, #666); opacity: .16; pointer-events: none; }
+.tt-t-city.owned { border-color: var(--oc, #444); }
+.tt-t-city.owned::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--oc, #666); z-index: 2; }
+.tt-t-city.owned::after { content: ""; position: absolute; inset: 0; background: var(--oc, #666); opacity: .16; pointer-events: none; }
 /* v7.5 — 소유 도시 타일: 컨셉 시트 건물 스프라이트가 단계마다 커지며 이름/가격과 겹치지 않는 가운데 띠에 배치 */
 .tt-t-city.owned .tt-tile-ico { display: none; }
 .tt-t-city.owned .tt-tile-name { margin-top: 1px; }
@@ -705,12 +705,25 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-die.tt-royal { width: 37px; height: 41.6px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 8px; display: block; }
 .tt-die.tt-royal .tt-royal-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,10,40,.45)); }
 .tt-dice-anim {
-  display: none; width: 147.5px; height: 96px; background-image: url("/traveltown/dice/dice-sheet.png?v=99");
+  display: none; width: 147.5px; height: 96px; background-image: url("/traveltown/dice/dice-sheet-0.png?v=101");
   background-size: 300% 300%; background-repeat: no-repeat; background-position: 0% 0%;
-  filter: drop-shadow(0 4px 5px rgba(0,20,60,.38)); will-change: background-position;
+  filter: drop-shadow(0 4px 5px rgba(0,20,60,.38)); will-change: transform, background-position;
 }
 .tt-dice-stage.rolling .tt-dice-pair { display: none; }
-.tt-dice-stage.rolling .tt-dice-anim { display: block; animation: ttDiceStageIn .16s ease both; }
+/* v10.1 — 위로 힘껏 올라갔다(-58px·1.08배) → 공중에서 회전·흔들리며 굴러 떨어져(14px) → 2단 탄성 바운스(-8px→4px→-2px→0)로 착지 (0.95s · 6종 시트 중 랜덤) */
+.tt-dice-stage.rolling .tt-dice-anim { display: block; animation: ttDiceToss 950ms cubic-bezier(.25,.1,.35,1) both; }
+@keyframes ttDiceToss {
+  0%   { transform: translateY(0px) scale(.86) rotate(-6deg); opacity: 0; }
+  9%   { opacity: 1; }
+  32%  { transform: translateY(-58px) scale(1.08) rotate(12deg); }
+  42%  { transform: translateY(-52px) scale(1.08) rotate(-10deg); }
+  52%  { transform: translateY(-30px) scale(1.04) rotate(8deg); }
+  64%  { transform: translateY(14px) scale(.97) rotate(-5deg); }
+  73%  { transform: translateY(-8px) scale(1.03) rotate(3deg); }
+  83%  { transform: translateY(4px) scale(.99) rotate(-1.5deg); }
+  92%  { transform: translateY(-2px) scale(1.01) rotate(.5deg); }
+  100% { transform: translateY(0px) scale(1) rotate(0deg); }
+}
 @keyframes ttDiceStageIn { 0% { transform: scale(.82); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
 .tt-dice-sum { display: none; font-size: 12px; font-weight: 900; color: #14284a; background: rgba(255,255,255,.94); border-radius: 999px; padding: 1px 10px; box-shadow: 0 1px 3px rgba(0,20,70,.3); white-space: nowrap; letter-spacing: -.2px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .tt-dice-sum.show { display: block; animation: ttDiceSumPop .3s cubic-bezier(.2,1.5,.5,1); }
@@ -1585,9 +1598,9 @@ body.tt-window-open .office-helper { display: none !important; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1.5px 0 rgba(120,80,30,.16), 0 1.5px 0 rgba(0,0,0,.22);
 }
 .tt-board .tt-t-city.owned {
-  border-color: var(--own, #444);
-  box-shadow: 0 0 0 1px var(--own, #444), 0 0 7px 1px var(--own, #444), inset 0 1px 0 rgba(255,255,255,.6), 0 1.5px 0 rgba(0,0,0,.22);
-  box-shadow: 0 0 0 1px var(--own, #444), 0 0 8px 1px color-mix(in srgb, var(--own, #444) 72%, transparent), 0 0 3px 0 color-mix(in srgb, var(--own, #444) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.6), 0 1.5px 0 rgba(0,0,0,.22);
+  border-color: var(--oc, #444);
+  box-shadow: 0 0 0 1px var(--oc, #444), 0 0 7px 1px var(--oc, #444), inset 0 1px 0 rgba(255,255,255,.6), 0 1.5px 0 rgba(0,0,0,.22);
+  box-shadow: 0 0 0 1px var(--oc, #444), 0 0 8px 1px color-mix(in srgb, var(--oc, #444) 72%, transparent), 0 0 3px 0 color-mix(in srgb, var(--oc, #444) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.6), 0 1.5px 0 rgba(0,0,0,.22);
 }
 .tt-board .tt-t-city.owned::before { display: none; }
 .tt-board .tt-t-city.owned::after { opacity: .07; z-index: 1; border-radius: 5px; }
@@ -1601,7 +1614,7 @@ body.tt-window-open .office-helper { display: none !important; }
   box-shadow: inset 0 -1px 0 rgba(0,0,0,.22);
 }
 .tt-board .tt-t-city.owned .tt-tile-head {
-  background: linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.08) 68%), color-mix(in srgb, var(--own, #444) 72%, transparent);
+  background: linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.08) 68%), color-mix(in srgb, var(--oc, #444) 72%, transparent);
   box-shadow: inset 0 -1.4px 0 var(--g, #2f8fe8), inset 0 1px 0 rgba(255,255,255,.4);
   -webkit-backdrop-filter: blur(.5px); backdrop-filter: blur(.5px);
 }
@@ -1936,13 +1949,13 @@ body.tt-window-open .office-helper { display: none !important; }
   flex: 0 0 auto; display: flex; align-items: center; gap: 2px; height: 22px; min-width: 0;
   padding: 0 3px 0 4px; border-radius: 4px;
   background: linear-gradient(180deg, #fffdf4 0%, #f4ead6 100%);
-  border: 1px solid color-mix(in srgb, var(--own, #666) 55%, #fff);
-  border-left: 4px solid var(--own, #666);
-  box-shadow: 0 1px 0 rgba(0,0,0,.32);
+  border: 1px solid color-mix(in srgb, var(--oc, #666) 62%, #fff);
+  border-left: 4px solid var(--oc, #666);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc, #666) 52%, transparent), 0 0 6px 0 color-mix(in srgb, var(--oc, #666) 60%, transparent), 0 1px 0 rgba(0,0,0,.32);
   font-size: 7.4px; font-weight: 800; color: #1a2a48; white-space: nowrap; overflow: hidden;
 }
 .tt-og-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; font-size: 8.3px; font-weight: 900; letter-spacing: -.45px; }
-.tt-og-lv { flex: 0 0 auto; font-style: normal; font-size: 6.8px; font-weight: 900; color: #fff; background: var(--own, #555); border-radius: 3px; padding: 0 2px; line-height: 1.55; }
+.tt-og-lv { flex: 0 0 auto; font-style: normal; font-size: 6.8px; font-weight: 900; color: var(--ink, #fff); background: var(--oc, #555); border-radius: 3px; padding: 0 2px; line-height: 1.55; }
 .tt-og-toll { flex: 0 0 auto; margin-left: auto; font-style: normal; font-size: 7.7px; font-weight: 900; color: #8a3a00; letter-spacing: -.2px; }
 .tt-og-chip.flash { animation: ttOgFlash .75s ease-in-out 3; }
 @keyframes ttOgFlash {
@@ -1957,29 +1970,30 @@ body.tt-window-open .office-helper { display: none !important; }
 
 /* ---------- 소유 땅 한눈에: 굵은 소유자 색 테두리 + 배경 틴트 + 주인 색 가격 바 ---------- */
 .tt-board .tt-t-city.owned {
-  border-width: 3px; border-color: var(--own, #444) !important;
+  border-width: 3px; border-color: var(--oc, #444) !important;
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.80) 0%, rgba(255,255,255,.20) 100%),
-    linear-gradient(180deg, color-mix(in srgb, var(--own, #444) 18%, #fffdf4) 0%, color-mix(in srgb, var(--own, #444) 16%, #f6ecd6) 60%, color-mix(in srgb, var(--own, #444) 15%, #e9dcc1) 100%) !important;
+    linear-gradient(180deg, color-mix(in srgb, var(--oc, #444) 18%, #fffdf4) 0%, color-mix(in srgb, var(--oc, #444) 16%, #f6ecd6) 60%, color-mix(in srgb, var(--oc, #444) 15%, #e9dcc1) 100%) !important;
   background-size: auto !important; background-position: 0 0 !important;
-  box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--own, #444), 0 0 10px 3px color-mix(in srgb, var(--own, #444) 72%, transparent), 0 2px 2px rgba(0,0,0,.32);   /* v9.8 — !important 제거: LV3 호텔·독점 ×3 숨쉬는 글로우 애니메이션용 */
+  /* v10.1 — LV0 토지도 눈에 띄는 주인 색 2단 비비드 글로우 (LV3·독점 ×3 keyframes가 더 강하게) */
+  box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--oc, #444), 0 0 9px 3px color-mix(in srgb, var(--oc, #444) 82%, transparent), 0 0 18px 6px color-mix(in srgb, var(--oc, #444) 44%, transparent), 0 2px 2px rgba(0,0,0,.32);
   z-index: 4;
 }
 .tt-board .tt-t-city.owned::after { opacity: 0 !important; }
 .tt-board .tt-t-city.owned .tt-tile-head {
-  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 66%), var(--own, #444) !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 66%), var(--oc, #444) !important;
   box-shadow: inset 0 -1.4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.5) !important;
 }
-.tt-board .tt-t-city.owned .tt-tile-name { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.55); }
+.tt-board .tt-t-city.owned .tt-tile-name { color: var(--ink, #fff); text-shadow: var(--ink-sh, 0 1px 0 rgba(0,0,0,.55)); }
 .tt-board .tt-t-city.owned .tt-tile-price {
   font-family: "Do Hyeon", "Jua", system-ui, sans-serif !important;
-  font-weight: 400 !important; color: #fff !important; letter-spacing: -.15px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--own, #444) 80%, #fff) 0%, var(--own, #444) 44%, color-mix(in srgb, var(--own, #444) 70%, #000) 100%) !important;
+  font-weight: 400 !important; color: var(--ink, #fff) !important; letter-spacing: -.15px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oc, #444) 80%, #fff) 0%, var(--oc, #444) 44%, color-mix(in srgb, var(--oc, #444) 68%, #000) 100%) !important;
   border-top: 1px solid rgba(255,255,255,.6) !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.8) !important;
+  text-shadow: var(--ink-sh, 0 1px 2px rgba(0,0,0,.65), 0 0 1px rgba(0,0,0,.8)) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 -1px 2px rgba(0,0,0,.25) !important;
 }
-.tt-board .tt-t-city.owned .tt-tile-price::after { color: #fff36b !important; text-shadow: 0 1px 1px rgba(0,0,0,.55) !important; }
+.tt-board .tt-t-city.owned .tt-tile-price::after { color: var(--ink, #fff36b) !important; text-shadow: var(--ink-sh, 0 1px 1px rgba(0,0,0,.55)) !important; }
 
 /* LV0(토지): 도시 상징 랜드마크를 가운데 띠 안에 온전히 보여 주고 + 주인 깃발 */
 .tt-board .tt-t-city.owned.lv-0 .tt-tile-land {
@@ -1997,10 +2011,10 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-board .tt-t-city .tt-tile-flag {
   display: none; position: absolute; right: 0.55cqw; top: 3.4cqw; z-index: 24;
   width: 2.95cqw; height: 2.95cqw; align-items: center; justify-content: center; padding: .45cqw;
-  line-height: 0; color: #fff; background: var(--own, #444);
+  line-height: 0; color: var(--ink, #fff); background: var(--oc, #444);
   border-radius: 50%; border: .5px solid #fff; box-shadow: 0 .5px 1px rgba(0,0,0,.45); pointer-events: none;
 }
-.tt-board .tt-t-city .tt-tile-flag svg { width: 100%; height: 100%; display: block; }
+.tt-board .tt-t-city .tt-tile-flag svg { width: 100%; height: 100%; display: block; color: currentColor; }
 .tt-board .tt-t-city.owned .tt-tile-flag { display: flex; }
 .tt-board .tt-t-city.owned.lv-0 .tt-tile-flag { width: 3.2cqw; height: 3.2cqw; right: 0.6cqw; top: 3.5cqw; }
 
@@ -2226,7 +2240,7 @@ body.tt-window-open .office-helper { display: none !important; }
 @keyframes ttChipBadgeIn { 0% { opacity: 0; transform: translate(-50%, 0) scale(.65); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 
 /* ---------- (2) 보드 중앙 조작줄(라운드 뱃지 + 주사위 굴리기) ---------- */
-.tt-center-ctl { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 5px; width: 94%; max-width: 252px; margin-top: 1px; }
+.tt-center-ctl { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 5px; width: 94%; max-width: 252px; margin-top: 1px; flex: 0 0 auto; }
 .tt-center-ctl .tt-round { flex: 0 0 auto; font-size: 8.4px; padding: 2.5px 7px; box-shadow: 0 1px 3px rgba(0,25,80,.28); }
 .tt-center-ctl .tt-btn-roll { flex: 1 1 auto; min-height: 28px; font-size: 12.2px; padding: 3px 6px; border-radius: 9px; }
 .tt-center-ctl .tt-btn-roll:disabled { background: rgba(255,255,255,.86); color: #1c3a66; border: 1.5px solid rgba(255,255,255,.95); box-shadow: 0 1px 4px rgba(0,25,80,.3); font-size: 9.8px; font-weight: 800; }
@@ -2245,7 +2259,9 @@ body.tt-window-open .office-helper { display: none !important; }
 /* ---------- (1) 보드 중앙: 실사 버튼 + 블러 + 굴리기💫 ---------- */
 .tt-center { isolation: isolate; }
 .tt-press-zone { z-index: 4; }
-.tt-press-zone { position: relative; display: flex; align-items: center; justify-content: center; pointer-events: auto; transition: opacity .18s ease; }
+.tt-press-zone { position: relative; display: flex; align-items: center; justify-content: center; pointer-events: auto; transition: opacity .18s ease; flex: 0 0 auto; }
+/* v10.1 — 내 차례(손 버튼 표시) 중에는 굴리기💫와 라운드 알약 사이에 한숨 돌릴 간격 */
+.tt-center.press-on .tt-center-ctl { margin-top: 4px; }
 .tt-press-zone[hidden] { display: none !important; }
 .tt-press-blur {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
@@ -2269,11 +2285,12 @@ body.tt-window-open .office-helper { display: none !important; }
   will-change: background-position;
 }
 .tt-press-sprite[data-kind="haru"] { width: 148px; }
-/* v10.0 — 소매까지 위로 넓힌 4인은 중앙 판(288px) 안에 여유롭게 들어오도록 폭 미세 조정(높이 ~200px 유지) */
-.tt-press-sprite[data-kind="hana"] { width: 126px; }
-.tt-press-sprite[data-kind="daniel"] { width: 110px; }
-.tt-press-sprite[data-kind="ren"] { width: 128px; }
-.tt-press-sprite[data-kind="luna"] { width: 132px; }
+/* v10.0 — 소매까지 위로 넓힌 4인은 중앙 판(288px) 안에 여유롭게 들어오도록 폭 미세 조정(높이 ~200px 유지)
+   v10.1 — 굴리기💫 ↔ 라운드 N/25 알약 사이 최소 4px 이상 깔끔한 간격(실측 ~12px) 확보를 위해 소매 4인 높이를 5~8px 미세 축소 */
+.tt-press-sprite[data-kind="hana"] { width: 117px; }
+.tt-press-sprite[data-kind="daniel"] { width: 103px; }
+.tt-press-sprite[data-kind="ren"] { width: 120px; }
+.tt-press-sprite[data-kind="luna"] { width: 127px; }
 .tt-press-sprite.run { animation: ttPressRun 780ms steps(14, jump-end) both; }
 @keyframes ttPressRun { 0% { background-position: 0% 0%; } 100% { background-position: 100% 0%; } }
 .tt-press-btn.down { animation: ttPressBtnSquash 780ms ease-out both; }
@@ -2441,6 +2458,10 @@ body.tt-window-open .office-helper { display: none !important; }
   .tt-press-blur { padding: 1px 9px 3px; border-radius: 20px; }
   .tt-press-sprite { width: 106px; }
   .tt-press-sprite[data-kind="haru"] { width: 118px; }
+  .tt-press-sprite[data-kind="hana"] { width: 94px; }
+  .tt-press-sprite[data-kind="daniel"] { width: 82px; }
+  .tt-press-sprite[data-kind="ren"] { width: 96px; }
+  .tt-press-sprite[data-kind="luna"] { width: 102px; }
   .tt-press-label { font-size: 13.5px; }
   .tt-click-pop { font-size: 16px; }
   .tt-clk-stars { width: 16px; height: 16px; }
@@ -2448,7 +2469,7 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tt-press-sprite.run, .tt-press-btn.down, .tt-press-label, .tt-og-col.more::before, .tt-dice-dbl { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .tt-press-sprite.run, .tt-press-btn.down, .tt-press-label, .tt-og-col.more::before, .tt-dice-dbl, .tt-dice-stage.rolling .tt-dice-anim { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
   .tt-dice-layer.show, .tt-dice-layer.fade { animation-duration: 1ms !important; }
   .tt-center.clicked .tt-click-pop { animation-duration: 1ms !important; opacity: 1; }
   .tt-center.clicked .tt-clk-stars i { animation-duration: 1ms !important; opacity: 1; }
@@ -2474,12 +2495,12 @@ body.tt-window-open .office-helper { display: none !important; }
 
 /* ---------- (2) 💎 LV3 호텔 & 같은 색 그룹 독점 ×3 글로우 + 배지 ---------- */
 @keyframes ttLv3Glow {
-  0%, 100% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--own, #444), 0 0 8px 2px color-mix(in srgb, var(--own, #444) 68%, transparent), 0 0 0 1px rgba(255,225,110,.4), 0 2px 2px rgba(0,0,0,.32); }
-  50% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--own, #444), 0 0 16px 6px color-mix(in srgb, var(--own, #444) 86%, transparent), 0 0 28px 10px color-mix(in srgb, var(--own, #444) 46%, transparent), 0 2px 2px rgba(0,0,0,.32); }
+  0%, 100% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--oc, #444), 0 0 11px 4px color-mix(in srgb, var(--oc, #444) 84%, transparent), 0 0 22px 8px color-mix(in srgb, var(--oc, #444) 50%, transparent), 0 0 0 1px rgba(255,225,110,.4), 0 2px 2px rgba(0,0,0,.32); }
+  50% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--oc, #444), 0 0 16px 6px color-mix(in srgb, var(--oc, #444) 86%, transparent), 0 0 28px 10px color-mix(in srgb, var(--oc, #444) 46%, transparent), 0 2px 2px rgba(0,0,0,.32); }
 }
 @keyframes ttMonoGlow {
-  0%, 100% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--own, #444), 0 0 16px 5px color-mix(in srgb, var(--own, #444) 92%, transparent), 0 0 30px 10px color-mix(in srgb, var(--own, #444) 62%, transparent), 0 0 0 1.5px rgba(255,236,140,.75), 0 2px 2px rgba(0,0,0,.32); }
-  50% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--own, #444), 0 0 24px 9px color-mix(in srgb, var(--own, #444) 100%, #fff 0%), 0 0 46px 18px color-mix(in srgb, var(--own, #444) 72%, transparent), 0 0 0 2.5px #fff3a8, 0 0 22px 6px rgba(255,214,90,.85), 0 2px 2px rgba(0,0,0,.32); }
+  0%, 100% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--oc, #444), 0 0 16px 5px color-mix(in srgb, var(--oc, #444) 92%, transparent), 0 0 30px 10px color-mix(in srgb, var(--oc, #444) 62%, transparent), 0 0 0 1.5px rgba(255,236,140,.75), 0 2px 2px rgba(0,0,0,.32); }
+  50% { box-shadow: 0 0 0 1.4px #fff, 0 0 0 3px var(--oc, #444), 0 0 24px 9px color-mix(in srgb, var(--oc, #444) 100%, #fff 0%), 0 0 46px 18px color-mix(in srgb, var(--oc, #444) 72%, transparent), 0 0 0 2.5px #fff3a8, 0 0 22px 6px rgba(255,214,90,.85), 0 2px 2px rgba(0,0,0,.32); }
 }
 .tt-board .tt-t-city.owned.lv-3 { animation: ttLv3Glow 2.2s ease-in-out infinite; }
 .tt-board .tt-t-city.owned.mono { animation: ttMonoGlow 1.25s ease-in-out infinite; z-index: 3; }

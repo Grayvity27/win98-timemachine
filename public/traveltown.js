@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.1: 🎨 소유 땅 6인 색·글로우 1:1 통일 — 모든 소유 도시(LV0 토지 포함)의 테두리·이름 띠·가격 바·깃발·비비드 2단 글로우와 상단 4열 보유 땅 카드의 테두리·LV 배지를 말·프로필과 같은 단일 색 소스 TOKEN_COLOR(--oc)로 교체(다니엘 골드 #ffb300·렌 #00d26a는 진한 잉크 글씨로 대비 확보 · LV3 호텔·독점 ×3은 더 강한 펄스 글로우 그대로) · 📏 소매 긴 캐릭터(하나·다니엘·루나·렌) 손 버튼 폭 미세 조정 + 굴리기💫↔라운드 N/25 알약 사이 깔끔한 간격(≥4px, 실측 ~12px) · ?v=101 · update note v10.1(81)
    - v10.0: 🎲 캐릭터 카드 꾹 누르기(450ms 롱프레스) → 그 캐릭터 능력치 상세 팝업(맨 위 강조·5칸 게이지 · iOS 콜아웃/선택 차단 · 꾹 누른 뒤 click 무시로 중복 선택·인사 0) · 🎲 랜덤 캐릭터 선택 버튼(남의 캐릭터 제외·직전 캐릭터 제외 · select_01 즉시 재생) · 안내 문구 "꾹 누르면 능력치를 볼 수 있어요!" · 주사위 표시 중 손 버튼 페이드아웃 · 짧은 탭 선택+인사 v9.9 그대로 · ?v=100 · update note v10.0(80)
    - v9.9: 🔴 6인 6색 전용 실사 빨간 버튼(지후 파란 반장갑 · 하나 핑크 리본+히비스커스 꽃반지 · 다니엘 검은 정장 · 루나 라벤더 스팽글+보라 네일+자수정 반지 · 렌 올리브 그린 코트 · 하루 고양이 솜방망이 유지) — 손·메탈박스·빨간 돔 분리 누끼 15프레임 스트립(돔 눌림 20%+탄성 반동 · 780ms) · 🎙️ "환영합니다!" 6인 전원 보이스(welcome_01.mp3 · 하루 "환영합니다냥!") — 남의 땅 도착·통행료 발생 시 땅 주인 목소리 먼저 → 리액션 보이스 순차 재생 · 👋 로비 캐릭터 그리드 탭마다(고르기 전에도 · 이미 선택된 캐릭터도) 그 캐릭터 고유 인사 select_01.mp3 즉시 재생(6인 개별 대사 · v9.3 동일 음성·피치) · 🎲 새 럭셔리 왕실 주사위(금테·왕관/별 엠블럼·황금 글로우·바닥 반사 제거) 9프레임 시트 교체 · 🔤 트래블타운 전체 글꼴 Do Hyeon(도현 · OFL 자체 호스팅 woff2) 통일 · ?v=99 · update note v9.9(79)
    - v9.8: 🚀 대박 꿀잼 확장 팩 — 💎 LV3 호텔 숨쉬는 컬러 글로우 + 같은 색 그룹 독점 ×3 통행료·강렬한 글로우·×3 반짝 배지 · 🚀 미사일 폭파(포물선 비행·폭발 파티클·WebAudio 폭발음·빈 땅 초기화) · ⚡ 강제 인수권(도착 시 또는 카드 · 가치 1.5배) · 🌀 대지진(상/하/좌/우 한 줄 건물 1단계↓ · 화면 셰이크 · 보호막 방어) · 🎭 1등 소매치기(1등 현금 15% / 본인 1등이면 2등 10% 또는 +20,000G) · 🎯 주사위 숫자 지정권(다음 턴 1~6 눈·합계 2~12 지정 · 🎯 알약) · 🎪 피버 라운드(10·20라운드 전 세계 통행료 ×2 · 황금 네온 보드 · 🎪 피버 ×2 알약) · 😇 천사의 후원 · 🛡️ 황금 보호막 · 🏗️ 무료 증축 쿠폰 · 🤝 우정 동맹(2턴 서로 통행료 0원) · 🏦 담보 대출(가치 70% · 🔒 담보 · 🏦 빚 알약 5턴 · 110% 조기 상환 · 만기 은행 압류 · 긴급 담보 대출 구제 팝업) · ✈️ 세계여행 입체 여객기·뱅킹·하얀 이중 비행운·구름 통과·착륙 흔들림+타이어 연기 업그레이드 · ?v=98 · update note v9.8(78)
@@ -42,7 +43,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.0";
+  const VERSION = "10.1";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -62,6 +63,10 @@
   /* v10.0 — 보드 말(토큰 링)·아바타 링 전용 6인 비비드 네온 색 (기존 차분한 팔레트와 별도 · 핑크만큼 쨍하게!) */
   const TOKEN_COLOR = { jihu: "#1e90ff", hana: "#ff2e93", daniel: "#ffb300", luna: "#b44cff", ren: "#00d26a", haru: "#ff6a00" };
   const tokenColor = (charId) => TOKEN_COLOR[charId] || (CHARS[charId] ? CHARS[charId].color : "#2f8fe8");
+  /* v10.1 — 밝은 비비드 색(다니엘 골드·렌 에메랄드) 위 글씨는 진한 잉크로 대비 확보 · 나머지는 흰 글씨 */
+  const TOKEN_INK = { daniel: "#2b1800", ren: "#05361c" };
+  const tokenInk = (charId) => TOKEN_INK[charId] || "#ffffff";
+  const tokenInkSh = (charId) => (TOKEN_INK[charId] ? "0 1px 0 rgba(255,255,255,.42)" : "0 1px 1px rgba(0,0,0,.55)");
 
   const GROUPS = {
     kr:  { label: "한국",      color: "#2f8fe8" },
@@ -5576,8 +5581,29 @@
     </svg>`;
   }
 
-  /* v7.3 — 9프레임 왕실 주사위 롤링 스프라이트(3×3)를 롤 시작→눈금 확정(ROLL_PAUSE_MS) 동안 재생 */
-  const DICE_SHEET_URL = "/traveltown/dice/dice-sheet.png?v=99";
+  /* v7.3 — 9프레임 왕실 주사위 롤링 스프라이트(3×3)를 롤 시작→눈금 확정 동안 재생
+     v10.1 — 사용자가 보낸 6개 왕실 주사위 GIF(FDFEC4B4·96427494·A0B6A62A·20788D44·A3097DA3·6D0C860D)를 모두 시트로 만든 뒤
+             굴릴 때마다 6종 중 하나를 랜덤 선택(직전 시트 제외) · seq 기반 해시로 멀티에서도 같은 시트 · 6장 사전 로드(깜빡임 0) · 0.95s 토스 애니메이션 */
+  const DICE_ROLL_MS = 950;                                 /* v10.1 — 토스 애니메이션 0.95s */
+  const DICE_SHEET_URLS = [0, 1, 2, 3, 4, 5].map((i) => `/traveltown/dice/dice-sheet-${i}.png?v=101`);
+  const DICE_SHEET_URL = DICE_SHEET_URLS[0];
+  const diceSheetImgs = DICE_SHEET_URLS.map((u) => { const im = new Image(); im.src = u; return im; });
+  let diceSheetIdx = 0, lastDiceSheet = -1;
+  function pickDiceSheet(seq) {
+    const n = DICE_SHEET_URLS.length;
+    const s = (seq | 0) || 0;
+    let x = Math.imul((s + 0x9e3779b9) | 0, 0x27d4eb2d) >>> 0;
+    x = (x ^ (x >>> 15)) >>> 0; x = Math.imul(x, 0x2c1b3c6d) >>> 0; x = (x ^ (x >>> 12)) >>> 0;
+    let idx = x % n;
+    if (idx === lastDiceSheet) idx = (idx + 1 + (x % (n - 1))) % n;     /* 직전과 다른 시트 우선 */
+    lastDiceSheet = idx; diceSheetIdx = idx;
+    return idx;
+  }
+  function applyDiceSheet(idx) {
+    const el = $("ttDiceAnim"); if (!el) return;
+    el.style.backgroundImage = `url("${DICE_SHEET_URLS[idx] || DICE_SHEET_URL}")`;
+    el.dataset.sheet = String(idx);
+  }
   function applyDiceAnimFrame(f) {
     const el = $("ttDiceAnim"); if (!el) return;
     const col = f % 3, row = Math.floor(f / 3) % 3;
@@ -5593,8 +5619,9 @@
     const layer = $("ttDiceLayer"); if (layer) { layer.classList.add("show"); layer.classList.remove("fade"); }
     const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show"); sum.innerHTML = ""; }
     const ctr = $("ttCenter"); if (ctr) ctr.classList.add("dice-show");
+    applyDiceSheet(pickDiceSheet(G && G.dice ? G.dice.seq : 0));
     applyDiceAnimFrame(0);
-    const total = window.__ttFast ? 90 : ROLL_PAUSE_MS;
+    const total = window.__ttFast ? 90 : DICE_ROLL_MS;
     const stepMs = Math.max(40, Math.round(total / 9));
     diceFrameTimer = setInterval(() => {
       diceAnimFrame = (diceAnimFrame + 1) % 9;
@@ -5719,7 +5746,7 @@
         else if (t.c === 9) el.classList.add("tt-e-right");
       } else if ((t.r === 0 || t.r === 8) && (t.c === 0 || t.c === 9)) el.classList.add("tt-e-corner");
       let inner = "";
-      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="#fff"/></svg></span><span class="tt-tile-x3" aria-hidden="true">×3</span><span class="tt-tile-lock" aria-hidden="true">🔒<b>담보</b></span>`;
+      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="currentColor"/></svg></span><span class="tt-tile-x3" aria-hidden="true">×3</span><span class="tt-tile-lock" aria-hidden="true">🔒<b>담보</b></span>`;
       else if (t.type === "tax") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">세금</span><span class="tt-tile-price">10,000</span>`;
       else if (t.type === "start") inner = `<span class="tt-tile-ico">🏁</span><span class="tt-tile-name">출발</span><span class="tt-tile-sub">→</span>`;
       else if (t.type === "travel") inner = `<span class="tt-tile-ico">✈️</span><span class="tt-tile-name">세계<br>여행</span>`;
@@ -6676,7 +6703,7 @@
     /* 렌더 전 현재 스크롤 위치 기억 */
     el.querySelectorAll(".tt-og-list").forEach((l) => { const pid = l.dataset.ogList; if (pid) ogScrollTops[pid] = l.scrollTop; });
     const html = ids.map((pid) => {
-      const p = G.players[pid], c = charOf(p);
+      const p = G.players[pid];
       const owned = CITY_IDS.filter((i) => G.tiles[i] && G.tiles[i].owner === pid);
       if (!owned.length) return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-none">🏙 없음</div></div>`;
       const chips = owned.map((i) => {
@@ -6686,7 +6713,7 @@
         /* v9.8 — 독점 ×3 배지 · 🔒 담보 배지 */
         const mono = ownsWholeGroup(p, tile.group);
         const coll = !!t.collateral;
-        return `<span class="tt-og-chip${fl ? " flash" : ""}${mono ? " mono" : ""}${coll ? " coll" : ""}" data-i="${i}" data-lv="${t.level}" data-mono="${mono ? 1 : 0}" data-coll="${coll ? 1 : 0}" style="--own:${c.color}" title="${escapeHtml(tile.name)} · LV${t.level} ${LEVEL_NAMES[t.level]} · 통행료 ${fmtN(toll)}G${mono ? " · 독점 ×3" : ""}${coll ? " · 🔒 담보" : ""}"><b class="tt-og-name">${escapeHtml(tile.name)}</b><i class="tt-og-lv">LV${t.level}</i>${mono ? `<i class="tt-og-x3">×3</i>` : ""}${coll ? `<i class="tt-og-lock" aria-label="담보">🔒</i>` : ""}<em class="tt-og-toll">${toll > 0 ? fmtTollShort(toll) : "—"}</em></span>`;
+        return `<span class="tt-og-chip${fl ? " flash" : ""}${mono ? " mono" : ""}${coll ? " coll" : ""}" data-i="${i}" data-lv="${t.level}" data-mono="${mono ? 1 : 0}" data-coll="${coll ? 1 : 0}" style="--own:${tokenColor(p.charId)};--oc:${tokenColor(p.charId)};--ink:${tokenInk(p.charId)};--ink-sh:${tokenInkSh(p.charId)}" title="${escapeHtml(tile.name)} · LV${t.level} ${LEVEL_NAMES[t.level]} · 통행료 ${fmtN(toll)}G${mono ? " · 독점 ×3" : ""}${coll ? " · 🔒 담보" : ""}"><b class="tt-og-name">${escapeHtml(tile.name)}</b><i class="tt-og-lv">LV${t.level}</i>${mono ? `<i class="tt-og-x3">×3</i>` : ""}${coll ? `<i class="tt-og-lock" aria-label="담보">🔒</i>` : ""}<em class="tt-og-toll">${toll > 0 ? fmtTollShort(toll) : "—"}</em></span>`;
       }).join("");
       return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-list" data-og-list="${escapeHtml(pid)}">${chips}</div></div>`;
     }).join("");
@@ -7098,7 +7125,12 @@
         const ownP = st.owner ? G.players[st.owner] : null;
         el.classList.toggle("owned", !!ownP);
         el.classList.remove("lv-0", "lv-1", "lv-2", "lv-3");
-        if (ownP) { el.classList.add("lv-" + st.level); el.style.setProperty("--own", charOf(ownP).color); }
+        if (ownP) {
+          const tc = tokenColor(ownP.charId);
+          el.classList.add("lv-" + st.level);
+          el.style.setProperty("--own", tc); el.style.setProperty("--oc", tc);
+          el.style.setProperty("--ink", tokenInk(ownP.charId)); el.style.setProperty("--ink-sh", tokenInkSh(ownP.charId));
+        }
         /* v8.9 — 보유 땅 칩: 새로 사거나(주인 변경) 레벨업하면 그 열의 도시 칩을 금빛으로 반짝 */
         const prevLv = lastCityLv[i];
         const prevOwner = lastCityOwner[i] || null;
@@ -7696,7 +7728,9 @@
     lobbyConn: () => lobbyConn,
     _lobbyPeers: () => lobbyPeersRaw,
     _quickMatch: quickMatch,
-    diceAnim: () => ({ active: diceAnimActive, frame: diceAnimFrame, frames: 9, seq: lastDiceSeq, d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, sheet: DICE_SHEET_URL }),
+    diceAnim: () => ({ active: diceAnimActive, frame: diceAnimFrame, frames: 9, seq: lastDiceSeq, d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, sheet: DICE_SHEET_URLS[diceSheetIdx] || DICE_SHEET_URL, sheetIdx: diceSheetIdx, sheetCount: DICE_SHEET_URLS.length, sheets: DICE_SHEET_URLS.slice(), rollMs: DICE_ROLL_MS }),
+    diceSheets: () => DICE_SHEET_URLS.slice(),
+    dicePreload: () => diceSheetImgs.map((im) => ({ src: im.src, complete: im.complete, w: im.naturalWidth, h: im.naturalHeight })),
     _royalDie: (v, emblem) => royalDieSvg(v, emblem || "crown"),
     /* v7.4 — 새 배너·세계지도 보드 아트 검증 API */
     boardArt: () => { const bn = document.querySelector(".tt-hero-banner img"), cn = document.querySelector(".tt-center");
@@ -7715,6 +7749,7 @@
     longPressMs: () => CHAR_LP_MS,
     tokenColors: () => Object.assign({}, TOKEN_COLOR),
     tokenColorOf: (cid) => tokenColor(cid),
+    tokenInkOf: (cid) => tokenInk(cid),
     charDetailState: () => {
       const m = $("ttModal"), b = $("ttModalBody");
       const rows = b ? Array.from(b.querySelectorAll(".tt-cd-row")) : [];
