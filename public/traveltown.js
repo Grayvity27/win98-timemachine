@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.8: 🐱 하루(haru) 고유 GIF 7종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair → SpriteAnim 5인 체제 완성!) · 흰 털 고양이 보호: isnet-general-use 마스크 + 밝기 기반 흰 털 구제(rescue) + 화남 마크(redness)/우울선·안개(blueness) 색상 알파 · 댄스는 isnet-anime∩general 마스크+모폴로지 opening으로 네온 D·빔 제거 · ?v=88 · update note v8.8(68)
    - v8.7: 💜 루나(luna) 고유 GIF 6종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·sad·despair1·despair → SpriteAnim 4인 체제 완성!) · 댄스는 isnet-general-use 세그멘테이션 + 네온 'D' 루프/빔 정리로 캐릭터만 누끼 · 💰 HUD 보유 금액 롤링 카운터(MoneyRoller: 0.55~0.95s easeOutCubic 카운트업/다운 + ±금액 플로팅 뱃지 + 상승 틱-띠링/하강 톡톡툭 moneyTick SFX) · 레벨업 건너뛰기 버튼을 상태 바 위 전용 위치로 옮겨 턴 문구와 겹침 해결 · ?v=87 · update note v8.7(67)
    - v8.6: ✨ 하나·다니엘 투명 누끼 모션(하나 5종·다니엘 6종 → SpriteAnim 공용 14시트) · #14980 리액션을 보드 위가 아니라 상단 HUD 프로필 카드에서 인플레이스 팝아웃(중앙 어두운 오버레이 제거·보드 100% 밝게, ±금액·감정 뱃지 동시 반응) · LV0 토지 통행료 15% 버그 수정(TOLL_PCT [0.15,0.25,0.5,1.0]) · 소유 땅 2.6px 굵은 주인 색 테두리+틴트+주인 색 가격 바 · LV0 도시 랜드마크 보존+깃발 · LV1~3 큰 입체 건물+코너 엠블럼 · 프로필 아래 보유 땅 미니 표(도시·LV·통행료·레벨업 하이라이트) · 레벨업 빛기둥·마법진을 해당 도시 타일 위로 로컬라이즈 · 받침 자동 조사 · 게임 중 X 닫기 완전 정리 · ?v=86 · update note v8.6(66)
    - v8.5: 🕺 지후(jihu) 투명 누끼 16프레임 무테두리 풀 애니메이션(JihuAnim) — 사용자가 보낸 16프레임 GIF 3종(idle·chill·dance)의 체크무늬 배경을 외곽 플러드필 + 1px 안티에일리어싱 언매트로 깨끗이 제거하고 16프레임 바닥 앵커(발끝/의자 밑변) 정렬 → 4×4 240px 셀 WebP RGBA 시트(sprites/jihu-*.webp) · preload+decode 후 재생 · requestAnimationFrame 타이밍 + 프레임 경계 34% 짧은 알파 크로스페이드 · 무테두리(흰 사각 배경·카드 액자 제거, drop-shadow + 둥둥 바운스) · 리액션 분할/단독·미니 팝·HUD 칩·우승 포디움·로비 선택/좌석/상세 아바타 적용 · 통행료 받는 지후=chill(선글라스+포도주스 건배), 기쁨·독점·우승=dance, 기본=idle · 절망/슬픔·분노·놀람은 기존 emotions 유지 · ?v=85 · update note v8.5(65)
@@ -29,7 +30,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.7";
+  const VERSION = "8.8";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -260,7 +261,7 @@
      · GPU 합성(translateZ(0)) · prefers-reduced-motion → 정지 프레임
      · 무대: 로비 선택·좌석·상세 · HUD 프로필 카드(인플레이스 팝아웃) · 우승 포디움
   ============================================================ */
-  const SPR_CHARS = ["jihu", "hana", "daniel", "luna"];
+  const SPR_CHARS = ["jihu", "hana", "daniel", "luna", "haru"];
   const SPRITES = {
     "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=86",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
     "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
@@ -282,6 +283,13 @@
     "luna:sad":     { src: "/traveltown/sprites/luna-sad.webp?v=87",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
     "luna:despair1": { src: "/traveltown/sprites/luna-despair1.webp?v=87", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
     "luna:despair": { src: "/traveltown/sprites/luna-despair.webp?v=87", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:idle":    { src: "/traveltown/sprites/haru-idle.webp?v=88",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:chill":   { src: "/traveltown/sprites/haru-chill.webp?v=88",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:dance":   { src: "/traveltown/sprites/haru-dance.webp?v=88",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "haru:walk":    { src: "/traveltown/sprites/haru-walk.webp?v=88",    frames: 15, cols: 4, rows: 4, cell: 240, step: 170 },
+    "haru:sad":     { src: "/traveltown/sprites/haru-sad.webp?v=88",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:despair1": { src: "/traveltown/sprites/haru-despair1.webp?v=88", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:despair": { src: "/traveltown/sprites/haru-despair.webp?v=88",  frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
   };
   const sprHas = (charId, anim) => !!(charId && anim && SPRITES[charId + ":" + anim]);
   const JIHU_XFADE = 0.34; /* 프레임 경계 앞 34% 구간만 이전→다음 프레임 알파 크로스페이드 */
@@ -292,7 +300,19 @@
      · 루나(v8.7): 절망(despair2/3) → despair(바닥 엎드림) · despair1(멘붕 머리 감싸기) → despair1
        · 분노(anger+눈물) → sad · 놀람(shock) → idle(!! 놀란 전신) · 통행료 지불자 → sad/despair/despair1
      · 미니 팝(작은 반응) 기쁨 → 하나 happy · 다니엘 walk · 루나 dance
+     · 하루(v8.8): 통행료 받는 하루=chill(리클라이너+포도주스) · 기쁨/신남·우승=dance(BAD 댄스)
+       · 통행료 지불자·슬픔/분노=sad(버럭) · despair1(머리 쥐고 멘붕)=despair1 · despair2/3(바닥 엎드림)=despair
+       · 놀람(shock)=walk(!! 깜짝 점프) · 기본/로비/선택/좌석/HUD=idle
      · 기본/인사/로비/선택/좌석/HUD → idle · 나머지(놀람 등)는 기존 emotions 유지 */
+  function haruReactionAnim(expr) {
+    if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
+    if (expr === "idle") return "idle";
+    if (expr === "despair2" || expr === "despair3") return "despair";
+    if (expr === "despair1") return "despair1";
+    if (expr === "anger") return "sad";
+    if (expr === "shock") return "walk";
+    return "sad";
+  }
   function lunaReactionAnim(expr) {
     if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
     if (expr === "idle") return "idle";
@@ -310,11 +330,13 @@
     if (ctx.kind === "toll" && ctx.side === "payer") {
       if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
       if (charId === "luna") return lunaReactionAnim(expr);
+      if (charId === "haru") return haruReactionAnim(expr);
       return "";
     }
     if (ctx.kind === "single" || ctx.kind === "bankrupt") {
       if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
       if (charId === "luna") return lunaReactionAnim(expr);
+      if (charId === "haru") return haruReactionAnim(expr);
     }
     if (expr === "idle") return "idle";
     if (expr === "joy1" || expr === "joy2" || expr === "joy3") {
@@ -322,6 +344,7 @@
         if (charId === "hana") return "happy";
         if (charId === "daniel") return "walk";
         if (charId === "luna") return "dance";
+        if (charId === "haru") return "dance";
       }
       return "dance";
     }
@@ -334,6 +357,12 @@
       if (expr === "despair1") return "despair1";
       if (expr === "anger") return "sad";
       if (expr === "shock") return "idle";
+    }
+    if (charId === "haru") {
+      if (expr === "despair2" || expr === "despair3") return "despair";
+      if (expr === "despair1") return "despair1";
+      if (expr === "anger") return "sad";
+      if (expr === "shock") return "walk";
     }
     return "";
   }
