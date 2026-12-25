@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.7: 💜 루나(luna) 고유 GIF 6종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·sad·despair1·despair → SpriteAnim 4인 체제 완성!) · 댄스는 isnet-general-use 세그멘테이션 + 네온 'D' 루프/빔 정리로 캐릭터만 누끼 · 💰 HUD 보유 금액 롤링 카운터(MoneyRoller: 0.55~0.95s easeOutCubic 카운트업/다운 + ±금액 플로팅 뱃지 + 상승 틱-띠링/하강 톡톡툭 moneyTick SFX) · 레벨업 건너뛰기 버튼을 상태 바 위 전용 위치로 옮겨 턴 문구와 겹침 해결 · ?v=87 · update note v8.7(67)
    - v8.6: ✨ 하나·다니엘 투명 누끼 모션(하나 5종·다니엘 6종 → SpriteAnim 공용 14시트) · #14980 리액션을 보드 위가 아니라 상단 HUD 프로필 카드에서 인플레이스 팝아웃(중앙 어두운 오버레이 제거·보드 100% 밝게, ±금액·감정 뱃지 동시 반응) · LV0 토지 통행료 15% 버그 수정(TOLL_PCT [0.15,0.25,0.5,1.0]) · 소유 땅 2.6px 굵은 주인 색 테두리+틴트+주인 색 가격 바 · LV0 도시 랜드마크 보존+깃발 · LV1~3 큰 입체 건물+코너 엠블럼 · 프로필 아래 보유 땅 미니 표(도시·LV·통행료·레벨업 하이라이트) · 레벨업 빛기둥·마법진을 해당 도시 타일 위로 로컬라이즈 · 받침 자동 조사 · 게임 중 X 닫기 완전 정리 · ?v=86 · update note v8.6(66)
    - v8.5: 🕺 지후(jihu) 투명 누끼 16프레임 무테두리 풀 애니메이션(JihuAnim) — 사용자가 보낸 16프레임 GIF 3종(idle·chill·dance)의 체크무늬 배경을 외곽 플러드필 + 1px 안티에일리어싱 언매트로 깨끗이 제거하고 16프레임 바닥 앵커(발끝/의자 밑변) 정렬 → 4×4 240px 셀 WebP RGBA 시트(sprites/jihu-*.webp) · preload+decode 후 재생 · requestAnimationFrame 타이밍 + 프레임 경계 34% 짧은 알파 크로스페이드 · 무테두리(흰 사각 배경·카드 액자 제거, drop-shadow + 둥둥 바운스) · 리액션 분할/단독·미니 팝·HUD 칩·우승 포디움·로비 선택/좌석/상세 아바타 적용 · 통행료 받는 지후=chill(선글라스+포도주스 건배), 기쁨·독점·우승=dance, 기본=idle · 절망/슬픔·분노·놀람은 기존 emotions 유지 · ?v=85 · update note v8.5(65)
    - v8.3: ✨ 레벨업 연출을 황금 빛기둥·룬 마법진·LEVEL UP! 엠블럼으로 리뉴얼(LevelUpFx 캔버스 60fps) — 소환(다크 비네트+회전 룬 마법진) → 강림(하늘에서 꽂히는 주황-황금 빛기둥·4px 흔들림·이중 충격파·십자 반짝별) → 절정(황금 왕관·월계수 LEVEL UP! 엠블럼 펀치인·렌즈 플레어·광택 스윕) → 여운(빛기둥 소멸·별 흩어짐·보드 타일 건물 톡!) · LV0→LV1/LV1→LV2 배지·LV3 MAX! · WebAudio 강림/임팩트 사운드(levelupBeam) · 남녀 음성 유지 · reduced-motion 정지 구도
@@ -28,7 +29,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.6";
+  const VERSION = "8.7";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -259,7 +260,7 @@
      · GPU 합성(translateZ(0)) · prefers-reduced-motion → 정지 프레임
      · 무대: 로비 선택·좌석·상세 · HUD 프로필 카드(인플레이스 팝아웃) · 우승 포디움
   ============================================================ */
-  const SPR_CHARS = ["jihu", "hana", "daniel"];
+  const SPR_CHARS = ["jihu", "hana", "daniel", "luna"];
   const SPRITES = {
     "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=86",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
     "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
@@ -275,15 +276,32 @@
     "daniel:chill": { src: "/traveltown/sprites/daniel-chill.webp?v=86", frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
     "daniel:sad":   { src: "/traveltown/sprites/daniel-sad.webp?v=86",   frames: 8,  cols: 4, rows: 2, cell: 240, step: 180 },
     "daniel:despair": { src: "/traveltown/sprites/daniel-despair.webp?v=86", frames: 8, cols: 4, rows: 2, cell: 240, step: 170 },
+    "luna:idle":    { src: "/traveltown/sprites/luna-idle.webp?v=87",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:chill":   { src: "/traveltown/sprites/luna-chill.webp?v=87",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:dance":   { src: "/traveltown/sprites/luna-dance.webp?v=87",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "luna:sad":     { src: "/traveltown/sprites/luna-sad.webp?v=87",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:despair1": { src: "/traveltown/sprites/luna-despair1.webp?v=87", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:despair": { src: "/traveltown/sprites/luna-despair.webp?v=87", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
   };
   const sprHas = (charId, anim) => !!(charId && anim && SPRITES[charId + ":" + anim]);
   const JIHU_XFADE = 0.34; /* 프레임 경계 앞 34% 구간만 이전→다음 프레임 알파 크로스페이드 */
-  /* v8.6 — 모션 매핑 (지후·하나·다니엘 공용):
+  /* v8.6 — 모션 매핑 (지후·하나·다니엘·루나 4인 공용):
      · 통행료 '받는 쪽'(owner) → chill (선글라스 + 포도주스 건배)
-     · 기쁨/신남(joy1~3) → dance — 지후·하나·다니엘
+     · 기쁨/신남(joy1~3) → dance — 지후·하나·다니엘·루나
      · 다니엘 절망(despair2/3) → despair, 슬픔·분노(anger/despair1)·파산 → sad
-     · 미니 팝(작은 반응) 기쁨 → 하나 happy · 다니엘 walk
+     · 루나(v8.7): 절망(despair2/3) → despair(바닥 엎드림) · despair1(멘붕 머리 감싸기) → despair1
+       · 분노(anger+눈물) → sad · 놀람(shock) → idle(!! 놀란 전신) · 통행료 지불자 → sad/despair/despair1
+     · 미니 팝(작은 반응) 기쁨 → 하나 happy · 다니엘 walk · 루나 dance
      · 기본/인사/로비/선택/좌석/HUD → idle · 나머지(놀람 등)는 기존 emotions 유지 */
+  function lunaReactionAnim(expr) {
+    if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
+    if (expr === "idle") return "idle";
+    if (expr === "despair2" || expr === "despair3") return "despair";
+    if (expr === "despair1") return "despair1";
+    if (expr === "anger") return "sad";
+    if (expr === "shock") return "idle";
+    return "sad";
+  }
   function spriteAnimFor(charId, expr, ctx) {
     if (!SPR_CHARS.includes(charId)) return "";
     ctx = ctx || {};
@@ -291,22 +309,31 @@
     if (ctx.kind === "toll" && ctx.side === "owner") return sprHas(charId, "chill") ? "chill" : "";
     if (ctx.kind === "toll" && ctx.side === "payer") {
       if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
+      if (charId === "luna") return lunaReactionAnim(expr);
       return "";
     }
     if (ctx.kind === "single" || ctx.kind === "bankrupt") {
       if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
+      if (charId === "luna") return lunaReactionAnim(expr);
     }
     if (expr === "idle") return "idle";
     if (expr === "joy1" || expr === "joy2" || expr === "joy3") {
       if (ctx.kind === "pop") {
         if (charId === "hana") return "happy";
         if (charId === "daniel") return "walk";
+        if (charId === "luna") return "dance";
       }
       return "dance";
     }
     if (charId === "daniel") {
       if (expr === "despair2" || expr === "despair3") return "despair";
       if (expr === "despair1" || expr === "anger") return "sad";
+    }
+    if (charId === "luna") {
+      if (expr === "despair2" || expr === "despair3") return "despair";
+      if (expr === "despair1") return "despair1";
+      if (expr === "anger") return "sad";
+      if (expr === "shock") return "idle";
     }
     return "";
   }
@@ -487,6 +514,217 @@
   }
   function jihuCanvasHtml(anim, opts) { return spriteCanvasHtml("jihu", anim, opts); }
   function charCanvasHtml(charId, anim, opts) { return spriteCanvasHtml(charId, anim, opts); }
+
+  /* ============================================================
+     💰 v8.7 — HUD 프로필 카드 보유 금액 롤링 카운터(MoneyRoller) + ±금액 플로팅 뱃지
+       · 돈이 바뀌면 즉시 점프하지 않고 이전 표시값 → 새 값으로 0.55~0.95초 easeOutCubic 카운트업/다운
+       · + 는 초록/금빛 글로우·살짝 확대 펄스, - 는 빨강 글로우·살짝 흔들림
+       · 카드 금액 위에서 '+3,000G'(초록·금빛) / '-20,000G'(빨강) 뱃지가 둥실 떠오르며 페이드아웃
+         (같은 플레이어에 연속 변화가 오면 뱃지 하나로 합산·재갱신 → 겹침 없음)
+       · 효과음 moneyTick(SFX): + 는 상승 틱틱틱-띠링!, - 는 하강 톡톡툭 (전역 소리 끔 존중·동시 제한)
+  ============================================================ */
+  const MoneyRoller = (function () {
+    const st = {};        /* pid -> { shown, from, to, t0, dur, dir, active, lastAt } */
+    const els = {};       /* pid -> .tt-chip-money element */
+    const badges = {};    /* pid -> { el, delta, dir, timer } */
+    const pending = [];   /* [{ pid, delta, dir }] — HUD 재렌더 직후 뱃지 스폰 대기 */
+    let raf = 0;
+    const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+    const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3);
+    function fmtMoney(v) { return Math.max(0, Math.round(v)).toLocaleString("en-US") + "G"; }
+    function durFor(delta) {
+      const a = Math.abs(delta) || 0;
+      if (a >= 200000) return 950;
+      if (a >= 100000) return 880;
+      if (a >= 50000) return 820;
+      if (a >= 20000) return 760;
+      if (a >= 10000) return 700;
+      if (a >= 3000) return 650;
+      return 580;
+    }
+    function valAt(s, t) {
+      if (!s) return 0;
+      if (!s.active) return s.to;
+      const p = Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur)));
+      if (p >= 1) return s.to;
+      return s.from + (s.to - s.from) * easeOutCubic(p);
+    }
+    function clearBadge(pid) {
+      const b = badges[pid]; if (!b) return;
+      clearTimeout(b.timer);
+      if (b.el && b.el.parentNode) b.el.parentNode.removeChild(b.el);
+      delete badges[pid];
+    }
+    function reset() {
+      Object.keys(st).forEach((k) => delete st[k]);
+      Object.keys(els).forEach((k) => delete els[k]);
+      Object.keys(badges).forEach((k) => clearBadge(k));
+      pending.length = 0;
+      if (raf) { try { cancelAnimationFrame(raf); } catch (e) {} raf = 0; }
+    }
+    function curEl(pid) {
+      const el = els[pid];
+      if (el && !el.isConnected) { delete els[pid]; return null; }
+      return el || null;
+    }
+    /* G의 각 플레이어 money를 이전 목표값과 비교 → 바뀌었으면 롤 시작 + 뱃지/사운드 예약 */
+    function observe(G) {
+      if (!G || !G.players) return;
+      const t = now();
+      (G.order || Object.keys(G.players)).forEach((pid) => {
+        const p = G.players[pid]; if (!p) return;
+        const m = Math.max(0, Math.round(Number(p.money) || 0));
+        let s = st[pid];
+        if (!s) { st[pid] = { shown: m, from: m, to: m, t0: 0, dur: 0, dir: 0, active: false, lastAt: 0 }; return; }
+        if (m === s.to && !(p.bankrupt && s.active)) return;
+        if (p.bankrupt) {
+          /* 파산: 숫자 대신 '파산' 표시 — 직전 목표값에서 0으로 줄었다면 뱃지·소리만 남긴다 */
+          if (m !== s.to) {
+            const d = m - s.to;
+            pending.push({ pid: pid, delta: d, dir: -1 });
+            if (d !== 0) { try { SFX.play("moneyTick", { dir: -1, dur: durFor(d), delta: d }); } catch (e) {} }
+          }
+          s.shown = m; s.from = m; s.to = m; s.active = false; s.dir = 0;
+          return;
+        }
+        if (m === s.to) return;
+        const cur = valAt(s, t);
+        const delta = m - s.to;
+        const dir = delta >= 0 ? 1 : -1;
+        s.from = cur; s.to = m; s.t0 = t; s.dur = durFor(delta); s.dir = dir; s.active = true; s.shown = cur; s.lastAt = t;
+        if (delta !== 0) {
+          pending.push({ pid: pid, delta: delta, dir: dir });
+          try { SFX.play("moneyTick", { dir: dir, dur: s.dur, delta: delta }); } catch (e) {}
+        }
+      });
+      kick();
+    }
+    function paint(pid, t) {
+      const s = st[pid]; if (!s || !s.active) return;
+      const el = curEl(pid);
+      const p = Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur)));
+      const v = s.from + (s.to - s.from) * easeOutCubic(p);
+      s.shown = v;
+      if (p < 1) { if (el) el.textContent = fmtMoney(v); return; }
+      /* 완료 */
+      s.active = false; s.shown = s.to; s.from = s.to;
+      if (el) {
+        el.textContent = fmtMoney(s.to);
+        el.classList.remove("roll-up", "roll-down");
+        const done = s.dir > 0 ? "roll-done-up" : "roll-done-down";
+        el.classList.add(done);
+        setTimeout(() => { try { el.classList.remove(done); } catch (e) {} }, 380);
+      }
+    }
+    function anyActive(t) { return Object.keys(st).some((k) => st[k].active && t < st[k].t0 + st[k].dur); }
+    function kick() {
+      if (raf) return;
+      raf = requestAnimationFrame(function loop() {
+        raf = 0;
+        const t = now();
+        Object.keys(st).forEach((pid) => paint(pid, t));
+        if (anyActive(t)) raf = requestAnimationFrame(loop);
+      });
+    }
+    function fxLayer() {
+      let layer = app.querySelector("#ttMoneyFx");
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.id = "ttMoneyFx"; layer.className = "tt-money-fx"; layer.setAttribute("aria-hidden", "true");
+        app.appendChild(layer);
+      }
+      return layer;
+    }
+    function positionBadge(be, moneyEl) {
+      const ar = app.getBoundingClientRect();
+      const mr = moneyEl.getBoundingClientRect();
+      const x = mr.left - ar.left + mr.width / 2;
+      const y = mr.top - ar.top - 3;
+      be.style.left = Math.round(x) + "px";
+      be.style.top = Math.round(y) + "px";
+    }
+    function spawnBadge(pid, delta, dir) {
+      if (!delta) return;
+      const el = curEl(pid); if (!el) return;
+      const host = el.closest(".tt-chip"); if (!host) return;
+      let b = badges[pid];
+      if (b) {
+        /* 같은 플레이어 뱃지가 떠 있는 중이면 하나로 재갱신 → 겹침 없음
+           (같은 방향이면 합산, 반대 방향이면 새 변화로 교체) */
+        clearTimeout(b.timer);
+        b.delta = (b.dir === dir) ? (b.delta + delta) : delta;
+        b.dir = b.delta >= 0 ? 1 : -1;
+        const be = b.el;
+        be.className = "tt-money-float " + (b.dir > 0 ? "up" : "down");
+        be.querySelector("b").textContent = (b.dir > 0 ? "+" : "-") + Math.abs(Math.round(b.delta)).toLocaleString("en-US") + "G";
+        positionBadge(be, el);
+        void be.offsetWidth;
+        be.classList.add("go");
+        b.timer = setTimeout(() => clearBadge(pid), 1300);
+        return;
+      }
+      const layer = fxLayer();
+      const be = document.createElement("span");
+      be.className = "tt-money-float " + (dir > 0 ? "up" : "down");
+      be.dataset.moneyBadge = pid;
+      be.innerHTML = "<b>" + ((dir > 0 ? "+" : "-") + Math.abs(Math.round(delta)).toLocaleString("en-US") + "G") + "</b>";
+      layer.appendChild(be);
+      positionBadge(be, el);
+      void be.offsetWidth;
+      be.classList.add("go");
+      const timer = setTimeout(() => clearBadge(pid), 1300);
+      badges[pid] = { el: be, delta: delta, dir: dir, timer: timer };
+    }
+    /* HUD innerHTML 재구성 직후: 금액 엘리먼트 재바인딩 + 대기 중 뱃지 스폰 + 롤 시작 */
+    function bind(hud) {
+      if (!hud) return;
+      const t = now();
+      hud.querySelectorAll(".tt-chip-money[data-money-pid]").forEach((el) => {
+        const pid = el.dataset.moneyPid;
+        const s = st[pid]; if (!s) return;
+        els[pid] = el;
+        if (s.active) {
+          el.textContent = fmtMoney(valAt(s, t));
+          el.classList.add(s.dir > 0 ? "roll-up" : "roll-down");
+        }
+      });
+      if (pending.length) {
+        const items = pending.splice(0, pending.length);
+        items.forEach((it) => spawnBadge(it.pid, it.delta, it.dir));
+      }
+      kick();
+    }
+    function text(pid, money) {
+      const s = st[pid];
+      if (!s) return fmtMoney(money);
+      return fmtMoney(valAt(s, now()));
+    }
+    function cls(pid) {
+      const s = st[pid];
+      if (!s || !s.active) return "";
+      return s.dir > 0 ? " roll-up" : " roll-down";
+    }
+    function state() {
+      const t = now();
+      const players = {};
+      Object.keys(st).forEach((k) => {
+        const s = st[k];
+        players[k] = { shown: Math.round(valAt(s, t)), from: Math.round(s.from), to: Math.round(s.to), dir: s.dir,
+          active: !!(s.active && t < s.t0 + s.dur), dur: s.dur,
+          progress: s.active ? +Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur))).toFixed(3) : 1, lastAt: Math.round(s.lastAt || 0) };
+      });
+      const bd = Object.keys(badges).map((k) => {
+        const b = badges[k];
+        const el = b.el;
+        const r = el ? el.getBoundingClientRect() : null;
+        return { pid: k, delta: b.delta, dir: b.dir, text: el ? el.textContent : "", cls: el ? el.className : "",
+          rect: r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), op: +(Number(el ? getComputedStyle(el).opacity : 0) || 0).toFixed(2) } : null };
+      });
+      return { now: Math.round(t), players: players, badges: bd, bound: Object.keys(els).filter((k) => els[k] && els[k].isConnected).length,
+        texts: Object.keys(els).reduce((o, k) => { o[k] = els[k] && els[k].isConnected ? els[k].textContent : null; return o; }, {}) };
+    }
+    return { observe, bind, text, cls, reset, state };
+  })();
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
   const josaRo = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return (c % 28 === 0 || c % 28 === 8) ? "로" : "으로"; };
   /* v8.6 — 받침 자동 판별: "오사카을(를)" 대신 "오사카를", "서울을", "파리를" */
@@ -524,6 +762,7 @@
     let ac = null, master = null;
     const log = [];
     let lastSound = "";
+    let lastMoneyTickAt = 0, moneyTickBusyUntil = 0;   /* v8.7 — 동기화 코인 카운트 틱 쿨다운 */
     const isMuted = () => !!window.__win98Muted;
     function ensure() {
       if (ac) return ac;
@@ -735,6 +974,53 @@
         /* 뽁뽁 — 살짝 늦게 따라오는 작은 두 번째 뽁 */
         tone(t + 0.072, 390, 0.06, { type: "sine", to: 760, slide: 0.042, gain: 0.2, attack: 0.003 });
       },
+      /* 18. v8.7 — 보유 금액 롤링 카운트 효과음: + 는 상승 '틱-틱-틱-띠링!' / - 는 하강 '톡-톡-툭' */
+      moneyTick(extra) {
+        const o = extra || {};
+        const dir = (o.dir == null ? 1 : Number(o.dir)) >= 0 ? 1 : -1;
+        const durMs = Math.max(550, Math.min(950, Number(o.dur) || 720));
+        const ms = Date.now();
+        /* 멀티 소리 난무 방지: 한 번에 한 시퀀스 + 전역 110ms 쿨다운 (같은 순간 통행료 ±동시에도 하나만) */
+        if (ms < moneyTickBusyUntil || ms - lastMoneyTickAt < 110) return false;
+        lastMoneyTickAt = ms;
+        moneyTickBusyUntil = ms + Math.round(durMs * 0.30);
+        const c = ac; if (!c) return false;
+        const t0 = c.currentTime + 0.06;
+        const dur = durMs / 1000;
+        if (dir > 0) {
+          /* + : 경쾌하게 올라가는 7틱 + 마지막 밝은 띠링! */
+          const ticks = 7;
+          const span = Math.max(0.28, dur - 0.17);
+          for (let i = 0; i < ticks; i++) {
+            const p = i / ticks;
+            const f = 1174.66 * Math.pow(2, p * 0.72);   /* B5 → ~B6 상승 */
+            const at = t0 + p * span;
+            tone(at, f, 0.055, { type: "triangle", gain: 0.075, attack: 0.002 });
+            tone(at, f * 2.0, 0.035, { type: "sine", gain: 0.03, attack: 0.002 });
+            noise(at, 0.02, { type: "highpass", freq: 5200, q: 0.8, gain: 0.018 });
+          }
+          const te = t0 + span + 0.02;
+          tone(te, note.E6 * 2, 0.34, { type: "triangle", gain: 0.085 });    /* ~2637Hz 띠링 */
+          tone(te, note.B5 * 2, 0.34, { type: "sine", gain: 0.055 });
+          tone(te + 0.05, note.E6 * 3, 0.22, { type: "sine", gain: 0.03 });
+          noise(te, 0.26, { type: "highpass", freq: 6800, q: 0.7, gain: 0.024 });
+        } else {
+          /* - : 차감 느낌의 낮아지는 5틱 '톡-톡-톡-툭' */
+          const ticks = 5;
+          const span = Math.max(0.24, dur - 0.22);
+          for (let i = 0; i < ticks; i++) {
+            const p = i / (ticks - 1);
+            const f = 659.25 * Math.pow(2, -p * 0.62);   /* E5 → ~E4 하강 */
+            const at = t0 + p * span;
+            tone(at, f, 0.07, { type: "triangle", lp: 1400, gain: 0.07 - p * 0.015, attack: 0.003 });
+            tone(at, f * 0.5, 0.05, { type: "sine", gain: 0.04, attack: 0.004 });
+            noise(at, 0.025, { type: "bandpass", freq: 700 - p * 260, q: 1.4, gain: 0.02 });
+          }
+          const te = t0 + span + 0.03;
+          tone(te, 196, 0.14, { type: "sine", to: 130, slide: 0.1, gain: 0.085, attack: 0.004 });
+          noise(te, 0.05, { type: "bandpass", freq: 420, q: 1.2, gain: 0.035 });
+        }
+      },
     };
 
     function play(type, extra) {
@@ -747,7 +1033,7 @@
       if (c.state === "suspended") { try { c.resume(); } catch {} }
       const fn = LIB[type];
       if (!fn) return false;
-      try { fn(extra || {}); return true; } catch (e) { return false; }
+      try { const r = fn(extra || {}); if (r === false) { entry.skipped = true; return false; } return true; } catch (e) { return false; }
     }
     return { play, unlock, log: () => log.slice(), last: () => lastSound, types: () => Object.keys(LIB) };
   })();
@@ -4383,7 +4669,7 @@
     function rng(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     const isReduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-    let root = null, stageEl = null, scrimEl = null, canvasEl = null, ctx = null, labelEl = null;
+    let root = null, stageEl = null, scrimEl = null, canvasEl = null, ctx = null, labelEl = null, skipBtn = null;
     let tileEl = null, tilePop = false, m = null, stars = [], raf = 0, startedAt = 0, frozenAt = null, active = false, curSeq = 0, curLu = null, reducedMode = false;
     let events = [];
 
@@ -4407,6 +4693,7 @@
       scrimEl = root.querySelector(".tt-lu-scrim");
       canvasEl = root.querySelector(".tt-lu-canvas");
       labelEl = root.querySelector(".tt-lu-labels");
+      skipBtn = root.querySelector(".tt-lu-skip");
       tileEl = null; tilePop = false;
       const old = document.querySelector(".tt-tile.lu-pop"); if (old) old.classList.remove("lu-pop");
     }
@@ -4444,6 +4731,15 @@
       labelEl.style.left = Math.round(Math.max(86, Math.min(W - 86, cx))) + "px";
       labelEl.style.width = "172px";
       labelEl.style.top = Math.round(Math.min(H - 92, m.tileBottom + 3)) + "px";
+      /* v8.7 — 건너뛰기 버튼을 맨 아래 상태 바('다니엘 봇 생각 중…')와 겹치지 않는 전용 위치(바 바로 위)로 */
+      if (skipBtn) {
+        const bot = app.querySelector(".tt-bottom");
+        const bTop = bot ? (bot.getBoundingClientRect().top - rr.top) : (H - 56);
+        const skipTop = Math.max(8, Math.min(H - 34, Math.round(bTop - 34)));
+        skipBtn.style.top = skipTop + "px";
+        skipBtn.style.bottom = "auto";
+        m.skipTop = skipTop;
+      }
       stars = makeStars((curSeq || 1) * 7919 + 13);
     }
 
@@ -4983,7 +5279,7 @@
       if (tileEl) tileEl.classList.remove("lu-pop");
       const old = document.querySelector(".tt-tile.lu-pop"); if (old) old.classList.remove("lu-pop");
       if (root) root.classList.remove("tt-lu-reduced");
-      stageEl = null; canvasEl = null; ctx = null; labelEl = null; scrimEl = null; root = null; tileEl = null; tilePop = false;
+      stageEl = null; canvasEl = null; ctx = null; labelEl = null; skipBtn = null; scrimEl = null; root = null; tileEl = null; tilePop = false;
     }
 
     function freeze(ms) {
@@ -4999,7 +5295,9 @@
         assets: Object.assign({}, ready), stage: !!stageEl,
         canvas: canvasEl ? { w: canvasEl.width, h: canvasEl.height } : null,
         metrics: m ? { W: m.W, H: m.H, cx: Math.round(m.cx), cyEmblem: Math.round(m.cyEmblem), cyFloor: Math.round(m.cyFloor), emblemW: Math.round(m.emblemW), emblemH: Math.round(m.emblemH), R: Math.round(m.R), tile: m.tile, tileRect: m.tileRect ? { x: Math.round(m.tileRect.x), y: Math.round(m.tileRect.y), w: Math.round(m.tileRect.w), h: Math.round(m.tileRect.h) } : null } : null,
-        tilePop: tilePop, events: events.slice(-24) };
+        tilePop: tilePop,
+        skip: skipBtn ? (() => { const r = skipBtn.getBoundingClientRect(); const br = app.querySelector(".tt-bottom"); const b = br ? br.getBoundingClientRect() : null; return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), top: skipBtn.style.top, bottomBarTop: b ? Math.round(b.top) : null, overlapBottomBar: b ? r.bottom > b.top + 0.5 : null }; })() : null,
+        events: events.slice(-24) };
     }
 
     return { preload: preload, start: start, stop: stop, state: state, freeze: freeze, isReduced: isReduced, TL: TL, SRC: SRC };
@@ -5091,6 +5389,7 @@
       lastFxSeq = 0;
       lastFlightSeq = 0;
       lastCityLv = {}; stripFlash = null; stripPid = null;
+      try { MoneyRoller.reset(); } catch (e) {}   /* v8.7 — 새 판: 롤링 상태 초기화 */
       PlaneAudio.preload();
     }
     if (G.fx && G.fx.seq && G.fx.seq !== lastFxSeq) {
@@ -5102,6 +5401,7 @@
       lastFlightSeq = G.flight.seq;
       FlightFx.start(G.flight);
     }
+    try { MoneyRoller.observe(G); } catch (e) {}   /* v8.7 — 보유 금액 변화 감지 → 롤링·뱃지·틱 소리 */
     const hud = $("ttHud");
     const curP = cur();
     let hh = "";
@@ -5132,7 +5432,7 @@
         ${chipAv}
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
-          <span class="tt-chip-money">${p.bankrupt ? "파산" : fmt(p.money)}</span>
+          <span class="tt-chip-money${p.bankrupt ? "" : MoneyRoller.cls(id)}" data-money-pid="${escapeHtml(id)}">${p.bankrupt ? "파산" : MoneyRoller.text(id, p.money)}</span>
         </span>
         <span class="tt-chip-cities">🏙${cities}</span>
         ${face !== "idle" && !rx ? `<span class="tt-chip-mood ${face.startsWith("joy") ? "joy" : (face === "shock" ? "shock" : "sad")}">${EXPR_LABEL[face]}</span>` : ""}
@@ -5140,6 +5440,7 @@
       </div>`;
     });
     hud.innerHTML = hh;
+    try { MoneyRoller.bind(hud); } catch (e) {}
 
     const board = $("ttBoard");
     if (board) {
@@ -5540,6 +5841,7 @@
         const lu = $("ttLevelUp"); if (lu) { lu.hidden = true; lu.classList.remove("show"); lu.innerHTML = ""; }
         const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
         lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0;
+        try { MoneyRoller.reset(); } catch (e) {}
       }
     }
     if (view === "landing") { renderLanding(); try { LandingHero.start(); } catch {} }
@@ -5589,6 +5891,7 @@
     try { stopDiceRollAnim(); } catch (e) {}
     try { Warp.cancel(); } catch (e) {}
     try { LevelUpFx.stop(); } catch (e) {}
+    try { MoneyRoller.reset(); } catch (e) {}
     try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
     try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
     try { Voice.stop(); } catch (e) {}
@@ -5636,6 +5939,7 @@
     soundTypes: () => SFX.types(),
     lastSound: () => SFX.last(),
     playSound: (t, extra) => SFX.play(t, extra),
+    playMoneyTick: (opts) => SFX.play("moneyTick", (opts && typeof opts === "object") ? opts : { dir: (opts === -1 || opts === "-") ? -1 : 1, dur: 720 }),
     lastVoice: () => Voice.last(),
     voiceLog: () => Voice.log(),
     voiceLines: () => JSON.parse(JSON.stringify(Voice.lines)),
@@ -5755,6 +6059,8 @@
     _sprSeek: (ms) => SpriteAnim.seek(ms),
     _sprFrame: (n) => SpriteAnim.setFrame(n),
     _sprScan: () => { SpriteAnim.scan(); return SpriteAnim.state(); },
+    /* v8.7 — 보유 금액 롤링 카운터·±금액 뱃지 검증 API */
+    moneyRoller: () => MoneyRoller.state(),
     _stripPid: (pid) => { setStripPid(pid); return true; },
     tollPct: () => TOLL_PCT.slice(),
     calcToll: (idx) => calcToll(Number(idx)),

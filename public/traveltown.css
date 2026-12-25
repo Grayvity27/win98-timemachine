@@ -1021,7 +1021,7 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-lu-who { font-size: 9.5px; font-weight: 800; color: rgba(255,250,232,.95); text-shadow: 0 1px 3px rgba(0,0,0,.75); }
 .tt-lu-final { font-size: 10.5px; font-weight: 900; color: #ffe98a; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
 .tt-lu-skip {
-  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-family: inherit; font-size: 9px; font-weight: 900;
+  position: absolute; top: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); font-family: inherit; font-size: 9px; font-weight: 900;
   border: 0; cursor: pointer; padding: 5px 12px; border-radius: 999px; color: #14284a; background: rgba(255,255,255,.94);
   box-shadow: 0 2px 0 rgba(0,0,0,.25); animation: ttLuSkipIn .3s ease .6s both;
 }
@@ -1925,4 +1925,69 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-board .tt-t-city.tt-r-1.tt-c-0 .tt-tile-bld,
 .tt-board .tt-t-city.tt-r-1.tt-c-9 .tt-tile-bld {
   left: 50% !important; transform: translateX(-50%) scale(.84) !important; transform-origin: 50% 100%;
+}
+
+
+/* ============================================================
+   v8.7 — 💰 HUD 보유 금액 롤링 카운터 + ±금액 플로팅 뱃지
+   · + 는 초록/금빛 글로우·살짝 확대 펄스, - 는 빨강 글로우·살짝 흔들림
+   · 금액 위 '+3,000G' / '-20,000G' 뱃지가 둥실 떠오르며 페이드아웃
+============================================================ */
+.tt-chip-money {
+  display: inline-block; transform-origin: left center; will-change: transform;
+  font-variant-numeric: tabular-nums;
+}
+.tt-chip-money.roll-up {
+  color: #0a7f3c;
+  text-shadow: 0 0 5px rgba(255, 214, 70, .98), 0 0 2px rgba(255, 255, 255, .95);
+  animation: ttMoneyUpPulse .42s ease-in-out infinite alternate;
+}
+.tt-chip-money.roll-down {
+  color: #d21f2c;
+  text-shadow: 0 0 5px rgba(255, 76, 76, .9), 0 0 2px rgba(255, 255, 255, .85);
+  animation: ttMoneyDownShake .16s linear infinite;
+}
+.tt-chip-money.roll-done-up, .tt-chip-money.roll-done-down { animation: ttMoneyDone .38s cubic-bezier(.2,1.5,.4,1); }
+@keyframes ttMoneyUpPulse { 0% { transform: scale(1); } 100% { transform: scale(1.09); } }
+@keyframes ttMoneyDownShake {
+  0% { transform: translateX(-.7px) scale(.965); }
+  25% { transform: translateX(.7px) scale(.965); }
+  50% { transform: translateX(-.7px) scale(.965); }
+  75% { transform: translateX(.7px) scale(.965); }
+  100% { transform: translateX(-.7px) scale(.965); }
+}
+@keyframes ttMoneyDone { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+.tt-money-fx { position: absolute; inset: 0; z-index: 88; pointer-events: none; overflow: hidden; }
+.tt-money-float {
+  position: absolute; transform: translate(-50%, -100%);
+  display: inline-flex; align-items: center; padding: 1px 7px 2px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 900; letter-spacing: -.3px; white-space: nowrap;
+  opacity: 0; will-change: transform, opacity;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .32);
+}
+.tt-money-float b { font: inherit; }
+.tt-money-float.up {
+  color: #073b1b; background: linear-gradient(180deg, #fffbbe 0%, #ffd83e 52%, #7ee68c 100%);
+  border: 1.5px solid #fff;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
+  box-shadow: 0 0 10px rgba(255, 206, 60, .9), 0 2px 4px rgba(0, 0, 0, .3);
+}
+.tt-money-float.down {
+  color: #fff; background: linear-gradient(180deg, #ff6b6b 0%, #e0222f 60%, #b0121f 100%);
+  border: 1.5px solid #ffe1e1;
+  text-shadow: 0 1px 0 rgba(90, 0, 0, .55);
+  box-shadow: 0 0 10px rgba(255, 70, 80, .85), 0 2px 4px rgba(0, 0, 0, .3);
+}
+.tt-money-float.go { animation: ttMoneyFloatUp 1.2s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes ttMoneyFloatUp {
+  0% { opacity: 0; transform: translate(-50%, -100%) translateY(5px) scale(.68); }
+  14% { opacity: 1; transform: translate(-50%, -100%) translateY(-2px) scale(1.08); }
+  68% { opacity: 1; transform: translate(-50%, -100%) translateY(-22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -100%) translateY(-36px) scale(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-chip-money.roll-up, .tt-chip-money.roll-down, .tt-chip-money.roll-done-up, .tt-chip-money.roll-done-down { animation: none !important; }
+  .tt-money-float.go { animation: none !important; opacity: 1 !important; transform: translate(-50%, -100%) translateY(-10px); }
 }
