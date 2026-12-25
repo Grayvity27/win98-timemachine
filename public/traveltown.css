@@ -589,7 +589,7 @@ body.tt-window-open .office-helper { display: none !important; }
   flex: 0 0 auto; position: relative; line-height: 0; overflow: hidden;
   background: #3aa7f5; border-bottom: 2px solid #0d3a86;
 }
-.tt-hero-banner img { width: 100%; height: 98px; display: block; object-fit: cover; object-position: 50% 45%; }
+.tt-hero-banner img { width: 100%; height: 64px; display: block; object-fit: cover; object-position: 50% 68%; }
 
 .tt-board-wrap {
   flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
@@ -1197,7 +1197,7 @@ body.tt-window-open .office-helper { display: none !important; }
     right: calc(4px + env(safe-area-inset-right, 0px)) !important;
     top: calc(6px + env(safe-area-inset-top, 0px)) !important;
     width: auto !important; max-width: none; max-height: none;
-    height: calc(100dvh - 44px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 42px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 }
 @media (max-height: 700px) {
@@ -2530,7 +2530,7 @@ body.tt-window-open .office-helper { display: none !important; }
 @keyframes ttOgMoreBounce { 0%, 100% { transform: translate(-50%, 0); opacity: 1; } 50% { transform: translate(-50%, 2px); opacity: .55; } }
 
 /* ---------- (6) 보드판과 작업표시줄 사이 2~4px 여백 보정 (보드판은 JS fitBoard 로 실제 공간에 맞춤) ---------- */
-.tt-board-wrap { padding: 2px 2px 7px; }
+.tt-board-wrap { padding: 3px 2px 4px; }
 .tt-board { width: min(100%, calc((100dvh - 412px) / 1.045)); }
 @media (max-height: 720px) { .tt-board { width: min(100%, calc((100dvh - 334px) / 1.045)); } }
 
@@ -2878,3 +2878,18 @@ body.tt-window-open .office-helper { display: none !important; }
   .tt-chip-ult.max, .tt-ult-btn, .tt-ult-btn::after, .tt-app.tt-quake.tt-ult-shake,
   .tt-ult-top.in, .tt-ult-screen, .tt-ult-title.in, .tt-ult.fallback .tt-ult-screen, .tt-token.tt-tok-bump img { animation: none !important; }
 }
+
+/* ============================================================
+   v10.6 — 세로 빈 틈 0 · 보유 땅 리스트 ↔ 배너 ↔ 보드판 밀착
+   · fitBoard(JS)가 세로 예산을 '보유 땅 줄 수(2~9줄)'로 먼저 나누고
+     남은 높이를 보드판이 100% 흡수(가로 꽉 + 남는 세로는 보드 높이로)
+   · 보유 땅 목록은 배정된 높이를 꽉 채우고(빈 줄은 옅은 유령 슬롯), 넘치면 부드럽게 스크롤
+============================================================ */
+.tt-owned-grid { grid-template-rows: minmax(0, 1fr); }
+.tt-og-col {
+  min-height: 0; display: flex; min-width: 0; border-radius: 4px;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,.075) 0 22.6px, transparent 22.6px 24px);
+}
+.tt-og-list { flex: 1 1 auto; height: 100%; max-height: none; background: transparent; border-radius: 4px; }
+.tt-og-none { flex: 0 0 auto; height: 22.6px; }
+.tt-board { flex: 0 0 auto; }

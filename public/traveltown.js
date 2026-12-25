@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.6: 📐 세로 빈 틈 0 — 보유 땅 4열 리스트 높이를 줄 단위(2~9줄)로 먼저 배분하고 남는 세로 높이를 보드판이 100% 흡수(fitBoard: 가로 꽉 370×387 · 배너↔보드 3px · 보드↔작업표시줄 11px) · 로고 배너 슬림(98→64px · object-position 50% 68%) · 보유 땅 빈 줄은 옅은 유령 슬롯 · 짧은 화면(664/620)에서도 잘림 0 · ?v=106 · update note v10.6(86)
    - v10.5: 🎲 3D 주사위 착지 외곽 찌꺼기 0 — 면 크기 0.35px 밀착·라운딩 10px·첫 착지(60%) 순간 결과 면 하나만 남김(.settled, 나머지 5면 visibility hidden → iOS Safari preserve-3d·perspective 옆면 삐져나옴 제거) · ?v=105 · update note v10.5(85)
    - v10.4: 🎲 60fps 진짜 CSS 3D 정육면체 주사위(누끼 스프라이트 0 · 62×62×62 큐브 2개 · perspective 720px · preserve-3d · 6면 translateZ(31px) 정확 조립 · 1~6 카지노 정식 눈 배치[1=루비 레드 · 2~6=딥 사파이어 인셋] · 크림-진주 베벨 + 브러시드 골드 테두리 · 발사→공중 X·Y·Z 2~3바퀴→첫 착지(+14px, 60%)에서 결과 눈 정면 정지→2단 바운스 -9→+3→0 · 높이 연동 바닥 그림자 · 1.0s · prefers-reduced-motion 존중 · 더블! 황금 스파클) · ?v=104 · update note v10.4(84)
    - v10.3: ⚡ 3바퀴 필살기(출발지 3회 통과 → 게이지 0/3→MAX! · 자동 발동 NO · 내 차례·내 화면에서만 반짝이는 ⚡ 필살기! 수동 버튼 · 봇은 45% 확률) · 🎬 6인 시네마틱 RPG 컷인(640×268 크롭 무음 H.264 MP4 + 포스터 WebP · 금속 그라데이션 ULTIMATE 타이틀 · 3.0초 · 1.2초 뒤 건너뛰기) · 🌋 열 때 지진급 다축 화면 셰이크(.tt-quake.tt-ult-shake ±10px·±0.9deg·0.85s) + 📳 navigator.vibrate([90,35,160,40,220,50,120]) + 🔊 WebAudio 서브베이스 지진 굉음·에너지 폭발 · 🎙️ 6인 전용 필살기 보이스 ult_01.mp3 · 6인 전용 효과(지후 ✈️ 전세 비행 · 하나 🛍️ 황금 쇼핑 · 다니엘 💼 적대적 인수 · 루나 🌟 콘서트 앙코르 · 렌 🧭 보물 지도 · 하루 🐾 냥펀치) · ?v=103 · update note v10.3(83)
@@ -47,7 +48,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.5";
+  const VERSION = "10.6";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -7306,20 +7307,41 @@
   }
 
   let fitBoardRaf = 0;
-  /* v9.7 — 보드판을 실제 남은 공간(보유 땅 리스트 높이·화면 높이 )에 맞춰 정확히 맞춤
-     → 하단 행 가격 바가 작업표시줄에 닿지 않고 6~8px 여유를 유지 */
+  /* v10.6 — 세로 빈 틈 0: 세로 예산을 '보유 땅 줄 수(2~9줄)'로 먼저 배분한 뒤 남은 높이를 보드판이 100% 흡수
+     · 보드판이 가로 꽉(10:10.45)이 되는 선에서 보유 땅 줄 수를 최대한 많이 잡고(기본 5~7줄),
+       남는 세로(최대 1줄 = ~24px, 10:11 이내)는 보드판 높이로 흡수 → 배너↔보드·보드↔작업표시줄 빈 틈 0
+     · 세로가 모자라면(짧은 화면) 10:10.45 비율 그대로 가로를 줄여 맞춤 → 잘림 0 */
   function fitBoard() {
     if (fitBoardRaf) return;
     fitBoardRaf = requestAnimationFrame(() => {
       fitBoardRaf = 0;
-      const wrap = $("ttBoardWrap"), board = $("ttBoard");
-      if (!wrap || !board) return;
+      const wrap = $("ttBoardWrap"), board = $("ttBoard"), game = $("ttPaneGame"), og = $("ttOwnedGrid");
+      if (!wrap || !board || !game) return;
       const cs = getComputedStyle(wrap);
-      const wAvail = wrap.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
-      const hAvail = wrap.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0);
-      if (wAvail <= 10 || hAvail <= 10) return;
-      const w = Math.min(wAvail, hAvail * (10 / 10.45));
+      const padL = parseFloat(cs.paddingLeft || 0), padR = parseFloat(cs.paddingRight || 0);
+      const padT = parseFloat(cs.paddingTop || 0), padB = parseFloat(cs.paddingBottom || 0);
+      const wAvail = wrap.clientWidth - padL - padR;
+      const paneH = game.clientHeight;
+      if (wAvail <= 10 || paneH <= 10) return;
+      const hudEl = $("ttHud"), bnEl = $("ttHeroBanner");
+      const hudH = hudEl ? hudEl.offsetHeight : 0;
+      const bnH = bnEl ? bnEl.offsetHeight : 0;
+      const avail = paneH - hudH - bnH;            // 보유 땅 + 보드판(wrap 패딩 포함) 세로 예산
+      const hNat = wAvail * 1.045;                 // 가로 꽉일 때 보드판 자연 높이(10:10.45)
+      const ROW = 24, OG_CHROME = 5;               // 보유 땅 한 줄 = 칩 22.6 + 간격 1.4 · 위아래 패딩 5
+      let rows = Math.floor((avail - hNat - padT - padB - OG_CHROME) / ROW);
+      rows = Math.max(2, Math.min(9, rows));
+      let ogH = rows * ROW + OG_CHROME;
+      let hAvail = avail - ogH - padT - padB;
+      if (hAvail < 120) {                          // 아주 짧은 화면: 한 줄 더 줄여 보드판을 지킨다
+        rows = Math.max(1, rows - 1); ogH = rows * ROW + OG_CHROME; hAvail = avail - ogH - padT - padB;
+      }
+      if (og) og.style.height = ogH + "px";
+      let w, h;
+      if (hAvail >= hNat) { w = wAvail; h = hAvail; }   // 가로 꽉 + 남는 세로는 보드판이 전부 흡수
+      else { h = hAvail; w = h / 1.045; }                // 세로에 맞춘 비율 유지(가로 여백은 가운데)
       board.style.width = (Math.floor(w * 2) / 2) + "px";
+      board.style.height = (Math.floor(h * 2) / 2) + "px";
     });
   }
   /* ============================================================
