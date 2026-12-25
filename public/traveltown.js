@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.0: 🎲 캐릭터 카드 꾹 누르기(450ms 롱프레스) → 그 캐릭터 능력치 상세 팝업(맨 위 강조·5칸 게이지 · iOS 콜아웃/선택 차단 · 꾹 누른 뒤 click 무시로 중복 선택·인사 0) · 🎲 랜덤 캐릭터 선택 버튼(남의 캐릭터 제외·직전 캐릭터 제외 · select_01 즉시 재생) · 안내 문구 "꾹 누르면 능력치를 볼 수 있어요!" · 주사위 표시 중 손 버튼 페이드아웃 · 짧은 탭 선택+인사 v9.9 그대로 · ?v=100 · update note v10.0(80)
    - v9.9: 🔴 6인 6색 전용 실사 빨간 버튼(지후 파란 반장갑 · 하나 핑크 리본+히비스커스 꽃반지 · 다니엘 검은 정장 · 루나 라벤더 스팽글+보라 네일+자수정 반지 · 렌 올리브 그린 코트 · 하루 고양이 솜방망이 유지) — 손·메탈박스·빨간 돔 분리 누끼 15프레임 스트립(돔 눌림 20%+탄성 반동 · 780ms) · 🎙️ "환영합니다!" 6인 전원 보이스(welcome_01.mp3 · 하루 "환영합니다냥!") — 남의 땅 도착·통행료 발생 시 땅 주인 목소리 먼저 → 리액션 보이스 순차 재생 · 👋 로비 캐릭터 그리드 탭마다(고르기 전에도 · 이미 선택된 캐릭터도) 그 캐릭터 고유 인사 select_01.mp3 즉시 재생(6인 개별 대사 · v9.3 동일 음성·피치) · 🎲 새 럭셔리 왕실 주사위(금테·왕관/별 엠블럼·황금 글로우·바닥 반사 제거) 9프레임 시트 교체 · 🔤 트래블타운 전체 글꼴 Do Hyeon(도현 · OFL 자체 호스팅 woff2) 통일 · ?v=99 · update note v9.9(79)
    - v9.8: 🚀 대박 꿀잼 확장 팩 — 💎 LV3 호텔 숨쉬는 컬러 글로우 + 같은 색 그룹 독점 ×3 통행료·강렬한 글로우·×3 반짝 배지 · 🚀 미사일 폭파(포물선 비행·폭발 파티클·WebAudio 폭발음·빈 땅 초기화) · ⚡ 강제 인수권(도착 시 또는 카드 · 가치 1.5배) · 🌀 대지진(상/하/좌/우 한 줄 건물 1단계↓ · 화면 셰이크 · 보호막 방어) · 🎭 1등 소매치기(1등 현금 15% / 본인 1등이면 2등 10% 또는 +20,000G) · 🎯 주사위 숫자 지정권(다음 턴 1~6 눈·합계 2~12 지정 · 🎯 알약) · 🎪 피버 라운드(10·20라운드 전 세계 통행료 ×2 · 황금 네온 보드 · 🎪 피버 ×2 알약) · 😇 천사의 후원 · 🛡️ 황금 보호막 · 🏗️ 무료 증축 쿠폰 · 🤝 우정 동맹(2턴 서로 통행료 0원) · 🏦 담보 대출(가치 70% · 🔒 담보 · 🏦 빚 알약 5턴 · 110% 조기 상환 · 만기 은행 압류 · 긴급 담보 대출 구제 팝업) · ✈️ 세계여행 입체 여객기·뱅킹·하얀 이중 비행운·구름 통과·착륙 흔들림+타이어 연기 업그레이드 · ?v=98 · update note v9.8(78)
    - v9.7: 🔴 실사 빨간 아케이드 버튼 3종(남자 지후·다니엘·렌 / 여자 하나·루나 / 고양이 하루) 누끼 스프라이트 · 내 차례에만 보드 중앙 블러 배경 위 버튼+굴리기💫 · 딸깍! ✨ 팝업+실제 클릭음 · 주사위 평소 숨김→뿅 등장→굴림→1.5초 유지→스르르 사라짐 · 상단 프로필 카드 실시간 순위 뱃지(1등👑·2등·3등·꼴찌) · 버프/디버프 미니 알약 · 보유 땅 터치 스크롤 유지·하단 페이드 힌트 · ?v=97 · update note v9.7(77)
@@ -41,7 +42,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.9";
+  const VERSION = "10.0";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -58,6 +59,9 @@
   const STAT_KEYS = ["luck", "wealth", "invest", "move"];
   const STAT_LABEL = { luck: "행운", wealth: "재력", invest: "투자", move: "이동" };
   const STAT_ICON = { luck: "🎲", wealth: "💰", invest: "📈", move: "👟" };
+  /* v10.0 — 보드 말(토큰 링)·아바타 링 전용 6인 비비드 네온 색 (기존 차분한 팔레트와 별도 · 핑크만큼 쨍하게!) */
+  const TOKEN_COLOR = { jihu: "#1e90ff", hana: "#ff2e93", daniel: "#ffb300", luna: "#b44cff", ren: "#00d26a", haru: "#ff6a00" };
+  const tokenColor = (charId) => TOKEN_COLOR[charId] || (CHARS[charId] ? CHARS[charId].color : "#2f8fe8");
 
   const GROUPS = {
     kr:  { label: "한국",      color: "#2f8fe8" },
@@ -150,12 +154,13 @@
   const STATUS_OUT_MS = 1200;      /* 버프/디버프 풀림 — 뱃지를 1.2초 보여 주고 사라짐 */
   /* v9.9 — 6인 6색 전용 실사 버튼: 지후·하나·다니엘·루나·렌 신규 5종 + 하루(고양이 솜방망이, 기존 btn-press-cat.webp) 유지 */
   const PRESS_KINDS = ["jihu", "hana", "daniel", "luna", "ren", "haru"];
+  /* v10.0 — ⏫ 하나·다니엘·루나·렌 버튼은 손목 위 소매(핑크 리본 블라우스·검은 정장+흰 커프스·라벤더 스팽글·올리브 코트)까지 넉넉히 보이도록 위로 확장 재크롭(?v=100) · 지후·하루는 v9.9 그대로 */
   const PRESS_IMG = {
-    jihu: "/traveltown/press/btn-press-jihu.webp?v=99", hana: "/traveltown/press/btn-press-hana.webp?v=99",
-    daniel: "/traveltown/press/btn-press-daniel.webp?v=99", luna: "/traveltown/press/btn-press-luna.webp?v=99",
-    ren: "/traveltown/press/btn-press-ren.webp?v=99", haru: "/traveltown/press/btn-press-cat.webp?v=99",
+    jihu: "/traveltown/press/btn-press-jihu.webp?v=99", hana: "/traveltown/press/btn-press-hana.webp?v=100",
+    daniel: "/traveltown/press/btn-press-daniel.webp?v=100", luna: "/traveltown/press/btn-press-luna.webp?v=100",
+    ren: "/traveltown/press/btn-press-ren.webp?v=100", haru: "/traveltown/press/btn-press-cat.webp?v=99",
   };
-  const PRESS_ASPECT = { jihu: 304 / 416, hana: 304 / 362, daniel: 304 / 390, luna: 304 / 387, ren: 304 / 395, haru: 304 / 245 };   /* 셀 가로/세로 */
+  const PRESS_ASPECT = { jihu: 304 / 416, hana: 304 / 486, daniel: 304 / 564, luna: 304 / 442, ren: 304 / 476, haru: 304 / 245 };   /* 셀 가로/세로 (v10.0 — 소매까지 확장한 새 셀 높이) */
   const pressKindOf = (charId) => (charId && PRESS_IMG[charId]) ? charId : "jihu";
   const GENDER = { jihu: "m", daniel: "m", ren: "m", hana: "f", luna: "f", haru: "f" };
   const EMOTIONS = ["idle", "joy1", "joy2", "joy3", "shock", "anger", "despair1", "despair2", "despair3"];
@@ -1666,7 +1671,7 @@
       const shadow = document.createElement("div"); shadow.className = "tt-flight-shadow";
       shadow.style.width = (sz * 1.46).toFixed(1) + "px"; shadow.style.height = (sz * 0.48).toFixed(1) + "px";
       const trail = document.createElement("div"); trail.className = "tt-flight-trail";
-      trail.style.setProperty("--pc", c.color);
+      trail.style.setProperty("--pc", tokenColor(c.id));
       trail.innerHTML = `<i class="tt-contrail c1"></i><i class="tt-contrail c2"></i>`;
       const cloudsWrap = document.createElement("div"); cloudsWrap.className = "tt-flight-clouds";
       cloudsWrap.style.setProperty("--fw", W.toFixed(0) + "px");
@@ -1677,10 +1682,10 @@
       }
       cloudsWrap.innerHTML = cloudHtml;
       const plane = document.createElement("div"); plane.className = "tt-flight-plane";
-      plane.style.setProperty("--sz", sz.toFixed(1) + "px"); plane.style.setProperty("--pc", c.color);
+      plane.style.setProperty("--sz", sz.toFixed(1) + "px"); plane.style.setProperty("--pc", tokenColor(c.id));
       plane.innerHTML = PLANE_SVG;
       const pill = document.createElement("div"); pill.className = "tt-flight-pill";
-      pill.style.setProperty("--pc", c.color);
+      pill.style.setProperty("--pc", tokenColor(c.id));
       pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
       pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=84" alt="" draggable="false">`;
       L.append(cloudsWrap, shadow, trail, plane, pill);
@@ -4784,6 +4789,32 @@
     broadcastLobby(); render();
   }
 
+  /* v10.0 — 🎲 랜덤 캐릭터 선택: 다른 플레이어가 고르지 않은 캐릭터 중(직전 캐릭터 제외 · 가능하면) → select_01 즉시 재생 */
+  function randomCharCandidates() {
+    if (!L) return [];
+    const seatMe = mySeat();
+    const curChar = (seatMe && seatMe.charId) || (!seatMe ? myChar : "");
+    const avail = CHAR_ORDER.filter((cid) => {
+      const holder = seatOfChar(cid);
+      if (!holder) return true;
+      if (seatMe && holder.id === seatMe.id) return true;
+      if (holder.isBot && (mode === "host" || mode === "local")) return true;   /* 봇 캐릭터는 비킬 수 있다 */
+      return false;
+    });
+    const pool = avail.filter((cid) => cid !== curChar);
+    return pool.length ? pool : avail;
+  }
+  function randomPickChar() {
+    if (!L || G) return "";
+    SFX.unlock();
+    const list = randomCharCandidates();
+    if (!list.length) return "";
+    const cid = list[Math.floor(Math.random() * list.length)];
+    playSelectVoice(cid);
+    pickChar(cid);
+    return cid;
+  }
+
   function startGame() {
     if (!L || !(mode === "host" || mode === "local") || G) return;
     if (L.seats.length < 2) { showToast("2명 이상이어야 시작할 수 있어요 — [AI 봇 채우기]를 눌러 보세요!"); render(); return; }
@@ -4907,25 +4938,84 @@
     } catch {}
     copyInvite();
   }
-  function showCharDetail() {
-    const modal = $("ttModal"), body = $("ttModalBody"); if (!modal || !body) return;
-    lastModalKey = "char-detail";
-    body.innerHTML = `<div class="tt-char-detail">
-      <div class="tt-cd-head"><span aria-hidden="true">📖</span> 캐릭터 상세 보기</div>
-      <div class="tt-cd-list">${CHAR_ORDER.map((cid) => {
-        const c = CHARS[cid];
-        return `<div class="tt-cd-row" style="--cc:${c.color}">
+  /* v10.0 — 캐릭터 상세 모달: 꾹 누른 캐릭터(focusCharId)를 맨 위에 강조 카드로 즉시 표시 */
+  let charDetailFocus = "";
+  function charDetailRowHtml(cid, focus) {
+    const c = CHARS[cid];
+    const stats = focus
+      ? `<span class="tt-cd-stats tt-cd-stats-big">${STAT_KEYS.map((k) => `<span class="tt-cd-stat"><span class="tt-cd-stat-l">${STAT_ICON[k]} ${STAT_LABEL[k]}</span><b>${c.stats[k]}</b><em class="tt-cd-pips" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<u class="${n <= c.stats[k] ? "on" : ""}"></u>`).join("")}</em></span>`).join("")}</span>`
+      : `<span class="tt-cd-stats">${STAT_KEYS.map((k) => `<i>${STAT_ICON[k]} ${STAT_LABEL[k]} <b>${c.stats[k]}</b></i>`).join("")}</span>`;
+    return `<div class="tt-cd-row${focus ? " focus" : ""}" data-char="${cid}" style="--cc:${c.color}">
           <span class="tt-cd-av${lobbySpriteChar(cid) ? " jihu-av" : ""}">${lobbySpriteChar(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="" draggable="false">`}</span>
           <div class="tt-cd-info">
-            <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em></b>
+            <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em>${focus ? ` <span class="tt-cd-focus-badge">꾹!</span>` : ""}</b>
             <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
-            <span class="tt-cd-stats">${STAT_KEYS.map((k) => `<i>${STAT_ICON[k]} ${STAT_LABEL[k]} <b>${c.stats[k]}</b></i>`).join("")}</span>
+            ${stats}
           </div>
         </div>`;
-      }).join("")}</div>
+  }
+  function showCharDetail(focusCharId) {
+    const modal = $("ttModal"), body = $("ttModalBody"); if (!modal || !body) return false;
+    const focus = CHARS[focusCharId] ? focusCharId : "";
+    charDetailFocus = focus;
+    lastModalKey = "char-detail";
+    const order = focus ? [focus].concat(CHAR_ORDER.filter((cid) => cid !== focus)) : CHAR_ORDER.slice();
+    const fc = focus ? CHARS[focus] : null;
+    body.innerHTML = `<div class="tt-char-detail${focus ? " focus-mode" : ""}" data-focus="${focus}">
+      <div class="tt-cd-head"><span aria-hidden="true">📖</span> ${fc ? `${fc.name} 능력치 상세` : "캐릭터 상세 보기"}</div>
+      ${fc ? `<div class="tt-cd-tip">👆 꾹 누른 <b style="color:${fc.color}">${fc.name}</b>의 능력치예요! 다른 캐릭터는 아래에 있어요.</div>` : ""}
+      <div class="tt-cd-list">${order.map((cid) => charDetailRowHtml(cid, cid === focus)).join("")}</div>
       <div class="tt-modal-btns"><button type="button" class="tt-btn tt-btn-blue" data-act="charDetailClose">닫기</button></div>
     </div>`;
     modal.hidden = false;
+    return true;
+  }
+  /* v10.0 — 캐릭터 카드 꾹 누르기(450ms 롱프레스) → 그 캐릭터 능력치 상세 팝업 즉시 열기 */
+  const CHAR_LP_MS = 450;
+  const CHAR_LP_MOVE_PX = 10;
+  let charLp = null;                     /* { pid, charId, el, x, y, timer, fired } */
+  let charLpSuppressUntil = 0;           /* 꾹 누른 직후의 click 무시 마감 시각 */
+  let charLpSuppressChar = "";
+  function cancelCharLongPress(removeCls) {
+    if (!charLp) return;
+    clearTimeout(charLp.timer);
+    if (removeCls) { try { charLp.el && charLp.el.classList.remove("pressing"); } catch (e) {} }
+    charLp = null;
+  }
+  function charLpIsSuppressing(cid) {
+    return Date.now() < charLpSuppressUntil && charLpSuppressChar === (cid || "");
+  }
+  function onCharGridPointerDown(e) {
+    const card = e.target && e.target.closest ? e.target.closest(".tt-char") : null;
+    if (!card) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (charLp) cancelCharLongPress(true);
+    const cid = card.dataset.char || "";
+    charLp = { pid: e.pointerId, charId: cid, el: card, x: e.clientX || 0, y: e.clientY || 0, fired: false, timer: 0 };
+    try { card.classList.add("pressing"); } catch (err) {}
+    charLp.timer = setTimeout(() => {
+      if (!charLp || charLp.charId !== cid) return;
+      charLp.timer = 0; charLp.fired = true;
+      charLpSuppressChar = cid; charLpSuppressUntil = Date.now() + 120000;   /* pointerup 때 다시 짧게 조정 */
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+      try { SFX.unlock(); } catch (err) {}
+      showCharDetail(cid);
+    }, CHAR_LP_MS);
+  }
+  function onCharGridPointerMove(e) {
+    if (!charLp) return;
+    if (e.pointerId != null && charLp.pid != null && e.pointerId !== charLp.pid) return;
+    const dx = (e.clientX || 0) - charLp.x, dy = (e.clientY || 0) - charLp.y;
+    if (Math.sqrt(dx * dx + dy * dy) > CHAR_LP_MOVE_PX) cancelCharLongPress(true);
+  }
+  function onCharGridPointerEnd(e) {
+    if (!charLp) return;
+    if (e && e.pointerId != null && charLp.pid != null && e.pointerId !== charLp.pid) return;
+    const fired = charLp.fired, cid = charLp.charId, el = charLp.el;
+    clearTimeout(charLp.timer);
+    try { el && el.classList.remove("pressing"); } catch (err) {}
+    charLp = null;
+    if (fired) { charLpSuppressChar = cid; charLpSuppressUntil = Date.now() + 450; }
   }
   function showToast(msg) { toastMsg = msg; toastAt = Date.now(); renderToast(); }
   function renderToast() {
@@ -5106,8 +5196,11 @@
       <div class="tt-seats" id="ttSeats"></div>
       <div class="tt-lobby-scroll" id="ttLobbyScroll">
         <div class="tt-sec-head">
-          <div class="tt-sec-title"><span class="tt-sec-chip"><span aria-hidden="true">👤</span> 캐릭터 선택</span><small>능력치가 게임에 실제로 반영돼요!</small></div>
-          <button type="button" class="tt-char-detail-btn" id="ttCharDetailBtn"><span aria-hidden="true">📖</span> 캐릭터 상세 보기</button>
+          <div class="tt-sec-title"><span class="tt-sec-chip"><span aria-hidden="true">👤</span> 캐릭터 선택</span><small>꾹 누르면 능력치를 볼 수 있어요!</small></div>
+          <div class="tt-sec-actions">
+            <button type="button" class="tt-char-random-btn" id="ttCharRandomBtn" aria-label="랜덤 캐릭터 선택" title="랜덤으로 캐릭터 고르기"><span aria-hidden="true">🎲</span> 랜덤</button>
+            <button type="button" class="tt-char-detail-btn" id="ttCharDetailBtn"><span aria-hidden="true">📖</span> 캐릭터 상세 보기</button>
+          </div>
         </div>
         <div class="tt-char-grid" id="ttCharGrid"></div>
         ${nickPanelHtml("lobby", "ttNickInput")}
@@ -5159,7 +5252,10 @@
     const shareBtn = $("ttShareBtn");
     if (shareBtn) shareBtn.onclick = shareInvite;
     const charDetailBtn = $("ttCharDetailBtn");
-    if (charDetailBtn) charDetailBtn.onclick = showCharDetail;
+    if (charDetailBtn) charDetailBtn.onclick = () => showCharDetail();
+    /* v10.0 — 🎲 랜덤 캐릭터 선택 버튼 */
+    const charRandomBtn = $("ttCharRandomBtn");
+    if (charRandomBtn) charRandomBtn.onclick = () => { randomPickChar(); };
     $("ttSeats").addEventListener("click", (e) => { if (e.target.closest(".tt-seat.empty")) { SFX.unlock(); copyInvite(); } });
     Warp.init();
 
@@ -5168,12 +5264,22 @@
     syncNickUI(true);
     syncCodeField();
 
-    $("ttCharGrid").addEventListener("click", (e) => {
+    /* v10.0 — 캐릭터 카드 꾹 누르기(450ms 롱프레스) → 능력치 상세 팝업 · 짧은 탭은 v9.9 그대로 선택+select_01 */
+    const charGridEl = $("ttCharGrid");
+    charGridEl.addEventListener("pointerdown", onCharGridPointerDown);
+    charGridEl.addEventListener("pointermove", onCharGridPointerMove);
+    charGridEl.addEventListener("pointerup", onCharGridPointerEnd);
+    charGridEl.addEventListener("pointercancel", onCharGridPointerEnd);
+    charGridEl.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".tt-char")) e.preventDefault(); });
+    charGridEl.addEventListener("click", (e) => {
       const b = e.target.closest(".tt-char"); if (!b) return;
+      const cid = b.dataset.char;
+      /* 꾹 눌러 상세 팝업이 열린 직후의 click 은 무시 — 중복 선택·인사 방지 */
+      if (charLpIsSuppressing(cid)) { charLpSuppressUntil = 0; charLpSuppressChar = ""; e.preventDefault(); e.stopPropagation(); return; }
       SFX.unlock();
       /* v9.9 — 고르기 전에도 이 캐릭터 저 캐릭터 누를 때마다 그 캐릭터 고유 인사(select_01)를 즉시 재생(이전 재생 정지 · 쿨다운/상태 변경 조건 없음!) */
-      playSelectVoice(b.dataset.char);
-      pickChar(b.dataset.char);
+      playSelectVoice(cid);
+      pickChar(cid);
     });
     $("ttSettings").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-key]"); if (!b) return;
@@ -5203,7 +5309,7 @@
       const b = e.target.closest("button[data-act]"); if (!b) return;
       const act = b.dataset.act;
       SFX.unlock();
-      if (act === "charDetailClose") { $("ttModal").hidden = true; lastModalKey = ""; }
+      if (act === "charDetailClose") { $("ttModal").hidden = true; lastModalKey = ""; charDetailFocus = ""; }
       else if (act === "again") { backToLobby(); }
       else if (act === "leave") { leaveRoom(); }
       else if (act === "skipReaction") { guiAction({ type: "skipReaction" }); }
@@ -5285,6 +5391,8 @@
       const b = e.target.closest && e.target.closest("button");
       if (!b || b.disabled) return;
       if (b.classList && b.classList.contains("tt-press-btn")) return;   /* v9.7 — 실사 버튼은 딸깍! 실제 클릭음만 */
+      /* v10.0 — 캐릭터 카드 꾹 누르기 직후의 click 은 뽁 소리도 내지 않는다 */
+      if (b.classList && b.classList.contains("tt-char") && charLpIsSuppressing(b.dataset.char || "")) return;
       SFX.unlock();
       SFX.play("pop");
     }, true);
@@ -6953,7 +7061,7 @@
           : `<img class="tt-chip-pop-img" src="${exprImg(rxChar, rx.expr)}" alt="">`;
         reactHtml = `<span class="tt-chip-pop" data-react-src="${rx.src}" data-react-seq="${rx.seq}" data-react-anim="${escapeHtml(rx.charId + ":" + (rx.anim || ""))}">${rxImg}<span class="tt-chip-badge ${rx.joy ? "joy" : "sad"}">${rx.delta ? `<b>${escapeHtml(rx.delta)}</b>` : ""}<small>${escapeHtml(rx.label || "")}</small></span></span>`;
       }
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""} style="--pc:${c.color}" title="${escapeHtml(p.name)} · 도시 ${cities}곳">
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""} style="--pc:${tokenColor(p.charId)}" title="${escapeHtml(p.name)} · 도시 ${cities}곳">
         ${rankBadgeHtml(id, rankMap[id])}
         <span class="tt-chip-top">
           ${chipAv}
@@ -7114,7 +7222,7 @@
             } else {
               el.style.left = pos.left + "%"; el.style.top = pos.top + "%";
             }
-            el.style.setProperty("--pc", c.color);
+            el.style.setProperty("--pc", tokenColor(p.charId));
             el.style.setProperty("--tk", pos.size + "px");
             el.classList.toggle("fan", pos.count > 1);
             el.classList.toggle("lead", pos.count > 1 && pos.idx === 0);
@@ -7140,7 +7248,7 @@
             const emo = p.emotion ? `<i class="tt-emo tt-emo-${p.emotion}" data-seq="${p.emotionSeq || 0}">${EMOJI[p.emotion] || ""}</i>` : "";
             const isCur = curP && curP.id === id && G.phase === "playing";
             const nowFlying = !!(G.flight && G.flight.pid === id && G.flight.seq === lastFlightSeq);
-            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${pos.count > 1 && pos.idx === 0 ? "lead" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" data-align="${pos.align}" data-dir="${pos.dir}" data-idx="${pos.idx}" data-n="${pos.count}" style="left:${pos.left}%;top:${pos.top}%;--pc:${c.color};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}${id === myId ? OWN_ARROW_HTML : ""}</div>`;
+            th += `<div class="tt-token ${isCur ? "active" : ""} ${id === myId ? "me" : ""} ${pos.count > 1 ? "fan" : ""} ${pos.count > 1 && pos.idx === 0 ? "lead" : ""} ${nowFlying ? "tt-flying" : ""}" data-pid="${escapeHtml(id)}" data-pos="${p.pos}" data-align="${pos.align}" data-dir="${pos.dir}" data-idx="${pos.idx}" data-n="${pos.count}" style="left:${pos.left}%;top:${pos.top}%;--pc:${tokenColor(p.charId)};--tk:${pos.size}px"><img src="${icon(p.charId)}" alt=""><span class="tt-token-name">${escapeHtml(p.name)}</span>${emo}${id === myId ? OWN_ARROW_HTML : ""}</div>`;
           });
           tok.innerHTML = th;
         }
@@ -7507,6 +7615,7 @@
   function reset() {
     teardownRoom();
     stopDiceRollAnim();
+    try { cancelCharLongPress(true); charLpSuppressUntil = 0; charLpSuppressChar = ""; } catch (e) {}
     try { Warp.cancel(); } catch {}
     leaveLobbyChannel();
     lastGameKey = ""; lastViewKey = ""; lastModalKey = "";
@@ -7602,6 +7711,26 @@
     pressAspect: () => Object.assign({}, PRESS_ASPECT),
     welcomeMs: () => Object.assign({}, WELCOME_MS),
     selectText: () => Object.assign({}, SELECT_TEXT),
+    /* v10.0 — 꼭 누르기 능력치 상세 · 랜덤 캐릭터 선택 · 비비드 말 색 검증 API */
+    longPressMs: () => CHAR_LP_MS,
+    tokenColors: () => Object.assign({}, TOKEN_COLOR),
+    tokenColorOf: (cid) => tokenColor(cid),
+    charDetailState: () => {
+      const m = $("ttModal"), b = $("ttModalBody");
+      const rows = b ? Array.from(b.querySelectorAll(".tt-cd-row")) : [];
+      const fr = b ? b.querySelector(".tt-cd-row.focus") : null;
+      const head = b ? b.querySelector(".tt-cd-head") : null;
+      return {
+        open: !!(m && !m.hidden), focus: charDetailFocus,
+        headText: head ? head.textContent.replace(/\s+/g, " ").trim() : "",
+        rowChars: rows.map((r) => r.dataset.char), focusFirst: !!(fr && rows[0] === fr),
+        focusStats: fr ? Array.from(fr.querySelectorAll(".tt-cd-stats-big .tt-cd-stat")).map((e) => e.textContent.trim()) : [],
+        pipsOn: fr ? fr.querySelectorAll(".tt-cd-pips u.on").length : 0,
+      };
+    },
+    _showCharDetail: (cid) => showCharDetail(cid),
+    _randomPickChar: () => randomPickChar(),
+    randomCandidates: () => randomCharCandidates(),
     playSelectVoice: (charId) => playSelectVoice(charId),
     pressState: () => {
       const pz = $("ttPressZone"), sp = $("ttPressSprite"), btn = $("ttPressBtn"), cy = $("ttCenter"), pop = $("ttClickPop"), lb = $("ttPressLabel");
@@ -7609,6 +7738,9 @@
       const spCs = sp ? getComputedStyle(sp) : null;
       return {
         visible: !!(pz && !pz.hidden && getComputedStyle(pz).visibility !== "hidden"),
+        /* v10.0 — 주사위 표시 중 손 버튼 페이드아웃 검증용 */
+        zoneOpacity: pz ? +getComputedStyle(pz).opacity : null, zoneVisibility: pz ? getComputedStyle(pz).visibility : null,
+        centerDiceShow: !!(cy && cy.classList.contains("dice-show")),
         hiddenAttr: !!(pz && pz.hidden), kind: sp ? sp.dataset.kind || "" : "", img: spCs ? spCs.backgroundImage : "",
         running: !!(sp && sp.classList.contains("run")), down: !!(btn && btn.classList.contains("down")),
         animating: pressAnim ? { kind: pressAnim.kind, until: pressAnim.until } : null,
