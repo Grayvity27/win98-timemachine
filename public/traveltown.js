@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.0: ✨ 지후(jihu) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 루나·하루와 동일 체제) · 보라 네온 무대 BAD 댄스는 양쪽 흰 여백 크롭 후 isnet-general-use∩isnet-anime + opening으로 네온 제거 · 화남 마크(redness)·눈물·파동선·우울선(blueness)·보라 연기(purpleness)·노란 !!·번개(yellow) 색상 알파 · 지후 반응 매핑을 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · ?v=90 · update note v9.0(70)
    - v8.9: 🏙 상단 4개 프로필 카드 바로 아래 4열 보유 땅 미니 리스트(탭 전환 없이 4명의 땅을 한눈에·열마다 세로 스크롤 max-height 58px·주인 색 왼쪽 바+짧은 도시명+L0~L3+3K/4.5K/16K 통행료·구매/레벨업 금빛 flash) · 💰 HUD 보유 금액 롤링 강화(0.95~1.25s · 40ms 스텝 "촤를르르륵" · 원래 크기 그대로 scale≤1.03 · 선명한 초록/빨강 색상 + 슬림 ±금액 미니 뱃지 + 카드 테두리 플래시 링 · moneyTick 9틱+띠링!/7틱+툭 롤링 싱크·볼륨 튜닝) · 👤 HUD 프로필 카드 5인 무테두리 스프라이트 상시 표시(반응 후 얼굴 고정 버그 수정) · ?v=89 · update note v8.9(69)
    - v8.8: 🐱 하루(haru) 고유 GIF 7종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair → SpriteAnim 5인 체제 완성!) · 흰 털 고양이 보호: isnet-general-use 마스크 + 밝기 기반 흰 털 구제(rescue) + 화남 마크(redness)/우울선·안개(blueness) 색상 알파 · 댄스는 isnet-anime∩general 마스크+모폴로지 opening으로 네온 D·빔 제거 · ?v=88 · update note v8.8(68)
    - v8.7: 💜 루나(luna) 고유 GIF 6종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·sad·despair1·despair → SpriteAnim 4인 체제 완성!) · 댄스는 isnet-general-use 세그멘테이션 + 네온 'D' 루프/빔 정리로 캐릭터만 누끼 · 💰 HUD 보유 금액 롤링 카운터(MoneyRoller: 0.55~0.95s easeOutCubic 카운트업/다운 + ±금액 플로팅 뱃지 + 상승 틱-띠링/하강 톡톡툭 moneyTick SFX) · 레벨업 건너뛰기 버튼을 상태 바 위 전용 위치로 옮겨 턴 문구와 겹침 해결 · ?v=87 · update note v8.7(67)
@@ -31,7 +32,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.9";
+  const VERSION = "9.0";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -253,10 +254,11 @@
   })();
 
   /* ============================================================
-     v8.6 — 투명 누끼 스프라이트 엔진 (SpriteAnim) — 지후·하나·다니엘 공용
-     · 지후 3종(16f) · 하나 5종(idle 16 · walk 5 · happy 3 · chill 16 · dance 12)
-       · 다니엘 6종(idle 8 · walk 8 · dance 12 · chill 8 · sad 8 · despair 8)
-       = 4×N 셀(240px) WebP RGBA · 1px AA 언매트 · 하단 중앙 앵커 정렬
+     v8.6 — 투명 누끼 스프라이트 엔진 (SpriteAnim) — 5인 공용
+     · v9.0 — 지후(jihu) 3D 7종(15f): idle · chill · dance · walk · sad · despair1 · despair
+       (구 v8.5 16f 2D 3종 idle·chill·dance → 3D GIF 7종 누끼로 전면 교체)
+     · 하나 5종 · 다니엘 6종 · 루나 6종(15f) · 하루 7종(15f)
+       = 4×4 셀(240px) WebP RGBA · 하단 중앙 앵커(120, 233)
      · 모든 시트를 preload + img.decode() 후 재생 → 첫 프레임 흰 깜빡임 0
      · requestAnimationFrame 타이밍 + 프레임 경계 34% 알파 크로스페이드(Canvas)
      · GPU 합성(translateZ(0)) · prefers-reduced-motion → 정지 프레임
@@ -264,39 +266,43 @@
   ============================================================ */
   const SPR_CHARS = ["jihu", "hana", "daniel", "luna", "haru"];
   const SPRITES = {
-    "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=89",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
-    "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=89",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
-    "jihu:dance":   { src: "/traveltown/sprites/jihu-dance.webp?v=89",   frames: 16, cols: 4, rows: 4, cell: 240, step: 135 },
-    "hana:idle":    { src: "/traveltown/sprites/hana-idle.webp?v=89",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
-    "hana:walk":    { src: "/traveltown/sprites/hana-walk.webp?v=89",    frames: 5,  cols: 4, rows: 2, cell: 240, step: 130 },
-    "hana:happy":   { src: "/traveltown/sprites/hana-happy.webp?v=89",   frames: 3,  cols: 4, rows: 1, cell: 240, step: 210 },
-    "hana:chill":   { src: "/traveltown/sprites/hana-chill.webp?v=89",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
-    "hana:dance":   { src: "/traveltown/sprites/hana-dance.webp?v=89",   frames: 12, cols: 4, rows: 3, cell: 240, step: 145 },
-    "daniel:idle":  { src: "/traveltown/sprites/daniel-idle.webp?v=89",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
-    "daniel:walk":  { src: "/traveltown/sprites/daniel-walk.webp?v=89",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 140 },
-    "daniel:dance": { src: "/traveltown/sprites/daniel-dance.webp?v=89", frames: 12, cols: 4, rows: 3, cell: 240, step: 130 },
-    "daniel:chill": { src: "/traveltown/sprites/daniel-chill.webp?v=89", frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
-    "daniel:sad":   { src: "/traveltown/sprites/daniel-sad.webp?v=89",   frames: 8,  cols: 4, rows: 2, cell: 240, step: 180 },
-    "daniel:despair": { src: "/traveltown/sprites/daniel-despair.webp?v=89", frames: 8, cols: 4, rows: 2, cell: 240, step: 170 },
-    "luna:idle":    { src: "/traveltown/sprites/luna-idle.webp?v=89",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:chill":   { src: "/traveltown/sprites/luna-chill.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:dance":   { src: "/traveltown/sprites/luna-dance.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
-    "luna:sad":     { src: "/traveltown/sprites/luna-sad.webp?v=89",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:despair1": { src: "/traveltown/sprites/luna-despair1.webp?v=89", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:despair": { src: "/traveltown/sprites/luna-despair.webp?v=89", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:idle":    { src: "/traveltown/sprites/haru-idle.webp?v=89",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:chill":   { src: "/traveltown/sprites/haru-chill.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:dance":   { src: "/traveltown/sprites/haru-dance.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
-    "haru:walk":    { src: "/traveltown/sprites/haru-walk.webp?v=89",    frames: 15, cols: 4, rows: 4, cell: 240, step: 170 },
-    "haru:sad":     { src: "/traveltown/sprites/haru-sad.webp?v=89",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:despair1": { src: "/traveltown/sprites/haru-despair1.webp?v=89", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:despair": { src: "/traveltown/sprites/haru-despair.webp?v=89",  frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=90",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=90",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "jihu:dance":   { src: "/traveltown/sprites/jihu-dance.webp?v=90",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "jihu:walk":    { src: "/traveltown/sprites/jihu-walk.webp?v=90",    frames: 15, cols: 4, rows: 4, cell: 240, step: 170 },
+    "jihu:sad":     { src: "/traveltown/sprites/jihu-sad.webp?v=90",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "jihu:despair1": { src: "/traveltown/sprites/jihu-despair1.webp?v=90", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "jihu:despair": { src: "/traveltown/sprites/jihu-despair.webp?v=90",  frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "hana:idle":    { src: "/traveltown/sprites/hana-idle.webp?v=90",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
+    "hana:walk":    { src: "/traveltown/sprites/hana-walk.webp?v=90",    frames: 5,  cols: 4, rows: 2, cell: 240, step: 130 },
+    "hana:happy":   { src: "/traveltown/sprites/hana-happy.webp?v=90",   frames: 3,  cols: 4, rows: 1, cell: 240, step: 210 },
+    "hana:chill":   { src: "/traveltown/sprites/hana-chill.webp?v=90",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
+    "hana:dance":   { src: "/traveltown/sprites/hana-dance.webp?v=90",   frames: 12, cols: 4, rows: 3, cell: 240, step: 145 },
+    "daniel:idle":  { src: "/traveltown/sprites/daniel-idle.webp?v=90",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
+    "daniel:walk":  { src: "/traveltown/sprites/daniel-walk.webp?v=90",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 140 },
+    "daniel:dance": { src: "/traveltown/sprites/daniel-dance.webp?v=90", frames: 12, cols: 4, rows: 3, cell: 240, step: 130 },
+    "daniel:chill": { src: "/traveltown/sprites/daniel-chill.webp?v=90", frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
+    "daniel:sad":   { src: "/traveltown/sprites/daniel-sad.webp?v=90",   frames: 8,  cols: 4, rows: 2, cell: 240, step: 180 },
+    "daniel:despair": { src: "/traveltown/sprites/daniel-despair.webp?v=90", frames: 8, cols: 4, rows: 2, cell: 240, step: 170 },
+    "luna:idle":    { src: "/traveltown/sprites/luna-idle.webp?v=90",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:chill":   { src: "/traveltown/sprites/luna-chill.webp?v=90",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:dance":   { src: "/traveltown/sprites/luna-dance.webp?v=90",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "luna:sad":     { src: "/traveltown/sprites/luna-sad.webp?v=90",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:despair1": { src: "/traveltown/sprites/luna-despair1.webp?v=90", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:despair": { src: "/traveltown/sprites/luna-despair.webp?v=90", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:idle":    { src: "/traveltown/sprites/haru-idle.webp?v=90",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:chill":   { src: "/traveltown/sprites/haru-chill.webp?v=90",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:dance":   { src: "/traveltown/sprites/haru-dance.webp?v=90",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "haru:walk":    { src: "/traveltown/sprites/haru-walk.webp?v=90",    frames: 15, cols: 4, rows: 4, cell: 240, step: 170 },
+    "haru:sad":     { src: "/traveltown/sprites/haru-sad.webp?v=90",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:despair1": { src: "/traveltown/sprites/haru-despair1.webp?v=90", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:despair": { src: "/traveltown/sprites/haru-despair.webp?v=90",  frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
   };
   const sprHas = (charId, anim) => !!(charId && anim && SPRITES[charId + ":" + anim]);
   const JIHU_XFADE = 0.34; /* 프레임 경계 앞 34% 구간만 이전→다음 프레임 알파 크로스페이드 */
-  /* v8.6 — 모션 매핑 (지후·하나·다니엘·루나 4인 공용):
+  /* v8.6 — 모션 매핑 (5인 공용):
      · 통행료 '받는 쪽'(owner) → chill (선글라스 + 포도주스 건배)
-     · 기쁨/신남(joy1~3) → dance — 지후·하나·다니엘·루나
+     · 기쁨/신남(joy1~3) → dance — 지후·하나·다니엘·루나·하루
      · 다니엘 절망(despair2/3) → despair, 슬픔·분노(anger/despair1)·파산 → sad
      · 루나(v8.7): 절망(despair2/3) → despair(바닥 엎드림) · despair1(멘붕 머리 감싸기) → despair1
        · 분노(anger+눈물) → sad · 놀람(shock) → idle(!! 놀란 전신) · 통행료 지불자 → sad/despair/despair1
@@ -304,7 +310,19 @@
      · 하루(v8.8): 통행료 받는 하루=chill(리클라이너+포도주스) · 기쁨/신남·우승=dance(BAD 댄스)
        · 통행료 지불자·슬픔/분노=sad(버럭) · despair1(머리 쥐고 멘붕)=despair1 · despair2/3(바닥 엎드림)=despair
        · 놀람(shock)=walk(!! 깜짝 점프) · 기본/로비/선택/좌석/HUD=idle
+     · 지후(v9.0 — 3D 7모션): 통행료 받는 지후=chill(선글라스+포도주스) · 기쁨/신남·우승=dance(BAD 댄스)
+       · 놀람/미니 팝=walk(!! 깜짝 점프) · 분노/슬픔·통행료 지불자=sad(버럭+눈물)
+       · despair1(머리 쥐고 멘붕)=despair1 · despair2/3(바닥 엎드려 절망)=despair · 기본/로비/선택/좌석/HUD=idle
      · 기본/인사/로비/선택/좌석/HUD → idle · 나머지(놀람 등)는 기존 emotions 유지 */
+  function jihuReactionAnim(expr) {
+    if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
+    if (expr === "idle") return "idle";
+    if (expr === "despair2" || expr === "despair3") return "despair";
+    if (expr === "despair1") return "despair1";
+    if (expr === "anger") return "sad";
+    if (expr === "shock") return "walk";
+    return "sad";
+  }
   function haruReactionAnim(expr) {
     if (expr === "joy1" || expr === "joy2" || expr === "joy3") return "dance";
     if (expr === "idle") return "idle";
@@ -332,12 +350,14 @@
       if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
       if (charId === "luna") return lunaReactionAnim(expr);
       if (charId === "haru") return haruReactionAnim(expr);
+      if (charId === "jihu") return jihuReactionAnim(expr);
       return "";
     }
     if (ctx.kind === "single" || ctx.kind === "bankrupt") {
       if (charId === "daniel") return (expr === "despair2" || expr === "despair3") ? "despair" : "sad";
       if (charId === "luna") return lunaReactionAnim(expr);
       if (charId === "haru") return haruReactionAnim(expr);
+      if (charId === "jihu") return jihuReactionAnim(expr);
     }
     if (expr === "idle") return "idle";
     if (expr === "joy1" || expr === "joy2" || expr === "joy3") {
@@ -346,8 +366,15 @@
         if (charId === "daniel") return "walk";
         if (charId === "luna") return "dance";
         if (charId === "haru") return "dance";
+        if (charId === "jihu") return "walk";
       }
       return "dance";
+    }
+    if (charId === "jihu") {
+      if (expr === "despair2" || expr === "despair3") return "despair";
+      if (expr === "despair1") return "despair1";
+      if (expr === "anger") return "sad";
+      if (expr === "shock") return "walk";
     }
     if (charId === "daniel") {
       if (expr === "despair2" || expr === "despair3") return "despair";
