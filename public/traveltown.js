@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.8: 🚀 대박 꿀잼 확장 팩 — 💎 LV3 호텔 숨쉬는 컬러 글로우 + 같은 색 그룹 독점 ×3 통행료·강렬한 글로우·×3 반짝 배지 · 🚀 미사일 폭파(포물선 비행·폭발 파티클·WebAudio 폭발음·빈 땅 초기화) · ⚡ 강제 인수권(도착 시 또는 카드 · 가치 1.5배) · 🌀 대지진(상/하/좌/우 한 줄 건물 1단계↓ · 화면 셰이크 · 보호막 방어) · 🎭 1등 소매치기(1등 현금 15% / 본인 1등이면 2등 10% 또는 +20,000G) · 🎯 주사위 숫자 지정권(다음 턴 1~6 눈·합계 2~12 지정 · 🎯 알약) · 🎪 피버 라운드(10·20라운드 전 세계 통행료 ×2 · 황금 네온 보드 · 🎪 피버 ×2 알약) · 😇 천사의 후원 · 🛡️ 황금 보호막 · 🏗️ 무료 증축 쿠폰 · 🤝 우정 동맹(2턴 서로 통행료 0원) · 🏦 담보 대출(가치 70% · 🔒 담보 · 🏦 빚 알약 5턴 · 110% 조기 상환 · 만기 은행 압류 · 긴급 담보 대출 구제 팝업) · ✈️ 세계여행 입체 여객기·뱅킹·하얀 이중 비행운·구름 통과·착륙 흔들림+타이어 연기 업그레이드 · ?v=98 · update note v9.8(78)
    - v9.7: 🔴 실사 빨간 아케이드 버튼 3종(남자 지후·다니엘·렌 / 여자 하나·루나 / 고양이 하루) 누끼 스프라이트 · 내 차례에만 보드 중앙 블러 배경 위 버튼+굴리기💫 · 딸깍! ✨ 팝업+실제 클릭음 · 주사위 평소 숨김→뿅 등장→굴림→1.5초 유지→스르르 사라짐 · 상단 프로필 카드 실시간 순위 뱃지(1등👑·2등·3등·꼴찌) · 버프/디버프 미니 알약 · 보유 땅 터치 스크롤 유지·하단 페이드 힌트 · ?v=97 · update note v9.7(77)
    - v9.6: 🌟 6인 전원 100% 3D 전신 움직이는 캐릭터 완전체 — 하나(hana) 고유 GIF 6종(idle·chill·happy·sad·dance·despair · 보라 네온 무대·BD 제거) + 렌(ren) 고유 GIF 6종(idle·chill·dance·sad·despair1·despair) 누끼 스프라이트(15프레임 4×4 240px WebP ?v=96) · 로비 좌석·캐릭터 선택·상세도 하나·렌까지 3D 전신 스프라이트 캔버스(LOBBY_PORTRAIT_CHARS 해제) · 반응 매핑 6인 전원(idle=기본 · chill=통행료 수령 · dance=기쁨·우승 · sad=분노·슬픔·지불자 · despair1=멘붕 · despair=엎드려 절망) · 💬 반응 ±금액 뱃지를 캐릭터 팝아웃 아래쪽(이름·돈 행 위 경계)으로 내려 3D 전신 모션이 머리부터 발끝까지 가림 없이 선명 · ?v=96 · update note v9.6(76)
    - v9.5: 🏠 건물 입구 방향·위치 100% 통일 — lv1.webp 파일 자체를 좌우 미러(문 왼쪽 아래 = LV2·LV3와 같은 남서향 정면 · ?v=95) · 좌·우 열 건물도 지도 안쪽 오프셋/런던·홍콩 특례를 걷어내고 24개 도시 전부 타일 가로 정중앙(50%) · 도시 이름 띠 바로 위에 통일 · 좌·우 열은 바로 위 타일 가격 바·이름 띠를 가리지 않도록 건물을 타일 위쪽 빈 공간에 맞춰 contain 스케일(LV1 3.9 / LV2 4.4 / LV3 4.7cqw)
@@ -39,7 +40,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.7";
+  const VERSION = "9.8";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -107,6 +108,14 @@
   const CITY_IDS = TILES.filter((t) => t.type === "city").map((t) => t.i);
   const START_SALARY = 20000;
   const BASE_MONEY = 200000;
+  /* v9.8 — 독점 ×3 · 피버 라운드(10·20) ×2 · 강제 인수 1.5배 · 담보 대출 70% / 이자 10% / 기한 5턴 */
+  const MONO_MULT = 3;
+  const FEVER_ROUNDS = [10, 20];
+  const FEVER_MULT = 2;
+  const TAKEOVER_MULT = 1.5;
+  const LOAN_PCT = 0.7;
+  const LOAN_INTEREST = 0.1;
+  const LOAN_TURNS = 5;
   const TAX_AMOUNT = 10000;
   const LENGTHS = { short: 15, basic: 25, endless: 999 };
   const LENGTH_LABEL = { short: "짧게 15턴", basic: "기본 25턴", endless: "끝장전 파산까지" };
@@ -962,6 +971,88 @@
   function newlyOwnedGroups(p, before) { return ownedGroups(p).filter((g) => !(before || []).includes(g)); }
 
   /* ============================================================
+     v9.8 — 독점 ×3 · 피버 라운드 · 강제 인수 · 담보 대출 · 우정 동맹 헬퍼
+  ============================================================ */
+  function isFeverRound() { return !!(G && FEVER_ROUNDS.includes(G.round)); }
+  function takeoverCost(idx) {
+    if (!G || !TILES[idx] || TILES[idx].type !== "city") return 0;
+    const st = G.tiles[idx];
+    return Math.round((cityValue(TILES[idx].price, st.level) * TAKEOVER_MULT) / 100) * 100;
+  }
+  function loanOfferOf(idx) {
+    if (!G || !TILES[idx] || TILES[idx].type !== "city") return 0;
+    const st = G.tiles[idx];
+    if (!st || !st.owner || st.collateral) return 0;
+    return Math.round((cityValue(TILES[idx].price, st.level) * LOAN_PCT) / 100) * 100;
+  }
+  function playerDebt(p) {
+    if (!G || !p) return 0;
+    let d = 0;
+    for (const i of CITY_IDS) { const t = G.tiles[i]; if (t.owner === p.id && t.collateral) d += t.collateral.repay; }
+    return d;
+  }
+  function playerDebtTurns(p) {
+    if (!G || !p) return 0;
+    let tmin = 0;
+    for (const i of CITY_IDS) { const t = G.tiles[i]; if (t.owner === p.id && t.collateral) { const tl = t.collateral.turnsLeft; if (!tmin || tl < tmin) tmin = tl; } }
+    return tmin;
+  }
+  function takeLoan(p, idx) {
+    if (!G || !p || p.bankrupt) return false;
+    const st = G.tiles[idx];
+    if (!st || st.owner !== p.id || st.collateral) return false;
+    const amount = loanOfferOf(idx);
+    if (amount <= 0) return false;
+    st.collateral = { pid: p.id, amount: amount, repay: Math.round((amount * (1 + LOAN_INTEREST)) / 100) * 100, turnsLeft: LOAN_TURNS, at: Date.now() };
+    p.money += amount;
+    pushLog(`🏦 ${p.name}, ${TILES[idx].name} 담보로 ${fmt(amount)} 대출! (${LOAN_TURNS}턴 안에 ${fmt(st.collateral.repay)} 상환)`);
+    setEmotion(p, "joy"); fx("coinGain");
+    return true;
+  }
+  function repayLoan(p, idx) {
+    if (!G || !p || p.bankrupt) return false;
+    const st = G.tiles[idx];
+    const c = st && st.collateral;
+    if (!c || c.pid !== p.id) return false;
+    if (p.money < c.repay) return false;
+    p.money -= c.repay; st.collateral = null;
+    pushLog(`🏦 ${p.name}, ${TILES[idx].name} 담보 대출 ${fmt(c.repay)} 상환 완료! 담보 해제!`);
+    setEmotion(p, "joy"); fx("coinGain");
+    return true;
+  }
+  /* 라운드가 넘어갈 때: 우정 동맹 턴 감소 · 담보 대출 기한 감소/만기 은행 압류 */
+  function advanceAlliancesAndLoans() {
+    if (!G) return;
+    for (const id of G.order) {
+      const p = G.players[id]; if (!p) continue;
+      if (p.ally && p.ally.turns > 0) {
+        p.ally.turns -= 1;
+        if (p.ally.turns <= 0) { p.ally = null; }
+      }
+    }
+    const seizedOwners = new Set();
+    for (const i of CITY_IDS) {
+      const t = G.tiles[i]; if (!t.collateral) continue;
+      t.collateral.turnsLeft -= 1;
+      if (t.collateral.turnsLeft <= 0) {
+        const cp = G.players[t.collateral.pid];
+        t.owner = null; t.level = 0; t.tollMult = 1; t.festivalMult = 1; t.festivalTurns = 0; t.collateral = null;
+        pushLog(`🏦 은행 압류! ${cp ? cp.name + "의 " : ""}${TILES[i].name}${josaEun(TILES[i].name)} 담보 대출을 갚지 못해 빈 땅이 되었습니다.`);
+        if (cp) { setEmotion(cp, "despair"); seizedOwners.add(cp.id); }
+        fx("disappoint");
+      }
+    }
+    if (seizedOwners.size) publish();
+  }
+  /* 대지진 4방향 줄 */
+  const QUAKE_LINES = [
+    { id: "top", icon: "⬆️", label: "윗 줄", ids: CITY_IDS.filter((i) => TILES[i].r === 0) },
+    { id: "bottom", icon: "⬇️", label: "아랫 줄", ids: CITY_IDS.filter((i) => TILES[i].r === 8) },
+    { id: "left", icon: "⬅️", label: "왼쪽 줄", ids: CITY_IDS.filter((i) => TILES[i].c === 0) },
+    { id: "right", icon: "➡️", label: "오른쪽 줄", ids: CITY_IDS.filter((i) => TILES[i].c === 9) },
+  ];
+
+  /* ============================================================
      🔊 WebAudio 효과음 15종 — 소리 끔(window.__win98Muted) 존중
   ============================================================ */
   const SFX = (function () {
@@ -1226,6 +1317,49 @@
           noise(finishAt, 0.06, { type: "bandpass", freq: 420, q: 1.2, gain: 0.05 });
         }
       },
+      /* 19. v9.8 — 🚀 미사일 발사: 슝— 상승하는 발사음 + 우우웅 */
+      missile() {
+        const t = ac.currentTime + 0.01;
+        noise(t, 0.62, { type: "bandpass", freq: 380, to: 2800, q: 0.9, gain: 0.16 });
+        tone(t, 110, 0.66, { type: "sawtooth", lp: 900, lpTo: 2400, to: 520, slide: 0.6, gain: 0.16, attack: 0.02 });
+        tone(t + 0.05, 220, 0.6, { type: "triangle", to: 880, slide: 0.55, gain: 0.08, attack: 0.03 });
+      },
+      /* 20. v9.8 — 💥 폭발 (WebAudio 깔끔한 저음 붐 + 노이즈 버스트 + 파편)
+         · 1차 저역 부밍(180→38Hz) · 2차 밴드패스 폭풍 · 3차 유리 파편 같은 하이 틱들 */
+      explosion() {
+        const t = ac.currentTime + 0.01;
+        tone(t, 180, 0.72, { type: "sine", to: 38, slide: 0.55, gain: 0.42, attack: 0.004 });
+        tone(t, 90, 0.5, { type: "triangle", to: 30, slide: 0.4, gain: 0.22, attack: 0.006 });
+        noise(t, 0.36, { type: "bandpass", freq: 1300, to: 180, q: 0.7, gain: 0.3 });
+        noise(t + 0.02, 0.95, { type: "lowpass", freq: 900, to: 140, q: 0.5, gain: 0.2 });
+        noise(t + 0.06, 0.5, { type: "highpass", freq: 2400, q: 0.6, gain: 0.09 });
+        for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.07, 0.08, { type: "bandpass", freq: 3200 - i * 380, q: 2.2, gain: 0.055 });
+      },
+      /* 21. v9.8 — 🌀 대지진: 낮게 울리는 지면 럼블 */
+      quake() {
+        const t = ac.currentTime + 0.01;
+        noise(t, 1.05, { type: "lowpass", freq: 190, to: 60, q: 0.8, gain: 0.32 });
+        tone(t, 62, 1.0, { type: "sine", to: 34, slide: 0.9, gain: 0.26, attack: 0.02 });
+        tone(t + 0.08, 96, 0.85, { type: "triangle", to: 48, slide: 0.75, gain: 0.12, attack: 0.02, vib: 14, vibRate: 11 });
+        for (let i = 0; i < 4; i++) noise(t + i * 0.2, 0.12, { type: "bandpass", freq: 1600 - i * 240, q: 1.8, gain: 0.05 });
+      },
+      /* 22. v9.8 — 🎭 소매치기: 살금 슈윙 + 짤랑 */
+      steal() {
+        const t = ac.currentTime + 0.01;
+        noise(t, 0.16, { type: "bandpass", freq: 2600, to: 900, q: 1.4, gain: 0.14 });
+        tone(t + 0.1, note.G5, 0.09, { type: "triangle", gain: 0.14 });
+        tone(t + 0.17, note.C6, 0.12, { type: "triangle", gain: 0.14 });
+        tone(t + 0.24, note.E6, 0.18, { type: "triangle", gain: 0.12 });
+        noise(t + 0.2, 0.2, { freq: 6800, q: 0.9, gain: 0.05 });
+      },
+      /* 23. v9.8 — 🛡️ 황금 보호막: 반짝 방패 튕김 */
+      shield() {
+        const t = ac.currentTime + 0.01;
+        tone(t, note.E6, 0.16, { type: "triangle", gain: 0.16 });
+        tone(t + 0.06, note.B6, 0.2, { type: "sine", gain: 0.13 });
+        tone(t + 0.12, note.E7, 0.3, { type: "sine", gain: 0.09 });
+        noise(t, 0.24, { freq: 7200, q: 0.8, gain: 0.05 });
+      },
     };
 
     function play(type, extra) {
@@ -1390,22 +1524,34 @@
        · 착륙 순간: 흰 타이어 연기 2덩이 + 타일 120ms 바운스 + plane-tire-land.mp3('쯩—!')
        · G.flight 로 로컬·원격 플레이어 모두 같은 순간에 같은 비행을 재생
   ============================================================ */
+  /* v9.8 — ✈️ 더 선명하고 입체적인 여객기 일러스트 (그라데이션 동체·조종석 글래스·여객창·먼/가까운 주익·두 엔진·윙렛·플레이어 색 꼬리날개) */
   const PLANE_SVG = `<svg viewBox="0 0 64 40" aria-hidden="true">
     <defs>
-      <linearGradient id="ttPlBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e9f4ff"/><stop offset="1" stop-color="#9fbde2"/></linearGradient>
-      <linearGradient id="ttPlWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6fbff"/><stop offset="1" stop-color="#a7c3e6"/></linearGradient>
+      <linearGradient id="ttPlBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#eef7ff"/><stop offset=".72" stop-color="#bcd7f4"/><stop offset="1" stop-color="#7fa6d6"/></linearGradient>
+      <linearGradient id="ttPlWingBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcecff"/><stop offset="1" stop-color="#8db0db"/></linearGradient>
+      <linearGradient id="ttPlWing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d9eaff"/><stop offset="1" stop-color="#8fb2dd"/></linearGradient>
+      <linearGradient id="ttPlFin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1b5fc4"/></linearGradient>
+      <linearGradient id="ttPlEng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f9ff"/><stop offset=".55" stop-color="#9fb9dc"/><stop offset="1" stop-color="#4c6f9e"/></linearGradient>
+      <linearGradient id="ttPlGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fe0ff"/><stop offset=".5" stop-color="#2f6fbe"/><stop offset="1" stop-color="#123a7a"/></linearGradient>
     </defs>
-    <path d="M34 19.5 L20 5.5 Q19 4.4 20.8 4.4 L27.5 4.4 Q28.4 4.4 29.2 5 L46 18.2 Z" fill="url(#ttPlWing)" stroke="#21497f" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="M34 20.5 L19 34.5 Q18 35.6 19.8 35.6 L26.5 35.6 Q27.4 35.6 28.2 35 L46 21.8 Z" fill="#b6cdea" stroke="#21497f" stroke-width="1.2" stroke-linejoin="round"/>
-    <g fill="#5279ab" stroke="#1b3f73" stroke-width="1"><rect x="30" y="4.9" width="9" height="4.6" rx="2.3"/><rect x="29" y="30.2" width="9" height="4.6" rx="2.3"/></g>
-    <path d="M9 19.5 L3.2 8.2 Q2.6 7 4 7 L7.4 7 Q8.2 7 8.7 7.8 L16 19 Z" fill="#2f86e8" stroke="#173f78" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="M9 20.5 L4.4 31.2 Q3.9 32.3 5.2 32.3 L8 32.3 Q8.8 32.3 9.3 31.6 L16 21.4 Z" fill="#246fd0" stroke="#173f78" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="M3 20 C9 13.2 26 12.2 46 15.1 C55 16.4 61 18.7 63.4 20 C61 21.3 55 23.6 46 24.9 C26 27.8 9 26.8 3 20 Z" fill="url(#ttPlBody)" stroke="#173f78" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M5 21.4 C20 25.2 42 25 59.5 21.2 C50 24.7 30 26.9 8 24.6 Z" fill="#2f86e8" opacity=".85"/>
-    <path d="M50.2 16.5 C54 17 57.6 18.2 59.6 19.4 C56.2 19.5 52.8 19.2 49.6 18.8 Z" fill="#194b91"/>
-    <path d="M51 16.9 C53.5 17.2 55.6 17.8 57.2 18.5 C54.8 18.5 52.4 18.4 50.4 18.2 Z" fill="#7fc4ff" opacity=".85"/>
-    <g fill="#2a5d9e"><circle cx="45.6" cy="18.6" r="1.05"/><circle cx="41" cy="18.1" r="1.05"/><circle cx="36.4" cy="17.7" r="1.05"/><circle cx="31.8" cy="17.3" r="1.05"/><circle cx="27.2" cy="17" r="1.05"/><circle cx="22.6" cy="16.8" r="1.05"/></g>
-    <path d="M10 17.2 C22 14.4 40 15.3 52 17.4 C40 16.4 24 16 10 17.2 Z" fill="#fff" opacity=".85"/>
+    <path d="M15 18.6 L4.6 5.2 Q3.8 4.0 5.5 4.0 L9.6 4.0 Q10.5 4.0 11.1 4.8 L20.2 18.2 Z" fill="url(#ttPlFin)" stroke="#123a78" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M8.4 4.6 L10.4 4.6 L15.6 12.4 L13.2 12.4 Z" fill="#bfe3ff" opacity=".8"/>
+    <path d="M31 18.4 L19.6 7.6 Q18.6 6.6 20.4 6.6 L25.6 6.6 Q26.6 6.6 27.4 7.3 L41.5 17.6 Z" fill="url(#ttPlWingBack)" stroke="#21497f" stroke-width="1.2" stroke-linejoin="round"/>
+    <g transform="translate(27.5 10.8) rotate(-26)"><rect x="-5.2" y="-2.2" width="10.4" height="4.4" rx="2.2" fill="url(#ttPlEng)" stroke="#173f78" stroke-width="1"/><ellipse cx="4.4" cy="0" rx="1.3" ry="1.8" fill="#12315f"/></g>
+    <path d="M9.5 19.6 L2.6 12.2 Q2 11.2 3.3 11.2 L6.2 11.2 Q7 11.2 7.5 11.8 L15.2 19.4 Z" fill="#2c7ad8" stroke="#123a78" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M2.6 20.2 C8.6 13.4 25.6 12.4 46.4 15.2 C55.8 16.5 61.4 18.6 63.6 20 C61.4 21.4 55.8 23.5 46.4 24.8 C25.6 27.6 8.6 26.6 2.6 20.2 Z" fill="url(#ttPlBody)" stroke="#123a78" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M4.6 21.6 C20 25.6 42 25.4 60.4 21.2 C50.6 24.8 30 27.2 7.2 24.8 Z" fill="#2c7ad8" opacity=".78"/>
+    <path d="M11 22.6 C24 24.6 42 24.3 55 22 C43 24.3 25 24.7 11 22.6 Z" fill="#164a94" opacity=".55"/>
+    <path d="M10 17.6 C22 14.4 40 15.2 53 17.6 C40 16.5 24 16.1 10 17.6 Z" fill="#fff" opacity=".9"/>
+    <path d="M52.4 16.4 C55.4 16.9 58.2 17.8 60.2 19.1 C56.6 19.4 53.4 19.2 50.4 18.8 L49.6 16.5 Z" fill="url(#ttPlGlass)" stroke="#0e2f63" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M52.6 16.8 C54.8 17.1 56.8 17.7 58.4 18.4 C56 18.4 53.6 18.3 51.6 18.1 Z" fill="#c9f1ff" opacity=".85"/>
+    <g fill="#1e4f90"><rect x="44.8" y="17.5" width="2.6" height="1.5" rx=".7"/><rect x="40.4" y="17.1" width="2.6" height="1.5" rx=".7"/><rect x="36" y="16.7" width="2.6" height="1.5" rx=".7"/><rect x="31.6" y="16.4" width="2.6" height="1.5" rx=".7"/><rect x="27.2" y="16.1" width="2.6" height="1.5" rx=".7"/><rect x="22.8" y="15.9" width="2.6" height="1.5" rx=".7"/><rect x="18.4" y="15.9" width="2.6" height="1.5" rx=".7"/></g>
+    <path d="M47.6 16.5 v3.4" stroke="#5d82b3" stroke-width=".9" stroke-linecap="round"/>
+    <path d="M33.2 20.6 L17.4 34.2 Q16.2 35.3 18.2 35.3 L24.4 35.3 Q25.5 35.3 26.3 34.6 L45.6 21.6 Z" fill="url(#ttPlWing)" stroke="#173f78" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M19.4 34.5 L21.4 34.5 L41.6 21.6 L38.8 21.6 Z" fill="#fff" opacity=".55"/>
+    <path d="M17.4 34.2 L15.4 30.6 Q15 29.7 16 29.7 L17.6 29.7 Q18.1 29.7 18.3 30.2 L19.4 33.4 Z" fill="#2c7ad8" stroke="#173f78" stroke-width="1"/>
+    <g transform="translate(31 28.4) rotate(40)"><rect x="-5.6" y="-2.5" width="11.2" height="5" rx="2.5" fill="url(#ttPlEng)" stroke="#173f78" stroke-width="1.05"/><ellipse cx="4.9" cy="0" rx="1.4" ry="2" fill="#12315f"/><path d="M-2.6 -1.8 H2.2" stroke="#fff" stroke-width=".8" opacity=".6" stroke-linecap="round"/></g>
+    <path d="M6 21.2 C22 24.4 42 24.2 59.6 21.2 C50 23.2 30 25.4 7.4 23.8 Z" fill="#2f86e8" opacity=".85"/>
   </svg>`;
   const FlightFx = (function () {
     let active = null;   /* 진행 중인 비행 */
@@ -1431,9 +1577,15 @@
     function state() {
       if (!active) return { active: false, last: log[log.length - 1] || null, flights: log.length };
       const a = active;
+      const cx = a.cloudEl ? parseFloat(a.cloudEl.style.opacity || "0") : 0;
       return { active: true, seq: a.seq, pid: a.pid, from: a.from, to: a.to, t: a.t, dur: a.dur, phase: a.phase, landed: !!a.landed,
-        plane: { x: Math.round(a.pt.x), y: Math.round(a.pt.y), angle: Math.round(a.ang), scale: Number(a.sc.toFixed(2)) },
-        route: !!L_query(".tt-flight-route"), shadow: !!L_query(".tt-flight-shadow"), pill: !!L_query(".tt-flight-pill"), puffs: L_queryAll(".tt-flight-puff").length };
+        plane: { x: Math.round(a.pt.x), y: Math.round(a.pt.y), angle: Math.round(a.ang), scale: Number(a.sc.toFixed(2)), bank: Number((a.bank || 0).toFixed(1)) },
+        bank: Number((a.bank || 0).toFixed(1)),
+        route: !!L_query(".tt-flight-route"), shadow: !!L_query(".tt-flight-shadow"), pill: !!L_query(".tt-flight-pill"), puffs: L_queryAll(".tt-flight-puff").length,
+        contrails: L_queryAll(".tt-contrail").length, contrailLen: a.contrailLen || 0, trailPuffs: L_queryAll(".tt-flight-puff2").length,
+        clouds: L_queryAll(".tt-flight-cloud").length, cloudsOpacity: Number(cx.toFixed(2)),
+        landRing: L_queryAll(".tt-flight-landring").length, svg: !!L_query(".tt-flight-plane svg"),
+        svgPaths: L_queryAll(".tt-flight-plane svg path").length };
     }
     function L_query(sel) { const L = layer(); return L ? L.querySelector(sel) : null; }
     function L_queryAll(sel) { const L = layer(); return L ? Array.from(L.querySelectorAll(sel)) : []; }
@@ -1500,11 +1652,20 @@
         rev.animate([{ strokeDashoffset: String(len) }, { strokeDashoffset: "0" }], { duration: Math.max(200, dur * 0.56), easing: "cubic-bezier(.33,0,.42,1)", fill: "forwards" });
       } catch {}
 
-      /* 2) 지면 그림자 · 색 꼬리 · 비행기 · 승객 아바타 알약 */
+      /* 2) 지면 그림자 · 하늘 이중 비행운(콘트레일) · 비행기 · 승객 아바타 알약 · 구름 통과 */
       const shadow = document.createElement("div"); shadow.className = "tt-flight-shadow";
       shadow.style.width = (sz * 1.46).toFixed(1) + "px"; shadow.style.height = (sz * 0.48).toFixed(1) + "px";
       const trail = document.createElement("div"); trail.className = "tt-flight-trail";
-      trail.style.setProperty("--pc", c.color); trail.style.width = (sz * 0.82).toFixed(1) + "px"; trail.style.height = Math.max(5, sz * 0.17).toFixed(1) + "px";
+      trail.style.setProperty("--pc", c.color);
+      trail.innerHTML = `<i class="tt-contrail c1"></i><i class="tt-contrail c2"></i>`;
+      const cloudsWrap = document.createElement("div"); cloudsWrap.className = "tt-flight-clouds";
+      cloudsWrap.style.setProperty("--fw", W.toFixed(0) + "px");
+      cloudsWrap.setAttribute("aria-hidden", "true");
+      let cloudHtml = "";
+      for (let ci = 0; ci < 5; ci++) {
+        cloudHtml += `<i class="tt-flight-cloud c${ci}" style="--cy:${(8 + ci * 19 + (ci % 2) * 6)}%;--cs:${(0.72 + ci * 0.17).toFixed(2)};--cd:${(ci * 0.07).toFixed(2)}s"></i>`;
+      }
+      cloudsWrap.innerHTML = cloudHtml;
       const plane = document.createElement("div"); plane.className = "tt-flight-plane";
       plane.style.setProperty("--sz", sz.toFixed(1) + "px"); plane.style.setProperty("--pc", c.color);
       plane.innerHTML = PLANE_SVG;
@@ -1512,7 +1673,7 @@
       pill.style.setProperty("--pc", c.color);
       pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
       pill.innerHTML = `<img src="/traveltown/chars/${charAv}.png?v=84" alt="" draggable="false">`;
-      L.append(shadow, trail, plane, pill);
+      L.append(cloudsWrap, shadow, trail, plane, pill);
 
       const tok = tokenOf(f.pid);
       if (tok) tok.classList.add("tt-flying");
@@ -1520,7 +1681,7 @@
       log.push(entry); if (log.length > 40) log.shift();
       entry.flySound = PlaneAudio.play("fly");
 
-      const a = active = { seq: f.seq, pid: f.pid, from: f.from, to: f.to, dur: dur, startedAt: performance.now() - Math.max(0, Math.min(dur * 0.4, Date.now() - (Number(f.at) || Date.now()))), t: 0, phase: "fly", landed: false, raf: 0, timers: [], pt: { x: p0.x, y: p0.y }, ang: 0, sc: 0.84, entry: entry };
+      const a = active = { seq: f.seq, pid: f.pid, from: f.from, to: f.to, dur: dur, startedAt: performance.now() - Math.max(0, Math.min(dur * 0.4, Date.now() - (Number(f.at) || Date.now()))), t: 0, phase: "fly", landed: false, raf: 0, timers: [], pt: { x: p0.x, y: p0.y }, ang: 0, sc: 0.84, bank: 0, contrailLen: 0, cloudEl: cloudsWrap, lastPuffAt: 0, entry: entry };
       seqNow = f.seq;
 
       const touchdown = () => {
@@ -1528,21 +1689,28 @@
         a.landed = true; a.phase = "touchdown";
         entry.landedAt = Date.now();
         entry.landSound = PlaneAudio.play("land");
-        /* 흰 타이어 연기 2덩이 — 바퀴 아래에서 양옆으로 퍼짐 */
+        /* v9.8 — 흰 타이어 연기 펑! 4덩이 + 충격 링 + 도착 타일 미세 흔들림 */
         [-1, 1].forEach((side) => {
-          const puff = document.createElement("div");
-          puff.className = "tt-flight-puff";
-          puff.style.left = (p2.x + side * sz * 0.24).toFixed(1) + "px";
-          puff.style.top = (p2.y + sz * 0.13 + (side > 0 ? 1.5 : 0)).toFixed(1) + "px";
-          puff.style.setProperty("--dx", (side * sz * 0.42).toFixed(1) + "px");
-          L.appendChild(puff);
-          a.timers.push(setTimeout(() => puff.remove(), 1550));
+          for (let k = 0; k < 2; k++) {
+            const puff = document.createElement("div");
+            puff.className = "tt-flight-puff" + (k ? " big" : "");
+            puff.style.left = (p2.x + side * sz * (0.20 + k * 0.16)).toFixed(1) + "px";
+            puff.style.top = (p2.y + sz * 0.13 + (side > 0 ? 1.5 : 0) - k * 2).toFixed(1) + "px";
+            puff.style.setProperty("--dx", (side * sz * (0.42 + k * 0.28)).toFixed(1) + "px");
+            L.appendChild(puff);
+            a.timers.push(setTimeout(() => puff.remove(), 1650));
+          }
         });
-        /* 도착 타일 120ms 바운스 펄스 */
+        const ring = document.createElement("div"); ring.className = "tt-flight-landring";
+        ring.style.left = p2.x.toFixed(1) + "px"; ring.style.top = (p2.y + sz * 0.10).toFixed(1) + "px";
+        ring.style.width = ring.style.height = (sz * 1.9).toFixed(1) + "px";
+        L.appendChild(ring);
+        a.timers.push(setTimeout(() => ring.remove(), 700));
+        /* 도착 타일 미세 흔들림 */
         const tileEl = document.querySelector(`.tt-tile[data-i="${f.to}"]`);
         if (tileEl) {
           tileEl.classList.remove("tt-land-bump"); void tileEl.offsetWidth; tileEl.classList.add("tt-land-bump");
-          a.timers.push(setTimeout(() => tileEl.classList.remove("tt-land-bump"), 360));
+          a.timers.push(setTimeout(() => tileEl.classList.remove("tt-land-bump"), 480));
         }
       };
 
@@ -1555,30 +1723,180 @@
         const tx = 2 * u * (ctlX - p0.x) + 2 * e * (p2.x - ctlX);
         const ty = 2 * u * (ctlY - p0.y) + 2 * e * (p2.y - ctlY);
         const ang = Math.atan2(ty, tx) * 180 / Math.PI;
+        /* v9.8 — 접선 각도 변화로 부드러운 뱅킹 기울기 계산 */
+        const e2 = easeInOutQuad(Math.min(1, t + 0.04)), u2 = 1 - e2;
+        const tx2 = 2 * u2 * (ctlX - p0.x) + 2 * e2 * (p2.x - ctlX);
+        const ty2 = 2 * u2 * (ctlY - p0.y) + 2 * e2 * (p2.y - ctlY);
+        let dAng = Math.atan2(ty2, tx2) * 180 / Math.PI - ang;
+        while (dAng > 180) dAng -= 360; while (dAng < -180) dAng += 360;
+        const bankTarget = Math.max(-14, Math.min(14, dAng * 1.5));
+        a.bank = (a.bank || 0) + (bankTarget - (a.bank || 0)) * 0.22;
         const alt = Math.sin(Math.PI * t);
         const sc = 0.84 + 0.51 * Math.pow(Math.max(0, alt), 0.85);   /* 이륙 0.84 → 순항 1.35 → 착륙 0.84 */
         a.t = t; a.pt = { x: x, y: y }; a.ang = ang; a.sc = sc;
-        plane.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.31).toFixed(1)}px) rotate(${ang.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+        plane.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.31).toFixed(1)}px) rotate(${(ang + a.bank * 0.55).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
         const sx = p0.x + (p2.x - p0.x) * e;
         const sy = p0.y + (p2.y - p0.y) * e + sz * 0.12;
         const shSc = 1 - 0.42 * alt;
         shadow.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%) scale(${shSc.toFixed(3)})`;
         shadow.style.opacity = (0.68 - 0.30 * alt).toFixed(3);
-        trail.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${ang.toFixed(1)}deg) translateX(${(-sz * 0.30).toFixed(1)}px) translate(-100%, -50%) scale(${sc.toFixed(3)})`;
-        trail.style.opacity = Math.min(0.9, 0.25 + 0.65 * alt).toFixed(3);
+        /* v9.8 — 뒤에 길게 남는 하얀 이중 비행운: 진행할수록 길어지고 고도 따라 선명 */
+        const clen = sz * (1.0 + 5.6 * e) * (0.75 + 0.45 * alt);
+        a.contrailLen = Math.round(clen);
+        trail.style.setProperty("--cl", clen.toFixed(1) + "px");
+        trail.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${ang.toFixed(1)}deg) translateX(${(-sz * 0.26).toFixed(1)}px) scale(${sc.toFixed(3)})`;
+        trail.style.opacity = Math.min(0.95, 0.12 + 0.85 * alt).toFixed(3);
         pill.style.transform = `translate(${x.toFixed(1)}px, ${(y - sz * 0.60 * sc).toFixed(1)}px) translate(-50%, -50%)`;
         pill.style.opacity = Math.min(1, 0.3 + t * 8).toFixed(3);
+        /* 구름 통과 입체감: 순항 고도에서 구름 층이 서서히 드러난다 */
+        if (cloudsWrap) cloudsWrap.style.opacity = Math.max(0, Math.min(1, (alt - 0.18) / 0.55)).toFixed(3);
+        /* 궤적을 따라 남는 흰 연기 조각(곡선 비행운) */
+        if (!window.__ttFast && alt > 0.25 && now - a.lastPuffAt > 85) {
+          a.lastPuffAt = now;
+          const tp = document.createElement("i"); tp.className = "tt-flight-puff2";
+          tp.style.left = (x - Math.cos(ang * Math.PI / 180) * sz * 0.26).toFixed(1) + "px";
+          tp.style.top = (y - Math.sin(ang * Math.PI / 180) * sz * 0.26).toFixed(1) + "px";
+          tp.style.width = tp.style.height = (sz * (0.26 + 0.16 * alt)).toFixed(1) + "px";
+          L.appendChild(tp);
+          setTimeout(() => { if (tp.parentNode) tp.parentNode.removeChild(tp); }, 1300);
+        }
         if (!a.landed && raw >= 1) touchdown();
         if (raw < 1) a.raf = requestAnimationFrame(frame);
         else { a.raf = 0; a.phase = "landed"; }
       };
       a.raf = requestAnimationFrame(frame);
-      a.timers.push(setTimeout(() => { if (active === a) { plane.remove(); trail.remove(); pill.remove(); shadow.remove(); } }, dur + 70));
+      a.timers.push(setTimeout(() => { if (active === a) { plane.remove(); trail.remove(); pill.remove(); shadow.remove(); if (cloudsWrap) cloudsWrap.remove(); } }, dur + 70));
       a.timers.push(setTimeout(() => { if (active === a) { svg.style.transition = "opacity .32s ease"; svg.style.opacity = "0"; } }, dur + 150));
       a.timers.push(setTimeout(() => { if (active === a) wipe(); }, dur + 1600));
       return true;
     }
     return { start, state, log: () => log.slice(), wipe };
+  })();
+
+  /* ============================================================
+     🚀 v9.8 — 미사일 폭파 FX (공격 카드 a1)
+       · G.missile(호스트 권위 상태)를 로컬·원격 모두 같은 순간에 재생
+       · 출발: 공격자 말이 있는 칸 → 목표 도시까지 높은 포물선 아치로 날아가는 미사일 + 연기 꼬리
+       · 도착(boom=true 수신): 섬광 · 충격파 링 2겹 · 불꽃/연기 파티클 18개 + 타일 흔들림
+       · 폭발음은 G.fx("explosion") → SFX WebAudio(깔끔한 저음 붐+노이즈)
+  ============================================================ */
+  const MissileFx = (function () {
+    let active = null;   /* {seq, phase, to, t, pt, dur, raf, ...} */
+    const log = [];
+    const layer = () => $("ttFxLayer");
+    function tileCenter(idx, L) {
+      const t = TILES[idx]; if (!t) return null;
+      const el = L ? L.parentElement && L.parentElement.querySelector(`.tt-tile[data-i="${idx}"]`) : null;
+      const lr = L.getBoundingClientRect();
+      if (el) { const r = el.getBoundingClientRect(); if (r.width > 2) return { x: r.left - lr.left + r.width / 2, y: r.top - lr.top + r.height / 2 }; }
+      const t2 = TILES[idx];
+      const W = L.clientWidth, H = L.clientHeight;
+      return { x: ((t2.c + 0.5) / 10) * W, y: ((t2.r + 0.5) / 9) * H };
+    }
+    function wipe() {
+      if (active) { try { cancelAnimationFrame(active.raf); } catch {} }
+      active = null;
+      const L = layer(); if (L) L.innerHTML = "";
+    }
+    function state() {
+      const L = layer();
+      return {
+        active: !!active, phase: active ? active.phase : (L && L.querySelector(".tt-boom") ? "boom" : "idle"),
+        seq: active ? active.seq : 0, t: active ? Number((active.t || 0).toFixed(2)) : 0,
+        to: active ? active.to : null,
+        pos: active ? { x: Math.round(active.pt.x), y: Math.round(active.pt.y) } : null,
+        angle: active ? Math.round(active.ang) : 0,
+        missile: !!(L && L.querySelector(".tt-missile")), trail: L ? L.querySelectorAll(".tt-missile-dot").length : 0,
+        boom: !!(L && L.querySelector(".tt-boom")), particles: L ? L.querySelectorAll(".tt-boom-p").length : 0,
+        rings: L ? L.querySelectorAll(".tt-boom-ring").length : 0, core: !!(L && L.querySelector(".tt-boom-core")),
+        dur: active ? active.dur : 0,
+      };
+    }
+    function start(m) {
+      const L = layer(); if (!L || !m) return false;
+      wipe();
+      const W = L.clientWidth, H = L.clientHeight;
+      if (!W || !H) return false;
+      const p0 = tileCenter(m.from, L) || { x: W / 2, y: H / 2 };
+      const p2 = tileCenter(m.to, L) || { x: W / 2, y: H / 2 };
+      const dur = Math.max(120, Number(m.dur) || 1100);
+      const dx = p2.x - p0.x, dy = p2.y - p0.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const peakH = Math.max(70, Math.min(dist * 0.52, H * 0.46));
+      const midX = (p0.x + p2.x) / 2;
+      let nx = -dy / dist, ny = dx / dist;
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      const bend = Math.min(dist * 0.14, W * 0.22);
+      const ctlX = Math.max(12, Math.min(W - 12, midX + nx * bend));
+      const apexY = Math.max(14, Math.min(p0.y, p2.y) - peakH);
+      let ctlY;
+      { const a = p0.y, b = p2.y; if (Math.abs(a - b) < 0.5) ctlY = 2 * apexY - a; else { const qa = a - b, qb = 2 * (apexY - a), qc = a - apexY; const disc = Math.max(0, qb * qb - 4 * qa * qc); const r1 = (-qb - Math.sqrt(disc)) / (2 * qa), r2 = (-qb + Math.sqrt(disc)) / (2 * qa); const dd = (r1 > 0.002 && r1 < 0.998) ? r1 : r2; ctlY = Math.abs(1 - 2 * dd) < 1e-4 ? (2 * apexY - a) : (a * (1 - dd) - b * dd) / (1 - 2 * dd); } }
+      const ms = document.createElement("div"); ms.className = "tt-missile";
+      ms.innerHTML = `<svg viewBox="0 0 40 20" aria-hidden="true"><defs><linearGradient id="ttMsBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6fbff"/><stop offset=".5" stop-color="#b9c9dd"/><stop offset="1" stop-color="#5d718c"/></linearGradient><linearGradient id="ttMsFin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5b"/><stop offset="1" stop-color="#d63a1e"/></linearGradient></defs><path d="M3 10 L0.5 3.6 Q0.2 2.2 1.6 2.8 L8 7.4 Z" fill="url(#ttMsFin)" stroke="#7d1d0c" stroke-width=".8"/><path d="M3 10 L0.5 16.4 Q0.2 17.8 1.6 17.2 L8 12.6 Z" fill="url(#ttMsFin)" stroke="#7d1d0c" stroke-width=".8"/><path d="M28 6.4 C32 7 37.6 8.8 40 10 C37.6 11.2 32 13 28 13.6 Z" fill="#e63946" stroke="#7d1d0c" stroke-width=".9"/><path d="M6 7.2 C12 5.8 24 5.8 31 6.8 C33.2 7.3 34 8.8 34 10 C34 11.2 33.2 12.7 31 13.2 C24 14.2 12 14.2 6 12.8 C4.2 12.3 3.4 11.3 3.4 10 C3.4 8.7 4.2 7.7 6 7.2 Z" fill="url(#ttMsBody)" stroke="#2b3c55" stroke-width="1"/><path d="M12 7.8 H24" stroke="#fff" stroke-width="1.2" opacity=".7" stroke-linecap="round"/><path d="M10 10 H26" stroke="#e63946" stroke-width="1.4" opacity=".85" stroke-linecap="round"/></svg><i class="tt-missile-flame"></i>`;
+      ms.style.setProperty("--msz", Math.max(32, Math.min(46, W * 0.105)).toFixed(1) + "px");
+      L.appendChild(ms);
+      const startedAt = performance.now() - Math.max(0, Math.min(dur * 0.35, Date.now() - (Number(m.at) || Date.now())));
+      const a = active = { seq: m.seq, phase: "fly", to: m.to, dur: dur, t: 0, pt: { x: p0.x, y: p0.y }, ang: 0, raf: 0, el: ms, startedAt: startedAt, lastDotAt: 0 };
+      log.push({ seq: m.seq, from: m.from, to: m.to, at: Date.now() }); if (log.length > 30) log.shift();
+      const sz = Math.max(32, Math.min(46, W * 0.105));
+      const frame = (now) => {
+        if (active !== a) return;
+        const raw = Math.min(1, Math.max(0, (now - a.startedAt) / dur));
+        const e = raw * raw * (3 - 2 * raw) * 0.35 + raw * 0.65;   /* 약간 가속 */
+        const u = 1 - e;
+        const x = u * u * p0.x + 2 * u * e * ctlX + e * e * p2.x;
+        const y = u * u * p0.y + 2 * u * e * ctlY + e * e * p2.y;
+        const tx = 2 * u * (ctlX - p0.x) + 2 * e * (p2.x - ctlX);
+        const ty = 2 * u * (ctlY - p0.y) + 2 * e * (p2.y - ctlY);
+        const ang = Math.atan2(ty, tx) * 180 / Math.PI;
+        a.t = raw; a.pt = { x: x, y: y }; a.ang = ang;
+        a.el.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.25).toFixed(1)}px) rotate(${ang.toFixed(1)}deg)`;
+        if (now - a.lastDotAt > 42) {
+          a.lastDotAt = now;
+          const dot = document.createElement("i"); dot.className = "tt-missile-dot";
+          dot.style.left = x.toFixed(1) + "px"; dot.style.top = y.toFixed(1) + "px";
+          const dots = L.querySelectorAll(".tt-missile-dot");
+          if (dots.length > 14) dots[0].remove();
+          L.appendChild(dot);
+          setTimeout(() => { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 520);
+        }
+        if (raw < 1) a.raf = requestAnimationFrame(frame);
+        else { a.raf = 0; a.phase = "arrived"; }
+      };
+      a.raf = requestAnimationFrame(frame);
+      return true;
+    }
+    /* 폭발: 목표 타일 위 섬광·충격파·파티클 — boom=true 상태를 받으면 1회 재생 */
+    function boom(idx) {
+      const L = layer(); if (!L) return false;
+      const W = L.clientWidth, H = L.clientHeight;
+      const target = idx != null ? idx : (active ? active.to : null);
+      const p2 = (target != null ? tileCenter(target, L) : null) || { x: W / 2, y: H / 2 };
+      if (active && active.el) { active.el.remove(); active.el = null; try { cancelAnimationFrame(active.raf); } catch {} active.phase = "boom"; active.t = 1; active.pt = { x: p2.x, y: p2.y }; }
+      const box = document.createElement("div"); box.className = "tt-boom";
+      box.style.left = p2.x.toFixed(1) + "px"; box.style.top = p2.y.toFixed(1) + "px";
+      const sz = Math.max(40, Math.min(64, W * 0.16));
+      let ph = `<i class="tt-boom-core"></i><i class="tt-boom-ring r1"></i><i class="tt-boom-ring r2"></i><em class="tt-boom-emoji">💥</em>`;
+      for (let k = 0; k < 18; k++) {
+        const ang = (k / 18) * Math.PI * 2 + (k % 3) * 0.22;
+        const dist = sz * (0.75 + (k % 5) * 0.22);
+        ph += `<i class="tt-boom-p" style="--px:${(Math.cos(ang) * dist).toFixed(1)}px;--py:${(Math.sin(ang) * dist).toFixed(1)}px;--pd:${(k * 0.018).toFixed(2)}s;--pc:${k % 3 === 0 ? "#fff3b0" : (k % 3 === 1 ? "#ffb300" : "#ff5a1f")};--ps:${(0.55 + (k % 4) * 0.18).toFixed(2)}"></i>`;
+      }
+      for (let k = 0; k < 5; k++) {
+        ph += `<i class="tt-boom-smoke" style="--sx:${((k - 2) * sz * 0.34).toFixed(1)}px;--sd:${(k * 0.06).toFixed(2)}s"></i>`;
+      }
+      box.innerHTML = ph;
+      L.appendChild(box);
+      setTimeout(() => { if (box.parentNode) box.parentNode.removeChild(box); }, 1500);
+      /* 목표 타일 흔들림 */
+      try {
+        const tel = L.parentElement && L.parentElement.querySelector(`.tt-tile[data-i="${target}"]`);
+        if (tel) { tel.classList.remove("tt-boomed"); void tel.offsetWidth; tel.classList.add("tt-boomed"); setTimeout(() => { try { tel.classList.remove("tt-boomed"); } catch (e) {} }, 520); }
+      } catch (e) {}
+      return true;
+    }
+    function stop() { wipe(); }
+    return { start, boom, wipe, stop, state, log: () => log.slice() };
   })();
 
   /* ============================================================
@@ -2651,7 +2969,7 @@
     { id: "e7", pack: "extra", kind: "이벤트카드", icon: "🕊️", title: "관광객 감소…", desc: "2턴 동안 모든 통행료 50%!", fx: "disappoint",
       run: async (p) => { setGlobalToll(0.5, 2, "관광객 감소"); pushLog("🕊️ 관광객 감소… 2턴 동안 모든 통행료 50%!"); setEmotion(p, "sad"); fx("disappoint"); } },
     { id: "e8", pack: "extra", kind: "이벤트카드", icon: "💣", title: "세금 폭탄!", desc: "게임머니 100,000G를 세금으로 냅니다!", fx: "tax",
-      run: async (p) => { pushLog(`💣 ${p.name}, 세금 폭탄 100,000G!`); fx("tax"); setEmotion(p, "despair"); charge(p, 100000, null, "세금 폭탄"); } },
+      run: async (p) => { pushLog(`💣 ${p.name}, 세금 폭탄 100,000G!`); fx("tax"); setEmotion(p, "despair"); await charge(p, 100000, null, "세금 폭탄"); } },
     { id: "e9", pack: "extra", kind: "이벤트카드", icon: "🏛️", title: "보조금 지원!", desc: "게임머니 150,000G 획득!", fx: "coinGain",
       run: async (p) => { give(p, 150000); } },
     { id: "e10", pack: "extra", kind: "이벤트카드", icon: "🎟️", title: "복권 한 장!", desc: "당첨 복권! 주사위를 즉시 다시 굴립니다!", fx: "chance",
@@ -2669,7 +2987,7 @@
     { id: "e14", pack: "extra", kind: "이벤트카드", icon: "🚧", title: "건설 규제!", desc: "3턴 동안 건설할 수 없습니다!", fx: "disappoint",
       run: async (p) => { p.noBuildTurns = 3; pushLog(`🚧 ${p.name}, 건설 규제! 3턴 동안 건설 불가.`); setEmotion(p, "sad"); fx("disappoint"); } },
     { id: "e15", pack: "extra", kind: "이벤트카드", icon: "🧳", title: "여행 경비 발생", desc: "여행 경비로 50,000G를 지출합니다.", fx: "coinLoss",
-      run: async (p) => { pushLog(`🧳 ${p.name}, 여행 경비 50,000G 지출.`); fx("coinLoss"); setEmotion(p, "sad"); charge(p, 50000, null, "여행 경비"); } },
+      run: async (p) => { pushLog(`🧳 ${p.name}, 여행 경비 50,000G 지출.`); fx("coinLoss"); setEmotion(p, "sad"); await charge(p, 50000, null, "여행 경비"); } },
     { id: "e16", pack: "extra", kind: "이벤트카드", icon: "🌴", title: "휴식 여행!", desc: "휴양지로 날아가 50,000G를 받습니다!", fx: "travel",
       run: async (p) => { p.pos = 26; fx("travel"); pushLog(`🌴 ${p.name}, 휴양지로 휴식 여행! +50,000G`); give(p, 50000); publish(); await sleep(350); } },
     { id: "e17", pack: "extra", kind: "이벤트카드", icon: "✈️", title: "비행기 연착…", desc: "비행기가 연착되어 1턴 쉽니다.", fx: "disappoint",
@@ -2677,13 +2995,13 @@
     { id: "e18", pack: "extra", kind: "이벤트카드", icon: "🧳", title: "짐 분실!", desc: "50,000G를 잃거나 1턴 쉬거나 — 선택하세요!", fx: "chance",
       run: async (p) => {
         const c = await choose(p, { title: "짐 분실!", desc: "어떻게 할까요?", options: [{ id: "pay", label: "💸 50,000G 지불" }, { id: "rest", label: "😴 1턴 휴식" }] });
-        if (c === "pay") { pushLog(`🧳 ${p.name}, 짐 분실 보상 50,000G 지불.`); fx("coinLoss"); setEmotion(p, "sad"); charge(p, 50000, null, "짐 분실"); }
+        if (c === "pay") { pushLog(`🧳 ${p.name}, 짐 분실 보상 50,000G 지불.`); fx("coinLoss"); setEmotion(p, "sad"); await charge(p, 50000, null, "짐 분실"); }
         else { p.restTurns += 1; pushLog(`🧳 ${p.name}, 짐을 포기하고 1턴 쉽니다.`); setEmotion(p, "sad"); fx("disappoint"); }
       } },
     { id: "e19", pack: "extra", kind: "이벤트카드", icon: "🤒", title: "건강 이상!", desc: "1턴 쉬거나 병원비 50,000G를 내거나 — 선택하세요!", fx: "chance",
       run: async (p) => {
         const c = await choose(p, { title: "건강 이상!", desc: "어떻게 할까요?", options: [{ id: "rest", label: "😴 1턴 휴식" }, { id: "pay", label: "🏥 병원비 50,000G" }] });
-        if (c === "pay") { pushLog(`🏥 ${p.name}, 병원비 50,000G 지불하고 쾌차!`); fx("coinLoss"); setEmotion(p, "sad"); charge(p, 50000, null, "병원비"); }
+        if (c === "pay") { pushLog(`🏥 ${p.name}, 병원비 50,000G 지불하고 쾌차!`); fx("coinLoss"); setEmotion(p, "sad"); await charge(p, 50000, null, "병원비"); }
         else { p.restTurns += 1; pushLog(`🤒 ${p.name}, 몸살로 1턴 쉽니다.`); setEmotion(p, "sad"); fx("disappoint"); }
       } },
     { id: "e20", pack: "extra", kind: "이벤트카드", icon: "💪", title: "건강 회복!", desc: "모든 상태 이상이 회복되고 주사위를 다시 굴립니다!", fx: "chance",
@@ -2706,7 +3024,7 @@
         const idx = opp[Math.min(opp.length - 1, rnd(Math.min(3, opp.length)))];
         const victim = G.players[G.tiles[idx].owner];
         const beforeSteal = ownedGroups(p);
-        G.tiles[idx].owner = p.id;
+        G.tiles[idx].owner = p.id; G.tiles[idx].collateral = null;   /* v9.8 — 강탈 시 담보 해제 */
         pushLog(`🏴‍☠️ ${p.name}, ${victim.name}의 ${TILES[idx].name}${josaEul(TILES[idx].name)} 강탈!`);
         setEmotion(p, "joy"); setEmotion(victim, "panic"); fx("travel");
         const newSteal = newlyOwnedGroups(p, beforeSteal);
@@ -2720,7 +3038,7 @@
         const others = activePlayers().filter((o) => o.id !== p.id);
         pushLog(`❤️ ${p.name}, 모든 플레이어에게 50,000G씩 자선 기부!`);
         setEmotion(p, "sad"); fx("coinLoss");
-        for (const o of others) { if (p.bankrupt) break; charge(p, 50000, o, "자선 기부"); }
+        for (const o of others) { if (p.bankrupt) break; await charge(p, 50000, o, "자선 기부"); }
       } },
     { id: "e25", pack: "extra", kind: "이벤트카드", icon: "🌩️", title: "폭풍 재해!", desc: "보유한 도시 1곳의 건물이 철거됩니다!", fx: "disappoint",
       run: async (p) => {
@@ -2745,6 +3063,58 @@
       } },
     { id: "e28", pack: "extra", kind: "이벤트카드", icon: "🔮", title: "비밀의 기회…", desc: "비밀의 문이 열립니다… 랜덤 이벤트!", fx: "chance",
       run: async (p, depth) => { const c = drawCard("extra"); if (c) await runCard(p, c, depth + 1); } },
+
+    /* ---------- v9.8 확장 팩: 공격·역전 카드 5종 (extra) + 착한 도와주기 카드 4종 (basic) ---------- */
+    { id: "a1", pack: "extra", kind: "공격카드", icon: "🚀", title: "미사일 폭파!", desc: "상대 소유 도시 1곳(보호막 없음)에 미사일을 발사해 빈 땅(LV0 미보유)으로 초기화!", fx: "chance",
+      run: async (p) => {
+        const idx = await pickCity(p, { purpose: "missile", title: "🚀 미사일 폭파!", desc: "폭파할 상대 도시를 고르세요 (보호막 없는 도시만!)", filter: "opponentNoShield" });
+        if (idx == null) { pushLog("🚀 발사할 도시가 없어 미사일을 회수했습니다."); setEmotion(p, "sad"); return; }
+        await fireMissile(p, idx);
+      } },
+    { id: "a2", pack: "extra", kind: "공격카드", icon: "⚡", title: "강제 인수권!", desc: "남의 도시(LV0~LV2 · 보호막 없음) 1곳을 현재 가치의 1.5배에 내 땅으로 강제 인수!", fx: "chance",
+      run: async (p) => {
+        const idx = await pickCity(p, { purpose: "takeover", title: "⚡ 강제 인수권!", desc: "인수할 상대 도시(LV0~LV2 · 보호막 없음 · 1.5배 가격)를 고르세요", filter: "opponentTakeover", maxCost: p.money });
+        if (idx == null) { pushLog("⚡ 인수할 수 있는 도시가 없어 아쉽게 끝났습니다."); return; }
+        await forcedTakeover(p, idx, { viaCard: true });
+      } },
+    { id: "a3", pack: "extra", kind: "공격카드", icon: "🌀", title: "대지진!", desc: "가로/세로 한 줄(상/하/좌/우)의 모든 건물 레벨 1단계↓ · LV0 유지 · 보호막 도시는 방어!", fx: "chance",
+      run: async (p) => { await doQuake(p); } },
+    { id: "a4", pack: "extra", kind: "공격카드", icon: "🎭", title: "1등 소매치기!", desc: "현재 1등의 현금 15%를 슬쩍 빼앗아 내게 이전! (본인이 1등이면 2등의 10% 또는 보너스 +20,000G)", fx: "chance",
+      run: async (p) => { await doPickpocket(p); } },
+    { id: "a5", pack: "extra", kind: "공격카드", icon: "🎯", title: "주사위 숫자 지정권!", desc: "다음 내 턴에 주사위 눈(1~6)을 지정해 합계 2~12로 정확히 그 칸에 착지!", fx: "chance",
+      run: async (p) => { p.dicePick = (p.dicePick || 0) + 1; pushLog(`🎯 ${p.name}, 주사위 숫자 지정권 획득! 다음 내 턴에 원하는 숫자로 착지!`); setEmotion(p, "joy"); fx("coinGain"); emitPop(p, "joy2", "🎯 주사위 숫자 지정권!", { defer: true, voiceLine: "joy_01" }); } },
+    { id: "h1", pack: "basic", kind: "찬스카드", icon: "😇", title: "천사의 후원!", desc: "다른 플레이어 1명에게 +30,000G 선물! 나도 +15,000G + 다음 통행료 1회 면제권! 🛡️", fx: "chance",
+      run: async (p) => {
+        const others = activePlayers().filter((o) => o.id !== p.id);
+        if (!others.length) { give(p, 45000, "coinGain"); p.tollFree = (p.tollFree || 0) + 1; pushLog(`😇 ${p.name}, 천사의 후원! +45,000G + 통행료 면제권!`); return; }
+        const opts = others.map((o) => ({ id: o.id, label: `😇 ${o.name}에게 선물 (+30,000G)` }));
+        const pick = await choose(p, { title: "😇 천사의 후원!", desc: "선물할 친구를 고르세요 — 꼴찌를 돕는 착한 일! 나도 +15,000G + 통행료 면제권!", options: opts, kind: "sponsor" });
+        const tgt = (G.players[pick] && pick !== p.id) ? G.players[pick] : others[others.length - 1];
+        tgt.money += 30000; p.money += 15000; p.tollFree = (p.tollFree || 0) + 1;
+        pushLog(`😇 ${p.name}, ${tgt.name}에게 ${fmt(30000)} 선물! 착한 일 보너스 +${fmt(15000)} + 통행료 면제권 1회!`);
+        setEmotion(p, "joy"); setEmotion(tgt, "joy"); fx("coinGain");
+        emitPop(p, "joy2", "😇 천사의 후원!", { delta: "+15,000G", defer: true });
+      } },
+    { id: "h2", pack: "basic", kind: "찬스카드", icon: "🛡️", title: "황금 보호막!", desc: "다음 공격 1회(미사일·대지진·강제 인수)를 완벽 방어하는 황금 보호막을 두릅니다!", fx: "chance",
+      run: async (p) => { p.shield = (p.shield || 0) + 1; pushLog(`🛡️ ${p.name}, 황금 보호막 장착! 다음 공격 1회 완벽 방어!`); setEmotion(p, "joy"); fx("shield"); emitPop(p, "joy2", "🛡️ 황금 보호막!", { defer: true }); } },
+    { id: "h3", pack: "basic", kind: "찬스카드", icon: "🏗️", title: "무료 증축 쿠폰!", desc: "내 도시 하나를 공짜로 1단계 즉시 업그레이드 (LV3까지)!", fx: "chance",
+      run: async (p) => {
+        const idx = await pickCity(p, { purpose: "freeBuild", title: "🏗️ 무료 증축 쿠폰!", desc: "공짜로 1단계 올릴 내 도시를 고르세요", filter: "ownUpgradable" });
+        if (idx == null) { pushLog("🏗️ 올릴 도시가 없어 30,000G 지원금으로 대신합니다."); give(p, 30000); return; }
+        await doUpgrade(p, idx, true);
+      } },
+    { id: "h4", pack: "basic", kind: "찬스카드", icon: "🤝", title: "우정 동맹 (2턴)!", desc: "선택한 친구 1명과 2턴 동안 서로 통행료 0원! (양쪽 🤝 동맹 2턴)", fx: "chance",
+      run: async (p) => {
+        const others = activePlayers().filter((o) => o.id !== p.id);
+        if (!others.length) { give(p, 20000, "coinGain"); pushLog(`🤝 ${p.name}, 우정 동맹! 친구가 없어 +20,000G 보너스!`); return; }
+        const opts = others.map((o) => ({ id: o.id, label: `🤝 ${o.name}와 우정 동맹 (2턴 · 서로 통행료 0원)` }));
+        const pick = await choose(p, { title: "🤝 우정 동맹!", desc: "2턴 동안 서로 통행료 0원! 함께할 친구를 고르세요", options: opts, kind: "ally" });
+        const tgt = (G.players[pick] && pick !== p.id) ? G.players[pick] : others[0];
+        p.ally = { pid: tgt.id, turns: 2 }; tgt.ally = { pid: p.id, turns: 2 };
+        pushLog(`🤝 ${p.name} ♥ ${tgt.name} 우정 동맹 체결! 2턴 동안 서로 통행료 0원!`);
+        setEmotion(p, "joy"); setEmotion(tgt, "joy"); fx("coinGain");
+        emitPop(p, "joy2", "🤝 우정 동맹 (2턴)!", { defer: true });
+      } },
   ];
   const CARD_BY_ID = {};
   CARDS.forEach((c) => { CARD_BY_ID[c.id] = c; });
@@ -2961,7 +3331,7 @@
   function netWorth(p) {
     let w = p.money;
     if (!G) return w;
-    for (const i of CITY_IDS) { const t = G.tiles[i]; if (t.owner === p.id) w += cityValue(TILES[i].price, t.level); }
+    for (const i of CITY_IDS) { const t = G.tiles[i]; if (t.owner === p.id) { w += cityValue(TILES[i].price, t.level); if (t.collateral && t.collateral.pid === p.id) w -= t.collateral.repay; } }   /* v9.8 — 담보 빚은 총자산에서 차감 */
     return Math.round(w);
   }
   function upgradeCost(p, tile, level) {
@@ -2972,13 +3342,22 @@
     if (p.buildDiscount50) disc *= 0.5;
     return Math.round((raw * disc) / 100) * 100;
   }
-  function calcToll(idx) {
+  /* v9.8 — 통행료: LV별 요율 × 시설 배수 × 같은 색 그룹 독점 ×3 × 축제 × 전역 변동 × 🎪 피버 라운드 ×2 */
+  function calcTollAt(idx, level) {
     const t = G.tiles[idx], tile = TILES[idx];
     if (!t.owner) return 0;   /* v8.6 — 땅만 사 둔 LV0 토지도 즉시 통행료 15% 징수 */
     let m = t.tollMult || 1;
+    const owner = G.players[t.owner];
+    if (owner && ownsWholeGroup(owner, tile.group)) m *= MONO_MULT;   /* v9.8 — 같은 색 그룹 독점 ×3 */
     if (t.festivalTurns > 0) m *= (t.festivalMult || 3);
     if (G.global.tollTurns > 0) m *= G.global.tollMult;
-    return Math.round((tile.price * TOLL_PCT[t.level] * m) / 100) * 100;
+    if (isFeverRound()) m *= FEVER_MULT;   /* v9.8 — 10·20라운드 피버 ×2 */
+    return Math.round((tile.price * TOLL_PCT[level] * m) / 100) * 100;
+  }
+  function calcToll(idx) {
+    const t = G.tiles[idx];
+    if (!t || !t.owner) return 0;
+    return calcTollAt(idx, t.level);
   }
   function setGlobalToll(mult, turns, label) {
     G.global.tollMult = mult; G.global.tollTurns = turns; G.global.label = label;
@@ -3005,8 +3384,26 @@
       if (G.pending) return false;
       const p = cur();
       if (!p || p.id !== pid || G.turnState !== "awaitRoll") return false;
-      runRoll(p);
+      /* v9.8 — 🎯 주사위 숫자 지정권: 다음 내 턴에 원하는 눈(1~6)을 지정해 정확히 착지 */
+      let pick = null;
+      if (action.pick && p.dicePick > 0) {
+        const d1 = Math.max(1, Math.min(6, Math.floor(Number(action.pick.d1) || 0)));
+        const d2 = Math.max(1, Math.min(6, Math.floor(Number(action.pick.d2) || 0)));
+        if (d1 >= 1 && d2 >= 1) pick = { d1, d2 };
+      }
+      if (p.dicePick > 0 && !pick) return false;   /* v9.8 — 지정권이 있으면 숫자를 지정해서 굴려야 함 */
+      runRoll(p, pick);
       return true;
+    }
+    /* v9.8 — 🏦 담보 대출 / 상환 (내 도시 대상 · 대기 중이 아닐 때도 가능) */
+    if (action.type === "loan" || action.type === "repay") {
+      const p = G.players[pid];
+      if (!p || p.bankrupt) return false;
+      const idx = Number(action.tile);
+      if (!CITY_IDS.includes(idx)) return false;
+      const ok = action.type === "loan" ? takeLoan(p, idx) : repayLoan(p, idx);
+      if (ok) publish();
+      return ok;
     }
     if (action.type === "skipReaction") {
       if (G.reaction && reactionResolver && Date.now() - reactionStartedAt >= 900) {
@@ -3049,28 +3446,42 @@
       return endTurn();
     }
     G.turnState = "awaitRoll"; publish();
-    if (p.isBot) { await sleep(620); if (G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") submitAction(p.id, { type: "roll" }); }
+    if (p.isBot) {
+      await sleep(620);
+      if (G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") {
+        const pk = p.dicePick > 0 ? botDicePick(p) : null;
+        submitAction(p.id, pk ? { type: "roll", pick: pk } : { type: "roll" });
+      }
+    }
   }
 
-  async function runRoll(p) {
+  async function runRoll(p, pick) {
     if (!G || G.phase !== "playing") return;
     G.turnState = "rolling";
-    const d1 = 1 + rnd(6), d2 = 1 + rnd(6);
-    G.dice = { d1, d2, by: p.id, seq: (G.dice.seq || 0) + 1 };
+    let d1, d2, picked = false;
+    if (pick && p.dicePick > 0) { d1 = pick.d1; d2 = pick.d2; picked = true; p.dicePick -= 1; }
+    else { d1 = 1 + rnd(6); d2 = 1 + rnd(6); }
+    G.dice = { d1, d2, by: p.id, seq: (G.dice.seq || 0) + 1, picked: picked };
     fx("dice", { d1, d2 });
-    pushLog(`🎲 ${p.name} 주사위 ${d1} + ${d2} = ${d1 + d2}!`);
+    pushLog(picked ? `🎯 ${p.name}, 주사위 숫자 지정! ${d1} + ${d2} = ${d1 + d2}!` : `🎲 ${p.name} 주사위 ${d1} + ${d2} = ${d1 + d2}!`);
     publish();
     await sleep(ROLL_PAUSE_MS);
     let steps = d1 + d2;
     const mv = charOf(p).stats.move;
-    if (mv >= 4 && Math.random() < (mv - 3) * 0.10) { steps += 1; pushLog(`👟 ${p.name}의 이동 보너스! +1칸 (총 ${steps}칸)`); }
+    if (!picked && mv >= 4 && Math.random() < (mv - 3) * 0.10) { steps += 1; pushLog(`👟 ${p.name}의 이동 보너스! +1칸 (총 ${steps}칸)`); }
     await moveSteps(p, steps);
     if (G.phase !== "playing") return;
     await resolveArrival(p, 0);
     if (G.phase !== "playing") return;
     if (G.extraRoll) {
       G.extraRoll = false; G.turnState = "awaitRoll"; publish();
-      if (p.isBot) { await sleep(600); if (G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") submitAction(p.id, { type: "roll" }); }
+      if (p.isBot) {
+        await sleep(600);
+        if (G.phase === "playing" && cur().id === p.id && G.turnState === "awaitRoll") {
+          const pk = p.dicePick > 0 ? botDicePick(p) : null;
+          submitAction(p.id, pk ? { type: "roll", pick: pk } : { type: "roll" });
+        }
+      }
       return;
     }
     await endTurn();
@@ -3127,7 +3538,7 @@
       await drawChance(p, depth);
     } else if (tile.type === "tax") {
       if (p.taxFree) { p.taxFree = false; pushLog(`🧾 ${p.name}, 세금 면제권 사용! 세금 0G`); setFace(p, "joy1"); fx("coinGain"); emitPop(p, "joy1", "🧾 세금 면제!", { delta: "0G", defer: true }); }
-      else { pushLog(`💸 ${p.name}, 세금 ${fmt(TAX_AMOUNT)} 납부!`); setFace(p, "despair1"); fx("tax"); charge(p, TAX_AMOUNT, null, "세금");
+      else { pushLog(`💸 ${p.name}, 세금 ${fmt(TAX_AMOUNT)} 납부!`); setFace(p, "despair1"); fx("tax"); await charge(p, TAX_AMOUNT, null, "세금");
         if (!p.bankrupt) emitPop(p, "despair1", "💸 세금 납부!", { delta: "-" + fmt(TAX_AMOUNT), defer: true }); }
       publish();
       if (p.bankrupt) await maybeBankruptReaction(p);
@@ -3218,15 +3629,52 @@
     } else {
       const owner = G.players[st.owner];
       if (!owner || owner.bankrupt) { publish(); return; }
+      /* v9.8 — 🤝 우정 동맹: 서로 통행료 0원 */
+      if (p.ally && p.ally.turns > 0 && p.ally.pid === owner.id) {
+        pushLog(`🤝 우정 동맹! ${p.name}, ${owner.name}의 ${tile.name} 통행료 0원!`);
+        setEmotion(p, "joy"); setEmotion(owner, "joy"); fx("coinGain");
+        emitPop(p, "joy2", "🤝 우정 동맹 · 통행료 0원!", { defer: true });
+        publish(); await sleep(320); return;
+      }
+      /* v9.8 — ⚡ 강제 인수 기회: 남의 도시(LV0~LV2 · 보호막 없음)에 도착하면 가치 1.5배에 강제 인수 선택 */
+      const tkCost = takeoverCost(idx);
+      const canTake = st.level <= 2 && !(owner.shield > 0) && p.money >= tkCost;
+      if (canTake) {
+        const tollNow = calcToll(idx);
+        let act = "pay";
+        if (p.isBot) {
+          await sleep(420);
+          act = botChoose(p, { options: [{ id: "pay", label: "💸" }, { id: "takeover", label: "⚡" }], kind: "takeover", takeoverCost: tkCost, toll: tollNow });
+        } else {
+          act = await choose(p, {
+            title: "⚡ 강제 인수 기회!",
+            desc: `${tile.name} (LV${st.level} ${LEVEL_NAMES[st.level]} · ${owner.name}의 도시) — 현재 가치의 1.5배 ${fmt(tkCost)}를 내면 내 땅으로 강제 인수!`,
+            options: [{ id: "pay", label: `💸 통행료 ${fmt(tollNow)} 내고 지나가기` }, { id: "takeover", label: `⚡ 강제 인수 (${fmt(tkCost)})` }],
+            kind: "takeover", takeoverCost: tkCost, toll: tollNow,
+          });
+        }
+        if (act === "takeover" && p.money >= tkCost && st.owner === owner.id) {
+          await forcedTakeover(p, idx, { viaCard: false });
+          publish(); await sleep(280); return;
+        }
+      }
       const toll = calcToll(idx);
       if (toll <= 0) { pushLog(`🏕️ ${owner.name}의 ${tile.name} 토지 — 통행료 없음`); publish(); await sleep(300); return; }
+      /* v9.8 — 🛡️ 통행료 면제권 (천사의 후원): 다음 통행료 1회 면제 */
+      if (p.tollFree > 0) {
+        p.tollFree -= 1;
+        pushLog(`🛡️ ${p.name}, 통행료 면제권 사용! ${tile.name} 통행료 0G (남은 면제 ${p.tollFree}회)`);
+        setFace(p, "joy1"); fx("coinGain");
+        emitPop(p, "joy1", "🛡️ 통행료 면제!", { delta: "0G", defer: true });
+        publish(); await sleep(320); return;
+      }
       pushLog(`💸 ${p.name}, ${owner.name}의 ${tile.name} 통행료 ${fmt(toll)} 지불!`);
       const ownerBefore = owner.money;
       const willBankrupt = toll > p.money;
       const pExpr = tollPayerExpr(p, toll, willBankrupt);
       const oExpr = tollOwnerExpr(toll, st.level);
       setFace(p, pExpr); setFace(owner, oExpr); fx("coinLoss");
-      charge(p, toll, owner, "통행료");
+      await charge(p, toll, owner, "통행료");
       const ownerGain = Math.max(0, owner.money - ownerBefore);
       if (ownerGain > 0) pushLog(`💰 ${owner.name}, 통행료 ${fmt(ownerGain)} 수령!`);
       const pLine = tollPayerVoiceLine(p, toll, willBankrupt);
@@ -3266,8 +3714,37 @@
     }
   }
 
-  function charge(p, amount, creditor, reason) {
+  /* v9.8 — 파산 직전 급한 구제: 담보 대출 가능한 내 도시가 있으면 긴급 담보 대출 팝업 (사람) / 자동 대출 (봇) */
+  async function emergencyLoanRescue(p, amount, reason) {
+    if (!G || !p || p.bankrupt || p.money >= amount) return;
+    let guard = 0;
+    while (G && G.phase === "playing" && !p.bankrupt && p.money < amount && guard++ < 6) {
+      const list = CITY_IDS.filter((i) => { const t = G.tiles[i]; return t.owner === p.id && !t.collateral && loanOfferOf(i) > 0; });
+      if (!list.length) break;
+      list.sort((a, b) => loanOfferOf(b) - loanOfferOf(a));
+      let chosen = null;
+      if (p.isBot) { chosen = list[0]; }
+      else {
+        const a = await waitFor(p.id, "emergencyLoan", {
+          need: Math.max(0, amount - p.money), total: amount, reason: reason || "빚",
+          list: list.map((i) => ({ tile: i, name: TILES[i].name, amount: loanOfferOf(i), repay: Math.round((loanOfferOf(i) * (1 + LOAN_INTEREST)) / 100) * 100 })),
+        });
+        if (!a) break;
+        if (a.type === "loanPick" && list.includes(Number(a.tile))) chosen = Number(a.tile);
+        else break;
+      }
+      if (chosen == null) break;
+      const needBefore = amount - p.money;
+      const offerBefore = loanOfferOf(chosen);
+      if (!takeLoan(p, chosen)) break;
+      pushLog(`🏦 긴급 담보 대출! ${p.name}, ${fmt(Math.min(needBefore, offerBefore))} 부족분을 메웠습니다.`);
+      publish();
+      await sleep(p.isBot ? 140 : 240);
+    }
+  }
+  async function charge(p, amount, creditor, reason) {
     if (amount <= 0 || p.bankrupt) return true;
+    if (p.money < amount) { await emergencyLoanRescue(p, amount, reason); if (!G || G.phase !== "playing" || p.bankrupt) return false; }
     if (p.money >= amount) {
       p.money -= amount;
       if (creditor) creditor.money += amount;
@@ -3287,8 +3764,9 @@
     let moved = 0;
     for (const i of CITY_IDS) {
       if (G.tiles[i].owner !== p.id) continue;
+      G.tiles[i].collateral = null;   /* v9.8 — 파산 시 담보 대출 정리 */
       if (creditor && !creditor.bankrupt) { G.tiles[i].owner = creditor.id; moved++; }
-      else { G.tiles[i].owner = null; G.tiles[i].level = 0; G.tiles[i].tollMult = 1; G.tiles[i].festivalTurns = 0; }
+      else { G.tiles[i].owner = null; G.tiles[i].level = 0; G.tiles[i].tollMult = 1; G.tiles[i].festivalTurns = 0; G.tiles[i].festivalMult = 1; }
     }
     pushLog(`💀 ${p.name}, ${reason || "빚"}${josaEul(reason || "빚")} 갚지 못해 파산!${moved ? ` 도시 ${moved}곳은 ${creditor.name}에게 넘어갑니다.` : ""}`);
     fx("disappoint");
@@ -3310,6 +3788,11 @@
       G.round += 1;
       if (G.global.tollTurns > 0) { G.global.tollTurns -= 1; if (G.global.tollTurns === 0) { G.global.tollMult = 1; G.global.label = ""; pushLog("📊 통행료 변동 효과가 끝났습니다."); } }
       for (const i of CITY_IDS) { const t = G.tiles[i]; if (t.festivalTurns > 0) { t.festivalTurns -= 1; if (t.festivalTurns === 0) t.festivalMult = 1; } }
+      /* v9.8 — 우정 동맹 턴 감소 · 담보 대출 기한 감소/은행 압류 */
+      advanceAlliancesAndLoans();
+      /* v9.8 — 🎪 피버 라운드 진입/종료 알림 */
+      if (FEVER_ROUNDS.includes(G.round)) pushLog(`🎪 피버 라운드! ${G.round}라운드 내내 전 세계 모든 도시 통행료 ×2배!`);
+      else if (FEVER_ROUNDS.includes(G.round - 1)) pushLog("🎪 피버 라운드가 끝났습니다.");
       if (G.settings.length !== "endless" && G.round > G.maxRounds) { finishGame(null); return; }
     }
     G.turnIdx = next;
@@ -3339,6 +3822,130 @@
     publish();
   }
 
+  /* ----- v9.8 공격·역전·도움 카드 실행부 ----- */
+  /* 🚀 미사일 폭파: 포물선 비행 (G.missile 로 전 플레이어 동기화) → 폭발 → 빈 땅(LV0 미보유) 초기화 */
+  async function fireMissile(p, idx) {
+    if (!G || !p || !TILES[idx] || TILES[idx].type !== "city") return false;
+    const tile = TILES[idx], st = G.tiles[idx];
+    const victim = st.owner ? G.players[st.owner] : null;
+    const from = p.pos;
+    const dur = window.__ttFast ? 180 : 1100;
+    const boomHold = window.__ttFast ? 90 : 950;
+    const seq = (G.missileSeq = (G.missileSeq || 0) + 1);
+    G.missile = { seq: seq, pid: p.id, from: from, to: idx, dur: dur, at: Date.now(), boom: false, boomAt: 0, owner: st.owner || null };
+    pushLog(`🚀 ${p.name}, ${victim ? victim.name + "의 " : ""}${tile.name}에 미사일을 발사했다!!`);
+    setEmotion(p, "joy");
+    fx("missile");
+    publish();
+    await sleep(dur);
+    if (!G || G.phase !== "playing") return false;
+    if (G.missile && G.missile.seq === seq) G.missile = Object.assign({}, G.missile, { boom: true, boomAt: Date.now() });
+    fx("explosion");
+    if (victim) setEmotion(victim, "panic");
+    /* 빈 땅(LV0 미보유)으로 초기화 — 담보·축제·배수 모두 해제 */
+    st.owner = null; st.level = 0; st.tollMult = 1; st.festivalMult = 1; st.festivalTurns = 0; st.collateral = null;
+    pushLog(`💥 ${tile.name} 폭파 완료! 미보유 빈 땅(LV0)이 되었습니다.`);
+    emitPop(p, "joy3", `🚀 ${tile.name} 폭파 성공!`, { defer: true });
+    publish();
+    await sleep(boomHold);
+    if (G && G.missile && G.missile.seq === seq) { G.missile = null; publish(); }
+    await sleep(120);
+    return true;
+  }
+
+  /* ⚡ 강제 인수: 현재 가치의 1.5배를 내고 내 땅으로 */
+  async function forcedTakeover(p, idx, opts) {
+    if (!G || !p) return false;
+    const tile = TILES[idx], st = G.tiles[idx];
+    if (!st.owner || st.owner === p.id) return false;
+    const owner = G.players[st.owner];
+    const cost = takeoverCost(idx);
+    if (p.money < cost) { pushLog(`💸 ${p.name}, 강제 인수 자금 부족 (${fmt(cost)})`); return false; }
+    const before = ownedGroups(p);
+    p.money -= cost; if (owner) owner.money += cost;
+    st.owner = p.id; st.collateral = null; st.festivalMult = 1; st.festivalTurns = 0;
+    pushLog(`⚡ ${p.name}, ${owner ? owner.name + "의 " : ""}${tile.name}${josaEul(tile.name)} ${fmt(cost)}에 강제 인수!`);
+    setEmotion(p, "joy"); if (owner) setEmotion(owner, "panic");
+    fx("buy");
+    const ng = newlyOwnedGroups(p, before);
+    if (ng.length) {
+      pushLog(`🏆 ${p.name}, ${ng.map((g) => GROUPS[g].label).join("·")} 라인 독점 완성!`);
+      setFace(p, "joy2"); emitPop(p, "joy2", `🏆 ${GROUPS[ng[0]].label} 라인 독점 완성!`, { delta: "-" + fmt(cost), defer: true, voiceLine: "joy_02" });
+    } else {
+      emitPop(p, "joy1", `⚡ ${tile.name} 강제 인수!`, { delta: "-" + fmt(cost), defer: true, voiceLine: "joy_01" });
+    }
+    publish();
+    await sleep(opts && opts.viaCard ? 420 : 300);
+    return true;
+  }
+
+  /* 🌀 대지진: 상/하/좌/우 한 줄 모든 도시 건물 1단계↓ (LV0 유지 · 보호막 방어) + 화면 미세 셰이크 */
+  async function doQuake(p) {
+    const opts = QUAKE_LINES.map((l) => ({ id: l.id, label: `${l.icon} ${l.label} — ${l.ids.map((i) => TILES[i].name).join("·")}` }));
+    const dir = await choose(p, { title: "🌀 대지진!", desc: "가로·세로 한 줄을 고르면 그 줄의 모든 건물이 1단계 내려갑니다 (LV0 유지 · 보호막 도시는 방어)", options: opts, kind: "quake" });
+    const line = QUAKE_LINES.find((l) => l.id === dir) || QUAKE_LINES[0];
+    await resolveQuake(p, line);
+  }
+  async function resolveQuake(p, line) {
+    G.shake = { seq: (G.shakeSeq = (G.shakeSeq || 0) + 1), at: Date.now() };
+    fx("quake");
+    pushLog(`🌀 대지진!! ${line.label}의 모든 건물이 흔들립니다!`);
+    publish();
+    await sleep(window.__ttFast ? 50 : 420);
+    if (!G || G.phase !== "playing") return;
+    const down = [], blocked = [];
+    for (const i of line.ids) {
+      const st = G.tiles[i]; if (!st || !st.owner || st.level <= 0) continue;
+      const owner = G.players[st.owner]; if (!owner || owner.bankrupt) continue;
+      if (owner.shield > 0) {
+        owner.shield -= 1; blocked.push(i);
+        G.shieldFx = { seq: (G.shieldFxSeq = (G.shieldFxSeq || 0) + 1), tile: i, pid: owner.id, at: Date.now() };
+        pushLog(`🛡️ ${owner.name}의 황금 보호막이 ${TILES[i].name}${josaEul(TILES[i].name)} 지켰습니다!`);
+        setFace(owner, "joy2"); emitPop(owner, "joy2", "🛡️ 황금 보호막 방어!", { defer: true });
+        continue;
+      }
+      const fromLv = st.level; st.level -= 1;
+      down.push({ i: i, owner: owner.id, name: TILES[i].name, fromLv: fromLv, toLv: st.level });
+      if (owner.id !== p.id) setEmotion(owner, "sad");
+    }
+    if (down.length) pushLog(`🌀 대지진 결과 — ${down.map((d) => `${d.name} LV${d.fromLv}→LV${d.toLv}`).join(", ")}`);
+    else if (!blocked.length) pushLog("🌀 대지진! 하지만 무너질 건물이 없었습니다.");
+    if (down.some((d) => d.owner === p.id)) setEmotion(p, "sad"); else if (down.length || blocked.length) setEmotion(p, "joy");
+    publish();
+    await sleep(window.__ttFast ? 60 : 560);
+  }
+
+  /* 🎭 1등 소매치기: 1등 현금 15% → 내게 (본인이 1등이면 2등 현금 10% 또는 보너스 +20,000G) */
+  async function doPickpocket(p) {
+    if (!G || !p) return;
+    const rk = computeRanking();
+    const alive = G.order.filter((id) => G.players[id] && !G.players[id].bankrupt);
+    const topId = alive.find((id) => rk[id] && rk[id].rank === 0);
+    let victim = null, pct = 0.15, amt = 0, bonusOnly = false;
+    if (topId === p.id) {
+      const secondId = alive.find((id) => rk[id] && rk[id].rank === 1);
+      const s = secondId ? G.players[secondId] : null;
+      if (s && s.money > 0) { victim = s; pct = 0.10; amt = Math.floor(s.money * 0.10); }
+      else bonusOnly = true;
+    } else if (topId) {
+      victim = G.players[topId]; pct = 0.15; amt = Math.floor(victim.money * 0.15);
+    }
+    if (bonusOnly) {
+      give(p, 20000, "coinGain");
+      pushLog(`🎭 ${p.name}, 이미 1등! 소매치기 대신 보너스 +${fmt(20000)}!`);
+      setEmotion(p, "joy"); emitPop(p, "joy2", "🎭 1등 보너스!", { delta: "+20,000G", defer: true });
+      publish(); await sleep(220); return;
+    }
+    if (!victim || amt <= 0) { pushLog("🎭 소매치기! 하지만 훔칠 현금이 없네요."); publish(); await sleep(220); return; }
+    victim.money -= amt; p.money += amt;
+    pushLog(`🎭 ${p.name}, 1등 ${victim.name}의 현금 ${Math.round(pct * 100)}% (${fmt(amt)})를 슬쩍 훔쳤습니다!`);
+    setEmotion(p, "joy"); setEmotion(victim, "anger");
+    fx("steal");
+    emitPop(p, "joy3", "🎭 1등 소매치기 성공!", { delta: "+" + fmt(amt), defer: true });
+    publish();
+    await sleep(320);
+  }
+
   /* ----- 도시 선택·선택지 ----- */
   async function pickCity(p, opts) {
     const f = opts.filter || "own";
@@ -3348,9 +3955,13 @@
       if (f === "own") return t.owner === p.id;
       if (f === "ownUpgradable") return t.owner === p.id && t.level < 3;
       if (f === "opponent") return !!t.owner && t.owner !== p.id;
+      /* v9.8 — 공격 카드 대상: 보호막 없는 상대 도시 / LV0~LV2 강제 인수 */
+      if (f === "opponentNoShield") { const o = t.owner ? G.players[t.owner] : null; return !!o && o.id !== p.id && !o.bankrupt && !(o.shield > 0); }
+      if (f === "opponentTakeover") { const o = t.owner ? G.players[t.owner] : null; return !!o && o.id !== p.id && !o.bankrupt && !(o.shield > 0) && t.level <= 2; }
       return false;
     });
     if (opts.exclude) list = list.filter((i) => !opts.exclude.includes(i));
+    if (opts.maxCost != null) list = list.filter((i) => takeoverCost(i) <= opts.maxCost);
     if (!list.length) return null;
     if (p.isBot) { await sleep(420); return botPickCity(p, opts.purpose, list); }
     const a = await waitFor(p.id, "pickCity", { purpose: opts.purpose, title: opts.title, desc: opts.desc, list });
@@ -3362,7 +3973,7 @@
   }
   async function choose(p, opts) {
     if (p.isBot) { await sleep(380); return botChoose(p, opts); }
-    const a = await waitFor(p.id, "choice", { title: opts.title, desc: opts.desc, options: opts.options });
+    const a = await waitFor(p.id, "choice", { title: opts.title, desc: opts.desc, options: opts.options, choiceKind: opts.kind || "", takeoverCost: opts.takeoverCost, toll: opts.toll });
     const ids = opts.options.map((o) => o.id);
     if (a && a.type === "choice" && ids.includes(a.option)) return a.option;
     return ids[ids.length - 1];
@@ -3378,6 +3989,7 @@
     const ownerId = G.tiles[theirs].owner;
     const beforeP = ownedGroups(p), beforeO = ownedGroups(G.players[ownerId]);
     G.tiles[theirs].owner = p.id; G.tiles[mine].owner = ownerId;
+    G.tiles[theirs].collateral = null; G.tiles[mine].collateral = null;   /* v9.8 — 교환 시 담보 해제 */
     pushLog(`🔄 ${p.name}, ${TILES[mine].name} ↔ ${TILES[theirs].name} 교환 완료!`);
     setEmotion(p, "joy"); setEmotion(G.players[ownerId], "panic"); fx("travel");
     const newP = newlyOwnedGroups(p, beforeP), newO = newlyOwnedGroups(G.players[ownerId], beforeO);
@@ -3462,6 +4074,12 @@
     const ownUp = CITY_IDS.filter((i) => G.tiles[i].owner === p.id && G.tiles[i].level < 3);
     const roll = Math.random();
     let delta = "+100,000G";
+    /* v9.8 — 행운상자 풀에 공격·도움 카드 9종 추가 (일정 확률로 뽑아 바로 실행) */
+    if (roll >= 0.80 && roll < 0.93) {
+      const pool = ["a1", "a2", "a3", "a4", "a5", "h1", "h2", "h3", "h4"];
+      const card = CARD_BY_ID[pool[rnd(pool.length)]];
+      if (card) { pushLog(`🎁 행운상자에서 특별 카드 발견 — ${card.icon} ${card.title}`); await runCard(p, card, 1); return; }
+    }
     if (roll < 0.30) { pushLog(`🎁 행운상자 대박! +150,000G!`); give(p, 150000, "jackpot"); delta = "+150,000G"; }
     else if (roll < 0.50) { pushLog(`🎁 행운상자 초대박! +200,000G!`); give(p, 200000, "jackpot"); delta = "+200,000G"; }
     else if (roll < 0.80) { pushLog(`🎁 행운상자! +100,000G!`); give(p, 100000, "jackpot"); }
@@ -3499,12 +4117,61 @@
     if (purpose === "travel") { let best = list[0], bs = -1; for (const i of list) { const t = G.tiles[i]; const s = t.owner === p.id ? -50 : t.owner ? calcToll(i) : TILES[i].price * 0.6; if (s > bs) { bs = s; best = i; } } return best; }
     if (purpose === "freeBuild" || purpose === "festival") { let best = list[0]; for (const i of list) if (G.tiles[i].level > G.tiles[best].level || (G.tiles[i].level === G.tiles[best].level && TILES[i].price > TILES[best].price)) best = i; return best; }
     if (purpose === "exchange-opp") { let best = list[0]; for (const i of list) if (tiers(i) > tiers(best)) best = i; return best; }
+    /* v9.8 — 미사일·강제 인수: 가장 비싸고 높은 상대 도시 */
+    if (purpose === "missile" || purpose === "takeover") { let best = list[0]; for (const i of list) if (tiers(i) > tiers(best)) best = i; return best; }
     let best = list[0]; for (const i of list) if (G.tiles[i].level > G.tiles[best].level || (G.tiles[i].level === G.tiles[best].level && TILES[i].price > TILES[best].price)) best = i; return best;
   }
   function botChoose(p, opts) {
     const ids = opts.options.map((o) => o.id);
+    const kind = opts.kind || "";
+    /* v9.8 — 대지진: 상대 건물을 많이 무너뜨리고 내 건물 피해가 적은 줄 */
+    if (kind === "quake") {
+      let best = ids[0], bs = -Infinity;
+      for (const id of ids) {
+        const line = QUAKE_LINES.find((l) => l.id === id); if (!line) continue;
+        let s = 0;
+        line.ids.forEach((i) => { const st = G.tiles[i]; if (!st.owner || st.level <= 0) return; const o = G.players[st.owner]; if (!o || o.shield > 0) return; s += st.owner === p.id ? -st.level * 2 : st.level * 2 + 1; });
+        if (s > bs) { bs = s; best = id; }
+      }
+      return best;
+    }
+    if (kind === "takeover") {
+      const cost = Number(opts.takeoverCost) || 0;
+      if (ids.includes("takeover") && ids.includes("pay")) return p.money >= cost * 1.35 ? "takeover" : "pay";
+    }
+    if (kind === "sponsor" || kind === "ally") {
+      const rk = computeRanking();
+      const others = G.order.map((id) => G.players[id]).filter((o) => o && o.id !== p.id && !o.bankrupt);
+      if (others.length) {
+        if (kind === "sponsor") others.sort((a, b) => ((rk[b.id] ? rk[b.id].rank : 0) - (rk[a.id] ? rk[a.id].rank : 0)));
+        else others.sort((a, b) => ((rk[a.id] ? rk[a.id].rank : 99) - (rk[b.id] ? rk[b.id].rank : 99)));
+        if (ids.includes(others[0].id)) return others[0].id;
+      }
+      return ids[0];
+    }
     if (ids.includes("pay") && ids.includes("rest")) return p.money >= 150000 ? "pay" : "rest";
     return ids[0];
+  }
+  /* v9.8 — 🎯 봇의 주사위 숫자 지정: 착지 칸을 평가해 가장 이득인 합계 선택 */
+  function botDicePick(p) {
+    let best = 7, bs = -Infinity;
+    for (let total = 2; total <= 12; total++) {
+      const idx = (p.pos + total) % TILES.length;
+      const t = TILES[idx], st = G.tiles[idx];
+      let s = 0;
+      if (t.type === "city") {
+        if (st.owner === p.id) s = st.level < 3 ? 3 : 0;
+        else if (st.owner) { const o = G.players[st.owner]; s = (o && o.shield > 0) ? 1 : 6 + st.level * 2; }
+        else s = p.money >= t.price ? 5 : -2;
+      } else if (t.type === "chance" || t.type === "lucky") s = 4;
+      else if (t.type === "tax") s = -4;
+      else if (t.type === "resort") s = 3;
+      else if (t.type === "travel") s = 2;
+      if (s > bs) { bs = s; best = total; }
+    }
+    const d1 = Math.min(6, best - 1);
+    const d2 = best - d1;
+    return { d1: d1, d2: d2 };
   }
 
   /* ============================================================
@@ -4112,20 +4779,24 @@
         id: s.id, name: s.name, charId: s.charId, isBot: !!s.isBot, isHost: !!s.isHost, online: s.online !== false,
         money: BASE_MONEY + Math.max(0, c.stats.wealth - 2) * 15000,
         pos: 0, bankrupt: false, restTurns: 0, taxFree: false, buildDiscount50: false, noBuildTurns: 0,
+        /* v9.8 — 🛡️ 보호막 · 🛡️ 통행료면제 · 🎯 주사위 숫자지정 · 🤝 우정 동맹 */
+        shield: 0, tollFree: 0, dicePick: 0, ally: null,
         emotion: "", emotionSeq: 0, emotionAt: 0, face: "", faceSeq: 0, faceAt: 0,
       };
     });
     G = {
-      v: 7, rev: 0, phase: "playing", room: roomCode || "LOCAL", startedAt: Date.now(),
+      v: 8, rev: 0, phase: "playing", room: roomCode || "LOCAL", startedAt: Date.now(),
       settings: Object.assign({}, L.settings), maxRounds: LENGTHS[L.settings.length] || 25,
       round: 1, order, turnIdx: 0, players,
-      tiles: TILES.map(() => ({ owner: null, level: 0, tollMult: 1, festivalMult: 1, festivalTurns: 0 })),
+      tiles: TILES.map(() => ({ owner: null, level: 0, tollMult: 1, festivalMult: 1, festivalTurns: 0, collateral: null })),
       global: { tollMult: 1, tollTurns: 0, label: "" },
       decks: { basic: shuffle(BASIC_DECK), extra: shuffle(EXTRA_DECK) },
       dice: { d1: 0, d2: 0, seq: 0, by: null },
       pending: null, card: null, cardSeq: 0, fx: { seq: 0, type: "" }, msg: "", msgSeq: 0, log: [],
       extraRoll: false, turnState: "idle", winnerId: null, ranking: null,
       reaction: null, reactionSeq: 0, pop: null, popSeq: 0, levelup: null, levelupSeq: 0,
+      /* v9.8 — 미사일 비행·폭발 · 대지진 셰이크 · 보호막 방어 FX 동기화 상태 */
+      missile: null, missileSeq: 0, shake: null, shakeSeq: 0, shieldFx: null, shieldFxSeq: 0,
     };
     lastFxSeq = 0; lastGameKey = "";
     fx("start");
@@ -4315,6 +4986,7 @@
       <div class="tt-topbar">
         <div class="tt-brand"><span class="tt-brand-globe">🌍</span><span>트래블타운</span><span class="tt-ver">v${VERSION}</span></div>
         <div class="tt-topbar-right">
+          <button type="button" class="tt-loan-btn" id="ttLoanBtn" hidden aria-label="담보 대출" title="🏦 담보 대출"><span aria-hidden="true">🏦</span> 대출</button>
           <div class="tt-bgm" id="ttBgmWrap">
             <button type="button" class="tt-bgm-btn" id="ttBgmBtn" aria-label="배경음악 끄기" aria-pressed="false" title="배경음악 끄기/켜기"><span id="ttBgmIco" aria-hidden="true">🎵</span></button>
             <button type="button" class="tt-bgm-caret" id="ttBgmOpenBtn" aria-label="배경음악 볼륨 조절" aria-haspopup="true" aria-expanded="false" title="배경음악 볼륨">▾</button>
@@ -4338,6 +5010,8 @@
       <div class="tt-react" id="ttReact" hidden aria-live="assertive"></div>
       <div class="tt-levelup" id="ttLevelUp" hidden aria-live="assertive"></div>
       <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>
+      <div class="tt-loan" id="ttLoan" hidden role="dialog" aria-label="담보 대출"><div class="tt-loan-cardwrap" id="ttLoanBody"></div></div>
+      <div class="tt-dicepick" id="ttDicePick" hidden role="dialog" aria-label="주사위 숫자 지정권"><div class="tt-dicepick-cardwrap" id="ttDicePickBody"></div></div>
       <div class="tt-warp" id="ttWarp" hidden aria-hidden="true">
         <div class="tt-warp-stage" id="ttWarpStage">
           <div class="tt-warp-shake" id="ttWarpShake">
@@ -4515,6 +5189,49 @@
       /* v7.5 — 레벨 업 축하 오버레이: 0.6초 후 버튼·오버레이 아무 곳이나 눌러 건너뛰기 */
       SFX.unlock();
       guiAction({ type: "skipLevelUp" });
+    });
+
+    /* v9.8 — 🏦 담보 대출 버튼·모달 · 🎯 주사위 숫자 지정권 선택기 */
+    const loanBtnEl = $("ttLoanBtn");
+    if (loanBtnEl) loanBtnEl.onclick = () => { SFX.unlock(); loanOpen = !loanOpen; lastLoanHtml = ""; renderLoanModal(); };
+    const loanEl = $("ttLoan");
+    if (loanEl) loanEl.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-loan-act]"); if (!b) return;
+      SFX.unlock();
+      const act = b.dataset.loanAct;
+      if (act === "close") { loanOpen = false; lastLoanHtml = ""; renderLoanModal(); return; }
+      if (act === "loan" || act === "repay") {
+        const tile = Number(b.dataset.tile);
+        const me = myPlayer();
+        if (act === "repay") {
+          const c = G && G.tiles[tile] ? G.tiles[tile].collateral : null;
+          if (!c || !me || me.money < c.repay) { showToast("💸 상환 자금이 부족해요"); return; }
+        }
+        guiAction({ type: act, tile: tile });
+      }
+    });
+    const dpkEl = $("ttDicePick");
+    if (dpkEl) dpkEl.addEventListener("click", (e) => {
+      const num = e.target.closest("button[data-dp]");
+      if (num) {
+        SFX.unlock();
+        const v = Number(num.dataset.val) || 0;
+        if (num.dataset.dp === "d1") dicePickSel.d1 = v; else dicePickSel.d2 = v;
+        renderDicePick();
+        return;
+      }
+      if (e.target.closest("#ttDicePickGo")) {
+        if (dicePickSel.d1 && dicePickSel.d2) { SFX.unlock(); guiAction({ type: "roll", pick: { d1: dicePickSel.d1, d2: dicePickSel.d2 } }); }
+        return;
+      }
+      if (e.target.closest("#ttDicePickAuto")) {
+        SFX.unlock();
+        const me = myPlayer(); if (!me) return;
+        const pick = botDicePick(me);
+        dicePickSel.d1 = pick.d1; dicePickSel.d2 = pick.d2;
+        renderDicePick();
+        guiAction({ type: "roll", pick: pick });
+      }
     });
 
     win.addEventListener("pointerdown", () => SFX.unlock(), { capture: true, passive: true });
@@ -4839,6 +5556,7 @@
     lastDiceSeq = 0; stopDiceRollAnim();
     clearTimeout(pressClickTimer); clearTimeout(pressRollTimer); clearTimeout(pressEndTimer); pressAnim = null;
     lastRankMap = {};
+    lastMissileSeq = 0; lastMissileBoomSeq = 0; lastShakeSeq = 0; lastShieldFxSeq = 0; lastLoanHtml = ""; dicePickSel = { d1: 0, d2: 0, key: "" };
     lastHudHtml = ""; lastOwnedHtml = ""; ogScrollTops = {};
     Object.keys(statusSeen).forEach((k) => delete statusSeen[k]);
     Object.keys(statusGone).forEach((k) => delete statusGone[k]);
@@ -4862,7 +5580,7 @@
         else if (t.c === 9) el.classList.add("tt-e-right");
       } else if ((t.r === 0 || t.r === 8) && (t.c === 0 || t.c === 9)) el.classList.add("tt-e-corner");
       let inner = "";
-      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="#fff"/></svg></span>`;
+      if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="#fff"/></svg></span><span class="tt-tile-x3" aria-hidden="true">×3</span><span class="tt-tile-lock" aria-hidden="true">🔒<b>담보</b></span>`;
       else if (t.type === "tax") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">세금</span><span class="tt-tile-price">10,000</span>`;
       else if (t.type === "start") inner = `<span class="tt-tile-ico">🏁</span><span class="tt-tile-name">출발</span><span class="tt-tile-sub">→</span>`;
       else if (t.type === "travel") inner = `<span class="tt-tile-ico">✈️</span><span class="tt-tile-name">세계<br>여행</span>`;
@@ -4905,6 +5623,9 @@
     /* v8.0 — 세계여행 곡선 비행 오버레이 레이어 (토큰과 같은 좌표계) */
     const flightLayer = document.createElement("div"); flightLayer.className = "tt-flight-layer"; flightLayer.id = "ttFlightLayer";
     board.appendChild(flightLayer);
+    /* v9.8 — 미사일·폭발·보호막 방어 FX 레이어 */
+    const fxLayer = document.createElement("div"); fxLayer.className = "tt-fx-layer"; fxLayer.id = "ttFxLayer";
+    board.appendChild(fxLayer);
     wrap.innerHTML = "";
     wrap.appendChild(board);
   }
@@ -5801,7 +6522,10 @@
         const t = G.tiles[i], tile = TILES[i];
         const toll = calcToll(i);
         const fl = stripFlashes[i] && stripFlashes[i].until > tNow;
-        return `<span class="tt-og-chip${fl ? " flash" : ""}" data-i="${i}" data-lv="${t.level}" style="--own:${c.color}" title="${escapeHtml(tile.name)} · LV${t.level} ${LEVEL_NAMES[t.level]} · 통행료 ${fmtN(toll)}G"><b class="tt-og-name">${escapeHtml(tile.name)}</b><i class="tt-og-lv">LV${t.level}</i><em class="tt-og-toll">${toll > 0 ? fmtTollShort(toll) : "—"}</em></span>`;
+        /* v9.8 — 독점 ×3 배지 · 🔒 담보 배지 */
+        const mono = ownsWholeGroup(p, tile.group);
+        const coll = !!t.collateral;
+        return `<span class="tt-og-chip${fl ? " flash" : ""}${mono ? " mono" : ""}${coll ? " coll" : ""}" data-i="${i}" data-lv="${t.level}" data-mono="${mono ? 1 : 0}" data-coll="${coll ? 1 : 0}" style="--own:${c.color}" title="${escapeHtml(tile.name)} · LV${t.level} ${LEVEL_NAMES[t.level]} · 통행료 ${fmtN(toll)}G${mono ? " · 독점 ×3" : ""}${coll ? " · 🔒 담보" : ""}"><b class="tt-og-name">${escapeHtml(tile.name)}</b><i class="tt-og-lv">LV${t.level}</i>${mono ? `<i class="tt-og-x3">×3</i>` : ""}${coll ? `<i class="tt-og-lock" aria-label="담보">🔒</i>` : ""}<em class="tt-og-toll">${toll > 0 ? fmtTollShort(toll) : "—"}</em></span>`;
       }).join("");
       return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-list" data-og-list="${escapeHtml(pid)}">${chips}</div></div>`;
     }).join("");
@@ -5855,6 +6579,14 @@
     if (p.noBuildTurns > 0) add("nobuild", "debuff", "🚧", "건설금지 " + p.noBuildTurns + "턴");
     if (p.taxFree) add("taxfree", "buff", "🧾", "세금면제");
     if (p.buildDiscount50) add("build50", "buff", "🧱", "건설 50%");
+    /* v9.8 — 🎪 피버 · 🛡️ 보호막 · 🛡️ 통행료면제 · 🎯 숫자지정 · 🤝 동맹 · 🏦 빚 */
+    if (isFeverRound()) add("fever", "buff", "🎪", "피버 ×2");
+    if (p.shield > 0) add("shield", "buff", "🛡️", "보호막 ×" + p.shield);
+    if (p.tollFree > 0) add("tollfree", "buff", "🛡️", "통행료면제 ×" + p.tollFree);
+    if (p.dicePick > 0) add("dicepick", "buff", "🎯", "숫자지정 ×" + p.dicePick);
+    if (p.ally && p.ally.turns > 0) { const al = G.players[p.ally.pid]; if (al && !al.bankrupt) add("ally", "buff", "🤝", "동맹 " + p.ally.turns + "턴"); }
+    const debt = playerDebt(p);
+    if (debt > 0) add("debt", "debuff", "🏦", "빚 -" + fmtTollShort(debt) + " " + playerDebtTurns(p) + "턴");
     const cp = cur();
     if (G.extraRoll && cp && cp.id === pid) add("extra", "buff", "🎲", "한 번 더");
     let up = 1, upN = 0, down = 0, fest = 0, festN = 0;
@@ -5985,6 +6717,112 @@
       board.style.width = (Math.floor(w * 2) / 2) + "px";
     });
   }
+  /* ============================================================
+     v9.8 — 🚀 미사일·🌀 대지진 셰이크·🛡️ 보호막 방어 FX · 🏦 담보 대출 모달 · 🎯 주사위 지정권 선택기
+  ============================================================ */
+  let lastMissileSeq = 0, lastMissileBoomSeq = 0, lastShakeSeq = 0, lastShieldFxSeq = 0;
+  let quakeShakeTimer = null, shieldBlockTimer = null;
+  let loanOpen = false, lastLoanHtml = "";
+  let dicePickSel = { d1: 0, d2: 0, key: "" };
+  function triggerQuakeShake() {
+    try {
+      app.classList.remove("tt-quake"); void app.offsetWidth; app.classList.add("tt-quake");
+      clearTimeout(quakeShakeTimer);
+      quakeShakeTimer = setTimeout(() => { try { app.classList.remove("tt-quake"); } catch (e) {} }, 640);
+    } catch (e) {}
+  }
+  function playShieldBlock(idx) {
+    const layer = $("ttFxLayer"), tileEl = document.querySelector(`.tt-tile[data-i="${idx}"]`);
+    if (tileEl) {
+      tileEl.classList.remove("tt-shield-block"); void tileEl.offsetWidth; tileEl.classList.add("tt-shield-block");
+      clearTimeout(shieldBlockTimer);
+      shieldBlockTimer = setTimeout(() => { try { tileEl.classList.remove("tt-shield-block"); } catch (e) {} }, 1080);
+    }
+    if (!layer || !tileEl) return;
+    const lr = layer.getBoundingClientRect(), r = tileEl.getBoundingClientRect();
+    const s = document.createElement("div"); s.className = "tt-shield-burst";
+    s.style.left = (r.left - lr.left + r.width / 2).toFixed(1) + "px";
+    s.style.top = (r.top - lr.top + r.height / 2).toFixed(1) + "px";
+    s.style.setProperty("--ss", Math.max(34, r.width * 1.5).toFixed(1) + "px");
+    s.innerHTML = `<i>🛡️</i><b>✨</b>`;
+    layer.appendChild(s);
+    setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 1120);
+  }
+  function dicePickOpenNow() {
+    const me = myPlayer(), cp = cur();
+    return !!(G && G.phase === "playing" && me && cp && cp.id === myId && cp.id === me.id && G.turnState === "awaitRoll" && !G.pending && !G.reaction && !G.levelup && !G.card && (me.dicePick || 0) > 0 && !me.isBot);
+  }
+  function renderDicePick() {
+    const el = $("ttDicePick"), body = $("ttDicePickBody");
+    if (!el || !body) return;
+    const open = dicePickOpenNow();
+    if (!open) { if (!el.hidden) { el.hidden = true; el.dataset.open = "0"; } return; }
+    const me = myPlayer();
+    const key = [G.round, G.turnIdx, G.dice ? G.dice.seq : 0, me.dicePick].join("|");
+    if (dicePickSel.key !== key) dicePickSel = { d1: 0, d2: 0, key: key };
+    const row = (which, sel) => [1, 2, 3, 4, 5, 6].map((n) => `<button type="button" class="tt-dp-num${sel === n ? " on" : ""}" data-dp="${which}" data-val="${n}" aria-pressed="${sel === n}">${n}</button>`).join("");
+    const sum = (dicePickSel.d1 && dicePickSel.d2) ? dicePickSel.d1 + dicePickSel.d2 : 0;
+    const rec = botDicePick(me);
+    body.innerHTML = `<div class="tt-dp-card">
+      <div class="tt-dp-banner">🎯 주사위 숫자 지정권!</div>
+      <div class="tt-dp-desc">원하는 주사위 눈(1~6)을 고르면 그 합계만큼 정확히 착지해요! <small>지정권 ×${me.dicePick}</small></div>
+      <div class="tt-dp-rows">
+        <div class="tt-dp-row"><span class="tt-dp-lbl">🎲 주사위 1</span><div class="tt-dp-nums">${row("d1", dicePickSel.d1)}</div></div>
+        <div class="tt-dp-row"><span class="tt-dp-lbl">🎲 주사위 2</span><div class="tt-dp-nums">${row("d2", dicePickSel.d2)}</div></div>
+      </div>
+      <div class="tt-dp-sum">${sum ? `합계 <b>${dicePickSel.d1} + ${dicePickSel.d2} = ${sum}</b>칸!` : "두 주사위 눈을 골라 주세요"}</div>
+      <div class="tt-dp-btns">
+        <button type="button" class="tt-btn tt-btn-gold tt-btn-big" id="ttDicePickGo" ${sum ? "" : "disabled"}>🎲 이 숫자로 굴리기!</button>
+        <button type="button" class="tt-btn tt-btn-blue" id="ttDicePickAuto">✨ 추천 숫자로 (${rec.d1}+${rec.d2})</button>
+      </div>
+    </div>`;
+    if (el.hidden) el.hidden = false;
+    el.dataset.open = "1"; el.dataset.d1 = String(dicePickSel.d1); el.dataset.d2 = String(dicePickSel.d2);
+  }
+  function renderLoanModal() {
+    const el = $("ttLoan"), body = $("ttLoanBody"), btn = $("ttLoanBtn");
+    if (btn) btn.hidden = !(G && G.phase === "playing");
+    if (!el || !body) return;
+    const me = myPlayer();
+    if (!loanOpen || !G || G.phase !== "playing" || !me || me.bankrupt) { if (!el.hidden) el.hidden = true; lastLoanHtml = ""; return; }
+    const cols = CITY_IDS.filter((i) => G.tiles[i].owner === me.id);
+    const loanable = cols.filter((i) => !G.tiles[i].collateral && loanOfferOf(i) > 0);
+    const coll = cols.filter((i) => G.tiles[i].collateral && G.tiles[i].collateral.pid === me.id);
+    const debt = playerDebt(me);
+    const loanCards = loanable.map((i) => {
+      const tile = TILES[i], st = G.tiles[i], amt = loanOfferOf(i), repay = Math.round((amt * (1 + LOAN_INTEREST)) / 100) * 100;
+      return `<div class="tt-loan-item" data-tile="${i}" data-loan-item="1">
+        <span class="tt-li-ico">${tile.icon}</span>
+        <span class="tt-li-info"><b>${escapeHtml(tile.name)}</b><small>LV${st.level} ${LEVEL_NAMES[st.level]} · 가치 ${fmtN(cityValue(tile.price, st.level))}G</small></span>
+        <span class="tt-li-amt"><b>+${fmtN(amt)}G</b><small>상환 ${fmtN(repay)}G</small></span>
+        <button type="button" class="tt-btn tt-btn-gold tt-loan-act" data-loan-act="loan" data-tile="${i}">🏦 대출</button>
+      </div>`;
+    }).join("");
+    const collCards = coll.map((i) => {
+      const tile = TILES[i], t = G.tiles[i], c = t.collateral;
+      const canPay = me.money >= c.repay;
+      return `<div class="tt-loan-item coll" data-tile="${i}" data-loan-item="1" data-coll="1">
+        <span class="tt-li-ico">🔒</span>
+        <span class="tt-li-info"><b>${escapeHtml(tile.name)}</b><small>LV${t.level} ${LEVEL_NAMES[t.level]} · 남은 ${c.turnsLeft}턴</small></span>
+        <span class="tt-li-amt"><b>상환 ${fmtN(c.repay)}G</b><small>원금 ${fmtN(c.amount)}G + 이자 10%</small></span>
+        <button type="button" class="tt-btn tt-btn-green tt-loan-act" data-loan-act="repay" data-tile="${i}" ${canPay ? "" : "disabled"}>💰 상환</button>
+      </div>`;
+    }).join("");
+    const html = `<div class="tt-loan-card">
+      <div class="tt-loan-head"><b>🏦 담보 대출</b><button type="button" class="tt-loan-x" data-loan-act="close" aria-label="담보 대출 닫기">✕</button></div>
+      <div class="tt-loan-info">보유 현금 <b>${fmt(me.money)}</b>${debt > 0 ? ` · 🏦 빚 <b class="debt">-${fmt(debt)}</b>` : ""}</div>
+      <div class="tt-loan-note">내 도시를 담보로 현재 가치의 70%를 즉시 대출! 기한 5턴 · 조기 상환은 이자 10% 포함 · 기한 내 못 갚으면 은행 압류(빈 땅)!</div>
+      <div class="tt-loan-sec">🏦 대출 가능한 내 도시${loanCards ? ` (${loanable.length})` : ""}</div>
+      <div class="tt-loan-list">${loanCards || `<div class="tt-loan-empty">대출 가능한 도시가 없어요</div>`}</div>
+      <div class="tt-loan-sec">🔒 담보 잡힌 도시${collCards ? ` (${coll.length})` : ""}</div>
+      <div class="tt-loan-list">${collCards || `<div class="tt-loan-empty">담보 잡힌 도시가 없어요</div>`}</div>
+    </div>`;
+    if (el.hidden) el.hidden = false;
+    if (html === lastLoanHtml) return;
+    lastLoanHtml = html;
+    body.innerHTML = html;
+  }
+
   function renderGame() {
     if (!G) return;
     if (gameKey() !== lastGameKey) {
@@ -6004,6 +6842,25 @@
     if (G.flight && G.flight.seq && G.flight.seq !== lastFlightSeq) {
       lastFlightSeq = G.flight.seq;
       FlightFx.start(G.flight);
+    }
+    /* v9.8 — 🚀 미사일 발사·폭발 · 🌀 대지진 셰이크 · 🛡️ 보호막 방어 FX 동기화 */
+    if (G.missile && G.missile.seq) {
+      if (G.missile.seq !== lastMissileSeq) {
+        lastMissileSeq = G.missile.seq; lastMissileBoomSeq = 0;
+        MissileFx.start(G.missile);
+      }
+      if (G.missile.boom && lastMissileBoomSeq !== G.missile.seq) {
+        lastMissileBoomSeq = G.missile.seq;
+        MissileFx.boom(G.missile.to);
+      }
+    } else if (lastMissileSeq) { lastMissileSeq = 0; lastMissileBoomSeq = 0; MissileFx.wipe(); }
+    if (G.shake && G.shake.seq && G.shake.seq !== lastShakeSeq) {
+      lastShakeSeq = G.shake.seq;
+      triggerQuakeShake();
+    }
+    if (G.shieldFx && G.shieldFx.seq && G.shieldFx.seq !== lastShieldFxSeq) {
+      lastShieldFxSeq = G.shieldFx.seq;
+      playShieldBlock(G.shieldFx.tile);
     }
     try { MoneyRoller.observe(G); } catch (e) {}   /* v8.7 — 보유 금액 변화 감지 → 롤링·뱃지·틱 소리 */
     const hud = $("ttHud");
@@ -6110,7 +6967,12 @@
         el.classList.toggle("fest", !!(st.festivalTurns > 0));
         el.classList.toggle("up", !!(st.tollMult && st.tollMult > 1));
         el.classList.toggle("down", !!(st.tollMult && st.tollMult < 1));
+        /* v9.8 — LV3 호텔 숨쉬는 글로우 · 같은 색 그룹 독점 ×3 (글로우 + ×3 배지) · 🔒 담보 표시 */
+        el.classList.toggle("mono", !!(ownP && ownsWholeGroup(ownP, TILES[i].group)));
+        el.classList.toggle("coll", !!(st.collateral && ownP));
       }
+      /* v9.8 — 🎪 피버 라운드(10·20) 황금 네온 보드 */
+      board.classList.toggle("fever", isFeverRound());
       renderOwnedGrid();
       const tok = $("ttTokens");
       if (tok) {
@@ -6264,6 +7126,7 @@
     const effEl = $("ttEffects");
     if (effEl) {
       const effs = [];
+      if (isFeverRound()) effs.push("🎪 피버 ×2 (전 세계 통행료 2배!)");
       if (G.global.tollTurns > 0) effs.push(`📊 ${G.global.label || "통행료 변동"} ×${G.global.tollMult} (${G.global.tollTurns}턴)`);
       const fest = CITY_IDS.filter((i) => G.tiles[i].festivalTurns > 0).map((i) => `🎉 ${TILES[i].name} ×3`);
       if (fest.length) effs.push(fest.join(" "));
@@ -6275,8 +7138,9 @@
     const meP = myPlayer();
     const myTurnNow = !!(curP && meP && curP.id === myId && G.phase === "playing");
     const canRoll = !!(myTurnNow && G.turnState === "awaitRoll" && !G.pending);
+    const pickOpen = dicePickOpenNow();
     const pressActive = !!(pressAnim && pressAnim.until > Date.now());
-    const showPress = (canRoll || pressActive) && G.phase === "playing";
+    const showPress = ((canRoll && !pickOpen) || pressActive) && G.phase === "playing";
     const pz = $("ttPressZone"), psp = $("ttPressSprite");
     if (psp) {
       const pKind = pressKindOf(meP ? meP.charId : "jihu");
@@ -6313,6 +7177,8 @@
     renderReaction();
     renderPop();
     renderLevelUp();
+    renderDicePick();
+    renderLoanModal();
     maybeTurnVoice();
     renderModal();
     try { fitBoard(); } catch (e) {}
@@ -6453,6 +7319,20 @@
         <div class="tt-decide-banner">🤔 ${escapeHtml(pd.title || "선택")}</div>
         <div class="tt-decide-desc">${escapeHtml(pd.desc || "")}</div>
         <div class="tt-modal-btns col">${opts}</div></div>`;
+    } else if (pd.kind === "emergencyLoan") {
+      /* v9.8 — 🏦 파산 직전 긴급 담보 대출 구제 팝업 */
+      const cardsHtml = (pd.list || []).map((c) => `<button type="button" class="tt-loan-pick" data-act="loanPick" data-type="loanPick" data-tile="${c.tile}" data-amt="${c.amount}" data-repay="${c.repay}">
+          <span class="tt-lp-ico">🏦</span>
+          <span class="tt-lp-name">${escapeHtml(c.name)}</span>
+          <span class="tt-lp-amt">+${fmtN(c.amount)}G</span>
+          <span class="tt-lp-repay">상환 ${fmtN(c.repay)}G</span>
+        </button>`).join("");
+      body.innerHTML = `<div class="tt-decide tt-decide-loan">
+        <div class="tt-decide-banner">🏦 긴급 담보 대출!</div>
+        <div class="tt-decide-desc">${escapeHtml(pd.reason || "빚")} ${fmt(pd.total || 0)}을 갚지 못하면 파산!<br>내 도시를 담보로 <b>${fmt(pd.need || 0)}</b> 부족분을 긴급 대출하세요 (기한 5턴 · 이자 10%)</div>
+        <div class="tt-loan-picks">${cardsHtml}</div>
+        <div class="tt-modal-btns"><button type="button" class="tt-btn tt-btn-ghost2" data-act="default" data-type="default">💀 파산 감수</button></div>
+      </div>`;
     } else {
       modal.hidden = true; lastModalKey = "";
     }
@@ -6491,6 +7371,11 @@
         const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
         lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0;
         try { MoneyRoller.reset(); } catch (e) {}
+        /* v9.8 — 대출 모달·주사위 지정권·대출 버튼도 닫고 숨김 */
+        loanOpen = false; lastLoanHtml = "";
+        const lnEl = $("ttLoan"); if (lnEl) lnEl.hidden = true;
+        const lbEl = $("ttLoanBtn"); if (lbEl) lbEl.hidden = true;
+        const dpEl = $("ttDicePick"); if (dpEl) dpEl.hidden = true;
       }
     }
     if (view === "landing") { renderLanding(); try { LandingHero.start(); } catch {} }
@@ -6543,6 +7428,8 @@
     try { Warp.cancel(); } catch (e) {}
     try { LevelUpFx.stop(); } catch (e) {}
     try { MoneyRoller.reset(); } catch (e) {}
+    try { MissileFx.wipe(); } catch (e) {}
+    try { loanOpen = false; lastLoanHtml = ""; const lnE = $("ttLoan"); if (lnE) lnE.hidden = true; const dpE = $("ttDicePick"); if (dpE) dpE.hidden = true; const lbE = $("ttLoanBtn"); if (lbE) lbE.hidden = true; } catch (e) {}
     try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
     try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
     try { Voice.stop(); } catch (e) {}
@@ -6802,6 +7689,30 @@
       return true;
     },
     _debugApplyCard: (cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[myId]) return Promise.resolve(false); return runCard(G.players[myId], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
+    /* v9.8 — 확장 팩 검증 API: 글로우·독점×3·피버·미사일·대지진·소매치기·주사위지정·동맹·보호막·담보대출 */
+    _debugApplyCardTo: (pid, cardId) => { const c = CARD_BY_ID[cardId]; if (!G || !c || !G.players[pid]) return Promise.resolve(false); return runCard(G.players[pid], c, 0).then(() => true).catch((e) => { console.warn("card error", cardId, e); return false; }); },
+    _debugCardById: (id) => (CARD_BY_ID[id] ? { id: CARD_BY_ID[id].id, icon: CARD_BY_ID[id].icon, title: CARD_BY_ID[id].title, desc: CARD_BY_ID[id].desc, pack: CARD_BY_ID[id].pack } : null),
+    _debugDecks: () => ({ basic: BASIC_DECK.slice(), extra: EXTRA_DECK.slice() }),
+    fever: () => isFeverRound(),
+    feverRounds: () => FEVER_ROUNDS.slice(),
+    feverMult: () => FEVER_MULT,
+    monoMult: () => MONO_MULT,
+    calcTollAt: (idx, lv) => calcTollAt(Number(idx), Number(lv)),
+    tileInfo: (idx) => { if (!G) return null; const t = G.tiles[idx], tile = TILES[idx]; const own = t.owner ? G.players[t.owner] : null; return { i: idx, owner: t.owner || null, ownerName: own ? own.name : null, level: t.level, toll: calcToll(idx), mono: !!(own && ownsWholeGroup(own, tile.group)), collateral: t.collateral ? Object.assign({}, t.collateral) : null, festivalTurns: t.festivalTurns, tollMult: t.tollMult }; },
+    takeoverCost: (idx) => takeoverCost(Number(idx)),
+    loanOffer: (idx) => loanOfferOf(Number(idx)),
+    playerDebt: (pid) => playerDebt(G && G.players[pid || myId]),
+    _debugLoan: (pid, idx) => { const p = G && G.players[pid]; if (!p) return false; const ok = takeLoan(p, Number(idx)); if (ok) publish(); return ok; },
+    _debugRepay: (pid, idx) => { const p = G && G.players[pid]; if (!p) return false; const ok = repayLoan(p, Number(idx)); if (ok) publish(); return ok; },
+    _debugMissile: (pid, idx) => { const p = G && G.players[pid]; if (!p || !TILES[idx] || TILES[idx].type !== "city") return Promise.resolve(false); return fireMissile(p, Number(idx)).then((r) => !!r).catch((e) => { console.warn("missile err", e); return false; }); },
+    _debugPickpocket: (pid) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); return doPickpocket(p).then(() => true).catch((e) => { console.warn("pickpocket err", e); return false; }); },
+    _debugQuake: (pid, dir) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); const line = QUAKE_LINES.find((l) => l.id === dir) || QUAKE_LINES[0]; return resolveQuake(p, line).then(() => true).catch((e) => { console.warn("quake err", e); return false; }); },
+    missileState: () => MissileFx.state(),
+    missileLog: () => MissileFx.log(),
+    _loanOpen: (on) => { loanOpen = on !== false; lastLoanHtml = ""; try { renderLoanModal(); } catch (e) {} return loanOpen; },
+    loanState: () => ({ open: loanOpen, visible: !!($("ttLoan") && !$("ttLoan").hidden), btnVisible: !!($("ttLoanBtn") && !$("ttLoanBtn").hidden), html: $("ttLoanBody") ? $("ttLoanBody").innerText : "" }),
+    dicePickState: () => { const el = $("ttDicePick"); return { open: !!(el && !el.hidden), d1: dicePickSel.d1, d2: dicePickSel.d2, selKey: dicePickSel.key, visible: !!(el && !el.hidden) }; },
+    _debugGiveDicePick: (pid) => { const p = G && G.players[pid || myId]; if (!p) return false; p.dicePick = (p.dicePick || 0) + 1; publish(); return true; },
   };
   window.TravelTown = Api;
   window.__win98TravelTownSound = SFX;
