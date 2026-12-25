@@ -81,6 +81,7 @@ const BIRD_SFX = {
 };
 let lastBirdSfx = null;
 const birdRawBuf = {}, birdDecoded = {}, birdLoading = {};
+const birdAudioPool = {}; /* v10.5: HTMLAudioElement 폴백·iOS 잠금 해제용 풀 */
 function birdKeyForName(name) {
   const s = String(name == null ? "" : name);
   let best = null, bestLen = 0;
@@ -89,7 +90,20 @@ function birdKeyForName(name) {
   });
   return best;
 }
+function ensureBirdAudioPool() {
+  Object.keys(BIRD_SFX).forEach((k) => {
+    if (birdAudioPool[k]) return;
+    try {
+      const a = new Audio(BIRD_SFX[k]);
+      a.preload = "auto";
+      a.setAttribute("playsinline", "");
+      try { a.load(); } catch {}
+      birdAudioPool[k] = a;
+    } catch {}
+  });
+}
 function prefetchBirdSfx() {
+  ensureBirdAudioPool();
   Object.keys(BIRD_SFX).forEach((k) => {
     if (birdRawBuf[k]) return;
     birdRawBuf[k] = fetch(BIRD_SFX[k]).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
@@ -112,25 +126,66 @@ function decodeBirdBuffer(ctx, key) {
   }).catch(() => null);
   return birdLoading[key];
 }
+/* v10.5 — iOS Safari 새소리 무음 버그 수정
+   원인: 빈 바탕화면 더블탭 → setTimeout(30ms) 뒤에 createBirdFolder → playBirdSfx 가 '사용자 제스처 처리 밖'에서
+   실행됐다. iOS Safari 는 AudioContext.resume()·<audio>.play() 를 사용자 제스처 안에서만 허용하므로
+   AudioContext 가 suspended 로 남거나 resume 이 거부돼 소리가 통째로 나지 않았다.
+   해결: ① 첫 터치/클릭(pointerdown·touchend·click·keydown, 캡처)에서 AudioContext 와 풀 오디오를 미리 잠금 해제
+        ② 미리 받아 둔 8종을 그 자리에서 decodeAudioData 로 캐시
+        ③ 폴더 생성은 setTimeout 없이 pointerup 안에서 바로 실행(제스처 동기)
+        ④ playBirdSfx 는 디코드 버퍼가 있으면 즉시 재생, 아직이면 미리 만들어 둔 <audio> 로 지연 0 재생 */
+let birdAudioUnlocked = false;
+function unlockBirdAudio() {
+  const ctx = ensureAudio();
+  if (ctx) {
+    if (ctx.state === "suspended") { try { ctx.resume().catch(() => {}); } catch {} }
+    try { const b = ctx.createBuffer(1, 1, ctx.sampleRate || 44100); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch {}
+    Object.keys(BIRD_SFX).forEach((k) => { if (!birdDecoded[k]) decodeBirdBuffer(ctx, k).catch(() => null); });
+  }
+  if (!birdAudioUnlocked) {
+    birdAudioUnlocked = true;
+    Object.keys(birdAudioPool).forEach((k) => {
+      const a = birdAudioPool[k];
+      if (!a || a.__unlocked) return;
+      try {
+        a.muted = true;
+        const p = a.play();
+        const done = () => { try { a.pause(); a.currentTime = 0; a.muted = false; a.__unlocked = true; } catch {} };
+        if (p && typeof p.then === "function") p.then(done, () => { try { a.muted = false; } catch {} });
+        else done();
+      } catch { try { a.muted = false; } catch {} }
+    });
+  }
+}
+["pointerdown", "touchend", "click", "keydown"].forEach((ev) => {
+  window.addEventListener(ev, () => { try { unlockBirdAudio(); } catch {} }, { capture: true, passive: true });
+});
 function playBirdSfx(key) {
   const url = BIRD_SFX[key];
   if (!url) return false;
   const muted = !sfxOn || !!window.__win98Muted || (typeof window.isSfxOn === "function" && !window.isSfxOn());
-  lastBirdSfx = { key: key, url: url, time: Date.now(), muted: muted };
+  lastBirdSfx = { key: key, url: url, time: Date.now(), muted: muted, via: null, ok: false, err: "" };
   window.__lastBirdSfx = lastBirdSfx;
   if (muted) return false;
-  const ctx = ensureAudio();
+  const rec = lastBirdSfx;
   const viaAudioEl = () => {
     try {
-      const a = new Audio(url);
-      a.volume = 0.9;
+      let a = birdAudioPool[key];
+      if (!a) { a = birdAudioPool[key] = new Audio(url); a.preload = "auto"; }
+      try { a.pause(); a.currentTime = 0; } catch {}
+      a.muted = false; a.volume = 0.9;
+      rec.via = "audio-el";
       const p = a.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } catch {}
+      if (p && typeof p.then === "function") p.then(() => { rec.ok = true; }, (e) => { rec.err = String((e && e.message) || e); });
+      else rec.ok = true;
+      return true;
+    } catch (e) { rec.err = String((e && e.message) || e); return false; }
   };
-  if (!ctx) { viaAudioEl(); return true; }
-  const go = (buf) => {
-    if (!buf) { viaAudioEl(); return; }
+  const ctx = ensureAudio();
+  if (!ctx) return viaAudioEl();
+  if (ctx.state === "suspended") { try { ctx.resume().catch(() => {}); } catch {} }
+  const startBuf = (buf) => {
+    if (!buf) return viaAudioEl();
     try {
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -138,15 +193,14 @@ function playBirdSfx(key) {
       g.gain.value = 0.9;
       src.connect(g); g.connect(ctx.destination);
       src.start(0);
-    } catch { viaAudioEl(); }
+      rec.via = "webaudio"; rec.ok = true;
+      return true;
+    } catch (e) { rec.err = String((e && e.message) || e); return viaAudioEl(); }
   };
-  const resumeAndPlay = (buf) => {
-    if (ctx.state === "suspended") ctx.resume().then(() => go(buf)).catch(viaAudioEl);
-    else go(buf);
-  };
-  if (birdDecoded[key]) { resumeAndPlay(birdDecoded[key]); return true; }
-  decodeBirdBuffer(ctx, key).then((buf) => resumeAndPlay(buf));
-  return true;
+  if (birdDecoded[key]) return startBuf(birdDecoded[key]);
+  /* 디코드 전이면 지금 바로 <audio> 로 제스처 안에서 재생하고, 디코드는 다음 번을 위해 백그라운드로 */
+  decodeBirdBuffer(ctx, key).then((buf) => { if (buf && !birdDecoded[key]) birdDecoded[key] = buf; }).catch(() => null);
+  return viaAudioEl();
 }
 window.playBirdSfx = playBirdSfx;
 window.birdKeyForName = birdKeyForName;
@@ -777,6 +831,20 @@ function arrangeDesktopIconsNow() {
    - 앱 아이콘을 폴더 위로 끌어다 놓으면 폴더 안으로 (localStorage["win98_folders_v1"])
    - 폴더 아이콘 탭 → Win98 폴더 창(아이콘 그리드·이름 변경·밖으로 빼기·폴더 삭제) */
 const FOLDERS_KEY = "win98_folders_v1";
+/* v10.5 — 한국어 받침에 맞는 조사 자동 선택 (을/를 · 으로/로) */
+function koreanJong(word) {
+  const s = String(word == null ? "" : word).replace(/\s+$/, "");
+  if (!s) return 0;
+  const ch = s.charCodeAt(s.length - 1);
+  if (ch >= 0xAC00 && ch <= 0xD7A3) return (ch - 0xAC00) % 28; /* 한글 받침 번호(0 없음 · 8 ㄹ) */
+  if (ch >= 0x30 && ch <= 0x39) return "013678".indexOf(String.fromCharCode(ch)) !== -1 ? 1 : 0; /* 영·일·삼·육·칠·팔·구 */
+  const c = s[s.length - 1].toLowerCase();
+  if (c >= "a" && c <= "z") return "lmnr".indexOf(c) !== -1 ? 1 : 0; /* 엘·엠·엔·아르 만 받침 */
+  return 0;
+}
+function koreanHasBatchim(word) { return koreanJong(word) !== 0; }
+function josaTail(word, withBatchim, withoutBatchim) { return koreanJong(word) !== 0 ? withBatchim : withoutBatchim; }
+function josaRo(word) { const j = koreanJong(word); return (j !== 0 && j !== 8) ? "으로" : "로"; /* ㄹ 받침은 로 */ }
 const DESK_ICON_INFO = {};
 let folderState = { seq: 0, folders: [] };
 let openFolderId = null;
@@ -864,7 +932,7 @@ function moveIconToFolder(iconId, folderId) {
   saveFolders();
   if (openFolderId === folderId) renderFolderWindow();
   ensureDesktopIconsVisible(true);
-  showDesktopToast(`'${info.label || "아이콘"}'을(를) '${f.name}' 폴더에 넣었어요.`);
+  showDesktopToast(`'${info.label || "아이콘"}'${josaTail(info.label || "아이콘", "을", "를")} '${f.name}' 폴더에 넣었어요.`);
   playClickSfx(true);
   return true;
 }
@@ -877,7 +945,7 @@ function moveIconOutOfFolder(iconId, folderId) {
   if (openFolderId === folderId) renderFolderWindow();
   ensureDesktopIconsVisible(true);
   const info = DESK_ICON_INFO[iconId];
-  showDesktopToast(`'${info ? info.label : "아이콘"}'을(를) 바탕화면으로 꺼냈어요.`);
+  showDesktopToast(`'${info ? info.label : "아이콘"}'${josaTail(info ? info.label : "아이콘", "을", "를")} 바탕화면으로 꺼냈어요.`);
   playClickSfx(true);
   return true;
 }
@@ -909,7 +977,7 @@ function createBirdFolder(opts) {
   }
   const key = birdKeyForName(name);
   if (key) playBirdSfx(key);
-  showDesktopToast(`🐦 새 폴더 '${name}'을(를) 만들었어요!`);
+  showDesktopToast(`🐦 새 폴더 '${name}'${josaTail(name, "을", "를")} 만들었어요!`);
   return folder;
 }
 
@@ -954,8 +1022,8 @@ function performFolderRename(id, raw) {
   }
   const newKey = birdKeyForName(name);
   if (newKey && newKey !== oldKey) playBirdSfx(newKey);
-  const msg = `이름을 '${name}'(으)로 바꿨어요.` + (newKey && newKey !== oldKey ? ` ${newKey} 울음소리!` : "");
-  showDesktopToast(`폴더 이름을 '${name}'(으)로 바꿨어요.`);
+  const msg = `이름을 '${name}'${josaRo(name)} 바꿨어요.` + (newKey && newKey !== oldKey ? ` ${newKey} 울음소리!` : "");
+  showDesktopToast(`폴더 이름을 '${name}'${josaRo(name)} 바꿨어요.`);
   playClickSfx(true);
   return { ok: true, name: name, msg: msg };
 }
@@ -2886,7 +2954,7 @@ if ($("displayWindow")) {
   if ($("wpNewFolderBtn")) {
     $("wpNewFolderBtn").onclick = () => {
       const f = createBirdFolder({ source: "display-window" });
-      if (f) setDisplayMsg(`🐦 새 폴더 '${f.name}'를 바탕화면에 만들었습니다.`);
+      if (f) setDisplayMsg(`🐦 새 폴더 '${f.name}'${josaTail(f.name, "을", "를")} 바탕화면에 만들었습니다.`);
     };
   }
   if ($("wpIconArrangeBtn")) {
@@ -2964,7 +3032,8 @@ document.addEventListener("pointerup", (e) => {
     clearIconSelection();
     suppressClicksBriefly(450);
     const tx = e.clientX, ty = e.clientY;
-    setTimeout(() => createBirdFolderFromEmptyDesktop(tx, ty), 30);
+    /* v10.5: setTimeout 을 거치면 iOS Safari 사용자 제스처가 끊겨 새소리가 무음이 된다 — pointerup 안에서 바로 생성·재생 */
+    createBirdFolderFromEmptyDesktop(tx, ty);
     return;
   }
   lastEmptyTapUp = { t: now, x: e.clientX, y: e.clientY };

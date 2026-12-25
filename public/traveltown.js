@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.5: 🎲 3D 주사위 착지 외곽 찌꺼기 0 — 면 크기 0.35px 밀착·라운딩 10px·첫 착지(60%) 순간 결과 면 하나만 남김(.settled, 나머지 5면 visibility hidden → iOS Safari preserve-3d·perspective 옆면 삐져나옴 제거) · ?v=105 · update note v10.5(85)
    - v10.4: 🎲 60fps 진짜 CSS 3D 정육면체 주사위(누끼 스프라이트 0 · 62×62×62 큐브 2개 · perspective 720px · preserve-3d · 6면 translateZ(31px) 정확 조립 · 1~6 카지노 정식 눈 배치[1=루비 레드 · 2~6=딥 사파이어 인셋] · 크림-진주 베벨 + 브러시드 골드 테두리 · 발사→공중 X·Y·Z 2~3바퀴→첫 착지(+14px, 60%)에서 결과 눈 정면 정지→2단 바운스 -9→+3→0 · 높이 연동 바닥 그림자 · 1.0s · prefers-reduced-motion 존중 · 더블! 황금 스파클) · ?v=104 · update note v10.4(84)
    - v10.3: ⚡ 3바퀴 필살기(출발지 3회 통과 → 게이지 0/3→MAX! · 자동 발동 NO · 내 차례·내 화면에서만 반짝이는 ⚡ 필살기! 수동 버튼 · 봇은 45% 확률) · 🎬 6인 시네마틱 RPG 컷인(640×268 크롭 무음 H.264 MP4 + 포스터 WebP · 금속 그라데이션 ULTIMATE 타이틀 · 3.0초 · 1.2초 뒤 건너뛰기) · 🌋 열 때 지진급 다축 화면 셰이크(.tt-quake.tt-ult-shake ±10px·±0.9deg·0.85s) + 📳 navigator.vibrate([90,35,160,40,220,50,120]) + 🔊 WebAudio 서브베이스 지진 굉음·에너지 폭발 · 🎙️ 6인 전용 필살기 보이스 ult_01.mp3 · 6인 전용 효과(지후 ✈️ 전세 비행 · 하나 🛍️ 황금 쇼핑 · 다니엘 💼 적대적 인수 · 루나 🌟 콘서트 앙코르 · 렌 🧭 보물 지도 · 하루 🐾 냥펀치) · ?v=103 · update note v10.3(83)
    - v10.2: 🎙️ 4인 보이스 풀체인지(각 15줄 × 60개 재생성 — 지후=거친 부산 사투리 ko-kr-storyteller-1 · 하나=앙증맞고 밝은 소녀 Aoede 피치업 · 다니엘=나르시스트 엘리트 직장인 ko-kr-podcaster-9 · 렌=맑은 꼬마 모험가 ko-kr-assistant-3 피치업) + 😤 6인 실망/절망 6대사(지후 "아 절단났네!"·"아 이 개...!" · 하나 "아 왜!! 뭔데!!" · 다니엘 "아 뭔데!" · 루나 "아 미친!" · 렌 "아 줴줴이야!" · 하루 "아 절단났다냥!" — sad_01·sad_02·despair_01 슬롯 배치 · 루나·하루는 sad/despair 6줄만 교체) · SELECT_TEXT·welcomeText·WELCOME_MS 새 대사에 맞춤 · 🎵 보이스 src ?v=102 캐시 버스팅 · ?v=102 · update note v10.2(82)
@@ -46,7 +47,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.4";
+  const VERSION = "10.5";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -5870,6 +5871,7 @@
     return h;
   }
   let diceAnims = [];                                         /* 진행 중인 WAAPI 애니메이션(회전·호핑·그림자) */
+  let diceSettleTimer = null;                                 /* v10.5 — 첫 착지 순간 결과 면만 남기는 settle 타이머 */
   let diceSpinInfo = [];                                      /* 이번 굴림의 계산된 회전 정보(검증 API용) */
   function diceSeed(seq, salt) {                              /* seq 기반 결정적 해시(멀티 참가자 모두 같은 궤적) */
     let x = (Math.imul(((seq | 0) + 0x9e3779b9) | 0, 0x27d4eb2d) ^ Math.imul((salt | 0) + 1, 0x165667b1)) >>> 0;
@@ -5879,8 +5881,12 @@
   }
   function diceReducedMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
   function cancelDiceAnims() {
+    clearTimeout(diceSettleTimer); diceSettleTimer = null;
     const arr = diceAnims; diceAnims = [];
     arr.forEach((a) => { try { a.cancel(); } catch (e) {} });
+  }
+  function setDiceSettled(on) {
+    ["ttDice1", "ttDice2"].forEach((id) => { const d = $(id); if (d) d.classList.toggle("settled", !!on); });
   }
   function diceFinalTransform(v) {
     const b = DICE_FACE_BASE[v] || DICE_FACE_BASE[1];
@@ -5932,6 +5938,7 @@
       if (!die || !hop) continue;
       const base = DICE_FACE_BASE[val];
       die.dataset.val = String(val);
+      die.classList.remove("settled");   /* v10.5 — 공중 회전 중에는 6면 모두 보이게 */
       const r = (k) => diceSeed(seq * 3 + 1, i * 17 + k);
       /* 수평 드리프트 — 공중에서 두 주사위가 좌우로 살짝 갈라졌다가 착지 */
       const drift = i === 0 ? -(5 + r(1) * 4) : (5 + r(1) * 4);
@@ -5991,6 +5998,12 @@
       }
     }
     diceSpinInfo = info;
+    /* v10.5 — 첫 착지(60%) 순간 정확히 결과 눈이 정면에 오면, 그 뒤(바운스·정지)에는 결과 면 하나만 보이게 한다 */
+    if (reduced) { setDiceSettled(true); }
+    else {
+      clearTimeout(diceSettleTimer);
+      diceSettleTimer = setTimeout(() => { diceSettleTimer = null; setDiceSettled(true); }, Math.max(0, Math.round(dur * imp)));
+    }
   }
   function startDiceRollAnim() {
     clearTimeout(diceRollTimer); clearInterval(diceFrameTimer);
@@ -6044,6 +6057,7 @@
   function hideDiceLayer() {
     clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
     cancelDiceAnims();
+    setDiceSettled(false);
     diceAnimActive = false; dicePhase = "hidden"; diceFxSeq++;
     const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade", "dbl");
     const stage = $("ttDiceStage"); if (stage) stage.classList.remove("rolling");
@@ -6054,6 +6068,7 @@
     clearTimeout(diceRollTimer); clearInterval(diceFrameTimer); diceRollTimer = null; diceFrameTimer = null;
     clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
     cancelDiceAnims();
+    setDiceSettled(false);
     diceAnimActive = false; dicePhase = "hidden"; diceFxSeq++;
     const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
     const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade", "dbl");

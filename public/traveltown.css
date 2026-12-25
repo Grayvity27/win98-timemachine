@@ -720,9 +720,9 @@ body.tt-window-open .office-helper { display: none !important; }
   transform: rotateX(-24deg) rotateY(28deg) rotateZ(0deg); will-change: transform;
 }
 .tt-cube-face {
-  position: absolute; inset: 0; box-sizing: border-box; display: grid;
+  position: absolute; inset: -0.35px; box-sizing: border-box; display: grid;
   grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 7px;
-  border-radius: 11px; border: 3px solid transparent; overflow: hidden;
+  border-radius: 10px; border: 3px solid transparent; overflow: hidden;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
   background:
     radial-gradient(ellipse at 26% 15%, rgba(255,255,255,.98) 0%, rgba(255,252,238,.72) 24%, rgba(255,250,230,0) 52%) padding-box,
@@ -775,6 +775,16 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-face-f4 { transform: rotateY(-90deg) translateZ(31px); }
 .tt-face-f5 { transform: rotateX(-90deg) translateZ(31px); }
 .tt-face-f6 { transform: rotateY(180deg) translateZ(31px); }
+/* v10.5 — 착지 정지 상태에서는 결과 눈이 보이는 정면 한 면만 남기고 나머지 5면을 숨긴다.
+   iOS Safari preserve-3d 합성에서 원근(perspective) 때문에 옆면 모서리가 둥근 코너·외곽으로 삐져나오던
+   금색/회색 찌꺼기(잔여 픽셀)를 0으로 만든다. 공중 회전(midair) 중에는 6면이 그대로 보인다. */
+.tt-die3d.settled .tt-cube-face { visibility: hidden; }
+.tt-die3d.settled[data-val="1"] .tt-face-f1,
+.tt-die3d.settled[data-val="2"] .tt-face-f2,
+.tt-die3d.settled[data-val="3"] .tt-face-f3,
+.tt-die3d.settled[data-val="4"] .tt-face-f4,
+.tt-die3d.settled[data-val="5"] .tt-face-f5,
+.tt-die3d.settled[data-val="6"] .tt-face-f6 { visibility: visible; }
 @keyframes ttDiceStageIn { 0% { transform: scale(.82); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
 .tt-dice-sum { display: none; font-size: 12px; font-weight: 900; color: #14284a; background: rgba(255,255,255,.94); border-radius: 999px; padding: 1px 10px; box-shadow: 0 1px 3px rgba(0,20,70,.3); white-space: nowrap; letter-spacing: -.2px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .tt-dice-sum.show { display: block; animation: ttDiceSumPop .3s cubic-bezier(.2,1.5,.5,1); }
