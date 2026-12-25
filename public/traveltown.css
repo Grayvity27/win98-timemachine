@@ -699,31 +699,82 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-die i { width: 5.5px; height: 5.5px; border-radius: 50%; background: #22324c; align-self: center; justify-self: center; box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
 .tt-die .tt-die-q { grid-area: 1 / 1 / 4 / 4; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #7a8aa4; }
 .tt-die.rolling { animation: ttDiceShake .32s linear infinite; }
-/* v7.3 — 왕실 금빛×네이비 주사위: 눈금면 SVG + 9프레임 롤링 스프라이트(3×3) */
-.tt-dice-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 42px; filter: drop-shadow(0 3px 4px rgba(0,25,80,.35)); }
-.tt-dice-pair { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.tt-die.tt-royal { width: 37px; height: 41.6px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 8px; display: block; }
-.tt-die.tt-royal .tt-royal-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,10,40,.45)); }
-.tt-dice-anim {
-  display: none; width: 147.5px; height: 96px; background-image: url("/traveltown/dice/dice-sheet-0.png?v=101");
-  background-size: 300% 300%; background-repeat: no-repeat; background-position: 0% 0%;
-  filter: drop-shadow(0 4px 5px rgba(0,20,60,.38)); will-change: transform, background-position;
+/* v10.4 — 60fps 진짜 CSS 3D 정육면체 주사위 (구 누끼 스프라이트 시트 의존성 0)
+   · 62×62×62 큐브 2개 · perspective 720px · preserve-3d · 6면 translateZ(31px) 정확 조립
+   · 면 = 크림-진주 베벨 그라데이션 + 두툼한 브러시드 골드 테두리 + inner specular sheen
+   · 눈 = 1 루비 레드(큼직) · 2~6 딥 사파이어/에보니 오목 인셋 */
+.tt-dice-stage { position: relative; display: flex; align-items: center; justify-content: center; width: 152px; height: 62px; min-height: 62px; filter: none; }
+.tt-dice-shadows { position: absolute; left: 0; top: 0; width: 152px; height: 62px; pointer-events: none; }
+.tt-dice-shadow {
+  position: absolute; top: calc(100% - 3px); width: 60px; height: 14px; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 46%, rgba(1,8,28,.88) 0%, rgba(2,12,38,.62) 40%, rgba(4,20,56,0) 72%);
+  filter: blur(1.8px); opacity: .85; will-change: transform, opacity; transform: translateX(-50%) scale(1);
 }
-.tt-dice-stage.rolling .tt-dice-pair { display: none; }
-/* v10.1 — 위로 힘껏 올라갔다(-58px·1.08배) → 공중에서 회전·흔들리며 굴러 떨어져(14px) → 2단 탄성 바운스(-8px→4px→-2px→0)로 착지 (0.95s · 6종 시트 중 랜덤) */
-.tt-dice-stage.rolling .tt-dice-anim { display: block; animation: ttDiceToss 950ms cubic-bezier(.25,.1,.35,1) both; }
-@keyframes ttDiceToss {
-  0%   { transform: translateY(0px) scale(.86) rotate(-6deg); opacity: 0; }
-  9%   { opacity: 1; }
-  32%  { transform: translateY(-58px) scale(1.08) rotate(12deg); }
-  42%  { transform: translateY(-52px) scale(1.08) rotate(-10deg); }
-  52%  { transform: translateY(-30px) scale(1.04) rotate(8deg); }
-  64%  { transform: translateY(14px) scale(.97) rotate(-5deg); }
-  73%  { transform: translateY(-8px) scale(1.03) rotate(3deg); }
-  83%  { transform: translateY(4px) scale(.99) rotate(-1.5deg); }
-  92%  { transform: translateY(-2px) scale(1.01) rotate(.5deg); }
-  100% { transform: translateY(0px) scale(1) rotate(0deg); }
+#ttDiceShadow1 { left: 31px; }
+#ttDiceShadow2 { left: 121px; }
+.tt-dice-scene { position: relative; width: 152px; height: 62px; perspective: 720px; perspective-origin: 50% 44%; }
+.tt-dice-pair { position: relative; width: 152px; height: 62px; display: flex; align-items: center; justify-content: center; gap: 28px; transform-style: preserve-3d; }
+.tt-dice-hop { position: relative; flex: 0 0 62px; width: 62px; height: 62px; transform-style: preserve-3d; will-change: transform, opacity; }
+.tt-die3d {
+  position: absolute; inset: 0; width: 62px; height: 62px; transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(28deg) rotateZ(0deg); will-change: transform;
 }
+.tt-cube-face {
+  position: absolute; inset: 0; box-sizing: border-box; display: grid;
+  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 7px;
+  border-radius: 11px; border: 3px solid transparent; overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background:
+    radial-gradient(ellipse at 26% 15%, rgba(255,255,255,.98) 0%, rgba(255,252,238,.72) 24%, rgba(255,250,230,0) 52%) padding-box,
+    linear-gradient(148deg, #fffef7 0%, #fbf4dd 30%, #f0e3bc 60%, #dcc68d 88%, #c9ad6d 100%) padding-box,
+    linear-gradient(135deg, #7a4d06 0%, #f8d76e 11%, #c58a1a 26%, #fff4b6 44%, #dba026 60%, #ffef9f 78%, #8f5c0c 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,252,230,.95),
+    inset 0 0 0 3px rgba(156,102,18,.5),
+    inset 0 3px 5px rgba(255,255,255,.92),
+    inset 0 -5px 8px rgba(116,76,12,.34),
+    inset 4px 0 7px rgba(255,255,255,.42),
+    inset -3px 0 6px rgba(120,82,18,.22);
+}
+.tt-cube-face::before {
+  content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
+  background: linear-gradient(126deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.32) 16%, rgba(255,255,255,0) 34%, rgba(255,255,255,0) 68%, rgba(120,75,5,.16) 100%);
+}
+.tt-cube-face::after {
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: 5%; height: 10%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%);
+}
+.tt-pip {
+  width: 10.6px; height: 10.6px; border-radius: 50%; align-self: center; justify-self: center; position: relative; z-index: 1;
+  background: radial-gradient(circle at 36% 30%, #6278b4 0%, #1d2c60 32%, #081026 66%, #00020a 100%);
+  box-shadow:
+    inset 0 1.6px 2.2px rgba(0,0,0,.9),
+    inset 0 -1.2px 1.6px rgba(112,150,255,.45),
+    0 1px 0 rgba(255,253,238,.95),
+    0 1.6px 2px rgba(104,66,6,.42);
+}
+.tt-pip::after {
+  content: ""; position: absolute; left: 24%; top: 18%; width: 30%; height: 24%; border-radius: 50%;
+  background: rgba(196,220,255,.8);
+}
+.tt-pip.tt-pip-one {
+  width: 19px; height: 19px;
+  background: radial-gradient(circle at 34% 28%, #ffd9d0 0%, #ff6a74 20%, #e21c36 44%, #9e0c22 74%, #56000f 100%);
+  box-shadow:
+    inset 0 2px 2.6px rgba(255,255,255,.55),
+    inset 0 -2.6px 3.2px rgba(70,0,8,.8),
+    0 0 0 1.6px #ffdc6e,
+    0 0 0 2.7px #9e6912,
+    0 0 8px 1px rgba(255,66,66,.55),
+    0 2px 2px rgba(90,50,0,.45);
+}
+.tt-pip.tt-pip-one::after { width: 26%; height: 22%; left: 22%; top: 15%; background: rgba(255,255,255,.88); }
+.tt-face-f1 { transform: translateZ(31px); }
+.tt-face-f2 { transform: rotateX(90deg) translateZ(31px); }
+.tt-face-f3 { transform: rotateY(90deg) translateZ(31px); }
+.tt-face-f4 { transform: rotateY(-90deg) translateZ(31px); }
+.tt-face-f5 { transform: rotateX(-90deg) translateZ(31px); }
+.tt-face-f6 { transform: rotateY(180deg) translateZ(31px); }
 @keyframes ttDiceStageIn { 0% { transform: scale(.82); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
 .tt-dice-sum { display: none; font-size: 12px; font-weight: 900; color: #14284a; background: rgba(255,255,255,.94); border-radius: 999px; padding: 1px 10px; box-shadow: 0 1px 3px rgba(0,20,70,.3); white-space: nowrap; letter-spacing: -.2px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .tt-dice-sum.show { display: block; animation: ttDiceSumPop .3s cubic-bezier(.2,1.5,.5,1); }
@@ -2350,20 +2401,40 @@ body.tt-window-open .office-helper { display: none !important; }
 /* ---------- (2) 주사위: 평소 숨김 → 뿅 등장 → 굴림 → 1.5초 유지 → 스르르 페드아웃 ---------- */
 .tt-dice-layer {
   position: absolute; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center;
-  gap: 6px; pointer-events: none;
+  gap: 8px; pointer-events: none;
 }
-.tt-dice-layer.show { display: flex; animation: ttDiceLayerPop 260ms cubic-bezier(.2,1.7,.5,1) both; }
+.tt-dice-layer.show { display: flex; animation: ttDiceLayerPop 200ms ease-out both; }
 .tt-dice-layer.fade { animation: ttDiceLayerFade 350ms ease-in forwards; }
-.tt-dice-layer .tt-dice-stage { min-height: 42px; }
+.tt-dice-layer .tt-dice-stage { min-height: 62px; }
 .tt-dice-layer.show .tt-dice-sum { display: block; }
 @keyframes ttDiceLayerPop {
-  0% { opacity: 0; transform: scale(.25) rotate(-10deg); }
-  58% { opacity: 1; transform: scale(1.12) rotate(2deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 @keyframes ttDiceLayerFade {
   0% { opacity: 1; transform: scale(1) translateY(0); }
-  100% { opacity: 0; transform: scale(.9) translateY(-5px); }
+  100% { opacity: 0; transform: scale(.92) translateY(-5px); }
+}
+/* v10.4 — 더블! 황금 스파클 버스트 */
+.tt-dice-sparks { position: absolute; inset: 0; display: none; pointer-events: none; }
+.tt-dice-layer.dbl .tt-dice-sparks { display: block; }
+.tt-dice-sparks i {
+  position: absolute; font-style: normal; font-size: 17px; line-height: 1; color: #ffe46a;
+  text-shadow: 0 0 8px #ffb400, 0 0 3px #fff, 0 1px 1px rgba(120,60,0,.6); opacity: 0;
+  animation: ttDiceSparkle .95s ease-out infinite;
+}
+.tt-dice-sparks i:nth-child(1) { left: calc(50% - 88px); top: calc(50% - 46px); animation-delay: 0s; }
+.tt-dice-sparks i:nth-child(2) { left: calc(50% + 70px); top: calc(50% - 52px); font-size: 13px; animation-delay: .12s; }
+.tt-dice-sparks i:nth-child(3) { left: calc(50% - 96px); top: calc(50% + 6px); font-size: 13px; animation-delay: .24s; }
+.tt-dice-sparks i:nth-child(4) { left: calc(50% + 82px); top: calc(50% + 2px); animation-delay: .36s; }
+.tt-dice-sparks i:nth-child(5) { left: calc(50% - 70px); top: calc(50% - 62px); font-size: 11px; animation-delay: .48s; }
+.tt-dice-sparks i:nth-child(6) { left: calc(50% + 54px); top: calc(50% + 16px); font-size: 12px; animation-delay: .6s; }
+.tt-dice-sparks i:nth-child(7) { left: calc(50% + 90px); top: calc(50% - 38px); font-size: 11px; animation-delay: .72s; }
+.tt-dice-sparks i:nth-child(8) { left: calc(50% - 84px); top: calc(50% + 20px); font-size: 12px; animation-delay: .84s; }
+@keyframes ttDiceSparkle {
+  0% { opacity: 0; transform: scale(.2) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1.3) rotate(45deg); }
+  100% { opacity: 0; transform: scale(.55) translateY(-16px) rotate(120deg); }
 }
 .tt-dice-sum.dbl { box-shadow: 0 0 0 1.5px #ffd23e, 0 0 10px 2px rgba(255,180,30,.85), 0 1px 3px rgba(0,20,70,.3); }
 .tt-dice-dbl {
@@ -2469,7 +2540,7 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tt-press-sprite.run, .tt-press-btn.down, .tt-press-label, .tt-og-col.more::before, .tt-dice-dbl, .tt-dice-stage.rolling .tt-dice-anim { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .tt-press-sprite.run, .tt-press-btn.down, .tt-press-label, .tt-og-col.more::before, .tt-dice-dbl, .tt-dice-sparks i { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
   .tt-dice-layer.show, .tt-dice-layer.fade { animation-duration: 1ms !important; }
   .tt-center.clicked .tt-click-pop { animation-duration: 1ms !important; opacity: 1; }
   .tt-center.clicked .tt-clk-stars i { animation-duration: 1ms !important; opacity: 1; }

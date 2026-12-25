@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.4: 🎲 60fps 진짜 CSS 3D 정육면체 주사위(누끼 스프라이트 0 · 62×62×62 큐브 2개 · perspective 720px · preserve-3d · 6면 translateZ(31px) 정확 조립 · 1~6 카지노 정식 눈 배치[1=루비 레드 · 2~6=딥 사파이어 인셋] · 크림-진주 베벨 + 브러시드 골드 테두리 · 발사→공중 X·Y·Z 2~3바퀴→첫 착지(+14px, 60%)에서 결과 눈 정면 정지→2단 바운스 -9→+3→0 · 높이 연동 바닥 그림자 · 1.0s · prefers-reduced-motion 존중 · 더블! 황금 스파클) · ?v=104 · update note v10.4(84)
    - v10.3: ⚡ 3바퀴 필살기(출발지 3회 통과 → 게이지 0/3→MAX! · 자동 발동 NO · 내 차례·내 화면에서만 반짝이는 ⚡ 필살기! 수동 버튼 · 봇은 45% 확률) · 🎬 6인 시네마틱 RPG 컷인(640×268 크롭 무음 H.264 MP4 + 포스터 WebP · 금속 그라데이션 ULTIMATE 타이틀 · 3.0초 · 1.2초 뒤 건너뛰기) · 🌋 열 때 지진급 다축 화면 셰이크(.tt-quake.tt-ult-shake ±10px·±0.9deg·0.85s) + 📳 navigator.vibrate([90,35,160,40,220,50,120]) + 🔊 WebAudio 서브베이스 지진 굉음·에너지 폭발 · 🎙️ 6인 전용 필살기 보이스 ult_01.mp3 · 6인 전용 효과(지후 ✈️ 전세 비행 · 하나 🛍️ 황금 쇼핑 · 다니엘 💼 적대적 인수 · 루나 🌟 콘서트 앙코르 · 렌 🧭 보물 지도 · 하루 🐾 냥펀치) · ?v=103 · update note v10.3(83)
    - v10.2: 🎙️ 4인 보이스 풀체인지(각 15줄 × 60개 재생성 — 지후=거친 부산 사투리 ko-kr-storyteller-1 · 하나=앙증맞고 밝은 소녀 Aoede 피치업 · 다니엘=나르시스트 엘리트 직장인 ko-kr-podcaster-9 · 렌=맑은 꼬마 모험가 ko-kr-assistant-3 피치업) + 😤 6인 실망/절망 6대사(지후 "아 절단났네!"·"아 이 개...!" · 하나 "아 왜!! 뭔데!!" · 다니엘 "아 뭔데!" · 루나 "아 미친!" · 렌 "아 줴줴이야!" · 하루 "아 절단났다냥!" — sad_01·sad_02·despair_01 슬롯 배치 · 루나·하루는 sad/despair 6줄만 교체) · SELECT_TEXT·welcomeText·WELCOME_MS 새 대사에 맞춤 · 🎵 보이스 src ?v=102 캐시 버스팅 · ?v=102 · update note v10.2(82)
    - v10.1: 🎨 소유 땅 6인 색·글로우 1:1 통일 — 모든 소유 도시(LV0 토지 포함)의 테두리·이름 띠·가격 바·깃발·비비드 2단 글로우와 상단 4열 보유 땅 카드의 테두리·LV 배지를 말·프로필과 같은 단일 색 소스 TOKEN_COLOR(--oc)로 교체(다니엘 골드 #ffb300·렌 #00d26a는 진한 잉크 글씨로 대비 확보 · LV3 호텔·독점 ×3은 더 강한 펄스 글로우 그대로) · 📏 소매 긴 캐릭터(하나·다니엘·루나·렌) 손 버튼 폭 미세 조정 + 굴리기💫↔라운드 N/25 알약 사이 깔끔한 간격(≥4px, 실측 ~12px) · ?v=101 · update note v10.1(81)
@@ -45,7 +46,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.3";
+  const VERSION = "10.4";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -1481,7 +1482,8 @@
   function playDiceSequence() {
     clearTimeout(diceLandTimer); diceLandTimer = null;
     DiceAudio.play("throw");
-    const delay = window.__ttFast ? 4 : ROLL_PAUSE_MS;
+    /* v10.4 — 착지음(land-wood)을 3D 주사위 첫 착지 순간(+14px · 60% 지점)에 맞춰 싱크 */
+    const delay = window.__ttFast ? 4 : Math.round(DICE_ROLL_MS * DICE_IMPACT_AT);
     diceLandTimer = setTimeout(() => { diceLandTimer = null; DiceAudio.play("land"); }, delay);
   }
 
@@ -5843,54 +5845,170 @@
     </svg>`;
   }
 
-  /* v7.3 — 9프레임 왕실 주사위 롤링 스프라이트(3×3)를 롤 시작→눈금 확정 동안 재생
-     v10.1 — 사용자가 보낸 6개 왕실 주사위 GIF(FDFEC4B4·96427494·A0B6A62A·20788D44·A3097DA3·6D0C860D)를 모두 시트로 만든 뒤
-             굴릴 때마다 6종 중 하나를 랜덤 선택(직전 시트 제외) · seq 기반 해시로 멀티에서도 같은 시트 · 6장 사전 로드(깜빡임 0) · 0.95s 토스 애니메이션 */
-  const DICE_ROLL_MS = 950;                                 /* v10.1 — 토스 애니메이션 0.95s */
-  const DICE_SHEET_URLS = [0, 1, 2, 3, 4, 5].map((i) => `/traveltown/dice/dice-sheet-${i}.png?v=101`);
-  const DICE_SHEET_URL = DICE_SHEET_URLS[0];
-  const diceSheetImgs = DICE_SHEET_URLS.map((u) => { const im = new Image(); im.src = u; return im; });
-  let diceSheetIdx = 0, lastDiceSheet = -1;
-  function pickDiceSheet(seq) {
-    const n = DICE_SHEET_URLS.length;
-    const s = (seq | 0) || 0;
-    let x = Math.imul((s + 0x9e3779b9) | 0, 0x27d4eb2d) >>> 0;
-    x = (x ^ (x >>> 15)) >>> 0; x = Math.imul(x, 0x2c1b3c6d) >>> 0; x = (x ^ (x >>> 12)) >>> 0;
-    let idx = x % n;
-    if (idx === lastDiceSheet) idx = (idx + 1 + (x % (n - 1))) % n;     /* 직전과 다른 시트 우선 */
-    lastDiceSheet = idx; diceSheetIdx = idx;
-    return idx;
+  /* v10.4 — 60fps 진짜 CSS 3D 정육면체 주사위 (구 누끼 주사위 시트 의존성 0)
+     · 62×62×62 큐브 2개: perspective 720px · transform-style preserve-3d · 6면 translateZ(31px) 정확 조립
+     · 1~6 카지노 정식 눈 배치(1 = 큼직한 루비 레드 · 2~6 = 딥 사파이어/에보니 오목 인셋) · 크림-진주 베벨 + 브러시드 골드 테두리
+     · 1.0s: 발사 → 공중 X·Y·Z 2~3바퀴 고속 회전 → 첫 착지(+14px · 60%) 순간 정확히 결과 눈이 정면 → 2단 탄성 바운스(-9→+3→0)
+     · 바닥 그림자(타원형 blur)는 높이에 따라 크기·투명도 연동 · prefers-reduced-motion 존중 · seq 해시로 멀티 참가자 모두 같은 궤적 */
+  const DICE_ROLL_MS = 1000;                                 /* v10.4 — 토스+2단 바운스 1.0s */
+  const DICE_IMPACT_AT = 0.60;                               /* 첫 착지(+14px) 시점 = 600ms */
+  const DICE_FACE_BASE = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+  const DICE_PIPS = {
+    1: [[2, 2]],
+    2: [[1, 1], [3, 3]],
+    3: [[1, 1], [2, 2], [3, 3]],
+    4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+    5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+    6: [[1, 1], [2, 1], [3, 1], [1, 3], [2, 3], [3, 3]],
+  };
+  function diceFacePips(v) {
+    return (DICE_PIPS[v] || []).map(([r, c]) => `<span class="tt-pip${v === 1 ? " tt-pip-one" : ""}" style="grid-area:${r}/${c}"></span>`).join("");
   }
-  function applyDiceSheet(idx) {
-    const el = $("ttDiceAnim"); if (!el) return;
-    el.style.backgroundImage = `url("${DICE_SHEET_URLS[idx] || DICE_SHEET_URL}")`;
-    el.dataset.sheet = String(idx);
+  function diceCubeHtml() {
+    let h = "";
+    for (let v = 1; v <= 6; v++) h += `<div class="tt-cube-face tt-face-f${v}" data-val="${v}" aria-hidden="true">${diceFacePips(v)}</div>`;
+    return h;
   }
-  function applyDiceAnimFrame(f) {
-    const el = $("ttDiceAnim"); if (!el) return;
-    const col = f % 3, row = Math.floor(f / 3) % 3;
-    el.style.backgroundPosition = (col * 50) + "% " + (row * 50) + "%";
-    el.dataset.frame = String(f);
+  let diceAnims = [];                                         /* 진행 중인 WAAPI 애니메이션(회전·호핑·그림자) */
+  let diceSpinInfo = [];                                      /* 이번 굴림의 계산된 회전 정보(검증 API용) */
+  function diceSeed(seq, salt) {                              /* seq 기반 결정적 해시(멀티 참가자 모두 같은 궤적) */
+    let x = (Math.imul(((seq | 0) + 0x9e3779b9) | 0, 0x27d4eb2d) ^ Math.imul((salt | 0) + 1, 0x165667b1)) >>> 0;
+    x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) >>> 0;
+    x = Math.imul(x ^ (x >>> 12), 0x297a2d39) >>> 0;
+    return ((x ^ (x >>> 15)) >>> 0) / 4294967296;
+  }
+  function diceReducedMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  function cancelDiceAnims() {
+    const arr = diceAnims; diceAnims = [];
+    arr.forEach((a) => { try { a.cancel(); } catch (e) {} });
+  }
+  function diceFinalTransform(v) {
+    const b = DICE_FACE_BASE[v] || DICE_FACE_BASE[1];
+    return `rotateX(${b[0]}deg) rotateY(${b[1]}deg) rotateZ(0deg)`;
+  }
+  /* v10.4 — 검증용: 현재 큐브 회전(합성 행렬) 기준으로 정면(+Z)을 가장 똑바로 향하는 눈금면을 계산 */
+  function diceFaceFront(dieEl) {
+    if (!dieEl) return null;
+    const cs = getComputedStyle(dieEl);
+    const cube = new DOMMatrix(cs.transform && cs.transform !== "none" ? cs.transform : undefined);
+    let best = null;
+    dieEl.querySelectorAll(".tt-cube-face").forEach((f) => {
+      const fs = getComputedStyle(f).transform;
+      const m = cube.multiply(new DOMMatrix(fs && fs !== "none" ? fs : undefined));
+      const o = m.transformPoint(new DOMPoint(0, 0, 0));
+      const n = m.transformPoint(new DOMPoint(0, 0, 1));
+      const nx = n.x - o.x, ny = n.y - o.y, nz = n.z - o.z;
+      if (!best || nz > best.nz) best = { val: +f.dataset.val, nz: +nz.toFixed(4), nx: +nx.toFixed(3), ny: +ny.toFixed(3) };
+    });
+    return best;
+  }
+  function diceMatOf(el) {
+    if (!el) return null;
+    const t = getComputedStyle(el).transform;
+    if (!t || t === "none") return { ty: 0, tx: 0, sx: 1, sy: 1, opacity: +(getComputedStyle(el).opacity) };
+    const m = new DOMMatrix(t);
+    return { tx: +m.m41.toFixed(2), ty: +m.m42.toFixed(2), tz: +m.m43.toFixed(2),
+      sx: +(Math.hypot(m.m11, m.m12, m.m13)).toFixed(3), sy: +(Math.hypot(m.m21, m.m22, m.m23)).toFixed(3),
+      opacity: +getComputedStyle(el).opacity };
+  }
+  function diceRotOf(dieEl) {
+    if (!dieEl) return null;
+    const t = getComputedStyle(dieEl).transform;
+    if (!t || t === "none") return { x: 0, y: 0, z: 1 };
+    const m = new DOMMatrix(t);
+    const n = m.transformPoint(new DOMPoint(0, 0, 1));
+    return { x: +n.x.toFixed(3), y: +n.y.toFixed(3), z: +n.z.toFixed(3) };
+  }
+  function animateDice3D(seq, vals) {
+    cancelDiceAnims();
+    const fast = !!window.__ttFast;
+    const reduced = !fast && diceReducedMotion();
+    const dur = fast ? 90 : DICE_ROLL_MS;
+    const imp = DICE_IMPACT_AT;
+    const info = [];
+    for (let i = 0; i < 2; i++) {
+      const val = (vals[i] >= 1 && vals[i] <= 6) ? vals[i] : 1;
+      const die = $("ttDice" + (i + 1)), hop = $("ttDiceHop" + (i + 1)), sh = $("ttDiceShadow" + (i + 1));
+      if (!die || !hop) continue;
+      const base = DICE_FACE_BASE[val];
+      die.dataset.val = String(val);
+      const r = (k) => diceSeed(seq * 3 + 1, i * 17 + k);
+      /* 수평 드리프트 — 공중에서 두 주사위가 좌우로 살짝 갈라졌다가 착지 */
+      const drift = i === 0 ? -(5 + r(1) * 4) : (5 + r(1) * 4);
+      /* 회전 — 세 축 모두 2~3바퀴 · 두 주사위가 서로 다른 속도/방향(Z축 반대) */
+      const tx = 2, ty = 2, tz = i === 0 ? 2 : -2;
+      const ex = 40 + r(2) * 300, ey = 40 + r(3) * 300, ez = 40 + r(4) * 300;
+      const finalX = base[0] + tx * 360, finalY = base[1] + ty * 360, finalZ = tz * 360;
+      const startX = finalX - tx * 360 - ex, startY = finalY - ty * 360 - ey, startZ = finalZ - tz * 360 - ez;
+      const finalT = `rotateX(${finalX}deg) rotateY(${finalY}deg) rotateZ(${finalZ}deg)`;
+      const startT = `rotateX(${startX}deg) rotateY(${startY}deg) rotateZ(${startZ}deg)`;
+      info.push({ die: i + 1, val: val, turns: [+((tx * 360 + ex) / 360).toFixed(2), +((ty * 360 + ey) / 360).toFixed(2), +((Math.abs(tz) * 360 + ez) / 360).toFixed(2)],
+        start: [+startX.toFixed(1), +startY.toFixed(1), +startZ.toFixed(1)], final: [finalX, finalY, finalZ], drift: +drift.toFixed(1) });
+      /* 최종 자세를 인라인으로도 저장(페이드아웃 후 애니메이션 취소돼도 결과 눈 정면 유지) */
+      die.style.transform = finalT;
+      hop.style.transform = "translate(0px, 0px) scale(1)"; hop.style.opacity = "1";
+      if (sh) { sh.style.transform = "translateX(-50%) scale(1)"; sh.style.opacity = ".85"; }
+      if (reduced || typeof die.animate !== "function") continue;   /* prefers-reduced-motion: 정면 결과 자세로 정지 */
+
+      /* 1) 큐브 3D 회전 — 첫 착지(imp) 순간 정확히 결과 눈이 정면에 오도록 계산·정지 */
+      diceAnims.push(die.animate([
+        { offset: 0, transform: startT, easing: "cubic-bezier(.22,.58,.32,1)" },
+        { offset: imp, transform: finalT },
+        { offset: 1, transform: finalT },
+      ], { duration: dur, fill: "both" }));
+
+      /* 2) 호핑 + 스쿼시/스트레치 — 발사 → -64px 정점 → +14px 첫 착지 → -9px → +3px → 0px */
+      diceAnims.push(hop.animate([
+        { offset: 0, transform: "translate(0px, 12px) scale(.58)", opacity: 0 },
+        { offset: 0.06, transform: "translate(0px, 2px) scale(.86)", opacity: 1, easing: "cubic-bezier(.12,.72,.28,1)" },
+        { offset: 0.27, transform: `translate(${drift.toFixed(1)}px, -64px) scale(1.08)`, opacity: 1, easing: "ease-in-out" },
+        { offset: 0.34, transform: `translate(${(drift * 0.9).toFixed(1)}px, -60px) scale(1.08)`, opacity: 1, easing: "cubic-bezier(.55,.02,.82,.42)" },
+        { offset: 0.52, transform: `translate(${(drift * 0.35).toFixed(1)}px, -22px) scale(1.03)`, opacity: 1, easing: "cubic-bezier(.6,.02,.85,.4)" },
+        { offset: imp, transform: "translate(0px, 14px) scale(.97)", opacity: 1, easing: "cubic-bezier(.18,.72,.32,1)" },
+        { offset: 0.69, transform: "translate(0px, -9px) scale(1.035)", opacity: 1, easing: "cubic-bezier(.55,0,.85,.45)" },
+        { offset: 0.78, transform: "translate(0px, 3px) scale(.992)", opacity: 1, easing: "cubic-bezier(.18,.72,.32,1)" },
+        { offset: 0.87, transform: "translate(0px, -1.5px) scale(1.008)", opacity: 1, easing: "cubic-bezier(.5,0,.8,.5)" },
+        { offset: 0.94, transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+        { offset: 1, transform: "translate(0px, 0px) scale(1)", opacity: 1 },
+      ], { duration: dur, fill: "both" }));
+
+      /* 3) 바닥 그림자 — 높이 따라 크기·투명도 연동 */
+      if (sh) {
+        const sx = (dx) => `translateX(calc(-50% + ${dx.toFixed(1)}px))`;
+        diceAnims.push(sh.animate([
+          { offset: 0, transform: `${sx(0)} scale(.55)`, opacity: 0 },
+          { offset: 0.06, transform: `${sx(0)} scale(.72)`, opacity: .5 },
+          { offset: 0.27, transform: `${sx(drift)} scale(.54)`, opacity: .36 },
+          { offset: 0.34, transform: `${sx(drift * 0.9)} scale(.56)`, opacity: .38 },
+          { offset: 0.52, transform: `${sx(drift * 0.35)} scale(.82)`, opacity: .6 },
+          { offset: imp, transform: `${sx(0)} scale(1.12)`, opacity: 1 },
+          { offset: 0.69, transform: `${sx(0)} scale(.84)`, opacity: .6 },
+          { offset: 0.78, transform: `${sx(0)} scale(1.04)`, opacity: .92 },
+          { offset: 0.87, transform: `${sx(0)} scale(.97)`, opacity: .78 },
+          { offset: 0.94, transform: `${sx(0)} scale(1)`, opacity: .85 },
+          { offset: 1, transform: `${sx(0)} scale(1)`, opacity: .85 },
+        ], { duration: dur, fill: "both" }));
+      }
+    }
+    diceSpinInfo = info;
   }
   function startDiceRollAnim() {
     clearTimeout(diceRollTimer); clearInterval(diceFrameTimer);
     clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
+    cancelDiceAnims();
     const tok = ++diceFxSeq;
     diceAnimActive = true; diceAnimFrame = 0; dicePhase = "roll";
     const stage = $("ttDiceStage"); if (stage) stage.classList.add("rolling");
-    const layer = $("ttDiceLayer"); if (layer) { layer.classList.add("show"); layer.classList.remove("fade"); }
-    const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show"); sum.innerHTML = ""; }
+    const layer = $("ttDiceLayer"); if (layer) { layer.classList.add("show"); layer.classList.remove("fade", "dbl"); }
+    const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show", "dbl"); sum.innerHTML = ""; }
     const ctr = $("ttCenter"); if (ctr) ctr.classList.add("dice-show");
-    applyDiceSheet(pickDiceSheet(G && G.dice ? G.dice.seq : 0));
-    applyDiceAnimFrame(0);
+    const seq = (G && G.dice ? G.dice.seq : 0) | 0;
+    const v1 = (G && G.dice && G.dice.d1) || (1 + Math.floor(diceSeed(seq, 91) * 6));
+    const v2 = (G && G.dice && G.dice.d2) || (1 + Math.floor(diceSeed(seq, 92) * 6));
+    animateDice3D(seq, [v1, v2]);
     const total = window.__ttFast ? 90 : DICE_ROLL_MS;
-    const stepMs = Math.max(40, Math.round(total / 9));
-    diceFrameTimer = setInterval(() => {
-      diceAnimFrame = (diceAnimFrame + 1) % 9;
-      applyDiceAnimFrame(diceAnimFrame);
-    }, stepMs);
     diceRollTimer = setTimeout(() => {
-      clearInterval(diceFrameTimer); diceFrameTimer = null; diceRollTimer = null;
+      diceRollTimer = null;
       if (tok !== diceFxSeq) return;
       diceAnimActive = false;
       const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
@@ -5921,11 +6039,13 @@
     sumEl.innerHTML = `<b>${v1}</b> + <b>${v2}</b> = <strong>${v1 + v2}</strong>` + (dbl ? `<em class="tt-dice-dbl">더블!</em>` : "");
     sumEl.classList.toggle("dbl", dbl);
     sumEl.classList.add("show");
+    const layer = $("ttDiceLayer"); if (layer) layer.classList.toggle("dbl", dbl);   /* v10.4 — 더블! 황금 스파클 */
   }
   function hideDiceLayer() {
     clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
+    cancelDiceAnims();
     diceAnimActive = false; dicePhase = "hidden"; diceFxSeq++;
-    const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade");
+    const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade", "dbl");
     const stage = $("ttDiceStage"); if (stage) stage.classList.remove("rolling");
     const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show", "dbl"); sum.innerHTML = ""; }
     const ctr = $("ttCenter"); if (ctr) ctr.classList.remove("dice-show");
@@ -5933,9 +6053,10 @@
   function stopDiceRollAnim() {
     clearTimeout(diceRollTimer); clearInterval(diceFrameTimer); diceRollTimer = null; diceFrameTimer = null;
     clearTimeout(diceHoldTimer); clearTimeout(diceFadeTimer); diceHoldTimer = null; diceFadeTimer = null;
+    cancelDiceAnims();
     diceAnimActive = false; dicePhase = "hidden"; diceFxSeq++;
     const st = $("ttDiceStage"); if (st) st.classList.remove("rolling");
-    const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade");
+    const layer = $("ttDiceLayer"); if (layer) layer.classList.remove("show", "fade", "dbl");
     const sum = $("ttDiceSum"); if (sum) { sum.classList.remove("show", "dbl"); sum.innerHTML = ""; }
     const ctr = $("ttCenter"); if (ctr) ctr.classList.remove("dice-show");
   }
@@ -6021,12 +6142,22 @@
     const center = document.createElement("div"); center.className = "tt-center"; center.id = "ttCenter";
     center.innerHTML = `
       <div class="tt-dice-layer" id="ttDiceLayer" aria-hidden="true">
+        <div class="tt-dice-sparks" id="ttDiceSparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
         <div class="tt-dice-stage" id="ttDiceStage">
-          <div class="tt-dice-pair" id="ttDicePair">
-            <div class="tt-die tt-royal" id="ttDice1">${royalDieSvg(0, "crown")}</div>
-            <div class="tt-die tt-royal" id="ttDice2">${royalDieSvg(0, "star")}</div>
+          <div class="tt-dice-shadows" id="ttDiceShadows" aria-hidden="true">
+            <span class="tt-dice-shadow" id="ttDiceShadow1"></span>
+            <span class="tt-dice-shadow" id="ttDiceShadow2"></span>
           </div>
-          <div class="tt-dice-anim" id="ttDiceAnim" aria-hidden="true"></div>
+          <div class="tt-dice-scene" id="ttDiceScene">
+            <div class="tt-dice-pair" id="ttDicePair">
+              <div class="tt-dice-hop" id="ttDiceHop1">
+                <div class="tt-die3d" id="ttDice1" data-val="0">${diceCubeHtml()}</div>
+              </div>
+              <div class="tt-dice-hop" id="ttDiceHop2">
+                <div class="tt-die3d" id="ttDice2" data-val="0">${diceCubeHtml()}</div>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="tt-dice-sum" id="ttDiceSum"></div>
       </div>
@@ -7649,18 +7780,14 @@
       }
     }
 
-    /* v9.7 — 주사위는 평소 숨김 · 새 주사위 seq(로컬·원격 동일) → 뿅 등장 → 굴림 → 결과 1.5초 → 스르르 사라짐 */
-    const d1el = $("ttDice1"), d2el = $("ttDice2"), stageEl = $("ttDiceStage");
+    /* v9.7 — 주사위는 평소 숨김 · 새 주사위 seq(로컬·원격 동일) → 뿅 등장 → 굴림 → 결과 1.5초 → 스르르 사라짐
+       v10.4 — CSS 3D 정육면체: 눈금 조립은 buildBoardDOM에서 1회, 굴림·착지 자세는 startDiceRollAnim/animateDice3D가 담당 */
+    const stageEl = $("ttDiceStage");
     if (G.dice && G.dice.seq && G.dice.seq !== lastDiceSeq) {
       lastDiceSeq = G.dice.seq;
       if (G.phase === "playing") startDiceRollAnim();
     }
     if (stageEl) stageEl.classList.toggle("rolling", !!diceAnimActive);
-    if (d1el && d2el) {
-      const v1 = G.dice ? G.dice.d1 : 0, v2 = G.dice ? G.dice.d2 : 0;
-      const key = v1 + ":" + v2 + ":" + (G.dice ? G.dice.seq : 0);
-      if (d1el.dataset.k !== key) { d1el.dataset.k = key; d1el.innerHTML = royalDieSvg(v1, "crown"); d2el.innerHTML = royalDieSvg(v2, "star"); }
-    }
 
     const tb = $("ttTurnBanner");
     if (tb) {
@@ -8112,9 +8239,11 @@
     lobbyConn: () => lobbyConn,
     _lobbyPeers: () => lobbyPeersRaw,
     _quickMatch: quickMatch,
-    diceAnim: () => ({ active: diceAnimActive, frame: diceAnimFrame, frames: 9, seq: lastDiceSeq, d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, sheet: DICE_SHEET_URLS[diceSheetIdx] || DICE_SHEET_URL, sheetIdx: diceSheetIdx, sheetCount: DICE_SHEET_URLS.length, sheets: DICE_SHEET_URLS.slice(), rollMs: DICE_ROLL_MS }),
-    diceSheets: () => DICE_SHEET_URLS.slice(),
-    dicePreload: () => diceSheetImgs.map((im) => ({ src: im.src, complete: im.complete, w: im.naturalWidth, h: im.naturalHeight })),
+    diceAnim: () => ({ active: diceAnimActive, mode: "css3d", seq: lastDiceSeq, d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, rollMs: DICE_ROLL_MS, impactAt: DICE_IMPACT_AT, spins: diceSpinInfo.map((s) => Object.assign({}, s)) }),
+    diceSheets: () => [],
+    dicePreload: () => [],
+    diceCubeHtml: () => diceCubeHtml(),
+    diceFront: (n) => diceFaceFront($("ttDice" + (n || 1))),
     _royalDie: (v, emblem) => royalDieSvg(v, emblem || "crown"),
     /* v7.4 — 새 배너·세계지도 보드 아트 검증 API */
     boardArt: () => { const bn = document.querySelector(".tt-hero-banner img"), cn = document.querySelector(".tt-center");
@@ -8179,7 +8308,15 @@
         sumText: sum ? sum.textContent : "", sumShown: !!(sum && sum.classList.contains("show")), sumCls: sum ? sum.className : "",
         double: !!(sum && sum.classList.contains("dbl")), centerDiceShow: !!(ctr && ctr.classList.contains("dice-show")),
         layerRect: rectOf(l), stageRect: rectOf(st && l && l.classList.contains("show") ? st : null), sumRect: rectOf(sum && l && l.classList.contains("show") ? sum : null),
-        d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, seq: G && G.dice ? G.dice.seq : 0 };
+        d1: G && G.dice ? G.dice.d1 : 0, d2: G && G.dice ? G.dice.d2 : 0, seq: G && G.dice ? G.dice.seq : 0,
+        /* v10.4 — CSS 3D 정육면체 검증: 정면 눈금·회전(+Z 법선)·호핑 y·그림자 */
+        front1: diceFaceFront($("ttDice1")), front2: diceFaceFront($("ttDice2")),
+        rot1: diceRotOf($("ttDice1")), rot2: diceRotOf($("ttDice2")),
+        hop1: diceMatOf($("ttDiceHop1")), hop2: diceMatOf($("ttDiceHop2")),
+        shadow1: diceMatOf($("ttDiceShadow1")), shadow2: diceMatOf($("ttDiceShadow2")),
+        cubeSize: (() => { const e = $("ttDice1"); return e ? [+e.offsetWidth, +e.offsetHeight] : null; })(),
+        scenePerspective: (() => { const e = $("ttDiceScene"); return e ? getComputedStyle(e).perspective : null; })()
+      };
     },
     btnAudioLog: () => BtnAudio.log(),
     btnAudioSources: () => Object.assign({}, BtnAudio.sources),
