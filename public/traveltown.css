@@ -1,4 +1,4 @@
-/* ===== 🌍 트래블타운 v7.7 — 4인 실시간 멀티 세계여행 보드게임 ===== */
+/* ===== 🌍 트래블타운 v9.4 — 4인 실시간 멀티 세계여행 보드게임 ===== */
 .tt-window {
   left: calc(50% - 199px);
   top: 10px;
@@ -2086,3 +2086,43 @@ body.tt-window-open .office-helper { display: none !important; }
   .tt-chip.money-flash-up, .tt-chip.money-flash-down, .tt-og-chip.flash { animation: none !important; }
   .tt-money-float.go { animation: none !important; opacity: 1 !important; transform: translate(-50%, -100%) translateY(-10px); }
 }
+
+/* ============================================================
+   v9.4 — 🏙 24개 도시 타일 전체 레이어 통일
+   · 도시 이름 띠(.tt-tile-head)를 타일 하단 = 가격 바 바로 위로 이동
+   · 소유 테두리/박스섀도(타일 바닥 레이어)와 이름 띠보다 3D 건물을 앞/위로
+   · 타일의 z-index:4 stacking context 를 제거 → 건물 z34 가 이웃 타일의
+     배경·테두리·박스섀도 위로 그대로 솟는다
+   · 층위: 타일 바닥/테두리(auto) < 이름 띠 14 < 랜드마크 20 < 깃발 24
+           < 3D 건물 34 < 가격 바 38 < 말 토큰 40
+============================================================ */
+.tt-board .tt-t-city.owned { z-index: auto; }
+.tt-board .tt-t-city .tt-tile-head { top: auto; bottom: 3.05cqw; height: 2.9cqw; z-index: 14; border-radius: 0; }
+.tt-board .tt-t-city .tt-tile-name { transform: translateY(-.1cqw); }
+.tt-board .tt-t-city .tt-tile-price { z-index: 38; }
+.tt-board .tt-t-city .tt-tile-bld { z-index: 34; bottom: calc(3.05cqw + 2.9cqw + 0.2cqw); }
+.tt-board .tt-t-city.tt-e-top .tt-tile-bld { bottom: calc(3.05cqw + 2.9cqw + 0.6cqw); }
+.tt-board .tt-t-city.tt-e-bot .tt-tile-bld { bottom: calc(3.05cqw + 2.9cqw + 0.6cqw); }
+/* 좌·우 열 건물은 타일 안쪽(중앙 지도 쪽)으로 완전히 비켜 세워 바로 위 타일의 가격 바·이름을 가리지 않는다 */
+.tt-board .tt-t-city.tt-e-left .tt-tile-bld { left: calc(100% + var(--bw, 8.1cqw) / 2) !important; transform: translateX(-50%) !important; transform-origin: 50% 100%; }
+.tt-board .tt-t-city.tt-e-right .tt-tile-bld { left: calc(0% - var(--bw, 8.1cqw) / 2) !important; transform: translateX(-50%) !important; transform-origin: 50% 100%; }
+/* 맨 위 모서리 바로 아래인 런던(r1c0)·홍콩(r1c9)은 옆 도시(서울·세금)의 가격 바를 가리지 않도록
+   자기 타일 위(모서리 칸 쪽)로 곧게 솟는다 */
+.tt-board .tt-t-city.tt-r-1.tt-c-0 .tt-tile-bld,
+.tt-board .tt-t-city.tt-r-1.tt-c-9 .tt-tile-bld { left: 50% !important; transform: translateX(-50%) scale(.62) !important; transform-origin: 50% 100%; }
+/* 특수 타일(세금 등) 가격 바도 건물(z34)보다 위(z38)로 */
+.tt-board .tt-t-tax .tt-tile-price { z-index: 38; }
+/* 랜드마크 엠블럼·깃발은 이름 띠가 비켜 간 위쪽 모서리로 */
+.tt-board .tt-t-city.owned:not(.lv-0) .tt-tile-land { top: 0.3cqw !important; left: 0.55cqw !important; font-size: 2.4cqw !important; }
+.tt-board .tt-t-city.owned.lv-0 .tt-tile-land { top: 1.72cqw !important; left: 42% !important; }
+.tt-board .tt-t-city .tt-tile-flag { top: 0.2cqw; right: 0.55cqw; width: 2.7cqw; height: 2.7cqw; }
+.tt-board .tt-t-city.owned.lv-0 .tt-tile-flag { top: 0.2cqw; right: 0.55cqw; width: 2.9cqw; height: 2.9cqw; }
+
+/* v9.4 — 반응 ±금액 뱃지: 팝아웃(+28px)이 아니라 카드 정중앙 기준 정렬 + 콤팩트 폭
+   (6자리 금액 -100,000G / +24,000G 까지 카드 밖으로 나가 이웃 카드에 가리지 않는다) */
+.tt-chip.reacting .tt-chip-badge { left: calc(50% - 28px); top: 62%; padding: 1.5px 5px 1.5px; }
+.tt-chip.reacting:last-child .tt-chip-badge { left: calc(50% - 22px); }
+.tt-chip-badge b { font-size: clamp(8.4px, 2.7vw, 10.5px); letter-spacing: -.4px; }
+.tt-chip-badge small { font-size: 7px; }
+/* v9.4 — 미소유 도시 타일: 랜드마크 이모지를 이름 띠가 비켜 간 위쪽 빈 영역 정중앙에 아담하게 */
+.tt-board .tt-t-city:not(.owned) .tt-tile-land { top: calc((100% - 5.95cqw) / 2); transform: translate(-50%, -50%); font-size: 3.8cqw; }

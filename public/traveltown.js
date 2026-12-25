@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v9.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v9.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v9.4: 🌸 로비 하나(hana)도 3D 원형 초상화(portraits/hana_joy.webp)로 통일 → 로비 6인 100% 3D · 💬 반응 뱃지 ±금액을 카드 정중앙 기준으로 정렬·콤팩트 폭으로 다듬어 6자리 금액(-100,000G/+24,000G)까지 끝 G 잘림 0 · 🏙 24개 도시 타일 전체: 도시 이름 띠를 가격 바 바로 위(아래쪽)로 이동 · 소유 테두리·이름보다 3D 건물을 앞/위(z-index 34 > 14, 타일 배경보다 위)로 솎아 건물이 맘껏 우뚝 · 가격 바 z38 최상위 · ?v=94 · update note v9.4(74)
    - v9.3: 🎙️ 6인 전원 개별 전용 한국어 보이스 78줄(voice/{hana·ren·luna·daniel·jihu·haru}/{13줄}.mp3 · 하나=ko-kr-podcaster-4 기존 유지 · 렌=ko-kr-podcaster-9 기존 유지 · 루나=ko-kr-assistant-3 밝은 아이돌 톤 · 다니엘=ko-kr-storyteller-1 중후한 사업가 · 지후=ko-kr-assistant-5 소년 피치 · 하루=ko-kr-storyteller-9 고양이 피치 + '~냥!'/'야옹~' 말투) · CharacterVoicePlayer가 charId 기준 재생 · 🏠 실제 3D 아이소메트릭 건물 3종(LV1 빨간 지붕 별장 · LV2 파란 지붕 3층 빌딩 · LV3 돔 대저택 호텔 · 256px 투명 WebP ?v=93 · object-fit contain · 접지 그림자 · 가격 바 z-index 30 분리) · 상단 프로필 카드 반응 팝아웃 둥실둥실 제거(제자리 고정 · 스프라이트 프레임 모션만) · ±금액 뱃지 중복 제거(반응 중 MoneyRoller 미니 뱃지 숨김) · 하단 클립보드 버튼 제거 + 슬림 1줄 바(라운드·상태 문구, 내 차례일 때만 주사위 버튼 선명) + 보드판·HUD·보유 땅 리스트 최대 확대 · 로비 좌석·캐릭터 선택·상세의 렌(ren) 기본 초상화를 3D portraits/ren_joy.webp?v=93로 교체 · ?v=93 · update note v9.3(73)
    - v9.2: 😊 6인 전원(지후·렌·루나·하나·다니엘·하루) 3D 희·노·애·락 원형 얼굴 초상화 — 1536×2048 시트에서 검은 링 자동 원 검출(24개 중심·내부 반지름) → 원 안쪽만 안티에일리어싱 투명 클립 192px RGBA WebP 24장(portraits/{char}_{joy|anger|sad|fun}.webp · 총 207KB) · 상단 HUD 프로필 카드 왼쪽 동그란 아바타 6인 전원 통일(평소 joy / joy*·통행료 수령·우승·대박·레벨업 fun / anger·shock anger / despair*·sad·통행료 지불·파산·세금 sad → 4.5초·리액션 종료 후 joy 복귀) · 반응 중에도 원형 감정 얼굴 그대로 보이고 무테두리 3D 전신 팝아웃(SpriteAnim)은 비켜 동시 노출 · 로비/선택·좌석·상세 전신 모션 유지 · (#15459) 상단 HUD 프로필 카드 위·아래 2단 분리(윗줄 = 원형 얼굴+이름, 아랫줄 = 노란 글씨+빨간 외곽선 다크 와인 돈 행 · 촤를르르륵 롤링 중 + 초록/− 빨강 → 완료 후 노랑 복귀 · 반응 팝아웃·감정 뱃지는 윗줄 기준이라 돈 행을 절대 안 가림) · 하단 '여행 일지' 로그창 기본 화면에서 제거(아낀 세로 공간을 보드판·4열 보유 땅 리스트에 배분 · 중앙 상태 칩·라운드·주사위 버튼 유지) · (#15473) 말 토큰을 타일 경계가 아니라 타일 정중앙 줄에서 보드 안쪽으로 일직선 정렬(좌·우 열 가로 나란히 1→2→3→4 · 상·하 행 세로 줄 · 모서리 대각선 · 인접 타일 경계 침범 0 · 첫 말 연결 점) · (#15485) 도시 교환·선택 팝업 카드에 주인 · LV · 현재 가치 · 통행료 표시 · ?v=92 · update note v9.2(72)
    - v9.1: 💼 다니엘(daniel) 고유 GIF 7종 3D 리뉴얼 — 초고화질 3D 무테두리 투명 누끼 7모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair, 지후·루나·하루와 동일 체제) · 연회색 배경은 rembg isnet-general-use 누끼+색상 알파(노란 !!·화남 마크·눈물·푸른 우울선·보라 스파클) · 어두운 그라데이션 절망(despair)은 isnet-anime 몸통·가방 + 행별 배경 기준 우울선 반투명 알파 · 보라 네온 BAD 댄스는 isnet-general-use∩isnet-anime+opening으로 캐릭터만 + 정지 가방 합성 · 오른쪽 아래 Gemini 별표 워터마크 인페인트 제거 · 다니엘 반응 매핑 7모션 풀 확장(통행료 수령=chill·기쁨/우승=dance·놀람/팝=walk·분노/슬픔/지불자=sad·despair1=despair1·despair2/3=despair) · 보유 땅 칩 레벨 표기 L0~L3 → LV0~LV3 · ?v=91 · update note v9.1(71)
@@ -35,7 +36,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "9.3";
+  const VERSION = "9.4";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -113,7 +114,7 @@
   const TOLL_PCT = [0.15, 0.25, 0.5, 1.0];  /* v8.6 통행료 — 토지 15% · 주택 25% · 빌딩 50% · 호텔 100% */
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
-  const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=93", "/traveltown/buildings/lv1.webp?v=93", "/traveltown/buildings/lv2.webp?v=93", "/traveltown/buildings/lv3.webp?v=93"];
+  const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=94", "/traveltown/buildings/lv1.webp?v=94", "/traveltown/buildings/lv2.webp?v=94", "/traveltown/buildings/lv3.webp?v=94"];
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
@@ -142,10 +143,13 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=93";
-  /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다 */
-  const LOBBY_PORTRAIT_CHARS = ["ren"];
+  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=94";
+  /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다
+     v9.4 — 하나(hana)도 로비에서는 3D 원형 초상화(hana_joy)로 통일 → 로비 6인 100% 3D */
+  const LOBBY_PORTRAIT_CHARS = ["ren", "hana"];
   const lobbyAvatarSrc = (charId) => (LOBBY_PORTRAIT_CHARS.includes(charId) ? portraitUrl(charId, "joy") : "/traveltown/chars/" + (CHARS[charId] ? charId : "jihu") + ".png?v=84");
+  /* v9.4 — 로비 아바타가 3D 스프라이트 캔버스로 그려지는 캐릭터(하나·렌은 초상화로 빠진다) */
+  const lobbySpriteChar = (charId) => SPR_CHARS.includes(charId) && !LOBBY_PORTRAIT_CHARS.includes(charId);
   /* 표정 → 희·노·애·락: joy*·통행료 수령 → fun · anger/shock → anger · despair*·통행료 지불·파산·세금 → sad · 기본 → joy */
   function portraitMood(expr, side) {
     const ex = String(expr || "idle");
@@ -4104,7 +4108,7 @@
       <div class="tt-cd-list">${CHAR_ORDER.map((cid) => {
         const c = CHARS[cid];
         return `<div class="tt-cd-row" style="--cc:${c.color}">
-          <span class="tt-cd-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="" draggable="false">`}</span>
+          <span class="tt-cd-av${lobbySpriteChar(cid) ? " jihu-av" : ""}">${lobbySpriteChar(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="" draggable="false">`}</span>
           <div class="tt-cd-info">
             <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em></b>
             <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
@@ -4502,7 +4506,7 @@
         const c = CHARS[s.charId];
         sh += `<div class="tt-seat ${s.isHost ? "host" : ""} ${s.isBot ? "bot" : ""} ${s.id === myId ? "me" : ""}" data-seat="${escapeHtml(s.id)}">
           ${s.isHost ? `<span class="tt-seat-crown" aria-hidden="true">👑</span>` : ""}
-          <div class="tt-seat-av${SPR_CHARS.includes(s.charId) ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (SPR_CHARS.includes(s.charId) ? charCanvasHtml(s.charId, "idle", { t0: 0, where: "seat", aria: CHARS[s.charId].name }) : `<img src="${lobbyAvatarSrc(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
+          <div class="tt-seat-av${lobbySpriteChar(s.charId) ? " jihu-av" : ""}" style="--pc:${c ? c.color : "#9aa7bb"}">${s.charId ? (lobbySpriteChar(s.charId) ? charCanvasHtml(s.charId, "idle", { t0: 0, where: "seat", aria: CHARS[s.charId].name }) : `<img src="${lobbyAvatarSrc(s.charId)}" alt="" draggable="false">`) : `<span>?</span>`}</div>
           <div class="tt-seat-name">${escapeHtml(s.name || "여행자")}</div>
           <div class="tt-seat-tag">${s.isHost ? "👑 방장" : s.isBot ? "🤖 AI" : s.id === myId ? "나" : (s.online === false ? "오프라인" : "참가자")}</div>
         </div>`;
@@ -4521,7 +4525,7 @@
       const mine = (seatMe && seatMe.charId === cid) || (!seatMe && myChar === cid);
       const takenByOther = holder && !(seatMe && holder.id === seatMe.id);
       gh += `<button type="button" class="tt-char ${mine ? "sel" : ""} ${takenByOther ? "taken" : ""}" data-char="${cid}" style="--cc:${c.color}">
-        <span class="tt-char-av${SPR_CHARS.includes(cid) ? " jihu-av" : ""}">${SPR_CHARS.includes(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "select", aria: CHARS[cid].name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="">`}</span>
+        <span class="tt-char-av${lobbySpriteChar(cid) ? " jihu-av" : ""}">${lobbySpriteChar(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "select", aria: CHARS[cid].name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="">`}</span>
         <span class="tt-char-info">
           <span class="tt-char-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""}<em>${c.role}</em></span>
           <span class="tt-char-stats">${STAT_KEYS.map((k) => `<i title="${STAT_LABEL[k]} ${c.stats[k]}">${STAT_ICON[k]}${c.stats[k]}</i>`).join("")}</span>
@@ -6246,6 +6250,8 @@
     portraitUrl: (charId, mood) => portraitUrl(charId, mood),
     portraitMood: (expr, side) => portraitMood(expr, side),
     lobbyAvatarSrc: (charId) => lobbyAvatarSrc(charId),
+    lobbyPortraitChars: () => LOBBY_PORTRAIT_CHARS.slice(),
+    lobbySpriteChar: (charId) => lobbySpriteChar(charId),
     buildingSrc: (lv) => BUILDING_IMG[lv] || BUILDING_IMG[1],
     _portraitsPreload: () => { Portraits.preload(); return true; },
     /* v8.5 — 지후 16프레임 투명 누끼 스프라이트(무테두리) 검증 API */
