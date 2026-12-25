@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.7: ✨ 출발·세계여행·찬스 칸을 럭셔리 타일 아트로 교체(tiles/{start,travel,chance}.webp · 외곽 배경 투명 RGBA WebP · 기존 이모지/글자 0 · object-fit contain 비율 유지 · 타일 보더/배경 제거로 이중 테두리 0) · 라운드 N/25 알약이 아랫줄 LV3 건물 돔 위로 6~10px 뜨도록 press-on 스택 하단 고정(.tt-lift) · ?v=107 · update note v10.7(87)
    - v10.6: 📐 세로 빈 틈 0 — 보유 땅 4열 리스트 높이를 줄 단위(2~9줄)로 먼저 배분하고 남는 세로 높이를 보드판이 100% 흡수(fitBoard: 가로 꽉 370×387 · 배너↔보드 3px · 보드↔작업표시줄 11px) · 로고 배너 슬림(98→64px · object-position 50% 68%) · 보유 땅 빈 줄은 옅은 유령 슬롯 · 짧은 화면(664/620)에서도 잘림 0 · ?v=106 · update note v10.6(86)
    - v10.5: 🎲 3D 주사위 착지 외곽 찌꺼기 0 — 면 크기 0.35px 밀착·라운딩 10px·첫 착지(60%) 순간 결과 면 하나만 남김(.settled, 나머지 5면 visibility hidden → iOS Safari preserve-3d·perspective 옆면 삐져나옴 제거) · ?v=105 · update note v10.5(85)
    - v10.4: 🎲 60fps 진짜 CSS 3D 정육면체 주사위(누끼 스프라이트 0 · 62×62×62 큐브 2개 · perspective 720px · preserve-3d · 6면 translateZ(31px) 정확 조립 · 1~6 카지노 정식 눈 배치[1=루비 레드 · 2~6=딥 사파이어 인셋] · 크림-진주 베벨 + 브러시드 골드 테두리 · 발사→공중 X·Y·Z 2~3바퀴→첫 착지(+14px, 60%)에서 결과 눈 정면 정지→2단 바운스 -9→+3→0 · 높이 연동 바닥 그림자 · 1.0s · prefers-reduced-motion 존중 · 더블! 황금 스파클) · ?v=104 · update note v10.4(84)
@@ -48,7 +49,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.6";
+  const VERSION = "10.7";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -137,6 +138,8 @@
     { i: 33, type: "city",   name: "런던",   price: 28000, group: "eu",  icon: "🕰️", r: 1, c: 0 },
   ];
   const CITY_IDS = TILES.filter((t) => t.type === "city").map((t) => t.i);
+  /* v10.7 — 맨 아랫줄 도시 6곳(밴쿠버·LA·뉴욕·오클랜드·멜버른·시드니): 건물이 보드 중앙으로 솟아 라운드 알약과 겹칠 수 있는 자리 */
+  const BOTTOM_CITY_IDS = TILES.filter((t) => t.type === "city" && t.r === 8).map((t) => t.i);
   const START_SALARY = 20000;
   const BASE_MONEY = 200000;
   /* v9.8 — 독점 ×3 · 피버 라운드(10·20) ×2 · 강제 인수 1.5배 · 담보 대출 70% / 이자 10% / 기한 5턴 */
@@ -158,6 +161,12 @@
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
   const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=96", "/traveltown/buildings/lv1.webp?v=96", "/traveltown/buildings/lv2.webp?v=96", "/traveltown/buildings/lv3.webp?v=96"];
+  /* v10.7 — ✨ 출발·세계여행·찬스 럭셔리 타일 아트 (둥근 금테 일러스트 · 4모서리 투명 RGBA WebP) */
+  const TILE_ART = {
+    start:  "/traveltown/tiles/start.webp?v=107",
+    travel: "/traveltown/tiles/travel.webp?v=107",
+    chance: "/traveltown/tiles/chance.webp?v=107",
+  };
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
   const EMOJI = { joy: "😆", sad: "😢", panic: "😱", despair: "💀", rest: "😴" };
@@ -6147,11 +6156,14 @@
       let inner = "";
       if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="currentColor"/></svg></span><span class="tt-tile-x3" aria-hidden="true">×3</span><span class="tt-tile-lock" aria-hidden="true">🔒<b>담보</b></span>`;
       else if (t.type === "tax") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">세금</span><span class="tt-tile-price">10,000</span>`;
-      else if (t.type === "start") inner = `<span class="tt-tile-ico">🏁</span><span class="tt-tile-name">출발</span><span class="tt-tile-sub">→</span>`;
-      else if (t.type === "travel") inner = `<span class="tt-tile-ico">✈️</span><span class="tt-tile-name">세계<br>여행</span>`;
+      else if (t.type === "start" || t.type === "travel" || t.type === "chance") {
+        /* v10.7 — 구 이모지·글자 대신 럭셔리 타일 아트 한 장 (출발·세계여행·모든 찬스 칸) */
+        el.classList.add("tt-t-art");
+        el.setAttribute("aria-label", t.name);
+        inner = `<img class="tt-tile-art" src="${TILE_ART[t.type]}" alt="" draggable="false" decoding="async">`;
+      }
       else if (t.type === "lucky") inner = `<span class="tt-tile-ico">🎁</span><span class="tt-tile-name">행운<br>상자</span>`;
       else if (t.type === "resort") inner = `<span class="tt-tile-ico">🌴</span><span class="tt-tile-name">휴양지</span>`;
-      else if (t.type === "chance") inner = `<span class="tt-tile-ico">❓</span><span class="tt-tile-name">찬스</span>`;
       el.innerHTML = inner;
       board.appendChild(el);
     });
@@ -7872,7 +7884,16 @@
     }
     if (pz) pz.hidden = !showPress;
     const ctrEl = $("ttCenter");
-    if (ctrEl) ctrEl.classList.toggle("press-on", showPress);
+    if (ctrEl) {
+      ctrEl.classList.toggle("press-on", showPress);
+      /* v10.7 — 아랫줄 도시에 건물(LV1+)이 있으면 중앙 스택을 올려 라운드 알약이 돔 위로 6~10px 뜨게 */
+      let botBld = false;
+      for (let bi = 0; bi < BOTTOM_CITY_IDS.length; bi++) {
+        const bt = G.tiles[BOTTOM_CITY_IDS[bi]];
+        if (bt && bt.owner && bt.level >= 1) { botBld = true; break; }
+      }
+      ctrEl.classList.toggle("tt-lift", showPress && botBld);
+    }
 
     const rb = $("ttRollBtn");
     if (rb) {
