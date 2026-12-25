@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v8.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v8.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v8.9: 🏙 상단 4개 프로필 카드 바로 아래 4열 보유 땅 미니 리스트(탭 전환 없이 4명의 땅을 한눈에·열마다 세로 스크롤 max-height 58px·주인 색 왼쪽 바+짧은 도시명+L0~L3+3K/4.5K/16K 통행료·구매/레벨업 금빛 flash) · 💰 HUD 보유 금액 롤링 강화(0.95~1.25s · 40ms 스텝 "촤를르르륵" · 원래 크기 그대로 scale≤1.03 · 선명한 초록/빨강 색상 + 슬림 ±금액 미니 뱃지 + 카드 테두리 플래시 링 · moneyTick 9틱+띠링!/7틱+툭 롤링 싱크·볼륨 튜닝) · 👤 HUD 프로필 카드 5인 무테두리 스프라이트 상시 표시(반응 후 얼굴 고정 버그 수정) · ?v=89 · update note v8.9(69)
    - v8.8: 🐱 하루(haru) 고유 GIF 7종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·walk·sad·despair1·despair → SpriteAnim 5인 체제 완성!) · 흰 털 고양이 보호: isnet-general-use 마스크 + 밝기 기반 흰 털 구제(rescue) + 화남 마크(redness)/우울선·안개(blueness) 색상 알파 · 댄스는 isnet-anime∩general 마스크+모폴로지 opening으로 네온 D·빔 제거 · ?v=88 · update note v8.8(68)
    - v8.7: 💜 루나(luna) 고유 GIF 6종 투명 누끼 모션(15프레임 4×4 240px WebP: idle·chill·dance·sad·despair1·despair → SpriteAnim 4인 체제 완성!) · 댄스는 isnet-general-use 세그멘테이션 + 네온 'D' 루프/빔 정리로 캐릭터만 누끼 · 💰 HUD 보유 금액 롤링 카운터(MoneyRoller: 0.55~0.95s easeOutCubic 카운트업/다운 + ±금액 플로팅 뱃지 + 상승 틱-띠링/하강 톡톡툭 moneyTick SFX) · 레벨업 건너뛰기 버튼을 상태 바 위 전용 위치로 옮겨 턴 문구와 겹침 해결 · ?v=87 · update note v8.7(67)
    - v8.6: ✨ 하나·다니엘 투명 누끼 모션(하나 5종·다니엘 6종 → SpriteAnim 공용 14시트) · #14980 리액션을 보드 위가 아니라 상단 HUD 프로필 카드에서 인플레이스 팝아웃(중앙 어두운 오버레이 제거·보드 100% 밝게, ±금액·감정 뱃지 동시 반응) · LV0 토지 통행료 15% 버그 수정(TOLL_PCT [0.15,0.25,0.5,1.0]) · 소유 땅 2.6px 굵은 주인 색 테두리+틴트+주인 색 가격 바 · LV0 도시 랜드마크 보존+깃발 · LV1~3 큰 입체 건물+코너 엠블럼 · 프로필 아래 보유 땅 미니 표(도시·LV·통행료·레벨업 하이라이트) · 레벨업 빛기둥·마법진을 해당 도시 타일 위로 로컬라이즈 · 받침 자동 조사 · 게임 중 X 닫기 완전 정리 · ?v=86 · update note v8.6(66)
@@ -30,7 +31,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "8.8";
+  const VERSION = "8.9";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -263,33 +264,33 @@
   ============================================================ */
   const SPR_CHARS = ["jihu", "hana", "daniel", "luna", "haru"];
   const SPRITES = {
-    "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=86",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
-    "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
-    "jihu:dance":   { src: "/traveltown/sprites/jihu-dance.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 135 },
-    "hana:idle":    { src: "/traveltown/sprites/hana-idle.webp?v=86",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
-    "hana:walk":    { src: "/traveltown/sprites/hana-walk.webp?v=86",    frames: 5,  cols: 4, rows: 2, cell: 240, step: 130 },
-    "hana:happy":   { src: "/traveltown/sprites/hana-happy.webp?v=86",   frames: 3,  cols: 4, rows: 1, cell: 240, step: 210 },
-    "hana:chill":   { src: "/traveltown/sprites/hana-chill.webp?v=86",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
-    "hana:dance":   { src: "/traveltown/sprites/hana-dance.webp?v=86",   frames: 12, cols: 4, rows: 3, cell: 240, step: 145 },
-    "daniel:idle":  { src: "/traveltown/sprites/daniel-idle.webp?v=86",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
-    "daniel:walk":  { src: "/traveltown/sprites/daniel-walk.webp?v=86",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 140 },
-    "daniel:dance": { src: "/traveltown/sprites/daniel-dance.webp?v=86", frames: 12, cols: 4, rows: 3, cell: 240, step: 130 },
-    "daniel:chill": { src: "/traveltown/sprites/daniel-chill.webp?v=86", frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
-    "daniel:sad":   { src: "/traveltown/sprites/daniel-sad.webp?v=86",   frames: 8,  cols: 4, rows: 2, cell: 240, step: 180 },
-    "daniel:despair": { src: "/traveltown/sprites/daniel-despair.webp?v=86", frames: 8, cols: 4, rows: 2, cell: 240, step: 170 },
-    "luna:idle":    { src: "/traveltown/sprites/luna-idle.webp?v=87",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:chill":   { src: "/traveltown/sprites/luna-chill.webp?v=87",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:dance":   { src: "/traveltown/sprites/luna-dance.webp?v=87",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
-    "luna:sad":     { src: "/traveltown/sprites/luna-sad.webp?v=87",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:despair1": { src: "/traveltown/sprites/luna-despair1.webp?v=87", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "luna:despair": { src: "/traveltown/sprites/luna-despair.webp?v=87", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:idle":    { src: "/traveltown/sprites/haru-idle.webp?v=88",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:chill":   { src: "/traveltown/sprites/haru-chill.webp?v=88",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:dance":   { src: "/traveltown/sprites/haru-dance.webp?v=88",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
-    "haru:walk":    { src: "/traveltown/sprites/haru-walk.webp?v=88",    frames: 15, cols: 4, rows: 4, cell: 240, step: 170 },
-    "haru:sad":     { src: "/traveltown/sprites/haru-sad.webp?v=88",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:despair1": { src: "/traveltown/sprites/haru-despair1.webp?v=88", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
-    "haru:despair": { src: "/traveltown/sprites/haru-despair.webp?v=88",  frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "jihu:idle":    { src: "/traveltown/sprites/jihu-idle.webp?v=89",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
+    "jihu:chill":   { src: "/traveltown/sprites/jihu-chill.webp?v=89",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
+    "jihu:dance":   { src: "/traveltown/sprites/jihu-dance.webp?v=89",   frames: 16, cols: 4, rows: 4, cell: 240, step: 135 },
+    "hana:idle":    { src: "/traveltown/sprites/hana-idle.webp?v=89",    frames: 16, cols: 4, rows: 4, cell: 240, step: 170 },
+    "hana:walk":    { src: "/traveltown/sprites/hana-walk.webp?v=89",    frames: 5,  cols: 4, rows: 2, cell: 240, step: 130 },
+    "hana:happy":   { src: "/traveltown/sprites/hana-happy.webp?v=89",   frames: 3,  cols: 4, rows: 1, cell: 240, step: 210 },
+    "hana:chill":   { src: "/traveltown/sprites/hana-chill.webp?v=89",   frames: 16, cols: 4, rows: 4, cell: 240, step: 150 },
+    "hana:dance":   { src: "/traveltown/sprites/hana-dance.webp?v=89",   frames: 12, cols: 4, rows: 3, cell: 240, step: 145 },
+    "daniel:idle":  { src: "/traveltown/sprites/daniel-idle.webp?v=89",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
+    "daniel:walk":  { src: "/traveltown/sprites/daniel-walk.webp?v=89",  frames: 8,  cols: 4, rows: 2, cell: 240, step: 140 },
+    "daniel:dance": { src: "/traveltown/sprites/daniel-dance.webp?v=89", frames: 12, cols: 4, rows: 3, cell: 240, step: 130 },
+    "daniel:chill": { src: "/traveltown/sprites/daniel-chill.webp?v=89", frames: 8,  cols: 4, rows: 2, cell: 240, step: 190 },
+    "daniel:sad":   { src: "/traveltown/sprites/daniel-sad.webp?v=89",   frames: 8,  cols: 4, rows: 2, cell: 240, step: 180 },
+    "daniel:despair": { src: "/traveltown/sprites/daniel-despair.webp?v=89", frames: 8, cols: 4, rows: 2, cell: 240, step: 170 },
+    "luna:idle":    { src: "/traveltown/sprites/luna-idle.webp?v=89",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:chill":   { src: "/traveltown/sprites/luna-chill.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:dance":   { src: "/traveltown/sprites/luna-dance.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "luna:sad":     { src: "/traveltown/sprites/luna-sad.webp?v=89",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:despair1": { src: "/traveltown/sprites/luna-despair1.webp?v=89", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "luna:despair": { src: "/traveltown/sprites/luna-despair.webp?v=89", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:idle":    { src: "/traveltown/sprites/haru-idle.webp?v=89",    frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:chill":   { src: "/traveltown/sprites/haru-chill.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:dance":   { src: "/traveltown/sprites/haru-dance.webp?v=89",   frames: 15, cols: 4, rows: 4, cell: 240, step: 160 },
+    "haru:walk":    { src: "/traveltown/sprites/haru-walk.webp?v=89",    frames: 15, cols: 4, rows: 4, cell: 240, step: 170 },
+    "haru:sad":     { src: "/traveltown/sprites/haru-sad.webp?v=89",     frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:despair1": { src: "/traveltown/sprites/haru-despair1.webp?v=89", frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
+    "haru:despair": { src: "/traveltown/sprites/haru-despair.webp?v=89",  frames: 15, cols: 4, rows: 4, cell: 240, step: 200 },
   };
   const sprHas = (charId, anim) => !!(charId && anim && SPRITES[charId + ":" + anim]);
   const JIHU_XFADE = 0.34; /* 프레임 경계 앞 34% 구간만 이전→다음 프레임 알파 크로스페이드 */
@@ -561,22 +562,37 @@
     const now = () => (window.performance && performance.now ? performance.now() : Date.now());
     const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3);
     function fmtMoney(v) { return Math.max(0, Math.round(v)).toLocaleString("en-US") + "G"; }
+    /* v8.9 — 0.95~1.25초 롤링(작은 금액 3,000G도 최소 0.95초) */
     function durFor(delta) {
       const a = Math.abs(delta) || 0;
-      if (a >= 200000) return 950;
-      if (a >= 100000) return 880;
-      if (a >= 50000) return 820;
-      if (a >= 20000) return 760;
-      if (a >= 10000) return 700;
-      if (a >= 3000) return 650;
-      return 580;
+      if (a >= 200000) return 1250;
+      if (a >= 100000) return 1180;
+      if (a >= 50000) return 1110;
+      if (a >= 20000) return 1050;
+      if (a >= 10000) return 1010;
+      if (a >= 3000) return 970;
+      return 950;
     }
+    /* v8.9 — '촤를르르륵' 스텝 롤링: ~40ms 칸칸이 숫자가 구르도록 양자화한 easeOutCubic */
     function valAt(s, t) {
       if (!s) return 0;
       if (!s.active) return s.to;
       const p = Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur)));
       if (p >= 1) return s.to;
-      return s.from + (s.to - s.from) * easeOutCubic(p);
+      const steps = Math.max(8, Math.round(s.dur / 40));
+      const q = Math.floor(p * steps) / steps;
+      return s.from + (s.to - s.from) * easeOutCubic(q);
+    }
+    function chipCls(pid) {
+      const s = st[pid];
+      if (!s || !s.flashUntil) return "";
+      if (now() >= s.flashUntil) { s.flashUntil = 0; return ""; }
+      return s.flashDir > 0 ? " money-flash-up" : " money-flash-down";
+    }
+    function clearChipFlash(pid) {
+      const s = st[pid]; if (s) s.flashUntil = 0;
+      const el = curEl(pid); const chip = el && el.closest ? el.closest(".tt-chip") : null;
+      if (chip) chip.classList.remove("money-flash-up", "money-flash-down");
     }
     function clearBadge(pid) {
       const b = badges[pid]; if (!b) return;
@@ -604,7 +620,7 @@
         const p = G.players[pid]; if (!p) return;
         const m = Math.max(0, Math.round(Number(p.money) || 0));
         let s = st[pid];
-        if (!s) { st[pid] = { shown: m, from: m, to: m, t0: 0, dur: 0, dir: 0, active: false, lastAt: 0 }; return; }
+        if (!s) { st[pid] = { shown: m, from: m, to: m, t0: 0, dur: 0, dir: 0, active: false, lastAt: 0, flashUntil: 0, flashDir: 0 }; return; }
         if (m === s.to && !(p.bankrupt && s.active)) return;
         if (p.bankrupt) {
           /* 파산: 숫자 대신 '파산' 표시 — 직전 목표값에서 0으로 줄었다면 뱃지·소리만 남긴다 */
@@ -622,6 +638,7 @@
         const dir = delta >= 0 ? 1 : -1;
         s.from = cur; s.to = m; s.t0 = t; s.dur = durFor(delta); s.dir = dir; s.active = true; s.shown = cur; s.lastAt = t;
         if (delta !== 0) {
+          s.flashUntil = t + 700; s.flashDir = dir;
           pending.push({ pid: pid, delta: delta, dir: dir });
           try { SFX.play("moneyTick", { dir: dir, dur: s.dur, delta: delta }); } catch (e) {}
         }
@@ -632,17 +649,18 @@
       const s = st[pid]; if (!s || !s.active) return;
       const el = curEl(pid);
       const p = Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur)));
-      const v = s.from + (s.to - s.from) * easeOutCubic(p);
+      const v = valAt(s, t);
       s.shown = v;
       if (p < 1) { if (el) el.textContent = fmtMoney(v); return; }
       /* 완료 */
       s.active = false; s.shown = s.to; s.from = s.to;
+      clearChipFlash(pid);
       if (el) {
         el.textContent = fmtMoney(s.to);
         el.classList.remove("roll-up", "roll-down");
         const done = s.dir > 0 ? "roll-done-up" : "roll-done-down";
         el.classList.add(done);
-        setTimeout(() => { try { el.classList.remove(done); } catch (e) {} }, 380);
+        setTimeout(() => { try { el.classList.remove(done); } catch (e) {} }, 320);
       }
     }
     function anyActive(t) { return Object.keys(st).some((k) => st[k].active && t < st[k].t0 + st[k].dur); }
@@ -689,7 +707,7 @@
         positionBadge(be, el);
         void be.offsetWidth;
         be.classList.add("go");
-        b.timer = setTimeout(() => clearBadge(pid), 1300);
+        b.timer = setTimeout(() => clearBadge(pid), 1500);
         return;
       }
       const layer = fxLayer();
@@ -701,7 +719,7 @@
       positionBadge(be, el);
       void be.offsetWidth;
       be.classList.add("go");
-      const timer = setTimeout(() => clearBadge(pid), 1300);
+      const timer = setTimeout(() => clearBadge(pid), 1500);
       badges[pid] = { el: be, delta: delta, dir: dir, timer: timer };
     }
     /* HUD innerHTML 재구성 직후: 금액 엘리먼트 재바인딩 + 대기 중 뱃지 스폰 + 롤 시작 */
@@ -740,7 +758,8 @@
         const s = st[k];
         players[k] = { shown: Math.round(valAt(s, t)), from: Math.round(s.from), to: Math.round(s.to), dir: s.dir,
           active: !!(s.active && t < s.t0 + s.dur), dur: s.dur,
-          progress: s.active ? +Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur))).toFixed(3) : 1, lastAt: Math.round(s.lastAt || 0) };
+          progress: s.active ? +Math.max(0, Math.min(1, (t - s.t0) / Math.max(1, s.dur))).toFixed(3) : 1, lastAt: Math.round(s.lastAt || 0),
+          flash: !!(s.flashUntil && t < s.flashUntil), flashDir: s.flashDir || 0 };
       });
       const bd = Object.keys(badges).map((k) => {
         const b = badges[k];
@@ -752,7 +771,7 @@
       return { now: Math.round(t), players: players, badges: bd, bound: Object.keys(els).filter((k) => els[k] && els[k].isConnected).length,
         texts: Object.keys(els).reduce((o, k) => { o[k] = els[k] && els[k].isConnected ? els[k].textContent : null; return o; }, {}) };
     }
-    return { observe, bind, text, cls, reset, state };
+    return { observe, bind, text, cls, chipCls, reset, state };
   })();
   const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US") + "G";
   const josaRo = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return (c % 28 === 0 || c % 28 === 8) ? "로" : "으로"; };
@@ -1007,47 +1026,46 @@
       moneyTick(extra) {
         const o = extra || {};
         const dir = (o.dir == null ? 1 : Number(o.dir)) >= 0 ? 1 : -1;
-        const durMs = Math.max(550, Math.min(950, Number(o.dur) || 720));
+        const durMs = Math.max(900, Math.min(1250, Number(o.dur) || 1000));
         const ms = Date.now();
         /* 멀티 소리 난무 방지: 한 번에 한 시퀀스 + 전역 110ms 쿨다운 (같은 순간 통행료 ±동시에도 하나만) */
         if (ms < moneyTickBusyUntil || ms - lastMoneyTickAt < 110) return false;
         lastMoneyTickAt = ms;
-        moneyTickBusyUntil = ms + Math.round(durMs * 0.30);
+        moneyTickBusyUntil = ms + Math.round(durMs * 0.28);
         const c = ac; if (!c) return false;
-        const t0 = c.currentTime + 0.06;
+        /* v8.9 — 롤링 시작과 같은 순간(t0)부터 숫자가 구르는 내내 틱이 따라가고, 롤이 끝나는 순간 '띠링!'/'툭' */
+        const t0 = c.currentTime + 0.02;
         const dur = durMs / 1000;
+        const finishAt = t0 + Math.max(0.5, dur - 0.16);
+        const span = Math.max(0.2, finishAt - t0 - 0.08);
         if (dir > 0) {
-          /* + : 경쾌하게 올라가는 7틱 + 마지막 밝은 띠링! */
-          const ticks = 7;
-          const span = Math.max(0.28, dur - 0.17);
-          for (let i = 0; i < ticks; i++) {
-            const p = i / ticks;
-            const f = 1174.66 * Math.pow(2, p * 0.72);   /* B5 → ~B6 상승 */
-            const at = t0 + p * span;
-            tone(at, f, 0.055, { type: "triangle", gain: 0.075, attack: 0.002 });
-            tone(at, f * 2.0, 0.035, { type: "sine", gain: 0.03, attack: 0.002 });
-            noise(at, 0.02, { type: "highpass", freq: 5200, q: 0.8, gain: 0.018 });
-          }
-          const te = t0 + span + 0.02;
-          tone(te, note.E6 * 2, 0.34, { type: "triangle", gain: 0.085 });    /* ~2637Hz 띠링 */
-          tone(te, note.B5 * 2, 0.34, { type: "sine", gain: 0.055 });
-          tone(te + 0.05, note.E6 * 3, 0.22, { type: "sine", gain: 0.03 });
-          noise(te, 0.26, { type: "highpass", freq: 6800, q: 0.7, gain: 0.024 });
-        } else {
-          /* - : 차감 느낌의 낮아지는 5틱 '톡-톡-톡-툭' */
-          const ticks = 5;
-          const span = Math.max(0.24, dur - 0.22);
+          /* + : 또렷한 상승 9틱 + 롤 종료 순간 밝은 '띠링!' 피니시 */
+          const ticks = 9;
           for (let i = 0; i < ticks; i++) {
             const p = i / (ticks - 1);
-            const f = 659.25 * Math.pow(2, -p * 0.62);   /* E5 → ~E4 하강 */
+            const f = 1046.5 * Math.pow(2, p * 0.86);   /* C6 → ~C7 상승 */
             const at = t0 + p * span;
-            tone(at, f, 0.07, { type: "triangle", lp: 1400, gain: 0.07 - p * 0.015, attack: 0.003 });
-            tone(at, f * 0.5, 0.05, { type: "sine", gain: 0.04, attack: 0.004 });
-            noise(at, 0.025, { type: "bandpass", freq: 700 - p * 260, q: 1.4, gain: 0.02 });
+            tone(at, f, 0.06, { type: "triangle", gain: 0.13, attack: 0.002 });
+            tone(at, f * 2.0, 0.04, { type: "sine", gain: 0.05, attack: 0.002 });
+            noise(at, 0.022, { type: "highpass", freq: 5200, q: 0.8, gain: 0.03 });
           }
-          const te = t0 + span + 0.03;
-          tone(te, 196, 0.14, { type: "sine", to: 130, slide: 0.1, gain: 0.085, attack: 0.004 });
-          noise(te, 0.05, { type: "bandpass", freq: 420, q: 1.2, gain: 0.035 });
+          tone(finishAt, note.E6 * 2, 0.38, { type: "triangle", gain: 0.15, attack: 0.004 });    /* ~2637Hz 띠링 */
+          tone(finishAt, note.B5 * 2, 0.38, { type: "sine", gain: 0.09 });
+          tone(finishAt + 0.05, note.E6 * 3, 0.24, { type: "sine", gain: 0.05 });
+          noise(finishAt, 0.28, { type: "highpass", freq: 6800, q: 0.7, gain: 0.035 });
+        } else {
+          /* - : 또렷한 하강 7틱 '톡-톡-…' + 롤 종료 순간 낮은 '툭' */
+          const ticks = 7;
+          for (let i = 0; i < ticks; i++) {
+            const p = i / (ticks - 1);
+            const f = 720 * Math.pow(2, -p * 0.72);
+            const at = t0 + p * span;
+            tone(at, f, 0.07, { type: "triangle", lp: 1500, gain: 0.12 - p * 0.02, attack: 0.003 });
+            tone(at, f * 0.5, 0.055, { type: "sine", gain: 0.06, attack: 0.004 });
+            noise(at, 0.026, { type: "bandpass", freq: 760 - p * 280, q: 1.4, gain: 0.03 });
+          }
+          tone(finishAt, 190, 0.16, { type: "sine", to: 120, slide: 0.12, gain: 0.14, attack: 0.004 });
+          noise(finishAt, 0.06, { type: "bandpass", freq: 420, q: 1.2, gain: 0.05 });
         }
       },
     };
@@ -2641,6 +2659,21 @@
     const ex = (payload.single && payload.single.expr) || (payload.right && payload.right.expr) || "";
     return typeof ex === "string" && ex.indexOf("joy") === 0;
   }
+  function resetFacePid(pid) {
+    if (!G || !G.players) return;
+    const p = G.players[pid]; if (!p) return;
+    if (G.pop && G.pop.pid === pid) return;
+    if (G.reaction) {
+      const r = G.reaction;
+      const rps = [r.left && r.left.pid, r.right && r.right.pid, r.single && r.single.pid].filter(Boolean);
+      if (rps.indexOf(pid) >= 0) return;
+    }
+    if (p.face && p.face !== "idle") { p.face = "idle"; p.faceSeq = (p.faceSeq || 0) + 1; p.faceAt = Date.now(); }
+  }
+  function resetFacesFromReaction(r) {
+    if (!r || !G) return;
+    [r.left && r.left.pid, r.right && r.right.pid, r.single && r.single.pid].filter(Boolean).forEach(resetFacePid);
+  }
   async function showReaction(payload, holdMs) {
     if (!G) return;
     let hold = Math.max(2000, holdMs || REACT_HOLD_MS);
@@ -2655,7 +2688,11 @@
       clearTimeout(reactionTimer);
       reactionTimer = setTimeout(() => { if (reactionResolver === resolve) { reactionResolver = null; resolve(); } }, hold);
     });
-    if (G && G.reaction && G.reaction.seq === seq) { G.reaction = null; publish(); }
+    if (G && G.reaction && G.reaction.seq === seq) {
+      const done = G.reaction; G.reaction = null;
+      try { resetFacesFromReaction(done); } catch (e) {}   /* v8.9 — 반응 종료 후 얼굴 고정 방지 */
+      publish();
+    }
     await sleep(80);
   }
   /* v7.5 — 건물 업그레이드 축하: 빛기둥 + 황금 날개 + 레벨 업! (+LV3 별·축하)
@@ -4170,7 +4207,7 @@
     game.className = "tt-pane tt-game"; game.id = "ttPaneGame";
     game.innerHTML = `
       <div class="tt-hud" id="ttHud"></div>
-      <div class="tt-owned-strip" id="ttOwnedStrip" aria-label="보유 땅"></div>
+      <div class="tt-owned-grid" id="ttOwnedGrid" aria-label="보유 땅"></div>
       <div class="tt-hero-banner" id="ttHeroBanner"><img src="/traveltown/board-banner.webp" alt="트래블타운 세계여행 보드게임" draggable="false"></div>
       <div class="tt-board-wrap" id="ttBoardWrap"></div>
       <div class="tt-panel">
@@ -4186,8 +4223,10 @@
 
     $("ttCreateBtn").onclick = () => { SFX.unlock(); createRoom(); };
     $("ttQuickBtn").onclick = () => { SFX.unlock(); quickMatch(); };
-    const osEl = $("ttOwnedStrip");
-    if (osEl) osEl.addEventListener("click", (e) => { const b = e.target.closest("[data-strip-pid]"); if (b) { SFX.unlock(); SFX.play("pop"); setStripPid(b.dataset.stripPid); } });
+    /* v8.9 — iPhone Safari: 첫 터치/포인터 입력에서 WebAudio 컨텍스트를 확실히 깨워 둔다 */
+    const unlockAudioOnce = () => { try { SFX.unlock(); } catch (e) {} };
+    win.addEventListener("touchstart", unlockAudioOnce, { passive: true, once: true });
+    win.addEventListener("pointerdown", unlockAudioOnce, { once: true });
     $("ttOpenList").addEventListener("click", (e) => {
       const b = e.target.closest("[data-join]"); if (!b || b.disabled) return;
       SFX.unlock();
@@ -4615,14 +4654,14 @@
         const joy = side === "owner" || (s.expr && String(s.expr).indexOf("joy") === 0) || r.kind === "joy";
         const lbl = (s.label || (side === "payer" ? "슬픔" : "기쁨"));
         const tag = side === "payer" ? "노·" + lbl : (joy ? "희·" + lbl : "노·" + lbl);
-        return { src: "reaction", seq: r.seq, at: r.at || Date.now(), pid: s.pid, charId: s.charId, expr: s.expr || "idle", label: tag, delta: s.delta || "", joy: joy, anim: anim, caption: r.title || "", side: side };
+        return { src: "reaction", seq: r.seq, at: r.at || Date.now(), pid: s.pid, charId: CHARS[s.charId] ? s.charId : "jihu", expr: s.expr || "idle", label: tag, delta: s.delta || "", joy: joy, anim: anim, caption: r.title || "", side: side };
       }
     }
     const pop = G.pop;
     if (pop && pop.pid === pid && (Date.now() - (pop.at || 0)) <= (pop.holdMs || POP_MS) + 80) {
       const joy = !!(pop.expr && String(pop.expr).indexOf("joy") === 0);
       const anim = spriteAnimFor(pop.charId, pop.expr, { kind: "pop", motion: pop.motion });
-      return { src: "pop", seq: 100000 + (pop.seq || 0), at: pop.at || Date.now(), pid: pop.pid, charId: pop.charId, expr: pop.expr || "idle", label: (joy ? "희·" : (pop.expr === "idle" ? "" : "노·")) + (EXPR_LABEL[pop.expr] || ""), delta: pop.delta || "", joy: joy, anim: anim, caption: pop.title || "", side: "pop" };
+      return { src: "pop", seq: 100000 + (pop.seq || 0), at: pop.at || Date.now(), pid: pop.pid, charId: CHARS[pop.charId] ? pop.charId : "jihu", expr: pop.expr || "idle", label: (joy ? "희·" : (pop.expr === "idle" ? "" : "노·")) + (EXPR_LABEL[pop.expr] || ""), delta: pop.delta || "", joy: joy, anim: anim, caption: pop.title || "", side: "pop" };
     }
     return null;
   }
@@ -4656,7 +4695,9 @@
     clearTimeout(popHideTimer);
     popHideTimer = setTimeout(() => {
       if (G && G.pop && G.pop.seq === pop.seq) {
+        const pid0 = G.pop.pid;
         G.pop = null;
+        try { resetFacePid(pid0); } catch (e) {}   /* v8.9 — 팝 종료 후 얼굴 고정 방지 */
         try { if (lastViewKey === "game") renderGame(); } catch (e) {}
       }
     }, pop.holdMs || POP_MS);
@@ -5383,31 +5424,35 @@
     }
   }
 
-  /* v8.6 — 프로필 바로 아래 '보유 땅' 미니 표 (도시명 · LV · 현재 통행료, 레벨업 시 잠깐 하이라이트) */
-  let stripPid = null, stripFlash = null, stripFlashTimer = null, lastCityLv = {};
-  function setStripPid(pid) { stripPid = pid; renderOwnedStrip(); }
-  function renderOwnedStrip() {
-    const el = $("ttOwnedStrip"); if (!el) return;
-    if (!G || !G.players) { el.innerHTML = ""; return; }
+  /* v8.9 — 프로필 카드 바로 아래 4열 '보유 땅' 미니 리스트 (탭 전환 없이 4명의 땅을 한눈에!)
+     · 각 열은 G.order 순서로 상단 프로필 카드와 1:1 정렬 (grid-template-columns: repeat(N, 1fr))
+     · 땅 칩: 주인 색 왼쪽 바 + 짧은 도시명 + L0~L3 배지 + 통행료(3K/4.5K/16K)
+     · 목록은 max-height 58px 안에서 세로 스크롤 → 보드판·하단 주사위 버튼 보호 */
+  let stripFlashes = {}, stripFlashTimer = null, lastCityLv = {}, lastCityOwner = {};
+  function fmtTollShort(n) {
+    const v = Math.max(0, Math.round(Number(n) || 0));
+    if (v >= 1000) { const k = Math.round((v / 1000) * 10) / 10; return String(k).replace(/\.0$/, "") + "K"; }
+    return String(v);
+  }
+  function renderOwnedGrid() {
+    const el = $("ttOwnedGrid"); if (!el) return;
+    if (!G || !G.players) { el.innerHTML = ""; el.style.removeProperty("--cols"); el.dataset.count = "0"; return; }
     const ids = (G.order || []).filter((id) => G.players[id]);
-    let pid = (stripPid && G.players[stripPid]) ? stripPid : myId;
-    if (!G.players[pid]) pid = ids[0];
-    const p = G.players[pid]; if (!p) { el.innerHTML = ""; return; }
-    const c = charOf(p);
-    const owned = CITY_IDS.filter((i) => G.tiles[i] && G.tiles[i].owner === pid);
-    const tabs = ids.map((id) => {
-      const q = G.players[id], qc = charOf(q);
-      return `<button type="button" class="tt-os-tab${id === pid ? " on" : ""}" data-strip-pid="${escapeHtml(id)}" style="--pc:${qc.color}" aria-pressed="${id === pid}"><i></i>${escapeHtml(q.name)}</button>`;
+    el.style.setProperty("--cols", String(Math.max(1, ids.length)));
+    el.dataset.count = String(ids.length);
+    const tNow = Date.now();
+    el.innerHTML = ids.map((pid) => {
+      const p = G.players[pid], c = charOf(p);
+      const owned = CITY_IDS.filter((i) => G.tiles[i] && G.tiles[i].owner === pid);
+      if (!owned.length) return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-none">🏙 없음</div></div>`;
+      const chips = owned.map((i) => {
+        const t = G.tiles[i], tile = TILES[i];
+        const toll = calcToll(i);
+        const fl = stripFlashes[i] && stripFlashes[i].until > tNow;
+        return `<span class="tt-og-chip${fl ? " flash" : ""}" data-i="${i}" data-lv="${t.level}" style="--own:${c.color}" title="${escapeHtml(tile.name)} · L${t.level} ${LEVEL_NAMES[t.level]} · 통행료 ${fmtN(toll)}G"><b class="tt-og-name">${escapeHtml(tile.name)}</b><i class="tt-og-lv">L${t.level}</i><em class="tt-og-toll">${toll > 0 ? fmtTollShort(toll) : "—"}</em></span>`;
+      }).join("");
+      return `<div class="tt-og-col" data-og-pid="${escapeHtml(pid)}"><div class="tt-og-list" data-og-list="${escapeHtml(pid)}">${chips}</div></div>`;
     }).join("");
-    let chips = owned.map((i) => {
-      const t = G.tiles[i], tile = TILES[i];
-      const toll = calcToll(i);
-      const fl = stripFlash && stripFlash.i === i && Date.now() < stripFlash.until;
-      return `<span class="tt-os-chip${fl ? " flash" : ""}" data-i="${i}" data-lv="${t.level}" style="--own:${c.color}"><b>${tile.icon} ${escapeHtml(tile.name)}</b><i>LV${t.level}</i><em>${toll > 0 ? fmtN(toll) : "—"}</em></span>`;
-    }).join("");
-    if (!owned.length) chips = `<span class="tt-os-empty">아직 보유한 땅이 없어요</span>`;
-    el.innerHTML = `<span class="tt-os-head"><span class="tt-os-title">🏙 보유 땅</span><span class="tt-os-tabs">${tabs}</span></span><span class="tt-os-list" id="ttOsList">${chips}</span>`;
-    el.dataset.pid = pid;
   }
 
   function renderGame() {
@@ -5417,7 +5462,7 @@
       buildBoardDOM();
       lastFxSeq = 0;
       lastFlightSeq = 0;
-      lastCityLv = {}; stripFlash = null; stripPid = null;
+      lastCityLv = {}; lastCityOwner = {}; stripFlashes = {};
       try { MoneyRoller.reset(); } catch (e) {}   /* v8.7 — 새 판: 롤링 상태 초기화 */
       PlaneAudio.preload();
     }
@@ -5437,27 +5482,32 @@
     G.order.forEach((id) => {
       const p = G.players[id];
       const c = charOf(p);
+      const cid = CHARS[p.charId] ? p.charId : "jihu";   /* v8.9 — charId 누락 시에도 5인 스프라이트로 안전 매핑 */
       const isCur = curP && curP.id === id && G.phase === "playing";
       const cities = CITY_IDS.filter((i) => G.tiles[i].owner === id).length;
-      const face = (p.face && p.face !== "idle") ? p.face : "idle";
       /* v8.6 — 반응은 보드를 가리지 않고 이 프로필 카드에서 인플레이스로 팝아웃한다 */
       const rx = hudReactFor(id);
-      const chipJm = (face === "idle" && sprHas(p.charId, "idle")) ? "idle" : "";
+      /* v8.9 — 얼굴 표정은 반응/팝 중이거나 방금 바뀐 4.5초 동안만 유효(고정 얼굴로 스프라이트가 가려지던 버그 수정) */
+      const rawFace = (p.face && p.face !== "idle") ? p.face : "idle";
+      const face = (rx || (rawFace !== "idle" && (Date.now() - (p.faceAt || 0)) < 4500)) ? rawFace : "idle";
+      /* v8.9 — 지후·하나·다니엘·루나·하루는 반응 여부와 무관하게 항상 무테두리 투명 스프라이트 canvas(idle)로 표시 */
+      const chipJm = sprHas(cid, "idle") ? "idle" : "";
       const cat = (!rx && !chipJm && face !== "idle") ? eanimCat(face) : "";
       const chipFaceAt = p.faceAt || Date.now();
       const fNow = cat ? EmotionAnim.currentFrame(cat, face, chipFaceAt) : "idle";
-      const faceImg = exprImg(p.charId, fNow);
+      const faceImg = exprImg(cid, fNow);
       const eanCls = (cat && cat !== "shock") ? " eanim eanim-" + cat : "";
-      const eanAttrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(p.charId || "jihu")}" data-expr0="${face}" data-frame="${fNow}" data-t0="${chipFaceAt}" data-eanim-where="chip"` : "";
-      const chipAv = chipJm ? `<span class="tt-chip-av jihu-av" data-tt-jihu="${chipJm}">${charCanvasHtml(p.charId, "idle", { t0: 0, where: "chip", aria: c.name })}</span>` : `<span class="tt-chip-av"><img src="${faceImg}" alt=""></span>`;
+      const eanAttrs = cat ? ` data-eanim="${cat}" data-char="${escapeHtml(cid)}" data-expr0="${face}" data-frame="${fNow}" data-t0="${chipFaceAt}" data-eanim-where="chip"` : "";
+      const chipAv = chipJm ? `<span class="tt-chip-av jihu-av" data-tt-jihu="${chipJm}">${charCanvasHtml(cid, "idle", { t0: 0, where: "chip", aria: c.name })}</span>` : `<span class="tt-chip-av"><img src="${faceImg}" alt=""></span>`;
       let reactHtml = "";
       if (rx) {
+        const rxChar = CHARS[rx.charId] ? rx.charId : cid;
         const rxImg = rx.anim
-          ? charCanvasHtml(rx.charId, rx.anim, { t0: rx.at, where: rx.src, aria: c.name })
-          : `<img class="tt-chip-pop-img" src="${exprImg(rx.charId, rx.expr)}" alt="">`;
+          ? charCanvasHtml(rxChar, rx.anim, { t0: rx.at, where: rx.src, aria: c.name })
+          : `<img class="tt-chip-pop-img" src="${exprImg(rxChar, rx.expr)}" alt="">`;
         reactHtml = `<span class="tt-chip-pop" data-react-src="${rx.src}" data-react-seq="${rx.seq}" data-react-anim="${escapeHtml(rx.charId + ":" + (rx.anim || ""))}">${rxImg}<span class="tt-chip-badge ${rx.joy ? "joy" : "sad"}">${rx.delta ? `<b>${escapeHtml(rx.delta)}</b>` : ""}<small>${escapeHtml(rx.label || "")}</small></span></span>`;
       }
-      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""}${eanAttrs} style="--pc:${c.color}">
+      hh += `<div class="tt-chip ${isCur ? "active" : ""} ${p.bankrupt ? "dead" : ""} ${id === myId ? "me" : ""} ${face !== "idle" ? "has-face" : ""}${eanCls}${rx ? " reacting react-" + (rx.joy ? "joy" : "sad") : ""}${MoneyRoller.chipCls(id)}" data-pid="${escapeHtml(id)}" data-face="${face}" data-face-seq="${p.faceSeq || 0}"${rx ? ` data-react-src="${rx.src}" data-react-seq="${rx.seq}"` : ""}${eanAttrs} style="--pc:${c.color}">
         ${chipAv}
         <span class="tt-chip-body">
           <span class="tt-chip-name">${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.bankrupt ? " 💀" : ""}</span>
@@ -5481,14 +5531,20 @@
         el.classList.toggle("owned", !!ownP);
         el.classList.remove("lv-0", "lv-1", "lv-2", "lv-3");
         if (ownP) { el.classList.add("lv-" + st.level); el.style.setProperty("--own", charOf(ownP).color); }
-        /* v8.6 — 보유 땅 미니 표: 레벨업 순간 그 도시 칩을 잠깐 하이라이트 */
+        /* v8.9 — 보유 땅 칩: 새로 사거나(주인 변경) 레벨업하면 그 열의 도시 칩을 금빛으로 반짝 */
         const prevLv = lastCityLv[i];
-        if (ownP && prevLv != null && st.level > prevLv) {
-          stripFlash = { i: i, lv: st.level, until: Date.now() + 2300 };
+        const prevOwner = lastCityOwner[i] || null;
+        if (ownP && (prevOwner !== st.owner || (prevLv != null && st.level > prevLv))) {
+          stripFlashes[i] = { lv: st.level, until: Date.now() + 2300 };
           clearTimeout(stripFlashTimer);
-          stripFlashTimer = setTimeout(() => { stripFlash = null; try { if (lastViewKey === "game" && G) renderOwnedStrip(); } catch (e) {} }, 2350);
+          stripFlashTimer = setTimeout(() => {
+            const tNow = Date.now();
+            Object.keys(stripFlashes).forEach((k) => { if (stripFlashes[k].until <= tNow) delete stripFlashes[k]; });
+            try { if (lastViewKey === "game" && G) renderOwnedGrid(); } catch (e) {}
+          }, 2350);
         }
         lastCityLv[i] = st.level;
+        lastCityOwner[i] = st.owner || null;
         const bld = el.querySelector(".tt-tile-bld");
         if (bld) {
           /* v8.6 — LV0(토지)은 도시 상징 랜드마크를 그대로 두고 깃발·테두리·색 가격 바로 표시.
@@ -5505,7 +5561,7 @@
         el.classList.toggle("up", !!(st.tollMult && st.tollMult > 1));
         el.classList.toggle("down", !!(st.tollMult && st.tollMult < 1));
       }
-      renderOwnedStrip();
+      renderOwnedGrid();
       const tok = $("ttTokens");
       if (tok) {
         const byPos = {};
@@ -5935,7 +5991,7 @@
       const p = $("ttPop"); if (p) { p.hidden = true; p.classList.remove("show"); p.innerHTML = ""; }
       const m = $("ttModal"); if (m) m.hidden = true;
       lastReactionSeq = 0; lastPopSeq = 0; lastLevelUpSeq = 0; lastModalKey = ""; lastViewKey = "";
-      const os = $("ttOwnedStrip"); if (os) os.innerHTML = "";
+      const os = $("ttOwnedGrid"); if (os) { os.innerHTML = ""; os.style.removeProperty("--cols"); }
     } catch (e) {}
   }
   function reset() {
@@ -6090,7 +6146,7 @@
     _sprScan: () => { SpriteAnim.scan(); return SpriteAnim.state(); },
     /* v8.7 — 보유 금액 롤링 카운터·±금액 뱃지 검증 API */
     moneyRoller: () => MoneyRoller.state(),
-    _stripPid: (pid) => { setStripPid(pid); return true; },
+    _ownedGrid: () => { renderOwnedGrid(); return true; },
     tollPct: () => TOLL_PCT.slice(),
     calcToll: (idx) => calcToll(Number(idx)),
     hasBatchim: (w) => hasBatchim(w),
