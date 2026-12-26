@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.9: 🎯 머리 잘림 0 — 6인 24장 3D 원형 초상화를 0.86배로 줄여 흰 원 안에 여백 확보(HUD 동그란 아바타에서 머리·모자·헤드폰 절대 안 잘림 · 로비/순위표 공용 ?v=109) + 우승 모달 순위표 1~4위 아바타를 옛 2D 아이콘 → 3D 원형 초상화(portraits/{id}_joy.webp?v=109)로 통일 · 우승 포디움 스프라이트 상단 여백/overflow:visible 보강(6인 dance 전 프레임 머리 잘림 0px) · 🖼 세계여행 타일 금테를 나머지 5종과 1:1 크기로(그림 scale 1.20 · overflow visible · 양쪽 날개는 이웃 세금 타일/보드 가장자리 위로만) · ✈️ 지후 비행(전세 비행 필살기·지후의 모든 비행)에도 세계여행 비행기 컷인 재생(「✈️ 지후의 전세 비행 · ○○로 출발!」 · 필살기 컷인 종료 뒤 안전 재생 · 건너뛰기/자동 종료/동기화 그대로) · ?v=109 · update note v10.9(89)
    - v10.8: 🏆 특수 칸 6종 / 보드 10곳 전부 움직이는 럭셔리 황금 타일(출발·찬스·행운상자·세금·휴양지·세계여행 → 30프레임/3초 animated RGBA WebP · 중앙 금테 크롭 · 외곽 검은 배경 투명 · 144px 이내 204~318KB · 세계여행은 양쪽 날개 안 잘리게 144×119) + ✈️ 세계여행 시네마틱 컷인(비행 출발 0.36초 뒤 「✈️ ○○로 출발!」 자막 · 무음 H.264 world-travel-cutin.mp4 560×314 2.0초 faststart · 제트기 휙 효과음 · 탭/건너뛰기 스킵 · 포스터 폴백 · 착지 연출로 연결) · ?v=108 · update note v10.8(88)
    - v10.7: ✨ 출발·세계여행·찬스 칸을 럭셔리 타일 아트로 교체(tiles/{start,travel,chance}.webp · 외곽 배경 투명 RGBA WebP · 기존 이모지/글자 0 · object-fit contain 비율 유지 · 타일 보더/배경 제거로 이중 테두리 0) · 라운드 N/25 알약이 아랫줄 LV3 건물 돔 위로 6~10px 뜨도록 press-on 스택 하단 고정(.tt-lift) · ?v=107 · update note v10.7(87)
    - v10.6: 📐 세로 빈 틈 0 — 보유 땅 4열 리스트 높이를 줄 단위(2~9줄)로 먼저 배분하고 남는 세로 높이를 보드판이 100% 흡수(fitBoard: 가로 꽉 370×387 · 배너↔보드 3px · 보드↔작업표시줄 11px) · 로고 배너 슬림(98→64px · object-position 50% 68%) · 보유 땅 빈 줄은 옅은 유령 슬롯 · 짧은 화면(664/620)에서도 잘림 0 · ?v=106 · update note v10.6(86)
@@ -50,7 +51,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.8";
+  const VERSION = "10.9";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -168,19 +169,20 @@
   /* v10.8 — 🏆 특수 칸 6종 럭셔리 금테 타일 아트 — 30프레임/3초 animated RGBA WebP (중앙 금테 정사각 크롭 · 외곽 검은 배경 투명 · 144px 이내)
      · 출발·찬스·행운상자·세금·휴양지 = 둥근 금테 정사각 크롭 · 세계여행만 양쪽 날개 끝 안 잘리게 여유 크롭(144×119) */
   const TILE_ART = {
-    start:  "/traveltown/tiles/start.webp?v=108",
-    travel: "/traveltown/tiles/travel.webp?v=108",
-    chance: "/traveltown/tiles/chance.webp?v=108",
-    rest:   "/traveltown/tiles/rest.webp?v=108",
-    tax:    "/traveltown/tiles/tax.webp?v=108",
-    bonus:  "/traveltown/tiles/bonus.webp?v=108",
+    start:  "/traveltown/tiles/start.webp?v=109",
+    travel: "/traveltown/tiles/travel.webp?v=109",
+    chance: "/traveltown/tiles/chance.webp?v=109",
+    rest:   "/traveltown/tiles/rest.webp?v=109",
+    tax:    "/traveltown/tiles/tax.webp?v=109",
+    bonus:  "/traveltown/tiles/bonus.webp?v=109",
   };
   /* v10.8 — ✈️ 세계여행 시네마틱 컷인 (비행 출발 → 컷인 2.0초 → 착지) · 무음 H.264 MP4 faststart + 포스터 WebP */
   const TRAVEL_CUTIN = {
-    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=108",
-    webp: "/traveltown/fx/world-travel-cutin.webp?v=108",
+    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=109",
+    webp: "/traveltown/fx/world-travel-cutin.webp?v=109",
     at: 360,      /* 비행 시작(G.flight) 후 이만큼 보여 주고 컷인 등장 (이륙 장면) */
     ms: 2000,     /* 컷인 영상 길이(2.0초) — 끝나면 자동 페이드아웃 → 2.6초 착지 연출 */
+    longAt: 15,   /* v10.9 — 제목이 이 글자 수를 넘으면(.long) 작은 글씨로 한 줄에 맞춤(지후 전세 비행 문구) */
   };
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
@@ -228,7 +230,8 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=96";
+  const PORTRAIT_VER = "109";   /* v10.9 — 24장 전부 머리 여백 확보(0.86배 · 흰 원) 후 ?v=109 캐시 갱신 */
+  const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=" + PORTRAIT_VER;
   /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다
      v9.4 — 하나(hana)도 로비에서는 3D 원형 초상화(hana_joy)로 통일 → 로비 6인 100% 3D
      v9.6 — 하나·렌도 3D 전신 스프라이트가 생겨 로비에서도 6인 전원 3D 전신 움직이는 캔버스로 통일(해제) */
@@ -3638,7 +3641,9 @@
     const dur = window.__ttFast ? 260 : (reduced ? 900 : FLIGHT_MS);
     const hold = window.__ttFast ? 80 : FLIGHT_LAND_MS;
     const fseq = (G.flightSeq = (G.flightSeq || 0) + 1);
-    G.flight = { seq: fseq, pid: p.id, name: p.name, charId: p.charId, from: from, to: idx, dur: dur, at: Date.now() };
+    /* v10.9 — reason: "ult" = 지후 필살기 '전세 비행' · "travel" = 세계여행 칸 · 그 외(찬스 카드 등)는 "" → 컷인 제목·조건 판정에 사용(원격 동기화에도 함께 실려 감) */
+    const reason = o.reason || (TILES[from] && TILES[from].type === "travel" ? "travel" : "");
+    G.flight = { seq: fseq, pid: p.id, name: p.name, charId: p.charId, from: from, to: idx, dur: dur, at: Date.now(), reason: reason };
     pushLog(`✈️ ${p.name}, ${TILES[idx].name}(으)로 날아갑니다!`);
     publish();
     await sleep(dur + hold);
@@ -4018,7 +4023,7 @@
         pushLog(`✈️ 전세 비행! ${p.name}, ${TILES[idx].name}(으)로 즉시 이동! (이번 턴 통행료 면제)`);
         setEmotion(p, "joy");
         fx("travel");
-        await flyTo(p, idx, 0);
+        await flyTo(p, idx, 0, { reason: "ult" });   /* v10.9 — 지후 전세 비행도 비행기 컷인 */
       } else pushLog("✈️ 전세 비행! 목적지를 고르지 않아 이동하지 않았습니다.");
     } else if (cid === "hana") {
       /* 🛍️ 황금 쇼핑: 보유 땅 1곳 무료 +1단계 증축(없으면 건너뜀) + 30,000G */
@@ -7452,11 +7457,21 @@
   }
   /* ============================================================
      ✈️ v10.8 — 세계여행 시네마틱 컷인 (출발 → 컷인 2.0초 → 착지)
-       · G.flight.seq 가 새로 바뀌는 순간(로컬·원격 동기화) 세계여행 칸에서 출발한 비행이면
+       · G.flight.seq 가 새로 바뀌는 순간(로컬·원격 동기화) 아래 중 하나면
          0.36초 뒤 컷인 등장: 「✈️ ○○로 출발!」 자막 + world-travel-cutin.mp4(무음 playsinline) + 제트기 휙 효과음
+         ① 세계여행 칸에서 출발한 비행 ② ✈️ 지후(jihu)의 비행 — 전세 비행 필살기(reason==="ult") 포함
        · 2.0초 재생(또는 ended) → 페이드아웃 → 기존 2.6초 곡선 비행의 착지 연출로 자연스럽게 이어짐
        · 컷인 어디를 탭하거나 건너뛰기 버튼 → 즉시 닫기 · 영상 재생 실패 시 포스터 WebP 폴백
+       · v10.9 — 지후 전세 비행이면 제목 「✈️ 지후의 전세 비행 · ○○로 출발!」 · 필살기 컷인(#ttUlt)이 열려 있으면
+         닫힌 뒤에만 재생해 두 컷인이 겹치지 않음
   ============================================================ */
+  function travelCutinQualifies(f) {
+    if (!f || !TILES[f.to] || !TILES[f.from]) return false;
+    if (TILES[f.from].type === "travel") return true;              /* ① 세계여행 칸 출발 */
+    if (f.reason === "ult" && f.charId === "jihu") return true;   /* ②-1 ✈️ 지후 필살기 '전세 비행' */
+    if (f.charId === "jihu") return true;                         /* ②-2 ✈️ 지후의 모든 비행(찬스 해외여행 등) */
+    return false;
+  }
   function travelCutinHide(skipped) {
     clearTimeout(cutinShowTimer); clearTimeout(cutinEndTimer);
     if (!cutinOpen) return;
@@ -7475,16 +7490,26 @@
   function travelCutinShow(f) {
     const el = $("ttCutin"), v = $("ttCutinVideo"), img = $("ttCutinPoster"), t = $("ttCutinTitle"), s = $("ttCutinSub"), sk = $("ttCutinSkip");
     if (!el || !f || !TILES[f.to] || !TILES[f.from]) return false;
-    if (TILES[f.from].type !== "travel") return false;   /* 세계여행 칸에서 출발한 비행만 */
-    const dest = TILES[f.to];
+    if (!travelCutinQualifies(f)) return false;   /* 세계여행 칸 출발 · 지후의 비행(전세 비행 필살기 포함)만 */
+    const dest = TILES[f.to], origin = TILES[f.from];
+    const jihuUlt = (f.reason === "ult" && f.charId === "jihu");
+    const jihuFly = (f.charId === "jihu" && origin.type !== "travel");
     clearTimeout(cutinShowTimer); clearTimeout(cutinEndTimer); clearTimeout(cutinHideTimer);
     el.hidden = false;
     el.classList.remove("out", "fallback");
     el.classList.add("show");
     el.dataset.seq = String(f.seq || 0);
+    el.dataset.kind = jihuUlt ? "jihu-ult" : (jihuFly ? "jihu-fly" : "travel");
     lastCutinSeq = f.seq || 0;
-    if (t) { t.textContent = `✈️ ${dest.name}${josaRo(dest.name)} 출발!`; t.classList.remove("in"); void t.offsetWidth; t.classList.add("in"); }
-    if (s) s.textContent = `${f.name}의 세계여행 · ${TILES[f.from].name} → ${dest.name}`;
+    if (t) {
+      const title = jihuUlt ? `✈️ 지후의 전세 비행 · ${dest.name}${josaRo(dest.name)} 출발!` : `✈️ ${dest.name}${josaRo(dest.name)} 출발!`;
+      t.textContent = title;
+      t.classList.toggle("long", title.length > TRAVEL_CUTIN.longAt);
+      t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
+    }
+    if (s) s.textContent = jihuUlt
+      ? `${f.name}의 필살기 · ${origin.name} → ${dest.name}`
+      : (jihuFly ? `${f.name}의 비행 · ${origin.name} → ${dest.name}` : `${f.name}의 세계여행 · ${origin.name} → ${dest.name}`);
     if (sk) sk.hidden = false;
     if (v && img) {
       img.src = TRAVEL_CUTIN.webp; img.hidden = true;
@@ -7504,19 +7529,23 @@
     try { PlaneAudio.play("fly"); } catch (e) {}
     /* 영상 ended 가 안 오는 환경(포스터 폴백 등) 대비 안전 타이머 */
     cutinEndTimer = setTimeout(() => { try { travelCutinHide(false); } catch (e) {} }, TRAVEL_CUTIN.ms + 120);
-    travelCutinLog.push({ seq: f.seq, pid: f.pid, from: f.from, to: f.to, name: f.name, dest: dest.name, title: t ? t.textContent : "", sub: s ? s.textContent : "", at: Date.now(), media: TRAVEL_CUTIN.mp4 });
+    travelCutinLog.push({ seq: f.seq, pid: f.pid, from: f.from, to: f.to, name: f.name, dest: dest.name, charId: f.charId || "", reason: f.reason || "", kind: jihuUlt ? "jihu-ult" : (jihuFly ? "jihu-fly" : "travel"), title: t ? t.textContent : "", sub: s ? s.textContent : "", at: Date.now(), media: TRAVEL_CUTIN.mp4 });
     if (travelCutinLog.length > 40) travelCutinLog.shift();
     return true;
   }
   function travelCutinTrigger(f) {
     if (!f || window.__ttFast) return;
+    if (!travelCutinQualifies(f)) return;   /* v10.9 — 조건 밖 비행이면 타이머도 걸지 않음 */
     const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (reduced) return;
     clearTimeout(cutinShowTimer);
-    cutinShowTimer = setTimeout(() => {
+    const waitAndShow = () => {
       if (!G || !G.flight || G.flight.seq !== f.seq) return;
+      /* v10.9 — ⚡ 필살기 컷인(#ttUlt)이 아직 열려 있으면 닫힌 뒤에 재생(두 컷인 겹침 0) */
+      if (G.ult) { cutinShowTimer = setTimeout(waitAndShow, 150); return; }
       try { travelCutinShow(G.flight); } catch (e) {}
-    }, TRAVEL_CUTIN.at);
+    };
+    cutinShowTimer = setTimeout(waitAndShow, TRAVEL_CUTIN.at);
   }
   function travelCutinReset() {
     clearTimeout(cutinShowTimer); clearTimeout(cutinHideTimer); clearTimeout(cutinEndTimer);
@@ -8074,7 +8103,7 @@
         const med = ["🥇", "🥈", "🥉", "4️⃣"][i] || (i + 1) + "위";
         rh += `<div class="tt-rank-row ${r.pid === G.winnerId ? "win" : ""} ${r.bankrupt ? "dead" : ""}">
           <span class="tt-rank-med">${med}</span>
-          <img class="tt-rank-av" src="${icon(r.charId)}" alt="">
+          <img class="tt-rank-av" src="${portraitUrl(r.charId, "joy")}" alt="">
           <span class="tt-rank-name">${escapeHtml(r.name)}${r.isBot ? " 🤖" : ""}${r.bankrupt ? " 💀" : ""}</span>
           <span class="tt-rank-worth"><b>${fmt(r.worth)}</b><small>🏙${r.cities} · 현금 ${fmt(r.money)}</small></span>
         </div>`;
@@ -8082,7 +8111,7 @@
       body.innerHTML = `<div class="tt-podium">
         <div class="tt-podium-crown">🏆</div>
         ${w ? (SPR_CHARS.includes(w.charId)
-          ? `<span class="tt-podium-av jihu-av" data-tt-jihu="dance">${charCanvasHtml(w.charId, "dance", { t0: overShownAt, where: "podium", aria: "우승" })}</span><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`
+          ? `<span class="tt-podium-av jihu-av" data-tt-jihu="dance" data-winner="${escapeHtml(w.charId)}">${charCanvasHtml(w.charId, "dance", { t0: overShownAt, where: "podium", aria: "우승" })}</span><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`
           : `<img class="tt-podium-av eanim-joy" data-eanim="joy" data-char="${escapeHtml(w.charId || "jihu")}" data-expr0="joy3" data-frame="joy3" data-t0="${overShownAt}" data-eanim-where="podium" src="${exprImg(w.charId, "joy3")}" alt=""><div class="tt-podium-name">${escapeHtml(w.name)} 최종 우승!</div><div class="tt-podium-worth">총 자산 ${fmt(netWorth(w))}</div>`)
           : `<div class="tt-podium-name">게임 종료</div>`}
         <div class="tt-ranking">${rh}</div>

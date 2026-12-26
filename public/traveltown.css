@@ -3024,3 +3024,26 @@ body.tt-window-open .office-helper { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .tt-cutin-screen, .tt-cutin-title.in { animation: none !important; }
 }
+
+/* ============================================================
+   v10.9 — 🖼 세계여행 타일 금테 크기 통일 + 🎯 머리 잘림 0 + ✈️ 지후 비행 컷인
+   · travel.webp(144×119 · 금테 121×117 + 양쪽 날개)은 object-fit contain 이라
+     정사각형 타일(34×40) 안에서 금테가 28.4×27.7로만 그려져 나머지 5종(금테 34×34)보다
+     약 20% 작아 보였다 → 그림만 1.20배 확대(390×844 실측: 금테 35.0×34.0 vs 출발·휴양지·행운상자 34.0×33.5) · 컨테이너는 그대로(레이아웃 0)
+   · 날개가 타일 밖으로 약 3.4px씩만 튀어나오도록 overflow: visible(왼쪽은 세금 타일 가장자리 · 오른쪽은 보드 여백)
+   · z-index 6: 이웃 타일·토큰(40)·비행 레이어(45) 아래를 지키고 날개만 경계 위로
+============================================================ */
+.tt-board .tt-tile.tt-t-art.tt-t-travel { overflow: visible; z-index: 6; }
+.tt-board .tt-tile.tt-t-art.tt-t-travel .tt-tile-art { transform: scale(1.20); transform-origin: 50% 50%; }
+
+/* 🎯 머리/모자/헤드폰 잘림 0 — 우승 포디움 캐릭터는 위·아래 여유를 더 주고(박스 안쪽 패딩)
+   내용은 넘쳐도 절대 자르지 않는다(canvas 240×240 셀 안 상단 여백 최소 16px → 108px 표시에서 7.2px · 6인 15프레임 실측 최소 7.45px) */
+.tt-podium-av.jihu-av { overflow: visible !important; padding: 2px; }
+.tt-podium-av.jihu-av .jihu-canvas { width: 100%; height: 100%; display: block; }
+/* 순위표 1~4위 아바타 = 3D 원형 초상화(joy · 흰 원 ?v=109) — 동그랗게 꽉 채워도 머리 잘림 0 */
+.tt-rank-av { object-fit: cover; object-position: 50% 50%; background: #f8f8f8; }
+.tt-rank-row.win .tt-rank-av { border-color: #ffb81c; }
+
+/* ✈️ 지후 전세 비행 제목 「✈️ 지후의 전세 비행 · ○○로 출발!」 처럼 길어지면 작은 글씨로 한 줄 맞춤 */
+.tt-cutin-title { max-width: 100%; text-align: center; }
+.tt-cutin-title.long { font-size: clamp(14px, 4.2vw, 22px); letter-spacing: -.2px; }
