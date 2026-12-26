@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.1: 🌀 출발 스플래시(게임 시작 직후 트래블타운/세계여행 출발!/N명 출발!) 배경을 사용자가 만든 워프 터널 동영상(warp-intro-v111.mp4 · 540×960 · 10초 · H.264 faststart 2.05MB · 원본 AAC 48k stereo 그대로 · 우하단 Gemini 별표 워터마크만 크롭)으로 교체 — 영상 자체 오디오 재생(게임 시작 클릭 제스처 안에서 play() · window.__win98Muted면 muted · 소리 포함 재생 거부 시 음소거 재생+탭으로 즉시 사운드 해제 · 영상 실패 시 기존 캔버스 워프 폴백) · 스플래시 동안 BGM 완전 정지(Bgm.setSplashHold → 일시정지) · 보드 진입(자동 9.8초 또는 3.5초 이후 탭/건너뛰기) 순간 영상 정지 + ingame BGM 처음부터 재생 · 첫 턴 시작은 워프 종료 콜백(Warp.whenDone) · ?v=111 · update note v11.1(91)
    - v11.0: 🖼 세계여행 타일 금테 1:1 정확 정합 — travel.webp 실측 금테(30프레임 중앙값 124×119px · 캔버스 144×119)를 출발·찬스·세금·휴양지·행운상자(금테 144×143~144 = 캔버스 전체)와 같은 타일폭×타일폭 정사각형으로 배치(절대 중앙 · width 116.13% = 144/124 · aspect-ratio 144/124 · object-fit fill 로 세로 4.3% 미세 보정) · v10.9 transform scale(1.20) 제거 · 날개는 좌우 2.7px만 타일 밖(overflow visible · z-index 6) · ?v=110 · update note v11.0(90)
    - v10.9: 🎯 머리 잘림 0 — 6인 24장 3D 원형 초상화를 0.86배로 줄여 흰 원 안에 여백 확보(HUD 동그란 아바타에서 머리·모자·헤드폰 절대 안 잘림 · 로비/순위표 공용 ?v=109) + 우승 모달 순위표 1~4위 아바타를 옛 2D 아이콘 → 3D 원형 초상화(portraits/{id}_joy.webp?v=109)로 통일 · 우승 포디움 스프라이트 상단 여백/overflow:visible 보강(6인 dance 전 프레임 머리 잘림 0px) · 🖼 세계여행 타일 금테를 나머지 5종과 1:1 크기로(그림 scale 1.20 · overflow visible · 양쪽 날개는 이웃 세금 타일/보드 가장자리 위로만) · ✈️ 지후 비행(전세 비행 필살기·지후의 모든 비행)에도 세계여행 비행기 컷인 재생(「✈️ 지후의 전세 비행 · ○○로 출발!」 · 필살기 컷인 종료 뒤 안전 재생 · 건너뛰기/자동 종료/동기화 그대로) · ?v=109 · update note v10.9(89)
    - v10.8: 🏆 특수 칸 6종 / 보드 10곳 전부 움직이는 럭셔리 황금 타일(출발·찬스·행운상자·세금·휴양지·세계여행 → 30프레임/3초 animated RGBA WebP · 중앙 금테 크롭 · 외곽 검은 배경 투명 · 144px 이내 204~318KB · 세계여행은 양쪽 날개 안 잘리게 144×119) + ✈️ 세계여행 시네마틱 컷인(비행 출발 0.36초 뒤 「✈️ ○○로 출발!」 자막 · 무음 H.264 world-travel-cutin.mp4 560×314 2.0초 faststart · 제트기 휙 효과음 · 탭/건너뛰기 스킵 · 포스터 폴백 · 착지 연출로 연결) · ?v=108 · update note v10.8(88)
@@ -52,7 +53,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.0";
+  const VERSION = "11.1";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -170,17 +171,17 @@
   /* v10.8 — 🏆 특수 칸 6종 럭셔리 금테 타일 아트 — 30프레임/3초 animated RGBA WebP (중앙 금테 정사각 크롭 · 외곽 검은 배경 투명 · 144px 이내)
      · 출발·찬스·행운상자·세금·휴양지 = 둥근 금테 정사각 크롭 · 세계여행만 양쪽 날개 끝 안 잘리게 여유 크롭(144×119) */
   const TILE_ART = {
-    start:  "/traveltown/tiles/start.webp?v=110",
-    travel: "/traveltown/tiles/travel.webp?v=110",
-    chance: "/traveltown/tiles/chance.webp?v=110",
-    rest:   "/traveltown/tiles/rest.webp?v=110",
-    tax:    "/traveltown/tiles/tax.webp?v=110",
-    bonus:  "/traveltown/tiles/bonus.webp?v=110",
+    start:  "/traveltown/tiles/start.webp?v=111",
+    travel: "/traveltown/tiles/travel.webp?v=111",
+    chance: "/traveltown/tiles/chance.webp?v=111",
+    rest:   "/traveltown/tiles/rest.webp?v=111",
+    tax:    "/traveltown/tiles/tax.webp?v=111",
+    bonus:  "/traveltown/tiles/bonus.webp?v=111",
   };
   /* v10.8 — ✈️ 세계여행 시네마틱 컷인 (비행 출발 → 컷인 2.0초 → 착지) · 무음 H.264 MP4 faststart + 포스터 WebP */
   const TRAVEL_CUTIN = {
-    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=110",
-    webp: "/traveltown/fx/world-travel-cutin.webp?v=110",
+    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=111",
+    webp: "/traveltown/fx/world-travel-cutin.webp?v=111",
     at: 360,      /* 비행 시작(G.flight) 후 이만큼 보여 주고 컷인 등장 (이륙 장면) */
     ms: 2000,     /* 컷인 영상 길이(2.0초) — 끝나면 자동 페이드아웃 → 2.6초 착지 연출 */
     longAt: 15,   /* v10.9 — 제목이 이 글자 수를 넘으면(.long) 작은 글씨로 한 줄에 맞춤(지후 전세 비행 문구) */
@@ -231,7 +232,7 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const PORTRAIT_VER = "110";   /* v11.0 — 캐시 일괄 갱신(?v=110 · v10.9의 머리 여백 확보 0.86배 · 흰 원 24장 그대로) */
+  const PORTRAIT_VER = "111";   /* v11.1 — 캐시 일괄 갱신(?v=111 · v11.0과 같은 초상화 24장 그대로) */
   const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=" + PORTRAIT_VER;
   /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다
      v9.4 — 하나(hana)도 로비에서는 3D 원형 초상화(hana_joy)로 통일 → 로비 6인 100% 3D
@@ -2125,6 +2126,7 @@
     let duck = 1, duckTimer = null;   /* v7.8 — 워프 오프닝 동안 잠깐 볼륨을 낮췄다가 되돌림 */
     let track = "theme";       /* v7.9 — 지금 틀어야 하는 트랙: theme(랜딩·로비) | ingame(본판) */
     let xfadeTimer = null;
+    let splashHold = false;    /* v11.1 — 워프 출발 스플래시 동안 BGM 완전 정지(동영상 소리만 들리게) */
     const log = [];
     try { userMuted = localStorage.getItem("tt_bgm_muted") === "1"; } catch {}
     try { const v = parseFloat(localStorage.getItem("tt_bgm_vol")); if (isFinite(v) && v >= 0 && v <= 1) vol = v; } catch {}
@@ -2132,7 +2134,7 @@
     const isGlobalMuted = () => !!window.__win98Muted;
     const winOpen = () => win.classList.contains("open");
     const pageHidden = () => !!document.hidden;
-    const enabled = () => want && !userMuted && !isGlobalMuted() && winOpen() && !pageHidden();
+    const enabled = () => want && !userMuted && !isGlobalMuted() && winOpen() && !pageHidden() && !splashHold;
     const curPlayer = () => players[track] || null;   /* 없으면 null (ensurePlayer가 만들어 줌) */
     const curAudio = () => { const p = players[track]; return p ? p.el : null; };
 
@@ -2270,6 +2272,21 @@
       updateUI();
     }
     function start() { want = true; apply(); }
+    /* v11.1 — 출발 스플래시 동안 BGM 정지(일시정지) → 스플래시 종료 순간 해제되면 ingame 트랙이 처음부터 재생 */
+    function setSplashHold(on) {
+      const next = !!on;
+      if (splashHold === next) return splashHold;
+      splashHold = next;
+      note(splashHold ? "splash-hold" : "splash-release");
+      if (splashHold) {
+        Object.keys(players).forEach((n) => { const el = players[n].el; if (!el.paused) { try { el.pause(); } catch {} } });
+        applyGains();
+        updateUI();
+      } else {
+        apply();
+      }
+      return splashHold;
+    }
     function stop() {
       want = false;
       Object.keys(players).forEach((n) => { const el = players[n].el; if (!el.paused) { try { el.pause(); } catch {} } });
@@ -2315,7 +2332,7 @@
         playing: !!(a && !a.paused), paused: a ? a.paused : true,
         currentTime: a ? +(a.currentTime || 0).toFixed(2) : 0,
         duration: a && isFinite(a.duration) ? +(a.duration || 0).toFixed(2) : 0,
-        loop: a ? !!a.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(),
+        loop: a ? !!a.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(), splashHold: splashHold,
         winOpen: winOpen(), pageHidden: pageHidden(), crossfading: !!xfadeTimer,
         fades: fades,
         audible: !!(a && !a.paused && !a.muted && a.volume > 0),
@@ -2342,7 +2359,7 @@
       }
       if (wrap) wrap.classList.toggle("muted", off);
     }
-    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, setTrack, syncGlobalMuted, state, updateUI,
+    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, setTrack, setSplashHold, syncGlobalMuted, state, updateUI,
       log: () => log.slice(), source: BGM_SRC, ingameSource: BGM_INGAME_SRC, tracks: BGM_TRACKS, defaultVolume: BGM_DEFAULT_VOL };
   })();
   /* 전역 소리 끔(desktop.js의 sfxBtn → window.__win98Muted)을 즉시 감지 */
@@ -2415,14 +2432,25 @@
        · 색감: 컨셉아트(204C3C75)의 깊은 우주 남색 → 보라/마젠타 → 시안/파랑 → 눈부신 흰색 코어
        · window.__win98Muted 존중 · prefers-reduced-motion 이면 정지 타이틀만 · BGM 더킹
   ============================================================ */
-  const WARP_MS = 2750;
+  const WARP_MS = 2750;         /* v11.1 — 캔버스 폴백(동영상 로드 실패 시) 길이 */
   const WARP_SNAP_T = 400;      /* 모든 별이 소실점에서 광선으로 터지는 순간 */
   const WARP_TITLE_T = 1550;    /* 타이틀 펀치인 */
   const WARP_FLASH_T = 2350;    /* 중앙 보라-화이트 플래시 시작 */
-  const WARP_SKIP_AT = 650;     /* 건너뛰기 버튼 표시 시점 */
+  const WARP_CANVAS_SKIP_AT = 650;   /* 캔버스 폴백 건너뛰기 표시 시점 */
+  /* v11.1 — 사용자가 만든 워프 터널 동영상(10초 · 540×960 · 원본 오디오 그대로)을 출발 스플래시 배경·소리로 사용
+     · 우하단 Gemini 별표 워터마크만 크롭(572×1017 → 540×960, 9:16 유지) · H.264 faststart 2.05MB · AAC 48k stereo는 원본 그대로 */
+  const WARP_VIDEO_SRC = "/traveltown/warp/warp-intro-v111.mp4?v=111";
+  const WARP_VIDEO_POSTER = "/traveltown/warp/warp-intro-v111-poster.webp?v=111";
+  const WARP_VIDEO_MS = 9800;        /* 자동 종료 — 10초 원본의 하이라이트(에너지 코어·번개)까지 재생 */
+  const WARP_VIDEO_FADE = 900;       /* 종료 직전 0.9초 영상 음량 페이드아웃(뚝 끊김 0) */
+  const WARP_VIDEO_REDUCED_MS = 1500;/* prefers-reduced-motion: 포스터 정지 화면 + 타이틀 */
+  const WARP_TITLE_DELAY = 120;      /* 영상 첫 프레임 위로 타이틀 펀치인 */
+  const WARP_SKIP_AT = 3500;         /* v11.1 — 건너뛰기 버튼·탭 스킵 허용 시점(최소 3.5초 이후) */
   const Warp = (function () {
-    let active = false, startedAt = 0, raf = 0, hideTimer = 0, skipTimer = 0, restoreTimer = 0, endTimer = 0;
+    let active = false, startedAt = 0, raf = 0, hideTimer = 0, skipTimer = 0, restoreTimer = 0, endTimer = 0, titleTimer = 0;
     let reduced = false, skipped = false, phase = "idle", frames = 0;
+    /* v11.1 — mode: "video"(기본) · "canvas"(동영상 실패 시 폴백) */
+    let mode = "", vid = null, videoBlocked = false, videoErr = false, videoDurMs = WARP_VIDEO_MS, doneCbs = [];
     let canvas = null, ctx = null, W = 0, H = 0, dpr = 1, inited = false;
     let stars = [], lastNow = 0, lastT = 0, flashVal = 0, vpX = 0, vpY = 0, focal = 1, maxR = 1;
     let ac = null, audioMaster = null;
@@ -2870,11 +2898,42 @@
       box.innerHTML = `<span class="tt-warp-pavs">${imgs}</span><span class="tt-warp-pcount">${pids.length}명 출발!</span>`;
     }
 
+    function skipAtMs() { return mode === "canvas" ? WARP_CANVAS_SKIP_AT : WARP_SKIP_AT; }
+
+    function recordVideoAudio(played, ev) {
+      const rec = { at: Date.now(), played: !!played, muted: !!window.__win98Muted, reduced: reduced, video: true, events: [ev || "video-audio"] };
+      audioLog.push(rec); if (audioLog.length > 30) audioLog.shift();
+      lastAudio = rec;
+      return rec;
+    }
+
+    /* v11.1 — 폴백: 동영상을 못 쓸 때 기존 캔버스 하이퍼스페이스 워프(2.75초) */
+    function startCanvas(w) {
+      mode = "canvas";
+      videoDurMs = WARP_MS;
+      if (w) { w.classList.remove("video-mode"); w.classList.add("canvas-mode"); }
+      phase = reduced ? "reduced" : "anticipation";
+      startedAt = performance.now(); lastNow = startedAt; frames = 0;
+      note("canvas-fallback");
+      if (reduced) {
+        phase = "reduced"; note("reduced-motion");
+        skipTimer = setTimeout(() => { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); }, 250);
+        endTimer = setTimeout(() => finish(), 950);
+        return;
+      }
+      warpAudioStart();
+      resize();
+      initStars();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+      skipTimer = setTimeout(() => { if (active) { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); note("skip-visible"); } }, WARP_CANVAS_SKIP_AT);
+    }
+
     function trigger() {
       if (active || window.__ttFast) { if (window.__ttFast) note("skip-fastmode"); return false; }
       const w = el("ttWarp"); if (!w) return false;
-      clearTimeout(hideTimer); clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
-      active = true; skipped = false; frames = 0; flashVal = 0;
+      clearTimeout(hideTimer); clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer); clearTimeout(titleTimer);
+      active = true; skipped = false; frames = 0; flashVal = 0; mode = ""; videoBlocked = false;
       reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       startedAt = performance.now(); lastNow = startedAt; phase = reduced ? "reduced" : "anticipation";
       note("start", { reduced: reduced, players: G && G.order ? G.order.length : 0 });
@@ -2889,37 +2948,116 @@
       void w.offsetWidth;
       w.classList.add("show");
 
-      /* BGM 잠깐 더킹 → 플래시 직전에 다시 올림 */
-      try { Bgm.setDuck(0.16, 130); } catch {}
-      restoreTimer = setTimeout(() => { if (active) { try { Bgm.setDuck(1, 300); } catch {} } }, WARP_FLASH_T - 120);
+      /* v11.1 — 출발 스플래시 동안 BGM 완전 정지(게임 BGM은 보드 진입 순간 처음부터) */
+      try { Bgm.setSplashHold(true); } catch {}
+      try { Bgm.setDuck(0, 0); } catch {}
 
-      warpAudioStart();
+      /* 동영상이 없거나 로드 실패면 기존 캔버스 워프로 폴백 */
+      if (!vid || videoErr || (vid.error && vid.error.code)) { startCanvas(w); return true; }
+
+      mode = "video"; videoDurMs = reduced ? WARP_VIDEO_REDUCED_MS : WARP_VIDEO_MS;
+      w.classList.add("video-mode"); w.classList.remove("canvas-mode");
 
       if (reduced) {
-        phase = "reduced";
-        note("reduced-motion");
-        skipTimer = setTimeout(() => { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); }, 250);
-        endTimer = setTimeout(() => finish(), 950);
+        /* 모션 줄이기: 포스터 정지 화면 + 타이틀만 */
+        try { vid.pause(); vid.currentTime = 0; vid.muted = true; vid.volume = 0; } catch {}
+        const t0 = el("ttWarpTitle"); if (t0) t0.classList.add("in");
+        phase = "reduced"; note("reduced-motion"); recordVideoAudio(false, "reduced-poster");
+        endTimer = setTimeout(() => finish(), WARP_VIDEO_REDUCED_MS);
         return true;
       }
 
-      resize();
-      initStars();
+      /* 타이틀 펀치인 (영상 첫 프레임 위로) */
+      titleTimer = setTimeout(() => { if (active && mode === "video") { const t2 = el("ttWarpTitle"); if (t2) { t2.classList.remove("in"); void t2.offsetWidth; t2.classList.add("in"); } note("title-show"); } }, WARP_TITLE_DELAY);
+
+      /* v11.1 — 동영상 자체 오디오: 게임 시작 클릭 제스처 안에서 동기 재생(전역 음소거면 muted) */
+      try { vid.pause(); vid.currentTime = 0; vid.playsInline = true; } catch {}
+      try { vid.muted = !!window.__win98Muted; vid.volume = 1; } catch {}
+      let pr = null;
+      try { pr = vid.play(); } catch (e) { note("video-play-throw", { err: String(e) }); }
+      if (pr && pr.then) {
+        pr.then(() => {
+          if (!active || mode !== "video") return;
+          note("video-start", { muted: !!vid.muted });
+          recordVideoAudio(!vid.muted, "video-audio");
+        }).catch((err) => {
+          if (!active || mode !== "video") return;
+          /* iOS Safari 자동재생 정책: 소리 포함 재생이 거부되면 음소거로 계속 재생 + 화면 탭 시 즉시 사운드 해제 */
+          note("video-blocked", { err: String((err && err.name) || err) });
+          videoBlocked = true;
+          try { vid.muted = true; } catch {}
+          recordVideoAudio(false, "video-audio-blocked-muted");
+          let pr2 = null;
+          try { pr2 = vid.play(); } catch (e2) {}
+          if (pr2 && pr2.then) pr2.catch(() => { if (active && mode === "video") startCanvas(el("ttWarp")); });
+        });
+      } else {
+        note("video-start", { muted: !!vid.muted });
+        recordVideoAudio(!vid.muted, "video-audio");
+      }
+
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(frame);
-      skipTimer = setTimeout(() => { if (active) { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); note("skip-visible"); } }, WARP_SKIP_AT);
+      raf = requestAnimationFrame(frameVideo);
+      /* 건너뛰기 버튼·탭 스킵은 최소 3.5초 이후 */
+      skipTimer = setTimeout(() => { if (active && mode === "video") { const ww = el("ttWarp"); if (ww) ww.classList.add("skip-on"); note("skip-visible"); } }, WARP_SKIP_AT);
       return true;
+    }
+
+    /* v11.1 — 동영상 모드 프레임 루프: 종료 직전 음량 페이드아웃 · 전역 음소거 동기 · 자동 종료 */
+    function frameVideo(now) {
+      if (!active || mode !== "video") return;
+      const t = performance.now() - startedAt;
+      const ph = t < WARP_TITLE_DELAY + 200 ? "anticipation" : t < WARP_VIDEO_MS - WARP_VIDEO_FADE ? "tunnel" : "exit";
+      if (ph !== phase) { phase = ph; note("phase:" + ph); }
+      if (vid) {
+        const gm = !!window.__win98Muted;
+        if (!videoBlocked && vid.muted !== gm) { try { vid.muted = gm; note(gm ? "video-mute" : "video-unmute-global"); } catch {} }
+        const rem = videoDurMs - t;
+        if (!vid.muted) { try { vid.volume = Math.max(0, Math.min(1, rem / WARP_VIDEO_FADE)); } catch {} }
+        if (t >= videoDurMs || vid.ended) { note("timeline-end"); finish(); return; }
+      }
+      frames++;
+      raf = requestAnimationFrame(frameVideo);
+    }
+
+    /* iOS 폴백: 음소거로 시작된 영상 — 화면을 탭하면 즉시 사운드 해제 */
+    function unmuteVideo() {
+      if (!vid) return false;
+      if (window.__win98Muted) { videoBlocked = false; return false; }
+      try { vid.muted = false; vid.volume = 1; } catch {}
+      let pr = null;
+      try { pr = vid.play(); } catch {}
+      const done = () => { videoBlocked = false; note("video-unmuted", { t: +(vid.currentTime || 0).toFixed(2) }); recordVideoAudio(true, "video-audio-unmuted-tap"); };
+      if (pr && pr.then) pr.then(done).catch(() => {});
+      else done();
+      return true;
+    }
+
+    function onStageTap() {
+      if (!active || reduced) return;
+      if (mode === "video" && videoBlocked && vid && vid.muted) { unmuteVideo(); return; }
+      if (performance.now() - startedAt >= skipAtMs()) skip();
     }
 
     function finish() {
       if (!active) return;
       active = false; phase = "done";
       cancelAnimationFrame(raf); raf = 0;
-      clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer);
-      try { Bgm.setDuck(1, 220); } catch {}
+      clearTimeout(skipTimer); clearTimeout(restoreTimer); clearTimeout(endTimer); clearTimeout(titleTimer);
+      const wasMode = mode;
+      if (wasMode === "video") {
+        if (vid) {
+          note("video-stop", { at: +(vid.currentTime || 0).toFixed(2), muted: !!vid.muted });
+          try { vid.pause(); vid.volume = 1; } catch {}
+        }
+      } else {
+        warpAudioStop(skipped);
+      }
+      /* v11.1 — 보드 진입 순간: 게임 BGM(ingame)을 처음부터 재생 + 스플래시 정지 해제 */
       try { Bgm.setTrack("ingame"); } catch {}
-      warpAudioStop(skipped);
-      note("finish", { skipped: skipped, frames: frames });
+      try { Bgm.setSplashHold(false); } catch {}
+      try { Bgm.setDuck(1, 260); } catch {}
+      note("finish", { skipped: skipped, frames: frames, mode: wasMode });
       const w = el("ttWarp");
       if (w && !w.hidden) {
         w.classList.remove("skip-on");
@@ -2931,9 +3069,18 @@
           if (ctx) { try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); } catch {} }
           const shk = el("ttWarpShake"); if (shk) shk.style.transform = "translate(0,0)";
           const fEl = el("ttWarpFlash"); if (fEl) fEl.style.opacity = "0";
+          if (vid) { try { vid.currentTime = 0; } catch {} }
           note("hidden");
         }, wait);
       }
+      /* 스플래시 종료 대기 콜백(첫 턴 시작 등) */
+      const cbs = doneCbs.splice(0, doneCbs.length);
+      cbs.forEach((cb) => { try { cb({ skipped: skipped, mode: wasMode }); } catch (e) { console.warn("warp done cb", e); } });
+    }
+    function whenDone(cb) {
+      if (typeof cb !== "function") return;
+      if (active) { doneCbs.push(cb); return; }
+      setTimeout(cb, 0);
     }
     function skip() {
       if (!active || skipped) return false;
@@ -2941,10 +3088,18 @@
       finish();
       return true;
     }
-    /* v8.4 검증용: 워프 타임라인을 ms 시점에서 결정적으로 정지시켜 한 프레임을 그린다 */
+    /* v8.4 검증용: 워프 타임라인을 ms 시점에서 결정적으로 정지시켜 한 프레임을 그린다 (v11.1 동영상 모드: 해당 시점 프레임으로 정지) */
     function freeze(ms) {
       if (!active || reduced) return false;
       cancelAnimationFrame(raf); raf = 0;
+      if (mode === "video") {
+        const tv = Math.max(0, Math.min(videoDurMs - 1, Number(ms) || 0));
+        if (vid) { try { vid.pause(); vid.currentTime = tv / 1000; } catch {} }
+        phase = tv < WARP_TITLE_DELAY + 200 ? "anticipation" : tv < WARP_VIDEO_MS - WARP_VIDEO_FADE ? "tunnel" : "exit";
+        frames++;
+        note("freeze", { t: Math.round(tv), mode: "video" });
+        return true;
+      }
       initStars();
       const t = Math.max(0, Math.min(WARP_MS - 1, Number(ms) || 0));
       const tau = Math.max(0, (t - WARP_SNAP_T) / 1000);
@@ -2979,29 +3134,48 @@
       inited = true;
       canvas = el("ttWarpCanvas");
       try { ctx = canvas ? canvas.getContext("2d") : null; } catch { ctx = null; }
+      vid = el("ttWarpVideo");
+      if (vid) {
+        try { if (!vid.getAttribute("src")) vid.setAttribute("src", WARP_VIDEO_SRC); } catch {}
+        vid.addEventListener("error", () => { videoErr = true; note("video-error", { code: vid.error ? vid.error.code : 0 }); });
+        vid.addEventListener("ended", () => { if (active && mode === "video") { note("video-ended"); finish(); } });
+        vid.addEventListener("loadedmetadata", () => { note("video-meta", { dur: isFinite(vid.duration) ? +vid.duration.toFixed(2) : 0, w: vid.videoWidth, h: vid.videoHeight }); });
+        vid.addEventListener("playing", () => { note("video-playing", { muted: !!vid.muted, t: +(vid.currentTime || 0).toFixed(2) }); });
+      }
       const sk = el("ttWarpSkip");
-      if (sk) sk.addEventListener("click", (e) => { e.stopPropagation(); if (performance.now() - startedAt >= WARP_SKIP_AT) skip(); });
+      if (sk) sk.addEventListener("click", (e) => { e.stopPropagation(); if (active && performance.now() - startedAt >= skipAtMs()) skip(); });
       const st = el("ttWarpStage");
-      if (st) st.addEventListener("click", () => { if (active && !reduced && performance.now() - startedAt >= WARP_SKIP_AT) skip(); });
-      window.addEventListener("resize", () => { if (active && !reduced) resize(); });
+      if (st) st.addEventListener("click", onStageTap);
+      window.addEventListener("resize", () => { if (active && mode === "canvas" && !reduced) resize(); });
     }
     function state() {
       const w = el("ttWarp");
+      const v = vid || el("ttWarpVideo");
       return {
-        active: active, phase: phase, reduced: reduced, skipped: skipped, frames: frames,
+        active: active, phase: phase, reduced: reduced, skipped: skipped, frames: frames, mode: mode || null,
+        durationMs: videoDurMs, skipAt: skipAtMs(),
         elapsed: active ? Math.round(performance.now() - startedAt) : null,
         stars: stars.length, starPool: STAR_N, flash: +flashVal.toFixed(2),
         overlayVisible: w ? !w.hidden : false,
+        show: w ? w.classList.contains("show") : false, out: w ? w.classList.contains("out") : false, skipShown: w ? w.classList.contains("skip-on") : false,
+        titleShown: (() => { const t = el("ttWarpTitle"); return t ? t.classList.contains("in") : false; })(),
         canvas: canvas ? { w: canvas.width, h: canvas.height, dpr: dpr, cw: Math.round(W / dpr), ch: Math.round(H / dpr) } : null,
         vp: { x: +vpX.toFixed(2), y: +vpY.toFixed(2) }, focal: +focal.toFixed(1), maxR: +maxR.toFixed(1),
-        media: !!el("ttWarpMedia"), gif: !!el("ttWarpGif"), video: !!el("ttWarpVideo"),
-        singleCanvas: !!canvas && !el("ttWarpMedia") && !el("ttWarpVideo") && !el("ttWarpGif"),
+        media: !!el("ttWarpMedia"), gif: !!el("ttWarpGif"), video: !!v,
+        singleCanvas: !!canvas && !(w && w.classList.contains("video-mode")),
+        videoSrc: WARP_VIDEO_SRC, videoPoster: WARP_VIDEO_POSTER,
+        videoState: v ? {
+          src: v.currentSrc || v.getAttribute("src") || "", paused: !!v.paused, ended: !!v.ended, muted: !!v.muted, volume: +(v.volume || 0).toFixed(2),
+          currentTime: +(v.currentTime || 0).toFixed(2), duration: isFinite(v.duration) ? +v.duration.toFixed(2) : null,
+          readyState: v.readyState, networkState: v.networkState, videoWidth: v.videoWidth, videoHeight: v.videoHeight,
+          error: v.error ? v.error.code : 0, blocked: videoBlocked, playing: !v.paused && !v.ended && v.readyState >= 2,
+        } : null,
         can: canvas ? (() => { try { return !!(ctx && ctx.getContextAttributes && ctx.getContextAttributes().alpha !== undefined); } catch { return false; } })() : false,
-        bgmDuck: Bgm.state().duck, bgmVol: Bgm.state().volume,
+        bgmDuck: Bgm.state().duck, bgmVol: Bgm.state().volume, bgmSplashHold: Bgm.state().splashHold,
         audio: lastAudio ? { played: lastAudio.played, muted: lastAudio.muted, events: lastAudio.events.slice(), error: lastAudio.error || "" } : null,
       };
     }
-    return { trigger, skip, cancel, init, freeze, state, log: () => log.slice(), audioLog: () => audioLog.slice() };
+    return { trigger, skip, cancel, init, freeze, state, whenDone, log: () => log.slice(), audioLog: () => audioLog.slice() };
   })();
 
   /* ============================================================
@@ -3546,6 +3720,8 @@
   /* ----- 턴 진행 ----- */
   async function runTurnStart() {
     if (!G || G.phase !== "playing") return;
+    /* v11.1 — 다른 사람이 먼저 건너뛰어 턴이 시작되면 게스트 화면의 스플래시도 바로 걷어 보드가 가리지 않게 */
+    try { if (Warp.state().active) Warp.skip(); } catch {}
     const p = cur();
     if (!p) return;
     if (p.bankrupt) return endTurn();
@@ -5143,9 +5319,10 @@
     fx("start");
     pushLog("🌍 트래블타운 시작! " + order.map((id) => players[id].name).join(" · "));
     publish();
-    /* v7.8 — 워프 오프닝(2.4s)이 끝난 뒤 첫 턴 시작 (빠른모드·reduced-motion은 짧게) */
-    const firstTurnDelay = window.__ttFast ? 40 : (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1150 : WARP_MS + 140);
-    setTimeout(() => { if (G && G.phase === "playing") runTurnStart(); }, firstTurnDelay);
+    /* v11.1 — 워프 출발 스플래시(동영상 9.8초 또는 3.5초 이후 건너뛰기)가 끝난 뒤 첫 턴 시작 (빠른모드·reduced-motion은 짧게) */
+    const firstTurn = () => { if (G && G.phase === "playing") runTurnStart(); };
+    if (window.__ttFast) setTimeout(firstTurn, 40);
+    else Warp.whenDone(firstTurn);
   }
 
   function backToLobby() {
@@ -5444,6 +5621,8 @@
       <div class="tt-warp" id="ttWarp" hidden aria-hidden="true">
         <div class="tt-warp-stage" id="ttWarpStage">
           <div class="tt-warp-shake" id="ttWarpShake">
+            <video class="tt-warp-video" id="ttWarpVideo" src="/traveltown/warp/warp-intro-v111.mp4?v=111" poster="/traveltown/warp/warp-intro-v111-poster.webp?v=111" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+            <div class="tt-warp-veil" aria-hidden="true"></div>
             <canvas class="tt-warp-canvas" id="ttWarpCanvas" aria-hidden="true"></canvas>
             <div class="tt-warp-flash" id="ttWarpFlash" aria-hidden="true"></div>
             <div class="tt-warp-title" id="ttWarpTitle">
@@ -5452,6 +5631,7 @@
               <div class="tt-warp-players" id="ttWarpPlayers" hidden></div>
             </div>
           </div>
+          <div class="tt-warp-taphint" id="ttWarpTaphint" aria-hidden="true">화면을 탭하면 건너뛰어요</div>
           <button type="button" class="tt-warp-skip" id="ttWarpSkip">건너뛰기 ▶</button>
         </div>
       </div>`;

@@ -3057,3 +3057,54 @@ body.tt-window-open .office-helper { display: none !important; }
 /* ✈️ 지후 전세 비행 제목 「✈️ 지후의 전세 비행 · ○○로 출발!」 처럼 길어지면 작은 글씨로 한 줄 맞춤 */
 .tt-cutin-title { max-width: 100%; text-align: center; }
 .tt-cutin-title.long { font-size: clamp(14px, 4.2vw, 22px); letter-spacing: -.2px; }
+
+/* ============================================================
+   v11.1 — 🌀 출발 스플래시 배경 = 사용자가 만든 워프 터널 동영상(10초 · 자체 오디오)
+   · 영상 위 중앙에 트래블타운 / 세계여행 출발! / N명 출발! 오버레이 + 가독성용 어두운 베일
+   · 최소 3.5초 뒤부터 화면 탭·건너뛰기 버튼으로 스킵 가능(버튼·안내 은은하게 표시)
+============================================================ */
+.tt-warp-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  object-fit: cover; object-position: 50% 50%; background: #040118; pointer-events: none;
+  -webkit-user-select: none; user-select: none;
+}
+.tt-warp-veil {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background:
+    radial-gradient(ellipse 76% 27% at 50% 47%, rgba(8, 2, 42, .66) 0%, rgba(8, 2, 42, .38) 52%, rgba(8, 2, 42, 0) 82%),
+    linear-gradient(180deg, rgba(4, 1, 22, .34) 0%, rgba(4, 1, 22, 0) 15%, rgba(4, 1, 22, 0) 84%, rgba(4, 1, 22, .55) 100%);
+}
+.tt-warp.video-mode .tt-warp-canvas { display: none; }
+.tt-warp.canvas-mode .tt-warp-video, .tt-warp.canvas-mode .tt-warp-veil { display: none; }
+.tt-warp.video-mode .tt-warp-title { z-index: 3; }
+.tt-warp.video-mode .tt-warp-title::before {
+  width: 350px; height: 240px;
+  background: radial-gradient(closest-side, rgba(10, 4, 48, .74) 0%, rgba(10, 4, 48, .48) 56%, rgba(10, 4, 48, 0) 100%);
+}
+/* 영상용 타이틀: 0.12초 펀치인 → 3.35초까지 머무르다 자연스럽게 페이드아웃(스킵 안내와 겹치지 않게) */
+.tt-warp.video-mode .tt-warp-title.in { animation: ttWarpTitleV111 3.25s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes ttWarpTitleV111 {
+  0% { opacity: 0; transform: scale(.52); filter: blur(10px); }
+  9% { opacity: 1; transform: scale(1.06); filter: blur(0); }
+  15% { opacity: 1; transform: scale(1); filter: blur(0); }
+  78% { opacity: 1; transform: scale(1.028); filter: blur(0); }
+  100% { opacity: 0; transform: scale(1.09); filter: blur(2px); }
+}
+/* prefers-reduced-motion: 포스터 정지 화면 위 타이틀 — 기존 흰 섬광(flash)은 숨김 */
+.tt-warp.video-mode.reduced .tt-warp-flash { display: none; }
+.tt-warp.video-mode.reduced .tt-warp-title { opacity: 1; transform: none; animation: none; }
+.tt-warp.video-mode.reduced.out .tt-warp-title { opacity: 0; }
+/* 건너뛰기 안내(하단 중앙 · 은은하게) + 건너뛰기 버튼 */
+.tt-warp-taphint {
+  position: absolute; left: 0; right: 0; bottom: 18px; z-index: 6; text-align: center; pointer-events: none;
+  font-family: inherit; font-size: 9px; font-weight: 800; letter-spacing: -.1px; color: rgba(255, 255, 255, .86);
+  text-shadow: 0 1px 3px rgba(0, 0, 20, .85), 0 0 8px rgba(60, 20, 140, .7);
+  opacity: 0; transition: opacity .3s ease;
+}
+.tt-warp.skip-on .tt-warp-taphint { opacity: 1; }
+.tt-warp.skip-on .tt-warp-skip { bottom: 12px; right: 8px; }
+.tt-warp.reduced .tt-warp-taphint { display: none; }
+.tt-warp.video-mode .tt-warp-skip {
+  background: rgba(255, 255, 255, .9); color: #1c1450;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .3), 0 0 0 1.5px rgba(190, 150, 255, .85), 0 0 14px rgba(120, 60, 230, .5);
+}
