@@ -3026,15 +3026,25 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 
 /* ============================================================
-   v10.9 — 🖼 세계여행 타일 금테 크기 통일 + 🎯 머리 잘림 0 + ✈️ 지후 비행 컷인
-   · travel.webp(144×119 · 금테 121×117 + 양쪽 날개)은 object-fit contain 이라
-     정사각형 타일(34×40) 안에서 금테가 28.4×27.7로만 그려져 나머지 5종(금테 34×34)보다
-     약 20% 작아 보였다 → 그림만 1.20배 확대(390×844 실측: 금테 35.0×34.0 vs 출발·휴양지·행운상자 34.0×33.5) · 컨테이너는 그대로(레이아웃 0)
-   · 날개가 타일 밖으로 약 3.4px씩만 튀어나오도록 overflow: visible(왼쪽은 세금 타일 가장자리 · 오른쪽은 보드 여백)
-   · z-index 6: 이웃 타일·토큰(40)·비행 레이어(45) 아래를 지키고 날개만 경계 위로
+   v11.0 — 🖼 세계여행 타일 금테 1:1 정확 정합 (transform scale 제거 · 실측 치수 고정)
+   · Pillow 실측(travel.webp 30프레임 · 금테 = 날개 없는 위쪽 띠 기준):
+     travel.webp = 캔버스 144×119 · 금테 124×119px (날개는 금테 좌우 바깥 0~9.5 / 133~144px · 금테 중심=캔버스 중심)
+     start/chance/tax/bonus/rest = 캔버스 144×144 · 금테 144×143~144px (캔버스 전체)
+   · object-fit: contain 이면 가로로 긴 travel 만 타일 폭 W에서 금테가 0.83W 로만 그려져 작아 보였다
+     → 타일 기준 절대 중앙 배치 + width 116.13%(= 144/124 로 금테 폭 = 타일 폭 W)
+       + aspect-ratio 144/124 (= 금테 높이 = W, object-fit: fill 로 세로 4.3% 미세 보정)
+       → 4종 금테(출발·찬스·세금·세계여행) 모두 W×W 로 1:1 (390×844 실측: 출발 34.0×33.5 · 세계여행 34.0×34.0)
+   · 날개만 좌우 2.7px 타일 밖으로 → overflow: visible · z-index 6(이웃 타일·토큰 40·비행 레이어 45 아래)
+   · 컨테이너·그리드 셀 크기는 그대로(레이아웃 0) · 6종 animated WebP 원본 프레임 그대로(재인코딩 0)
 ============================================================ */
 .tt-board .tt-tile.tt-t-art.tt-t-travel { overflow: visible; z-index: 6; }
-.tt-board .tt-tile.tt-t-art.tt-t-travel .tt-tile-art { transform: scale(1.20); transform-origin: 50% 50%; }
+.tt-board .tt-tile.tt-t-art.tt-t-travel .tt-tile-art {
+  position: absolute; left: 50%; top: 50%;
+  width: 116.13%; height: auto; aspect-ratio: 144 / 124;
+  max-width: none; max-height: none;
+  object-fit: fill;
+  transform: translate(-50%, -50%);
+}
 
 /* 🎯 머리/모자/헤드폰 잘림 0 — 우승 포디움 캐릭터는 위·아래 여유를 더 주고(박스 안쪽 패딩)
    내용은 넘쳐도 절대 자르지 않는다(canvas 240×240 셀 안 상단 여백 최소 16px → 108px 표시에서 7.2px · 6인 15프레임 실측 최소 7.45px) */

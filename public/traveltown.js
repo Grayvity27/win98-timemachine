@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.9 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.0 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.0: 🖼 세계여행 타일 금테 1:1 정확 정합 — travel.webp 실측 금테(30프레임 중앙값 124×119px · 캔버스 144×119)를 출발·찬스·세금·휴양지·행운상자(금테 144×143~144 = 캔버스 전체)와 같은 타일폭×타일폭 정사각형으로 배치(절대 중앙 · width 116.13% = 144/124 · aspect-ratio 144/124 · object-fit fill 로 세로 4.3% 미세 보정) · v10.9 transform scale(1.20) 제거 · 날개는 좌우 2.7px만 타일 밖(overflow visible · z-index 6) · ?v=110 · update note v11.0(90)
    - v10.9: 🎯 머리 잘림 0 — 6인 24장 3D 원형 초상화를 0.86배로 줄여 흰 원 안에 여백 확보(HUD 동그란 아바타에서 머리·모자·헤드폰 절대 안 잘림 · 로비/순위표 공용 ?v=109) + 우승 모달 순위표 1~4위 아바타를 옛 2D 아이콘 → 3D 원형 초상화(portraits/{id}_joy.webp?v=109)로 통일 · 우승 포디움 스프라이트 상단 여백/overflow:visible 보강(6인 dance 전 프레임 머리 잘림 0px) · 🖼 세계여행 타일 금테를 나머지 5종과 1:1 크기로(그림 scale 1.20 · overflow visible · 양쪽 날개는 이웃 세금 타일/보드 가장자리 위로만) · ✈️ 지후 비행(전세 비행 필살기·지후의 모든 비행)에도 세계여행 비행기 컷인 재생(「✈️ 지후의 전세 비행 · ○○로 출발!」 · 필살기 컷인 종료 뒤 안전 재생 · 건너뛰기/자동 종료/동기화 그대로) · ?v=109 · update note v10.9(89)
    - v10.8: 🏆 특수 칸 6종 / 보드 10곳 전부 움직이는 럭셔리 황금 타일(출발·찬스·행운상자·세금·휴양지·세계여행 → 30프레임/3초 animated RGBA WebP · 중앙 금테 크롭 · 외곽 검은 배경 투명 · 144px 이내 204~318KB · 세계여행은 양쪽 날개 안 잘리게 144×119) + ✈️ 세계여행 시네마틱 컷인(비행 출발 0.36초 뒤 「✈️ ○○로 출발!」 자막 · 무음 H.264 world-travel-cutin.mp4 560×314 2.0초 faststart · 제트기 휙 효과음 · 탭/건너뛰기 스킵 · 포스터 폴백 · 착지 연출로 연결) · ?v=108 · update note v10.8(88)
    - v10.7: ✨ 출발·세계여행·찬스 칸을 럭셔리 타일 아트로 교체(tiles/{start,travel,chance}.webp · 외곽 배경 투명 RGBA WebP · 기존 이모지/글자 0 · object-fit contain 비율 유지 · 타일 보더/배경 제거로 이중 테두리 0) · 라운드 N/25 알약이 아랫줄 LV3 건물 돔 위로 6~10px 뜨도록 press-on 스택 하단 고정(.tt-lift) · ?v=107 · update note v10.7(87)
@@ -51,7 +52,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.9";
+  const VERSION = "11.0";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -169,17 +170,17 @@
   /* v10.8 — 🏆 특수 칸 6종 럭셔리 금테 타일 아트 — 30프레임/3초 animated RGBA WebP (중앙 금테 정사각 크롭 · 외곽 검은 배경 투명 · 144px 이내)
      · 출발·찬스·행운상자·세금·휴양지 = 둥근 금테 정사각 크롭 · 세계여행만 양쪽 날개 끝 안 잘리게 여유 크롭(144×119) */
   const TILE_ART = {
-    start:  "/traveltown/tiles/start.webp?v=109",
-    travel: "/traveltown/tiles/travel.webp?v=109",
-    chance: "/traveltown/tiles/chance.webp?v=109",
-    rest:   "/traveltown/tiles/rest.webp?v=109",
-    tax:    "/traveltown/tiles/tax.webp?v=109",
-    bonus:  "/traveltown/tiles/bonus.webp?v=109",
+    start:  "/traveltown/tiles/start.webp?v=110",
+    travel: "/traveltown/tiles/travel.webp?v=110",
+    chance: "/traveltown/tiles/chance.webp?v=110",
+    rest:   "/traveltown/tiles/rest.webp?v=110",
+    tax:    "/traveltown/tiles/tax.webp?v=110",
+    bonus:  "/traveltown/tiles/bonus.webp?v=110",
   };
   /* v10.8 — ✈️ 세계여행 시네마틱 컷인 (비행 출발 → 컷인 2.0초 → 착지) · 무음 H.264 MP4 faststart + 포스터 WebP */
   const TRAVEL_CUTIN = {
-    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=109",
-    webp: "/traveltown/fx/world-travel-cutin.webp?v=109",
+    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=110",
+    webp: "/traveltown/fx/world-travel-cutin.webp?v=110",
     at: 360,      /* 비행 시작(G.flight) 후 이만큼 보여 주고 컷인 등장 (이륙 장면) */
     ms: 2000,     /* 컷인 영상 길이(2.0초) — 끝나면 자동 페이드아웃 → 2.6초 착지 연출 */
     longAt: 15,   /* v10.9 — 제목이 이 글자 수를 넘으면(.long) 작은 글씨로 한 줄에 맞춤(지후 전세 비행 문구) */
@@ -230,7 +231,7 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const PORTRAIT_VER = "109";   /* v10.9 — 24장 전부 머리 여백 확보(0.86배 · 흰 원) 후 ?v=109 캐시 갱신 */
+  const PORTRAIT_VER = "110";   /* v11.0 — 캐시 일괄 갱신(?v=110 · v10.9의 머리 여백 확보 0.86배 · 흰 원 24장 그대로) */
   const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=" + PORTRAIT_VER;
   /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다
      v9.4 — 하나(hana)도 로비에서는 3D 원형 초상화(hana_joy)로 통일 → 로비 6인 100% 3D
