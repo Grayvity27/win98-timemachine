@@ -1,5 +1,5 @@
 /* ===== 🌍 트래블타운 v11.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
-   - v11.2: ⚖️ 일반 이동으로 남의 도시(LV0~LV3)에 도착했을 때 뜨던 「⚡ 강제 인수 기회!」 팝업(가치 1.5배 인수 제안) OFF — 이제 일반 도착 시에는 통행료만 지불(플레이어·AI 봇 동일) · 찬스 카드「강제 인수권」·다니엘 필살기「적대적 인수」는 그대로 유지 · 😇 천사의 후원(h1)은 선택 팝업 없이 본인 제외 현재 꼴찌(총자산 기준)에게 자동 +30,000G 선물 · ☄️ 메테오!(a6 · 하늘에서 거대 유성이 떨어져 선택 도시 + 양옆 인접 도시 최대 3칸 초토화, LV3 호텔도 한 방에 미보유 LV0 · 보호막 방어 · 지진급 셰이크 + 거대 폭발 구름/전화면 섬광) · 🛡️ 패트리어트!(h5 · 상대 미사일·메테오 우선 자동 요격, patriot 1 소모 · 보호막 미소모 · 역방향 요격 궤적 + 공중 교차 폭발) · 🔒 비밀 개인 버프(패트리어트·보호막·통행료면제·숫자지정·건설50%·세금면제)는 본인 화면 카드에만 표시(다른 플레이어 카드 완전 비노출 · 중앙 문구/비밀 카드 🤫 가림) · ?v=112 · update note v11.2(92)
+   - v11.2: ⚖️ 일반 이동으로 남의 도시(LV0~LV3)에 도착했을 때 뜨던 「⚡ 강제 인수 기회!」 팝업(가치 1.5배 인수 제안) OFF — 이제 일반 도착 시에는 통행료만 지불(플레이어·AI 봇 동일) · 찬스 카드「강제 인수권」·다니엘 필살기「적대적 인수」는 그대로 유지 · 😇 천사의 후원(h1)은 선택 팝업 없이 본인 제외 현재 꼴찌(총자산 기준)에게 자동 +30,000G 선물 · ☄️ 메테오!(a6 · 하늘에서 거대 유성이 떨어져 선택 도시 + 양옆 인접 도시 최대 3칸 초토화, LV3 호텔도 한 방에 미보유 LV0 · 보호막 방어 · 발동 시 meteor-cutin.mp4 640×360 10초 오디오 포함 시네마틱 컷인 + BGM duck → 복귀 + 지진급 셰이크 + 거대 폭발 구름/전화면 섬광) · 🛡️ 패트리어트!(h5 · 상대 미사일·메테오 우선 자동 요격, patriot 1 소모 · 보호막 미소모 · 역방향 요격 궤적 + 공중 교차 폭발) · 🔒 비밀 개인 버프(패트리어트·보호막·통행료면제·숫자지정·건설50%·세금면제)는 본인 화면 카드에만 표시(다른 플레이어 카드 완전 비노출 · 중앙 문구/비밀 카드 🤫 가림) · ?v=112 · update note v11.2(92)
    - v11.1: 🌀 출발 스플래시(게임 시작 직후 트래블타운/세계여행 출발!/N명 출발!) 배경을 사용자가 만든 워프 터널 동영상(warp-intro-v111.mp4 · 540×960 · 10초 · H.264 faststart 2.05MB · 원본 AAC 48k stereo 그대로 · 우하단 Gemini 별표 워터마크만 크롭)으로 교체 — 영상 자체 오디오 재생(게임 시작 클릭 제스처 안에서 play() · window.__win98Muted면 muted · 소리 포함 재생 거부 시 음소거 재생+탭으로 즉시 사운드 해제 · 영상 실패 시 기존 캔버스 워프 폴백) · 스플래시 동안 BGM 완전 정지(Bgm.setSplashHold → 일시정지) · 보드 진입(자동 9.8초 또는 3.5초 이후 탭/건너뛰기) 순간 영상 정지 + ingame BGM 처음부터 재생 · 첫 턴 시작은 워프 종료 콜백(Warp.whenDone) · ?v=111 · update note v11.1(91)
    - v11.0: 🖼 세계여행 타일 금테 1:1 정확 정합 — travel.webp 실측 금테(30프레임 중앙값 124×119px · 캔버스 144×119)를 출발·찬스·세금·휴양지·행운상자(금테 144×143~144 = 캔버스 전체)와 같은 타일폭×타일폭 정사각형으로 배치(절대 중앙 · width 116.13% = 144/124 · aspect-ratio 144/124 · object-fit fill 로 세로 4.3% 미세 보정) · v10.9 transform scale(1.20) 제거 · 날개는 좌우 2.7px만 타일 밖(overflow visible · z-index 6) · ?v=110 · update note v11.0(90)
    - v10.9: 🎯 머리 잘림 0 — 6인 24장 3D 원형 초상화를 0.86배로 줄여 흰 원 안에 여백 확보(HUD 동그란 아바타에서 머리·모자·헤드폰 절대 안 잘림 · 로비/순위표 공용 ?v=109) + 우승 모달 순위표 1~4위 아바타를 옛 2D 아이콘 → 3D 원형 초상화(portraits/{id}_joy.webp?v=109)로 통일 · 우승 포디움 스프라이트 상단 여백/overflow:visible 보강(6인 dance 전 프레임 머리 잘림 0px) · 🖼 세계여행 타일 금테를 나머지 5종과 1:1 크기로(그림 scale 1.20 · overflow visible · 양쪽 날개는 이웃 세금 타일/보드 가장자리 위로만) · ✈️ 지후 비행(전세 비행 필살기·지후의 모든 비행)에도 세계여행 비행기 컷인 재생(「✈️ 지후의 전세 비행 · ○○로 출발!」 · 필살기 컷인 종료 뒤 안전 재생 · 건너뛰기/자동 종료/동기화 그대로) · ?v=109 · update note v10.9(89)
@@ -84,6 +84,9 @@
   /* v10.8 — ✈️ 세계여행 컷인 상태 */
   let lastCutinSeq = 0, cutinShowTimer = null, cutinHideTimer = null, cutinEndTimer = null, cutinOpen = false;
   const travelCutinLog = [];
+  /* v11.2 — ☄️ 메테오! 컷인 상태 */
+  let lastMeteorCutinSeq = 0, meteorCutinOpen = false, meteorCutinTimer = null, meteorCutinHideTimer = null, meteorCutinSkipTimer = null;
+  const meteorCutinLog = [], meteorCutinWaiters = [];
   const ULT_MEDIA_VER = "103";
   const ULT_BOT_RATE = 0.45;     /* AI 봇 필살기 발동 확률 */
   const ULT_DEFS = {
@@ -186,6 +189,13 @@
     at: 360,      /* 비행 시작(G.flight) 후 이만큼 보여 주고 컷인 등장 (이륙 장면) */
     ms: 2000,     /* 컷인 영상 길이(2.0초) — 끝나면 자동 페이드아웃 → 2.6초 착지 연출 */
     longAt: 15,   /* v10.9 — 제목이 이 글자 수를 넘으면(.long) 작은 글씨로 한 줄에 맞춤(지후 전세 비행 문구) */
+  };
+  /* v11.2 — ☄️ 메테오! 시네마틱 컷인 (사용자가 만든 영상 · 오디오 포함 · 640×360 · 10.0초 · H.264 faststart + AAC 48kHz 원본 copy · 우하단 워터마크 delogo 제거) */
+  const METEOR_CUTIN = {
+    mp4: "/traveltown/fx/meteor-cutin.mp4?v=112",
+    ms: 10000,     /* 영상 길이 10.0초 */
+    skipAt: 1200,  /* 시작 1.2초 뒤부터 건너뛰기 버튼 표시 (화면 탭은 언제든 스킵) */
+    duck: 0.12,    /* 컷인 재생 동안 BGM 볼륨 duck 비율 */
   };
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
@@ -4417,6 +4427,15 @@
     const from = p.pos;
     const dur = window.__ttFast ? 180 : 1250;
     const boomHold = window.__ttFast ? 90 : 1900;
+    /* v11.2 — ☄️ 메테오! 시네마틱 컷인(오디오 포함)을 먼저 재생 → 끝나거나 탭/건너뛰기 스킵하면 아래 미사일 연출·초토화 진행 */
+    if (!window.__ttFast && !window.__ttSkipMeteorCutin) {
+      const cs = (G.meteorCutinSeq = (G.meteorCutinSeq || 0) + 1);
+      G.meteorCutin = { seq: cs, pid: p.id, name: p.name, to: idx, city: TILES[idx].name, blast: blast.slice(), at: Date.now() };
+      publish();
+      if (meteorCutinOpen) await new Promise((res) => meteorCutinWaiters.push(res));
+      if (G && G.meteorCutin && G.meteorCutin.seq === cs) { G.meteorCutin = null; publish(); }
+      if (!G || G.phase !== "playing") return false;
+    }
     const seq = (G.missileSeq = (G.missileSeq || 0) + 1);
     G.missile = { seq: seq, pid: p.id, from: from, to: idx, dur: dur, at: Date.now(), boom: false, boomAt: 0, owner: G.tiles[idx].owner || null, nuclear: true, blast: blast.slice() };
     pushLog(`☄️ ${p.name}, ${TILES[idx].name}에 거대한 메테오가 떨어진다!!`);
@@ -4428,11 +4447,7 @@
     if (G.missile && G.missile.seq === seq) G.missile = Object.assign({}, G.missile, { boom: true, boomAt: Date.now() });
     fx("explosion");
     G.nukeFx = { seq: (G.nukeFxSeq = (G.nukeFxSeq || 0) + 1), tile: idx, blast: blast.slice(), at: Date.now() };
-    try {
-      const vib = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
-      nukeVibrateLog.push({ at: Date.now(), supported: vib });
-      if (vib) navigator.vibrate([140, 50, 260, 70, 360]);
-    } catch (e) {}
+    vibrateNuke();
     /* v11.2 — 🛡️ 패트리어트 우선 자동 요격: 폭발 범위 안 도시를 가진 플레이어 중 patriot > 0 이면 그 플레이어의 도시 전부 보호 (patriot 1 소모 · 보호막 소모 없음) */
     const interceptors = {};
     for (const i of blast) {
@@ -5765,6 +5780,19 @@
         </div>
         <button type="button" class="tt-cutin-skip" id="ttCutinSkip">건너뛰기 ▶</button>
       </div>
+      <div class="tt-cutin tt-meteor-cutin" id="ttMeteorCutin" hidden aria-live="assertive" role="dialog" aria-label="메테오 컷인">
+        <div class="tt-cutin-vig" aria-hidden="true"></div>
+        <div class="tt-cutin-stage">
+          <div class="tt-cutin-screen" id="ttMeteorScreen">
+            <video class="tt-cutin-video" id="ttMeteorVideo" playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video>
+          </div>
+          <div class="tt-cutin-titlewrap">
+            <div class="tt-cutin-title" id="ttMeteorTitle"></div>
+            <div class="tt-cutin-sub" id="ttMeteorSub"></div>
+          </div>
+        </div>
+        <button type="button" class="tt-cutin-skip" id="ttMeteorSkip" hidden>건너뛰기 ▶</button>
+      </div>
       <div class="tt-ult" id="ttUlt" hidden aria-live="assertive" role="dialog" aria-label="필살기 컷인">
         <div class="tt-ult-vig" aria-hidden="true"></div>
         <div class="tt-ult-stage">
@@ -5964,6 +5992,9 @@
     /* v10.8 — 세계여행 컷인: 어디를 탭하거나 건너뛰기 버튼을 누르면 즉시 닫기 */
     const cutinEl = $("ttCutin");
     if (cutinEl) cutinEl.addEventListener("click", () => { if (!cutinOpen) return; SFX.unlock(); travelCutinHide(true); });
+    /* v11.2 — ☄️ 메테오 컷인: 화면 어디를 탭하거나 건너뛰기 버튼을 누르면 즉시 스킵 */
+    const meteorEl = $("ttMeteorCutin");
+    if (meteorEl) meteorEl.addEventListener("click", () => { if (!meteorCutinOpen) return; SFX.unlock(); meteorCutinClose(true); });
 
     $("ttModal").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-act]"); if (!b) return;
@@ -7904,6 +7935,94 @@
     const v = $("ttCutinVideo"); if (v) { try { v.pause(); } catch (e) {} }
     const sk = $("ttCutinSkip"); if (sk) sk.hidden = true;
   }
+  /* ============================================================
+     v11.2 — ☄️ 메테오! 시네마틱 컷인 (오디오 포함)
+       · G.meteorCutin 이 새 seq 로 바뀌는 순간(로컬·원격 동기화) 중앙 오버레이로 meteor-cutin.mp4 재생
+       · 컷인 동안 BGM 은 짜게 duck(0.12) → 메테오 영상 오디오가 주인공 · 끝나면 BGM 복귀
+       · window.__win98Muted 존중 · 자동재생 거부 시 음소거 재생 폴백 · 영상 실패 시 CSS 메테오 폭발만
+       · 화면 탭 / [건너뛰기 ▶](1.2초 뒤) → 즉시 스킵 · 10.35초 안전 타이머
+       · fireNuke() 가 waiters 로 컷인 종료를 기다렸다가 도시 3칸 초토화 → BGM 복귀
+  ============================================================ */
+  function meteorCutinShow(info) {
+    const el = $("ttMeteorCutin"), v = $("ttMeteorVideo"), t = $("ttMeteorTitle"), s = $("ttMeteorSub"), sk = $("ttMeteorSkip");
+    if (!el || !info) return false;
+    if (meteorCutinOpen) meteorCutinClose(false, true);
+    clearTimeout(meteorCutinTimer); clearTimeout(meteorCutinHideTimer); clearTimeout(meteorCutinSkipTimer);
+    el.hidden = false; el.classList.remove("out", "fallback"); el.classList.add("show");
+    el.dataset.seq = String(info.seq || 0);
+    if (t) {
+      const title = `☄️ 메테오! ${info.city || ""}`;
+      t.textContent = title;
+      t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
+    }
+    if (s) s.textContent = `${info.name || ""}의 메테오 · 최대 3칸 초토화!`;
+    if (sk) sk.hidden = true;
+    if (v) {
+      const failFallback = () => { try { el.classList.add("fallback"); setTimeout(() => { try { if (meteorCutinOpen) meteorCutinClose(true); } catch (e) {} }, 500); } catch (e) {} };
+      try {
+        try { v.pause(); } catch (e) {}
+        v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+        v.onerror = failFallback;
+        v.onended = () => { try { meteorCutinClose(false); } catch (e) {} };
+        v.src = METEOR_CUTIN.mp4;
+        try { v.currentTime = 0; } catch (e) {}
+        const gMuted = !!window.__win98Muted;
+        v.muted = gMuted; v.defaultMuted = gMuted; try { v.volume = gMuted ? 0 : 1; } catch (e) {}
+        const pr = v.play();
+        if (pr && pr.catch) pr.catch(() => {
+          /* iOS 등 자동재생 거부 → 음소거로 재생 계속 (영상은 보이게) */
+          try { v.muted = true; v.defaultMuted = true; const pr2 = v.play(); if (pr2 && pr2.catch) pr2.catch(failFallback); } catch (e2) { failFallback(); }
+        });
+      } catch (e) { failFallback(); }
+    }
+    try { Bgm.setDuck(METEOR_CUTIN.duck, 200); } catch (e) {}
+    try { triggerNukeQuake(); } catch (e) {}
+    try { vibrateNuke(); } catch (e) {}
+    meteorCutinOpen = true;
+    meteorCutinSkipTimer = setTimeout(() => { try { const b = $("ttMeteorSkip"); if (b) b.hidden = false; } catch (e) {} }, window.__ttFast ? 50 : METEOR_CUTIN.skipAt);
+    meteorCutinTimer = setTimeout(() => { try { meteorCutinClose(false); } catch (e) {} }, METEOR_CUTIN.ms + 350);
+    meteorCutinLog.push({ seq: info.seq, pid: info.pid, name: info.name, city: info.city, to: info.to, blast: (info.blast || []).slice(), at: Date.now(), media: METEOR_CUTIN.mp4, muted: !!window.__win98Muted });
+    if (meteorCutinLog.length > 40) meteorCutinLog.shift();
+    return true;
+  }
+  function meteorCutinClose(skipped, silent) {
+    clearTimeout(meteorCutinTimer); clearTimeout(meteorCutinSkipTimer);
+    const wasOpen = meteorCutinOpen;
+    meteorCutinOpen = false;
+    const el = $("ttMeteorCutin");
+    if (el) { el.classList.remove("show"); el.classList.add("out"); }
+    clearTimeout(meteorCutinHideTimer);
+    const finish = () => {
+      const e = $("ttMeteorCutin"); if (e) { e.hidden = true; e.classList.remove("show", "out", "fallback"); }
+      const v = $("ttMeteorVideo"); if (v) { try { v.pause(); } catch (err) {} }
+      const sk = $("ttMeteorSkip"); if (sk) sk.hidden = true;
+    };
+    if (silent) finish(); else meteorCutinHideTimer = setTimeout(finish, 240);
+    if (wasOpen) {
+      try { Bgm.setDuck(1, 450); } catch (e) {}
+      const last = meteorCutinLog[meteorCutinLog.length - 1];
+      if (last && !last.endedAt) { last.endedAt = Date.now(); last.skipped = !!skipped; }
+    }
+    while (meteorCutinWaiters.length) { try { meteorCutinWaiters.shift()(); } catch (e) {} }
+  }
+  function meteorCutinReset() {
+    clearTimeout(meteorCutinTimer); clearTimeout(meteorCutinHideTimer); clearTimeout(meteorCutinSkipTimer);
+    meteorCutinTimer = meteorCutinHideTimer = meteorCutinSkipTimer = null; meteorCutinOpen = false; lastMeteorCutinSeq = 0;
+    const el = $("ttMeteorCutin"); if (el) { el.hidden = true; el.classList.remove("show", "out", "fallback"); }
+    const v = $("ttMeteorVideo"); if (v) { try { v.pause(); } catch (e) {} }
+    const sk = $("ttMeteorSkip"); if (sk) sk.hidden = true;
+    while (meteorCutinWaiters.length) { try { meteorCutinWaiters.shift()(); } catch (e) {} }
+  }
+  /* v11.2 — 비-iOS 진동(지원 기기만) + 로그 */
+  function vibrateNuke() {
+    try {
+      const vib = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+      nukeVibrateLog.push({ at: Date.now(), supported: vib });
+      if (nukeVibrateLog.length > 40) nukeVibrateLog.shift();
+      if (vib) navigator.vibrate([140, 50, 260, 70, 360]);
+      return vib;
+    } catch (e) { return false; }
+  }
   let quakeShakeTimer = null, shieldBlockTimer = null;
   let loanOpen = false, lastLoanHtml = "";
   let dicePickSel = { d1: 0, d2: 0, key: "" };
@@ -8023,6 +8142,7 @@
       buildBoardDOM();
       lastFxSeq = 0;
       lastFlightSeq = 0;
+      lastMeteorCutinSeq = 0;
       lastCityLv = {}; lastCityOwner = {}; stripFlashes = {};
       try { MoneyRoller.reset(); } catch (e) {}   /* v8.7 — 새 판: 롤링 상태 초기화 */
       PlaneAudio.preload();
@@ -8030,6 +8150,14 @@
     if (G.fx && G.fx.seq && G.fx.seq !== lastFxSeq) {
       lastFxSeq = G.fx.seq;
       if (G.fx.type) { SFX.play(G.fx.type, G.fx); }
+    }
+    /* v11.2 — ☄️ 메테오! 시네마틱 컷인 (G.meteorCutin seq 변화 감지 → 로컬·원격 같은 순간 재생) */
+    if (G.meteorCutin && G.meteorCutin.seq && G.meteorCutin.seq !== lastMeteorCutinSeq) {
+      lastMeteorCutinSeq = G.meteorCutin.seq;
+      try { meteorCutinShow(G.meteorCutin); } catch (e) {}
+    } else if (!G.meteorCutin && lastMeteorCutinSeq) {
+      lastMeteorCutinSeq = 0;
+      if (meteorCutinOpen) { try { meteorCutinClose(true); } catch (e) {} }
     }
     /* v8.0 — 세계여행 비행 시작 감지 (로컬·원격 모두 동일 seq → 같은 순간 재생) */
     if (G.flight && G.flight.seq && G.flight.seq !== lastFlightSeq) {
@@ -8653,6 +8781,7 @@
         lastUltSeq = 0; lastUltChargeSeq = 0;
         /* v10.8 — 세계여행 컷인 정리 */
         try { travelCutinReset(); } catch (e) {}
+        try { meteorCutinReset(); } catch (e) {}
       }
     }
     if (view === "landing") { renderLanding(); try { LandingHero.start(); } catch {} }
@@ -8708,6 +8837,7 @@
     try { MissileFx.wipe(); } catch (e) {}
     try { clearTimeout(ultSkipTimer); clearTimeout(ultHideTimer); clearTimeout(ultQuakeTimer); app.classList.remove("tt-quake", "tt-ult-shake"); const ule = $("ttUlt"); if (ule) { ule.hidden = true; ule.classList.remove("show", "out", "fallback"); } const ulv = $("ttUltVideo"); if (ulv) { try { ulv.pause(); } catch (e2) {} } lastUltSeq = 0; } catch (e) {}
     try { travelCutinReset(); } catch (e) {}
+    try { meteorCutinReset(); } catch (e) {}
     try { loanOpen = false; lastLoanHtml = ""; const lnE = $("ttLoan"); if (lnE) lnE.hidden = true; const dpE = $("ttDicePick"); if (dpE) dpE.hidden = true; const lbE = $("ttLoanBtn"); if (lbE) lbE.hidden = true; } catch (e) {}
     try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
     try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
@@ -9065,6 +9195,21 @@
     _debugUltFire: (pid) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); if (G.ult) return Promise.resolve(false); return runUlt(p).then(() => true).catch((e) => { console.warn("ult err", e); return false; }); },
     _debugMoveSteps: (pid, n) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); return moveSteps(p, Number(n) || 0).then(() => true).catch(() => false); },
     /* v10.8 — ✈️ 세계여행 시네마틱 컷인 검증 API */
+    meteorCutin: () => METEOR_CUTIN,
+    meteorCutinLog: () => meteorCutinLog.slice(),
+    meteorCutinSkip: () => { if (!meteorCutinOpen) return false; meteorCutinClose(true); return true; },
+    meteorCutinState: () => {
+      const el = $("ttMeteorCutin"), v = $("ttMeteorVideo"), t = $("ttMeteorTitle"), s = $("ttMeteorSub"), sk = $("ttMeteorSkip");
+      const r = el ? el.querySelector(".tt-cutin-screen") : null, rb = r ? r.getBoundingClientRect() : null;
+      return {
+        open: meteorCutinOpen, hidden: el ? !!el.hidden : null, show: el ? el.classList.contains("show") : false, out: el ? el.classList.contains("out") : false, fallback: el ? el.classList.contains("fallback") : false,
+        title: t ? t.textContent : "", sub: s ? s.textContent : "",
+        videoSrc: v ? v.getAttribute("src") : "", videoCurrent: v ? v.currentSrc : "", videoPaused: v ? !!v.paused : null, videoReady: v ? v.readyState : null, videoTime: v ? +(v.currentTime || 0).toFixed(2) : null, videoDuration: v && isFinite(v.duration) ? +v.duration.toFixed(2) : null,
+        videoW: v ? v.videoWidth : 0, videoH: v ? v.videoHeight : 0, muted: v ? !!v.muted : null, volume: v ? +v.volume.toFixed(2) : null,
+        skipShown: sk ? !sk.hidden : false, screenRect: rb ? { x: +rb.x.toFixed(1), y: +rb.y.toFixed(1), w: +rb.width.toFixed(1), h: +rb.height.toFixed(1) } : null,
+        lastSeq: lastMeteorCutinSeq,
+      };
+    },
     travelCutin: () => TRAVEL_CUTIN,
     travelCutinLog: () => travelCutinLog.slice(),
     travelCutinState: () => {
