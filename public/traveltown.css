@@ -2969,3 +2969,58 @@ body.tt-window-open .office-helper { display: none !important; }
   .tt-center.tt-lift.press-on .tt-press-sprite[data-kind="luna"] { width: 46px; }
   .tt-center.tt-lift.press-on .tt-press-sprite[data-kind="ren"] { width: 43px; }
 }
+
+/* ============================================================
+   v10.8 — 🏆 특수 칸 6종 animated 타일 아트 + ✈️ 세계여행 시네마틱 컷인
+   · tiles/{start,chance,bonus,tax,rest}.webp = 144×144 · travel.webp = 144×119(날개 포함)
+     30프레임/3초 animated RGBA WebP — v10.7 의 .tt-t-art 규칙(object-fit contain ·
+     기본 테두리·배경 제거)을 그대로 쓴다.
+   · #ttCutin — 비행 출발 0.36초 뒤 등장 → 2.0초 재생 → 페이드아웃 → 착지 연출
+     (무음 H.264 world-travel-cutin.mp4 560×314 faststart · iOS playsinline muted ·
+      영상 실패 시 포스터 WebP 폴백 · 아무 곳이나 탭하면 즉시 스킵)
+============================================================ */
+.tt-board .tt-tile.tt-t-art .tt-tile-art {
+  image-rendering: auto;
+}
+.tt-cutin { position: absolute; inset: 0; z-index: 91; overflow: hidden; opacity: 0; transition: opacity .14s ease; pointer-events: none; }
+.tt-cutin[hidden] { display: none !important; }
+.tt-cutin.show { opacity: 1; pointer-events: auto; }
+.tt-cutin.out { opacity: 0; transition: opacity .24s ease; pointer-events: none; }
+.tt-cutin-vig { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 46%, rgba(20, 12, 44, .42) 0%, rgba(8, 6, 20, .84) 62%, rgba(0, 0, 0, .96) 100%); }
+.tt-cutin-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 30px; }
+.tt-cutin-screen {
+  position: relative; width: min(96%, 430px); aspect-ratio: 560 / 314; border-radius: 14px; overflow: hidden; background: #0a0814;
+  border: 2px solid #ffd76a;
+  box-shadow: 0 0 0 1.5px #6a3200, 0 0 18px 3px rgba(255, 170, 40, .65), 0 0 46px 12px rgba(255, 140, 20, .32), 0 12px 28px rgba(0, 0, 0, .8);
+  animation: ttCutinScreenIn .36s cubic-bezier(.15, 1.5, .35, 1) both;
+}
+@keyframes ttCutinScreenIn { 0% { opacity: 0; transform: scale(.72) translateY(12px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+.tt-cutin-video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
+.tt-cutin-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
+.tt-cutin-poster[hidden] { display: none !important; }
+.tt-cutin.fallback .tt-cutin-video { display: none; }
+.tt-cutin-screen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 12px;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .25);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .2) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, .45) 100%);
+}
+.tt-cutin-titlewrap { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 2px; text-align: center; }
+.tt-cutin-title {
+  font-family: "Do Hyeon", "Jua", system-ui, sans-serif; font-size: clamp(23px, 7.4vw, 32px); line-height: 1.12; letter-spacing: -.4px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff6c4 22%, #ffd75e 42%, #e07a00 54%, #ffe9a3 66%, #ffffff 80%, #ffd23f 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 #4a1e00) drop-shadow(0 0 10px rgba(255, 176, 40, .85));
+}
+.tt-cutin-title.in { animation: ttCutinTitleIn .5s cubic-bezier(.16, 1.6, .32, 1) both; }
+@keyframes ttCutinTitleIn { 0% { opacity: 0; transform: scale(1.7) rotate(-3deg); filter: blur(2px); } 60% { opacity: 1; transform: scale(.95) rotate(.6deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+.tt-cutin-sub { font-size: 9.6px; font-weight: 800; color: #fff6d8; background: rgba(30, 14, 4, .62); border: 1px solid rgba(255, 214, 110, .6); border-radius: 999px; padding: 2px 11px; text-shadow: 0 1px 2px #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.tt-cutin-skip {
+  position: absolute; right: 10px; bottom: 10px; z-index: 3; font-family: inherit; font-size: 10.6px; font-weight: 900; color: #fff;
+  background: rgba(18, 22, 38, .72); border: 1.5px solid rgba(255, 255, 255, .78); border-radius: 999px; padding: 5px 13px; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); touch-action: manipulation;
+}
+.tt-cutin-skip[hidden] { display: none !important; }
+.tt-cutin-skip:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .tt-cutin-screen, .tt-cutin-title.in { animation: none !important; }
+}

@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v10.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v10.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v10.8: 🏆 특수 칸 6종 / 보드 10곳 전부 움직이는 럭셔리 황금 타일(출발·찬스·행운상자·세금·휴양지·세계여행 → 30프레임/3초 animated RGBA WebP · 중앙 금테 크롭 · 외곽 검은 배경 투명 · 144px 이내 204~318KB · 세계여행은 양쪽 날개 안 잘리게 144×119) + ✈️ 세계여행 시네마틱 컷인(비행 출발 0.36초 뒤 「✈️ ○○로 출발!」 자막 · 무음 H.264 world-travel-cutin.mp4 560×314 2.0초 faststart · 제트기 휙 효과음 · 탭/건너뛰기 스킵 · 포스터 폴백 · 착지 연출로 연결) · ?v=108 · update note v10.8(88)
    - v10.7: ✨ 출발·세계여행·찬스 칸을 럭셔리 타일 아트로 교체(tiles/{start,travel,chance}.webp · 외곽 배경 투명 RGBA WebP · 기존 이모지/글자 0 · object-fit contain 비율 유지 · 타일 보더/배경 제거로 이중 테두리 0) · 라운드 N/25 알약이 아랫줄 LV3 건물 돔 위로 6~10px 뜨도록 press-on 스택 하단 고정(.tt-lift) · ?v=107 · update note v10.7(87)
    - v10.6: 📐 세로 빈 틈 0 — 보유 땅 4열 리스트 높이를 줄 단위(2~9줄)로 먼저 배분하고 남는 세로 높이를 보드판이 100% 흡수(fitBoard: 가로 꽉 370×387 · 배너↔보드 3px · 보드↔작업표시줄 11px) · 로고 배너 슬림(98→64px · object-position 50% 68%) · 보유 땅 빈 줄은 옅은 유령 슬롯 · 짧은 화면(664/620)에서도 잘림 0 · ?v=106 · update note v10.6(86)
    - v10.5: 🎲 3D 주사위 착지 외곽 찌꺼기 0 — 면 크기 0.35px 밀착·라운딩 10px·첫 착지(60%) 순간 결과 면 하나만 남김(.settled, 나머지 5면 visibility hidden → iOS Safari preserve-3d·perspective 옆면 삐져나옴 제거) · ?v=105 · update note v10.5(85)
@@ -49,7 +50,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "10.7";
+  const VERSION = "10.8";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -76,6 +77,9 @@
   const ULT_COST = 3;
   const ULT_HOLD_MS = 3000;      /* 시네마틱 컷인 길이(3.0초 = 640×268 30프레임 MP4) */
   const ULT_SKIP_AT = 1200;      /* 컷인 시작 1.2초 뒤부터 건너뛰기 가능 */
+  /* v10.8 — ✈️ 세계여행 컷인 상태 */
+  let lastCutinSeq = 0, cutinShowTimer = null, cutinHideTimer = null, cutinEndTimer = null, cutinOpen = false;
+  const travelCutinLog = [];
   const ULT_MEDIA_VER = "103";
   const ULT_BOT_RATE = 0.45;     /* AI 봇 필살기 발동 확률 */
   const ULT_DEFS = {
@@ -161,11 +165,22 @@
   const VALUE_MULT = [1, 1.5, 2.5, 4.5];
   /* v7.5 — 컨셉 시트의 아기자기한 일러스트 건물 4단계 스프라이트(256px 투명 WebP) */
   const BUILDING_IMG = ["/traveltown/buildings/land.webp?v=96", "/traveltown/buildings/lv1.webp?v=96", "/traveltown/buildings/lv2.webp?v=96", "/traveltown/buildings/lv3.webp?v=96"];
-  /* v10.7 — ✨ 출발·세계여행·찬스 럭셔리 타일 아트 (둥근 금테 일러스트 · 4모서리 투명 RGBA WebP) */
+  /* v10.8 — 🏆 특수 칸 6종 럭셔리 금테 타일 아트 — 30프레임/3초 animated RGBA WebP (중앙 금테 정사각 크롭 · 외곽 검은 배경 투명 · 144px 이내)
+     · 출발·찬스·행운상자·세금·휴양지 = 둥근 금테 정사각 크롭 · 세계여행만 양쪽 날개 끝 안 잘리게 여유 크롭(144×119) */
   const TILE_ART = {
-    start:  "/traveltown/tiles/start.webp?v=107",
-    travel: "/traveltown/tiles/travel.webp?v=107",
-    chance: "/traveltown/tiles/chance.webp?v=107",
+    start:  "/traveltown/tiles/start.webp?v=108",
+    travel: "/traveltown/tiles/travel.webp?v=108",
+    chance: "/traveltown/tiles/chance.webp?v=108",
+    rest:   "/traveltown/tiles/rest.webp?v=108",
+    tax:    "/traveltown/tiles/tax.webp?v=108",
+    bonus:  "/traveltown/tiles/bonus.webp?v=108",
+  };
+  /* v10.8 — ✈️ 세계여행 시네마틱 컷인 (비행 출발 → 컷인 2.0초 → 착지) · 무음 H.264 MP4 faststart + 포스터 WebP */
+  const TRAVEL_CUTIN = {
+    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=108",
+    webp: "/traveltown/fx/world-travel-cutin.webp?v=108",
+    at: 360,      /* 비행 시작(G.flight) 후 이만큼 보여 주고 컷인 등장 (이륙 장면) */
+    ms: 2000,     /* 컷인 영상 길이(2.0초) — 끝나면 자동 페이드아웃 → 2.6초 착지 연출 */
   };
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
@@ -5391,6 +5406,20 @@
       <div class="tt-pop" id="ttPop" hidden aria-live="polite"></div>
       <div class="tt-loan" id="ttLoan" hidden role="dialog" aria-label="담보 대출"><div class="tt-loan-cardwrap" id="ttLoanBody"></div></div>
       <div class="tt-dicepick" id="ttDicePick" hidden role="dialog" aria-label="주사위 숫자 지정권"><div class="tt-dicepick-cardwrap" id="ttDicePickBody"></div></div>
+      <div class="tt-cutin" id="ttCutin" hidden aria-live="assertive" role="dialog" aria-label="세계여행 컷인">
+        <div class="tt-cutin-vig" aria-hidden="true"></div>
+        <div class="tt-cutin-stage">
+          <div class="tt-cutin-screen" id="ttCutinScreen">
+            <video class="tt-cutin-video" id="ttCutinVideo" playsinline muted autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video>
+            <img class="tt-cutin-poster" id="ttCutinPoster" alt="" draggable="false" hidden>
+          </div>
+          <div class="tt-cutin-titlewrap">
+            <div class="tt-cutin-title" id="ttCutinTitle"></div>
+            <div class="tt-cutin-sub" id="ttCutinSub"></div>
+          </div>
+        </div>
+        <button type="button" class="tt-cutin-skip" id="ttCutinSkip">건너뛰기 ▶</button>
+      </div>
       <div class="tt-ult" id="ttUlt" hidden aria-live="assertive" role="dialog" aria-label="필살기 컷인">
         <div class="tt-ult-vig" aria-hidden="true"></div>
         <div class="tt-ult-stage">
@@ -5584,6 +5613,9 @@
     $("ttBoardWrap").addEventListener("click", (e) => { if (e.target.closest(".tt-board")) SFX.unlock(); });
     const ultSkipBtn = $("ttUltSkip");
     if (ultSkipBtn) ultSkipBtn.addEventListener("click", () => { if (ultSkipBtn.hidden) return; SFX.unlock(); guiAction({ type: "skipUlt" }); });
+    /* v10.8 — 세계여행 컷인: 어디를 탭하거나 건너뛰기 버튼을 누르면 즉시 닫기 */
+    const cutinEl = $("ttCutin");
+    if (cutinEl) cutinEl.addEventListener("click", () => { if (!cutinOpen) return; SFX.unlock(); travelCutinHide(true); });
 
     $("ttModal").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-act]"); if (!b) return;
@@ -6155,15 +6187,12 @@
       } else if ((t.r === 0 || t.r === 8) && (t.c === 0 || t.c === 9)) el.classList.add("tt-e-corner");
       let inner = "";
       if (t.type === "city") inner = `<span class="tt-tile-head"><span class="tt-tile-name">${t.name}</span></span><span class="tt-tile-land" aria-hidden="true">${t.icon}</span><span class="tt-tile-price">${fmtN(t.price)}</span><span class="tt-tile-bld"></span><span class="tt-tile-flag" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 1.4v9.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.8 2h5.6L8 4.2l1.4 2.2H3.8z" fill="currentColor"/></svg></span><span class="tt-tile-x3" aria-hidden="true">×3</span><span class="tt-tile-lock" aria-hidden="true">🔒<b>담보</b></span>`;
-      else if (t.type === "tax") inner = `<span class="tt-tile-ico">${t.icon}</span><span class="tt-tile-name">세금</span><span class="tt-tile-price">10,000</span>`;
-      else if (t.type === "start" || t.type === "travel" || t.type === "chance") {
-        /* v10.7 — 구 이모지·글자 대신 럭셔리 타일 아트 한 장 (출발·세계여행·모든 찬스 칸) */
+      else if (t.type === "start" || t.type === "travel" || t.type === "chance" || t.type === "resort" || t.type === "tax" || t.type === "lucky") {
+        /* v10.8 — 구 이모지·글자 대신 럭셔리 타일 아트 한 장 (출발·세계여행·모든 찬스·휴양지·모든 세금·행운상자 = 특수 칸 10/10) */
         el.classList.add("tt-t-art");
-        el.setAttribute("aria-label", t.name);
-        inner = `<img class="tt-tile-art" src="${TILE_ART[t.type]}" alt="" draggable="false" decoding="async">`;
+        el.setAttribute("aria-label", t.type === "tax" ? `${t.name} ${fmtN(t.amount || TAX_AMOUNT)}` : t.name);
+        inner = `<img class="tt-tile-art" src="${TILE_ART[t.type === "lucky" ? "bonus" : t.type === "resort" ? "rest" : t.type]}" alt="" draggable="false" decoding="async">`;
       }
-      else if (t.type === "lucky") inner = `<span class="tt-tile-ico">🎁</span><span class="tt-tile-name">행운<br>상자</span>`;
-      else if (t.type === "resort") inner = `<span class="tt-tile-ico">🌴</span><span class="tt-tile-name">휴양지</span>`;
       el.innerHTML = inner;
       board.appendChild(el);
     });
@@ -7421,6 +7450,81 @@
       const sk = $("ttUltSkip"); if (sk) sk.hidden = true;
     }, 260);
   }
+  /* ============================================================
+     ✈️ v10.8 — 세계여행 시네마틱 컷인 (출발 → 컷인 2.0초 → 착지)
+       · G.flight.seq 가 새로 바뀌는 순간(로컬·원격 동기화) 세계여행 칸에서 출발한 비행이면
+         0.36초 뒤 컷인 등장: 「✈️ ○○로 출발!」 자막 + world-travel-cutin.mp4(무음 playsinline) + 제트기 휙 효과음
+       · 2.0초 재생(또는 ended) → 페이드아웃 → 기존 2.6초 곡선 비행의 착지 연출로 자연스럽게 이어짐
+       · 컷인 어디를 탭하거나 건너뛰기 버튼 → 즉시 닫기 · 영상 재생 실패 시 포스터 WebP 폴백
+  ============================================================ */
+  function travelCutinHide(skipped) {
+    clearTimeout(cutinShowTimer); clearTimeout(cutinEndTimer);
+    if (!cutinOpen) return;
+    cutinOpen = false;
+    const el = $("ttCutin");
+    if (el) { el.classList.remove("show"); el.classList.add("out"); }
+    clearTimeout(cutinHideTimer);
+    cutinHideTimer = setTimeout(() => {
+      const e = $("ttCutin"); if (e) { e.hidden = true; e.classList.remove("show", "out", "fallback"); }
+      const v = $("ttCutinVideo"); if (v) { try { v.pause(); } catch (err) {} }
+      const sk = $("ttCutinSkip"); if (sk) sk.hidden = true;
+    }, 260);
+    const last = travelCutinLog[travelCutinLog.length - 1];
+    if (last && !last.endedAt) { last.endedAt = Date.now(); last.skipped = !!skipped; }
+  }
+  function travelCutinShow(f) {
+    const el = $("ttCutin"), v = $("ttCutinVideo"), img = $("ttCutinPoster"), t = $("ttCutinTitle"), s = $("ttCutinSub"), sk = $("ttCutinSkip");
+    if (!el || !f || !TILES[f.to] || !TILES[f.from]) return false;
+    if (TILES[f.from].type !== "travel") return false;   /* 세계여행 칸에서 출발한 비행만 */
+    const dest = TILES[f.to];
+    clearTimeout(cutinShowTimer); clearTimeout(cutinEndTimer); clearTimeout(cutinHideTimer);
+    el.hidden = false;
+    el.classList.remove("out", "fallback");
+    el.classList.add("show");
+    el.dataset.seq = String(f.seq || 0);
+    lastCutinSeq = f.seq || 0;
+    if (t) { t.textContent = `✈️ ${dest.name}${josaRo(dest.name)} 출발!`; t.classList.remove("in"); void t.offsetWidth; t.classList.add("in"); }
+    if (s) s.textContent = `${f.name}의 세계여행 · ${TILES[f.from].name} → ${dest.name}`;
+    if (sk) sk.hidden = false;
+    if (v && img) {
+      img.src = TRAVEL_CUTIN.webp; img.hidden = true;
+      try {
+        v.poster = TRAVEL_CUTIN.webp; v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+        v.onerror = () => { el.classList.add("fallback"); img.hidden = false; };
+        v.onended = () => { try { travelCutinHide(false); } catch (e) {} };
+        v.src = TRAVEL_CUTIN.mp4;
+        try { v.currentTime = 0; } catch (e) {}
+        const pr = v.play();
+        if (pr && pr.catch) pr.catch(() => { el.classList.add("fallback"); img.hidden = false; });
+      } catch (e) { el.classList.add("fallback"); img.hidden = false; }
+    }
+    cutinOpen = true;
+    /* 🔊 제트기 휙! — 컷인 등장과 함께 상승 비행 패스(CC0 plane-fly) 한 번 더 */
+    try { PlaneAudio.play("fly"); } catch (e) {}
+    /* 영상 ended 가 안 오는 환경(포스터 폴백 등) 대비 안전 타이머 */
+    cutinEndTimer = setTimeout(() => { try { travelCutinHide(false); } catch (e) {} }, TRAVEL_CUTIN.ms + 120);
+    travelCutinLog.push({ seq: f.seq, pid: f.pid, from: f.from, to: f.to, name: f.name, dest: dest.name, title: t ? t.textContent : "", sub: s ? s.textContent : "", at: Date.now(), media: TRAVEL_CUTIN.mp4 });
+    if (travelCutinLog.length > 40) travelCutinLog.shift();
+    return true;
+  }
+  function travelCutinTrigger(f) {
+    if (!f || window.__ttFast) return;
+    const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduced) return;
+    clearTimeout(cutinShowTimer);
+    cutinShowTimer = setTimeout(() => {
+      if (!G || !G.flight || G.flight.seq !== f.seq) return;
+      try { travelCutinShow(G.flight); } catch (e) {}
+    }, TRAVEL_CUTIN.at);
+  }
+  function travelCutinReset() {
+    clearTimeout(cutinShowTimer); clearTimeout(cutinHideTimer); clearTimeout(cutinEndTimer);
+    cutinShowTimer = cutinHideTimer = cutinEndTimer = null; cutinOpen = false;
+    const el = $("ttCutin"); if (el) { el.hidden = true; el.classList.remove("show", "out", "fallback"); }
+    const v = $("ttCutinVideo"); if (v) { try { v.pause(); } catch (e) {} }
+    const sk = $("ttCutinSkip"); if (sk) sk.hidden = true;
+  }
   let quakeShakeTimer = null, shieldBlockTimer = null;
   let loanOpen = false, lastLoanHtml = "";
   let dicePickSel = { d1: 0, d2: 0, key: "" };
@@ -7542,6 +7646,7 @@
     if (G.flight && G.flight.seq && G.flight.seq !== lastFlightSeq) {
       lastFlightSeq = G.flight.seq;
       FlightFx.start(G.flight);
+      travelCutinTrigger(G.flight);   /* v10.8 — 세계여행 칸 출발이면 이륙 0.36초 뒤 시네마틱 컷인 */
     }
     /* v9.8 — 🚀 미사일 발사·폭발 · 🌀 대지진 셰이크 · 🛡️ 보호막 방어 FX 동기화 */
     if (G.missile && G.missile.seq) {
@@ -8138,6 +8243,8 @@
         clearTimeout(ultSkipTimer); clearTimeout(ultHideTimer);
         const ulEl = $("ttUlt"); if (ulEl) { ulEl.hidden = true; ulEl.classList.remove("show", "out", "fallback"); }
         lastUltSeq = 0; lastUltChargeSeq = 0;
+        /* v10.8 — 세계여행 컷인 정리 */
+        try { travelCutinReset(); } catch (e) {}
       }
     }
     if (view === "landing") { renderLanding(); try { LandingHero.start(); } catch {} }
@@ -8192,6 +8299,7 @@
     try { MoneyRoller.reset(); } catch (e) {}
     try { MissileFx.wipe(); } catch (e) {}
     try { clearTimeout(ultSkipTimer); clearTimeout(ultHideTimer); clearTimeout(ultQuakeTimer); app.classList.remove("tt-quake", "tt-ult-shake"); const ule = $("ttUlt"); if (ule) { ule.hidden = true; ule.classList.remove("show", "out", "fallback"); } const ulv = $("ttUltVideo"); if (ulv) { try { ulv.pause(); } catch (e2) {} } lastUltSeq = 0; } catch (e) {}
+    try { travelCutinReset(); } catch (e) {}
     try { loanOpen = false; lastLoanHtml = ""; const lnE = $("ttLoan"); if (lnE) lnE.hidden = true; const dpE = $("ttDicePick"); if (dpE) dpE.hidden = true; const lbE = $("ttLoanBtn"); if (lbE) lbE.hidden = true; } catch (e) {}
     try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
     try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
@@ -8546,6 +8654,22 @@
     _debugUltCharge: (pid, n) => { const p = G && G.players[pid || myId]; if (!p) return false; p.ultCharge = Math.max(0, Math.min(ULT_COST, n == null ? ULT_COST : Number(n))); publish(); return p.ultCharge; },
     _debugUltFire: (pid) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); if (G.ult) return Promise.resolve(false); return runUlt(p).then(() => true).catch((e) => { console.warn("ult err", e); return false; }); },
     _debugMoveSteps: (pid, n) => { const p = G && G.players[pid]; if (!p) return Promise.resolve(false); return moveSteps(p, Number(n) || 0).then(() => true).catch(() => false); },
+    /* v10.8 — ✈️ 세계여행 시네마틱 컷인 검증 API */
+    travelCutin: () => TRAVEL_CUTIN,
+    travelCutinLog: () => travelCutinLog.slice(),
+    travelCutinState: () => {
+      const el = $("ttCutin"), v = $("ttCutinVideo"), img = $("ttCutinPoster"), t = $("ttCutinTitle"), s = $("ttCutinSub"), sk = $("ttCutinSkip");
+      const r = el ? el.querySelector(".tt-cutin-screen") : null, rb = r ? r.getBoundingClientRect() : null;
+      return {
+        open: cutinOpen, hidden: el ? !!el.hidden : null, show: el ? el.classList.contains("show") : false, out: el ? el.classList.contains("out") : false, fallback: el ? el.classList.contains("fallback") : false,
+        title: t ? t.textContent : "", sub: s ? s.textContent : "",
+        videoSrc: v ? v.getAttribute("src") : "", videoCurrent: v ? v.currentSrc : "", videoPaused: v ? !!v.paused : null, videoReady: v ? v.readyState : null, videoTime: v ? +(v.currentTime || 0).toFixed(2) : null, videoDuration: v && isFinite(v.duration) ? +v.duration.toFixed(2) : null,
+        videoW: v ? v.videoWidth : 0, videoH: v ? v.videoHeight : 0, poster: img ? img.getAttribute("src") : "", posterShown: img ? !img.hidden : null,
+        skipShown: sk ? !sk.hidden : false, screenRect: rb ? { x: +rb.x.toFixed(1), y: +rb.y.toFixed(1), w: +rb.width.toFixed(1), h: +rb.height.toFixed(1) } : null,
+        lastSeq: lastCutinSeq,
+      };
+    },
+    travelCutinSkip: () => { if (!cutinOpen) return false; travelCutinHide(true); return true; },
   };
   window.TravelTown = Api;
   window.__win98TravelTownSound = SFX;
