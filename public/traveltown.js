@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.1 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.2 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.2: ⚖️ 일반 이동으로 남의 도시(LV0~LV3)에 도착했을 때 뜨던 「⚡ 강제 인수 기회!」 팝업(가치 1.5배 인수 제안) OFF — 이제 일반 도착 시에는 통행료만 지불(플레이어·AI 봇 동일) · 찬스 카드「강제 인수권」·다니엘 필살기「적대적 인수」는 그대로 유지 · ?v=112 · update note v11.2(92)
    - v11.1: 🌀 출발 스플래시(게임 시작 직후 트래블타운/세계여행 출발!/N명 출발!) 배경을 사용자가 만든 워프 터널 동영상(warp-intro-v111.mp4 · 540×960 · 10초 · H.264 faststart 2.05MB · 원본 AAC 48k stereo 그대로 · 우하단 Gemini 별표 워터마크만 크롭)으로 교체 — 영상 자체 오디오 재생(게임 시작 클릭 제스처 안에서 play() · window.__win98Muted면 muted · 소리 포함 재생 거부 시 음소거 재생+탭으로 즉시 사운드 해제 · 영상 실패 시 기존 캔버스 워프 폴백) · 스플래시 동안 BGM 완전 정지(Bgm.setSplashHold → 일시정지) · 보드 진입(자동 9.8초 또는 3.5초 이후 탭/건너뛰기) 순간 영상 정지 + ingame BGM 처음부터 재생 · 첫 턴 시작은 워프 종료 콜백(Warp.whenDone) · ?v=111 · update note v11.1(91)
    - v11.0: 🖼 세계여행 타일 금테 1:1 정확 정합 — travel.webp 실측 금테(30프레임 중앙값 124×119px · 캔버스 144×119)를 출발·찬스·세금·휴양지·행운상자(금테 144×143~144 = 캔버스 전체)와 같은 타일폭×타일폭 정사각형으로 배치(절대 중앙 · width 116.13% = 144/124 · aspect-ratio 144/124 · object-fit fill 로 세로 4.3% 미세 보정) · v10.9 transform scale(1.20) 제거 · 날개는 좌우 2.7px만 타일 밖(overflow visible · z-index 6) · ?v=110 · update note v11.0(90)
    - v10.9: 🎯 머리 잘림 0 — 6인 24장 3D 원형 초상화를 0.86배로 줄여 흰 원 안에 여백 확보(HUD 동그란 아바타에서 머리·모자·헤드폰 절대 안 잘림 · 로비/순위표 공용 ?v=109) + 우승 모달 순위표 1~4위 아바타를 옛 2D 아이콘 → 3D 원형 초상화(portraits/{id}_joy.webp?v=109)로 통일 · 우승 포디움 스프라이트 상단 여백/overflow:visible 보강(6인 dance 전 프레임 머리 잘림 0px) · 🖼 세계여행 타일 금테를 나머지 5종과 1:1 크기로(그림 scale 1.20 · overflow visible · 양쪽 날개는 이웃 세금 타일/보드 가장자리 위로만) · ✈️ 지후 비행(전세 비행 필살기·지후의 모든 비행)에도 세계여행 비행기 컷인 재생(「✈️ 지후의 전세 비행 · ○○로 출발!」 · 필살기 컷인 종료 뒤 안전 재생 · 건너뛰기/자동 종료/동기화 그대로) · ?v=109 · update note v10.9(89)
@@ -53,7 +54,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.1";
+  const VERSION = "11.2";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -171,17 +172,17 @@
   /* v10.8 — 🏆 특수 칸 6종 럭셔리 금테 타일 아트 — 30프레임/3초 animated RGBA WebP (중앙 금테 정사각 크롭 · 외곽 검은 배경 투명 · 144px 이내)
      · 출발·찬스·행운상자·세금·휴양지 = 둥근 금테 정사각 크롭 · 세계여행만 양쪽 날개 끝 안 잘리게 여유 크롭(144×119) */
   const TILE_ART = {
-    start:  "/traveltown/tiles/start.webp?v=111",
-    travel: "/traveltown/tiles/travel.webp?v=111",
-    chance: "/traveltown/tiles/chance.webp?v=111",
-    rest:   "/traveltown/tiles/rest.webp?v=111",
-    tax:    "/traveltown/tiles/tax.webp?v=111",
-    bonus:  "/traveltown/tiles/bonus.webp?v=111",
+    start:  "/traveltown/tiles/start.webp?v=112",
+    travel: "/traveltown/tiles/travel.webp?v=112",
+    chance: "/traveltown/tiles/chance.webp?v=112",
+    rest:   "/traveltown/tiles/rest.webp?v=112",
+    tax:    "/traveltown/tiles/tax.webp?v=112",
+    bonus:  "/traveltown/tiles/bonus.webp?v=112",
   };
   /* v10.8 — ✈️ 세계여행 시네마틱 컷인 (비행 출발 → 컷인 2.0초 → 착지) · 무음 H.264 MP4 faststart + 포스터 WebP */
   const TRAVEL_CUTIN = {
-    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=111",
-    webp: "/traveltown/fx/world-travel-cutin.webp?v=111",
+    mp4: "/traveltown/fx/world-travel-cutin.mp4?v=112",
+    webp: "/traveltown/fx/world-travel-cutin.webp?v=112",
     at: 360,      /* 비행 시작(G.flight) 후 이만큼 보여 주고 컷인 등장 (이륙 장면) */
     ms: 2000,     /* 컷인 영상 길이(2.0초) — 끝나면 자동 페이드아웃 → 2.6초 착지 연출 */
     longAt: 15,   /* v10.9 — 제목이 이 글자 수를 넘으면(.long) 작은 글씨로 한 줄에 맞춤(지후 전세 비행 문구) */
@@ -232,7 +233,7 @@
   ============================================================ */
   const PORTRAIT_MOODS = ["joy", "anger", "sad", "fun"];
   const MOOD_LABEL = { joy: "희", anger: "노", sad: "애", fun: "락" };
-  const PORTRAIT_VER = "111";   /* v11.1 — 캐시 일괄 갱신(?v=111 · v11.0과 같은 초상화 24장 그대로) */
+  const PORTRAIT_VER = "112";   /* v11.2 — 캐시 일괄 갱신(?v=112 · 초상화 24장 그대로) */
   const portraitUrl = (charId, mood) => "/traveltown/portraits/" + (CHARS[charId] ? charId : "jihu") + "_" + (PORTRAIT_MOODS.includes(mood) ? mood : "joy") + ".webp?v=" + PORTRAIT_VER;
   /* v9.3 — 로비 좌석·캐릭터 선택·상세용 기본 초상화: 렌(ren)은 3D 스프라이트가 없어 2D 그림 대신 3D 원형 초상화(joy)를 쓴다
      v9.4 — 하나(hana)도 로비에서는 3D 원형 초상화(hana_joy)로 통일 → 로비 6인 100% 3D
@@ -2439,8 +2440,8 @@
   const WARP_CANVAS_SKIP_AT = 650;   /* 캔버스 폴백 건너뛰기 표시 시점 */
   /* v11.1 — 사용자가 만든 워프 터널 동영상(10초 · 540×960 · 원본 오디오 그대로)을 출발 스플래시 배경·소리로 사용
      · 우하단 Gemini 별표 워터마크만 크롭(572×1017 → 540×960, 9:16 유지) · H.264 faststart 2.05MB · AAC 48k stereo는 원본 그대로 */
-  const WARP_VIDEO_SRC = "/traveltown/warp/warp-intro-v111.mp4?v=111";
-  const WARP_VIDEO_POSTER = "/traveltown/warp/warp-intro-v111-poster.webp?v=111";
+  const WARP_VIDEO_SRC = "/traveltown/warp/warp-intro-v111.mp4?v=112";
+  const WARP_VIDEO_POSTER = "/traveltown/warp/warp-intro-v111-poster.webp?v=112";
   const WARP_VIDEO_MS = 9800;        /* 자동 종료 — 10초 원본의 하이라이트(에너지 코어·번개)까지 재생 */
   const WARP_VIDEO_FADE = 900;       /* 종료 직전 0.9초 영상 음량 페이드아웃(뚝 끊김 0) */
   const WARP_VIDEO_REDUCED_MS = 1500;/* prefers-reduced-motion: 포스터 정지 화면 + 타이틀 */
@@ -3945,28 +3946,7 @@
         emitPop(p, "joy2", "🤝 우정 동맹 · 통행료 0원!", { defer: true });
         publish(); await sleep(320); return;
       }
-      /* v9.8 — ⚡ 강제 인수 기회: 남의 도시(LV0~LV2 · 보호막 없음)에 도착하면 가치 1.5배에 강제 인수 선택 */
-      const tkCost = takeoverCost(idx);
-      const canTake = st.level <= 2 && !(owner.shield > 0) && p.money >= tkCost;
-      if (canTake) {
-        const tollNow = calcToll(idx);
-        let act = "pay";
-        if (p.isBot) {
-          await sleep(420);
-          act = botChoose(p, { options: [{ id: "pay", label: "💸" }, { id: "takeover", label: "⚡" }], kind: "takeover", takeoverCost: tkCost, toll: tollNow });
-        } else {
-          act = await choose(p, {
-            title: "⚡ 강제 인수 기회!",
-            desc: `${tile.name} (LV${st.level} ${LEVEL_NAMES[st.level]} · ${owner.name}의 도시) — 현재 가치의 1.5배 ${fmt(tkCost)}를 내면 내 땅으로 강제 인수!`,
-            options: [{ id: "pay", label: `💸 통행료 ${fmt(tollNow)} 내고 지나가기` }, { id: "takeover", label: `⚡ 강제 인수 (${fmt(tkCost)})` }],
-            kind: "takeover", takeoverCost: tkCost, toll: tollNow,
-          });
-        }
-        if (act === "takeover" && p.money >= tkCost && st.owner === owner.id) {
-          await forcedTakeover(p, idx, { viaCard: false });
-          publish(); await sleep(280); return;
-        }
-      }
+      /* v11.2 — 일반 도착 시 강제 인수 OFF(통행료만 지불). 강제 인수는 찬스 카드「강제 인수권」·다니엘 필살기「적대적 인수」로만 가능 */
       const toll = calcToll(idx);
       if (toll <= 0) { pushLog(`🏕️ ${owner.name}의 ${tile.name} 토지 — 통행료 없음`); publish(); await sleep(300); return; }
       /* v10.3 — ✈️ 지후 필살기 '전세 비행': 이번 턴 통행료 면제 */
@@ -5621,7 +5601,7 @@
       <div class="tt-warp" id="ttWarp" hidden aria-hidden="true">
         <div class="tt-warp-stage" id="ttWarpStage">
           <div class="tt-warp-shake" id="ttWarpShake">
-            <video class="tt-warp-video" id="ttWarpVideo" src="/traveltown/warp/warp-intro-v111.mp4?v=111" poster="/traveltown/warp/warp-intro-v111-poster.webp?v=111" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+            <video class="tt-warp-video" id="ttWarpVideo" src="/traveltown/warp/warp-intro-v111.mp4?v=112" poster="/traveltown/warp/warp-intro-v111-poster.webp?v=112" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
             <div class="tt-warp-veil" aria-hidden="true"></div>
             <canvas class="tt-warp-canvas" id="ttWarpCanvas" aria-hidden="true"></canvas>
             <div class="tt-warp-flash" id="ttWarpFlash" aria-hidden="true"></div>
