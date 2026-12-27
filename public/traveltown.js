@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.9 — 라이브 영상 타이틀 화면·원본 오디오 연동 =====
+   - v11.9: 🎬 입장(타이틀/랜딩) 화면을 사용자가 직접 만든 10초 라이브 애니메이션 영상(주사위·황금 카드·비행기·4인 캐릭터 · title-live-v119.mp4 720×1280 · H.264 yuv420p faststart 1.76MB · 원본 AAC 48k 스트림 그대로 · poster=title-live-v119-poster.webp)으로 교체 · 영상에 그려진 방 만들기/빠른 입장/혼자서 AI와 버튼 위에 픽셀 실측 비율(720×1280 → %)로 정확히 맞춘 투명 클릭 히트박스 3개(중복 버튼 0 · hover/active 피드백) · 우상단 🔊 소리 배지 + 영상 빈 곳 한 번 탭 → 즉시 원본 소리(muted=false) · 데스크톱·언락 상태에선 처음부터 원본 소리 재생, iOS Safari 자동재생 정책에 막히면 음소거로 안전 폴백 + 「🔇 소리 켜기」 배지 · 원본 소리 재생 동안 기존 BGM 완전 정지(Bgm.setLandingHold 신설 · 워프 splashHold 와 독립) · 로비/게임 진입·최소화·창 닫기 즉시 영상 pause + hold 해제 → 워프 인트로·게임 BGM 흐름 그대로 · 열려 있는 방·4자리 코드 입장·닉네임 패널은 영상 아래 스크롤 영역에 그대로 · prefers-reduced-motion 포스터 정지 · ?v=119 · TravelTown.version 11.9 · update note v11.9(99)
    - v11.8: 🛎️ 로비 전체(4인 슬롯 카드 · 캐릭터 선택 헤더 & 6인 카드 · 닉네임 패널 · 방 설정 주변)를 빈티지 황동·양피지·가죽 럭셔리 시안에 맞춰 100% 순수 CSS로 통일 — 로비 배경을 하늘색 → 따뜻한 월넛 우드 선실 + 금빛 아우라 + 세로 판자 결로 교체(히어로 배너는 자르지 않고 아래쪽만 우드 톤으로 녹임 · 푸터는 세피아 톤) · 4인 슬롯: 양피지 크림(#fbf5e5→#eee0c1) + 엔틱 골드/브론즈 이중 테두리 + 네 모서리 황동 리벳 · 방장/선택 슬롯은 금빛 광택 테두리 + 사파이어 블루 네임태그(#1d68c4~#4aa8ff) + 진한 브론즈 👑 방장 배지 · 빈 자리 슬롯은 안쪽 점선 브론즈 프레임 + 입체 메탈릭 원형 ＋ 버튼 + 진갈색 빈 자리/친구 초대 · 캐릭터 선택 헤더를 다크 월넛 바 + 사파이어·황동 리본 배지 + 크림 안내 문구 + 사파이어·골드 랜덤/상세 버튼으로 · 6인 카드: 양피지 + 브론즈 이중 테두리 + 모서리 황동 리벳, 선택(.sel)은 황금 글로우 테두리(#e2aa32) + 에메랄드 체크(#4bbf55→#2b8a3e) · 닉네임 패널: 로비 한정 양피지+황동 카드 + 진한 브라운 가죽 입력창(안쪽 스티치 점선 · 밝은 크림 글씨 · caret-color 밝게 · 밝은 베이지 placeholder) + 앰버 골드 랜덤 자동 변경 + 앞 3버튼 아이보리 양피지 + 랜덤(섞어) 사파이어 크리스털·골드 테두리(랜딩 패널은 기존 유지) · 방 설정 배지(.tt-set-badge) 옆에 작은 황동 톱니바퀴 SVG 장식 2개 추가(천천히 회전 · reduced-motion 정지) · 세로 간격 쫀쫀하게 당겨 네 구간이 한 덩어리 보드처럼 이어짐(390×844 스크롤 0 유지) · HTML 구조·이벤트·로직 100% 보존 · ?v=118 · TravelTown.version 11.8 · update note v11.8(98)
    - v11.7: 🛎️ 로비 `방 설정` 패널을 빈티지 황동·양피지 럭셔리 리디자인 — 목표 시안의 가운데 여행 파노라마(트렁크·지구본·에펠탑·자유의 여신상·피사·콜로세움·타지마할·빅벤·피라미드·열기구·여객기·지도·쌍안경·나침반)만 정밀 크롭해 페더 알파 WebP(`traveltown/img/lobby-room-settings-art.webp` · 900×536 · 106KB)로 에셋화(좌우 라벨·버튼·Gemini 워터마크 0) · 카드 외곽을 따뜻한 양피지 크림 그라데이션(`#fbf5e5`→`#ead9ba`) + 엔틱 골드/브론즈 이중 테두리 + 코너 장식·리벳 + `방 설정` 진한 브라운-골드 메탈 배지로 교체 · 오른쪽 세그먼트를 청동 알약 트랙 안에 비선택 아이보리-베이지 메탈릭 · 선택 `.on` 빛나는 사파이어 블루 크리스털 그라데이션+하늘색 글로우로 리디자인(버튼·토글·로직 100% 그대로) · ?v=117 · TravelTown.version 11.7 · update note v11.7(97)
    - v11.6: 🪪 6인 캐릭터 나이·직업 프로필 추가 — CHARS 6인에 ageJob 필드(지후 46세 · 무직 · 하나 32세 · 중소기업 직장인 · 다니엘 27세 · 대기업 직장인 · 루나 24세 · 무명 아이돌 · 렌 35세 · 아르바이트 · 하루 300세 · 영물) 추가 · 캐릭터 상세 보기 모달 각 행의 이름 줄 아래 작은 회색 메타 줄(.tt-cd-meta)로 표시(390px 모바일에서 6인 모두 겹침·잘림·스크롤 없이 한눈에) · 로비 캐릭터 선택 카드는 그대로(슬림 유지) · ?v=116 · TravelTown.version 11.6 · update note v11.6(96)
@@ -60,7 +61,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.8";
+  const VERSION = "11.9";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -2233,6 +2234,7 @@
     let track = "theme";       /* v7.9 — 지금 틀어야 하는 트랙: theme(랜딩·로비) | ingame(본판) */
     let xfadeTimer = null;
     let splashHold = false;    /* v11.1 — 워프 출발 스플래시 동안 BGM 완전 정지(동영상 소리만 들리게) */
+    let landingHold = false;   /* v11.9 — 라이브 타이틀 영상의 원본 소리가 켜져 있는 동안 BGM 완전 정지(겹침 0) */
     const log = [];
     try { userMuted = localStorage.getItem("tt_bgm_muted") === "1"; } catch {}
     try { const v = parseFloat(localStorage.getItem("tt_bgm_vol")); if (isFinite(v) && v >= 0 && v <= 1) vol = v; } catch {}
@@ -2240,7 +2242,7 @@
     const isGlobalMuted = () => !!window.__win98Muted;
     const winOpen = () => win.classList.contains("open");
     const pageHidden = () => !!document.hidden;
-    const enabled = () => want && !userMuted && !isGlobalMuted() && winOpen() && !pageHidden() && !splashHold;
+    const enabled = () => want && !userMuted && !isGlobalMuted() && winOpen() && !pageHidden() && !splashHold && !landingHold;
     const curPlayer = () => players[track] || null;   /* 없으면 null (ensurePlayer가 만들어 줌) */
     const curAudio = () => { const p = players[track]; return p ? p.el : null; };
 
@@ -2393,6 +2395,21 @@
       }
       return splashHold;
     }
+    /* v11.9 — 라이브 타이틀 영상 원본 소리 재생 중 BGM 정지(별도 hold · 워프 splashHold 와 독립) */
+    function setLandingHold(on) {
+      const next = !!on;
+      if (landingHold === next) return landingHold;
+      landingHold = next;
+      note(landingHold ? "landing-hold" : "landing-release");
+      if (landingHold) {
+        Object.keys(players).forEach((n) => { const el = players[n].el; if (!el.paused) { try { el.pause(); } catch {} } });
+        applyGains();
+        updateUI();
+      } else {
+        apply();
+      }
+      return landingHold;
+    }
     function stop() {
       want = false;
       Object.keys(players).forEach((n) => { const el = players[n].el; if (!el.paused) { try { el.pause(); } catch {} } });
@@ -2438,7 +2455,7 @@
         playing: !!(a && !a.paused), paused: a ? a.paused : true,
         currentTime: a ? +(a.currentTime || 0).toFixed(2) : 0,
         duration: a && isFinite(a.duration) ? +(a.duration || 0).toFixed(2) : 0,
-        loop: a ? !!a.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(), splashHold: splashHold,
+        loop: a ? !!a.loop : true, wanted: want, armed: armed, globalMuted: isGlobalMuted(), splashHold: splashHold, landingHold: landingHold,
         winOpen: winOpen(), pageHidden: pageHidden(), crossfading: !!xfadeTimer,
         fades: fades,
         audible: !!(a && !a.paused && !a.muted && a.volume > 0),
@@ -2465,7 +2482,7 @@
       }
       if (wrap) wrap.classList.toggle("muted", off);
     }
-    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, setTrack, setSplashHold, syncGlobalMuted, state, updateUI,
+    return { start, stop, apply, toggle, setMuted, setVolume, setDuck, setTrack, setSplashHold, setLandingHold, syncGlobalMuted, state, updateUI,
       log: () => log.slice(), source: BGM_SRC, ingameSource: BGM_INGAME_SRC, tracks: BGM_TRACKS, defaultVolume: BGM_DEFAULT_VOL };
   })();
   /* 전역 소리 끔(desktop.js의 sfxBtn → window.__win98Muted)을 즉시 감지 */
@@ -2476,11 +2493,11 @@
       Object.defineProperty(window, "__win98Muted", {
         configurable: true, enumerable: true,
         get() { return _gm; },
-        set(v) { _gm = !!v; try { Bgm.syncGlobalMuted(); } catch {} },
+        set(v) { _gm = !!v; try { Bgm.syncGlobalMuted(); } catch {} try { LandingHero.syncGlobalMute(); } catch {} },
       });
       hooked = true;
     } catch {}
-    if (!hooked) setInterval(() => { try { Bgm.syncGlobalMuted(); } catch {} }, 300);
+    if (!hooked) setInterval(() => { try { Bgm.syncGlobalMuted(); } catch {} try { LandingHero.syncGlobalMute(); } catch {} }, 300);
     document.addEventListener("visibilitychange", () => { try { Bgm.apply(); } catch {} });
   })();
 
@@ -2494,7 +2511,9 @@
   }
   function closeBgmPop() { const pop = $("ttBgmPop"); if (pop && !pop.hidden) toggleBgmPop(false); }
 
-  /* v7.7 — 실기기 iPhone Safari 높이 대응: #ttView의 실제 높이를 보고 랜딩을 단계적으로 압축 */
+  /* v7.7 — 실기기 iPhone Safari 높이 대응: #ttView의 실제 높이를 보고 창 높이 클래스를 갱신
+     v11.9 — 라이브 타이틀 화면: 영상(720×1280)이 폭 100% 기준 9:16 비율 그대로 흐르고,
+     아래 열려 있는 방·코드 입장·닉네임 패널은 스크롤로 이어지므로 히어로 높이 압축 로직은 제거 */
   function fitLandingClass() {
     const v = $("ttView");
     if (!v) return;
@@ -2502,28 +2521,6 @@
     win.classList.toggle("tt-h-compact", h > 0 && h < 720);
     win.classList.toggle("tt-h-tight", h > 0 && h < 640);
     win.classList.toggle("tt-h-short", h > 0 && h < 592);
-    /* v7.9 — 실기기 iOS Safari 처럼 #ttView 가 아주 낮아도 초록 버튼이 데스크에 가리지 않게
-       남는 높이에 맞춰 히어로 높이를 정확히 줄인다 (스크롤 없이 버튼 스택 전체가 위 영역에 들어옴) */
-    const landing = $("ttPaneLanding");
-    if (!landing) return;
-    const sc = landing.querySelector(".tt-landing-scroll");
-    const img = $("ttHeroVideo") || $("ttHeroImg");
-    const btns = landing.querySelector(".tt-landing-btns");
-    if (!sc || !img || !btns) return;
-    const avail = sc.clientHeight || 0;
-    if (!avail) return;
-    const nw = img.videoWidth || img.naturalWidth || HERO_W, nh = img.videoHeight || img.naturalHeight || HERO_H;
-    const nat = nw && img.clientWidth ? Math.round(img.clientWidth * nh / nw) : 0;
-    const mt = parseFloat(getComputedStyle(btns).marginTop) || 0;
-    const need = btns.offsetHeight + mt;
-    const fitH = Math.floor(avail - need) - 3;
-    if (nat && fitH < nat - 1) {
-      landing.style.setProperty("--tt-hero-fit", Math.max(92, Math.min(nat, fitH)) + "px");
-      landing.classList.add("tt-hero-fitted");
-    } else {
-      landing.classList.remove("tt-hero-fitted");
-      landing.style.removeProperty("--tt-hero-fit");
-    }
   }
 
   /* ============================================================
@@ -4872,7 +4869,7 @@
     return `<div class="tt-nick-panel" data-nick-scope="${scope}">
       <div class="tt-np-row">
         <label for="${inputId}">닉네임</label>
-        <span class="tt-np-av" aria-hidden="true"><img src="/traveltown/chars/jihu.png" alt="" draggable="false"></span>
+        <span class="tt-np-av" aria-hidden="true"><img src="${lobbyAvatarSrc(myChar || "jihu")}" alt="" draggable="false" data-char="${CHARS[myChar] ? myChar : "jihu"}"></span>
         <input type="text" id="${inputId}" class="tt-nick-input tt-np-input" maxlength="${NICK_MAX}" placeholder="닉네임" autocomplete="off" spellcheck="false">
         <button type="button" class="tt-np-btn roll" data-nick-action="roll"><span class="tt-np-dice">🎲</span> 랜덤 자동 변경</button>
       </div>
@@ -4897,6 +4894,31 @@
     }
     return { name: name, style: style };
   }
+  /* v11.9 — 닉네임 패널 왼쪽 동그란 아바타를 지금 선택한 캐릭터 이미지로 즉시 교체 (지후 고정 버그 수정) */
+  function currentNickCharId() {
+    const seat = mySeat();
+    const cid = (seat && seat.charId) || myChar || "jihu";
+    return CHARS[cid] ? cid : "jihu";
+  }
+  function syncNickAvatar(animate) {
+    const cid = currentNickCharId();
+    const src = lobbyAvatarSrc(cid);
+    let abs = src;
+    try { abs = new URL(src, location.href).href; } catch {}
+    win.querySelectorAll(".tt-nick-panel .tt-np-av img").forEach((im) => {
+      const changed = im.src !== abs;
+      if (changed) {
+        im.src = src; im.alt = "";
+        im.dataset.char = cid;
+        if (animate !== false) {
+          const av = im.closest(".tt-np-av");
+          if (av) { av.classList.remove("pop"); void av.offsetWidth; av.classList.add("pop"); }
+        }
+      } else if (im.dataset.char !== cid) {
+        im.dataset.char = cid;
+      }
+    });
+  }
   function syncNickUI(force) {
     ["ttNickInput", "ttNickLandingInput"].forEach((id) => {
       const el = $(id); if (el && (force || document.activeElement !== el)) el.value = myNick;
@@ -4904,6 +4926,7 @@
     win.querySelectorAll(".tt-nick-panel").forEach((root) => {
       root.querySelectorAll("[data-nick-style]").forEach((b) => b.classList.toggle("on", b.dataset.nickStyle === nickStyle));
     });
+    try { syncNickAvatar(true); } catch {}
   }
   function setNickStyle(style) {
     if (!["wuxia", "fantasy", "mix"].includes(style)) return;
@@ -5429,7 +5452,7 @@
     if (!L || !CHARS[charId]) return;
     if (G) return;
     const seat = mySeat();
-    if (!seat && mode === "guest") { myChar = charId; updateTrack(); sendHello(); return; }
+    if (!seat && mode === "guest") { myChar = charId; try { syncNickAvatar(true); } catch {} updateTrack(); sendHello(); return; }
     if (!seat) return;
     const taken = seatOfChar(charId);
     if (taken && taken.id !== seat.id && !taken.isBot) { showToast(`${CHARS[charId].name}${josaEun(CHARS[charId].name)} ${taken.name}님이 선택했어요`); return; }
@@ -5692,38 +5715,149 @@
   const icon = (c) => "/traveltown/chars/" + (CHARS[c] ? c : "jihu") + ".png";
 
   /* ============================================================
-     🎬 v8.1 — 살아 있는 입장 히어로: AI 루프 영상 한 장으로 통일 (822×636)
-       · v7.9 의 CSS/SVG 오버레이(풍차 바퀴·4인 크롭 패치·별·꽃잎)는 모두 제거하고
-         원본 일러스트에서 생성한 4.375초 seamless 루프 영상(무음) 하나로 대체
-       · poster=landing-hero.webp 라서 로딩 중·prefers-reduced-motion 에서도 깔끔한 정지 그림
-       · 음소거·inline autoplay, 화면이 안 보이거나 다른 화면일 때는 일시정지
+     🎬 v11.9 — 라이브 타이틀 화면: 사용자가 만든 10초 애니메이션 영상 (720×1280 · 24fps · 원본 AAC)
+       · title-live-v119.mp4 (H.264 yuv420p · faststart · 1.76MB · 원본 AAC 48k stereo 스트림 그대로)
+       · poster=title-live-v119-poster.webp → 로딩 전 깜빡임 0 · prefers-reduced-motion 이면 포스터 정지
+       · iOS Safari 자동재생 정책: 처음엔 muted 로 안전하게 자동 시작 → 화면(또는 우상단 🔊 배지) 한 번 탭
+         즉시 muted=false + 원본 소리! 데스크톱·언락된 상태에선 처음부터 원본 소리 재생 시도(막히면 음소거 폴백)
+       · 원본 소리가 켜져 있는 동안 기존 BGM 은 Bgm.setLandingHold(true) 로 완전 정지 → 겹침 0
+       · 로비/게임(워프 인트로) 진입 · 최소화 · 창 닫기 즉시 영상 pause + hold 해제
   ============================================================ */
-  const HERO_W = 822, HERO_H = 636;
-  const HERO_VIDEO_SRC = "/traveltown/landing-hero-loop.mp4?v=84";
-  const HERO_POSTER_SRC = "/traveltown/landing-hero.webp?v=84";
+  const LIVE_VIDEO_SRC = "/traveltown/video/title-live-v119.mp4?v=119";
+  const LIVE_POSTER_SRC = "/traveltown/video/title-live-v119-poster.webp?v=119";
   const LandingHero = (function () {
     let inited = false, wantPlay = false;
+    let soundWanted = true;   /* 처음엔 원본 소리 포함 재생 시도 */
+    let blocked = false;      /* 소리 포함 자동재생이 브라우저에 막혀 음소거 폴백 중 */
+    let holding = false;      /* 우리가 Bgm.setLandingHold(true) 를 걸어 둔 상태 */
+    let playSeq = 0;
     const reduce = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const video = () => $("ttHeroVideo");
+    const badge = () => $("ttLiveSoundBtn");
+    const gm = () => !!window.__win98Muted;
     function isActive() {
       const lp = $("ttPaneLanding");
       return !!(lp && lp.classList.contains("active") && win.classList.contains("open") && !document.hidden);
     }
-    function play() {
+    function setHold(on) {
+      const next = !!on;
+      if (holding === next) return;
+      holding = next;
+      try { Bgm.setLandingHold(next); } catch {}
+    }
+    function refreshHold() {
+      /* 랜딩이 살아 있고 · 원본 소리 모드이고 · 소리 포함 재생이 막히지 않았을 때만 BGM 정지 */
+      setHold(!!(wantPlay && isActive() && soundWanted && !blocked && !reduce()));
+    }
+    function applyMuted() {
       const v = video(); if (!v) return;
-      try { v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {}
+      const shouldMute = gm() || !soundWanted || blocked || reduce();
+      if (v.muted !== shouldMute) { try { v.muted = shouldMute; } catch {} }
+    }
+    function updateBadge() {
+      const b = badge(); if (!b) return;
+      const v = video();
+      const on = !!(v && !v.muted && soundWanted && !blocked && !reduce());
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      const label = on ? "타이틀 영상 소리 끄기" : (gm() ? "전체 소리가 꺼져 있어요" : "타이틀 영상 소리 켜기");
+      b.setAttribute("aria-label", label); b.title = label;
+      const ico = $("ttLiveSoundIco"), txt = $("ttLiveSoundTxt");
+      if (ico) ico.textContent = on ? "🔊" : "🔇";
+      if (txt) txt.textContent = on ? "소리 켜짐" : "소리 켜기";
+      b.hidden = reduce();
+    }
+    function startPlay() {
+      const v = video(); if (!v) return;
+      const seq = ++playSeq;
+      const trySound = soundWanted && !blocked && !gm();
+      if (trySound) setHold(true); else setHold(false);
+      applyMuted();
+      let pr = null;
+      try { pr = v.play(); } catch (e) {}
+      if (pr && pr.then) {
+        pr.then(() => {
+          if (seq !== playSeq) return;
+          if (trySound) blocked = false;
+          applyMuted(); refreshHold(); updateBadge();
+        }).catch(() => {
+          if (seq !== playSeq) return;
+          if (!trySound) { updateBadge(); return; }
+          /* iOS Safari 자동재생 정책: 소리 포함 재생이 거부되면 음소거로 안전하게 계속 재생 */
+          blocked = true; soundWanted = false;
+          setHold(false);
+          applyMuted(); updateBadge();
+          let p2 = null;
+          try { p2 = v.play(); } catch (e2) {}
+          if (p2 && p2.catch) p2.catch(() => {});
+        });
+      } else {
+        refreshHold(); updateBadge();
+      }
     }
     function sync() {
       const v = video(); if (!v) return;
-      if (wantPlay && !reduce() && isActive()) play();
-      else { try { v.pause(); } catch {} }
+      if (!wantPlay || !isActive()) {
+        setHold(false);
+        if (v && !v.paused) { try { v.pause(); } catch {} }
+        updateBadge();
+        return;
+      }
+      if (reduce()) {
+        setHold(false);
+        try { v.pause(); v.currentTime = 0; v.muted = true; } catch {}
+        updateBadge();
+        return;
+      }
+      if (!v.paused) {
+        /* autoplay 속성으로 이미 음소거 재생 중이면 원본 소리로 승격 시도 */
+        if (soundWanted && !blocked && !gm() && v.muted) enableSound();
+        else { applyMuted(); refreshHold(); updateBadge(); }
+        return;
+      }
+      startPlay();
+    }
+    /* 🔊 배지 / 빈 화면 한 번 탭 — 즉시 원본 소리 ON */
+    function enableSound() {
+      const v = video(); if (!v || reduce() || !isActive()) return false;
+      if (gm()) {
+        soundWanted = true; blocked = false;
+        showToast("🔇 전체 소리가 꺼져 있어요 — 작업 표시줄의 소리를 켜 주세요");
+        updateBadge();
+        return false;
+      }
+      soundWanted = true; blocked = false;
+      setHold(true);
+      applyMuted();
+      let pr = null;
+      try { pr = v.play(); } catch (e) {}
+      if (pr && pr.catch) pr.catch(() => {});
+      refreshHold(); updateBadge();
+      return true;
+    }
+    function disableSound() {
+      soundWanted = false;
+      setHold(false);
+      applyMuted();
+      updateBadge();
+    }
+    function toggleSound() {
+      const v = video(); if (!v || reduce()) return;
+      if (soundWanted && !blocked && !v.muted) disableSound();
+      else enableSound();
+    }
+    function syncGlobalMute() {
+      const v = video(); if (!v) return;
+      applyMuted();
+      refreshHold();
+      updateBadge();
     }
     function init() {
       if (inited) return;
       const v = video(); if (!v) return;
       inited = true;
       try {
-        v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = true; v.volume = 1;
         v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
       } catch {}
       try {
@@ -5731,16 +5865,38 @@
         if (mq) { if (mq.addEventListener) mq.addEventListener("change", sync); else if (mq.addListener) mq.addListener(sync); }
       } catch {}
       document.addEventListener("visibilitychange", sync);
-      v.addEventListener("canplay", () => { if (wantPlay) sync(); });
-      v.addEventListener("loadeddata", () => { try { fitLandingClass(); } catch {} });
-      v.addEventListener("loadedmetadata", () => { try { fitLandingClass(); } catch {} });
+      v.addEventListener("canplay", () => { if (wantPlay && isActive() && v.paused && !reduce()) startPlay(); });
+      v.addEventListener("ended", () => { if (wantPlay && isActive() && !reduce()) { try { v.currentTime = 0; } catch {} const p = v.play(); if (p && p.catch) p.catch(() => {}); } });
+      const b = badge();
+      if (b) b.addEventListener("click", (e) => { e.stopPropagation(); toggleSound(); });
+      /* 영상 위 빈 곳을 한 번 탭 → 음소거 상태면 즉시 원본 소리 ON (버튼·배지 탭은 제외) */
+      const stage = $("ttLiveStage");
+      if (stage) stage.addEventListener("click", (e) => {
+        if (e.target.closest && e.target.closest(".tt-live-hit, .tt-live-sound")) return;
+        if (!isActive() || reduce()) return;
+        const vv = video();
+        if (vv && (vv.muted || !soundWanted || blocked)) enableSound();
+      });
+      /* 창이 닫혀 있을 때 autoplay 속성이 먼저 틀어 둔 영상은 즉시 정지 */
+      if (!isActive() && !v.paused) { try { v.pause(); } catch {} }
+      updateBadge();
       if (isActive()) sync();
     }
     function start() { wantPlay = true; sync(); }
-    function stop() { wantPlay = false; sync(); }
+    function stop() {
+      wantPlay = false;
+      const v = video();
+      if (v) {
+        try { if (!v.paused) v.pause(); } catch {}
+        try { v.currentTime = 0; } catch {}
+      }
+      setHold(false);
+      updateBadge();
+    }
     function state() {
       const v = video();
       const q = (sel) => document.querySelectorAll(sel).length;
+      const b = badge();
       return {
         inited: inited, wantPlay: wantPlay, reduced: reduce(),
         hasVideo: !!v,
@@ -5751,12 +5907,17 @@
         currentTime: v ? +v.currentTime.toFixed(3) : null,
         duration: v && isFinite(v.duration) ? +v.duration.toFixed(3) : null,
         videoWidth: v ? v.videoWidth : 0, videoHeight: v ? v.videoHeight : 0,
-        muted: v ? v.muted : null, loop: v ? v.loop : null, autoplay: v ? v.autoplay : null,
+        muted: v ? v.muted : null, volume: v ? v.volume : null, loop: v ? v.loop : null, autoplay: v ? v.autoplay : null,
         playsInline: v ? v.playsInline : null,
+        soundWanted: soundWanted, blocked: blocked, hold: holding,
+        hasAudioTrack: v && v.webkitAudioDecodedByteCount != null ? v.webkitAudioDecodedByteCount > 0 : null,
+        badgeText: b ? (b.innerText || b.textContent || "").replace(/\s+/g, " ").trim() : null,
+        badgeOn: b ? b.classList.contains("on") : null,
+        badgeHidden: b ? !!b.hidden : null,
         oldFx: q(".tt-hero-fx, .tt-fx-stage, .tt-fx-layer, .tt-fx-sp, .tt-fx-crop, .tt-fx-wmplate, .tt-fx-wheel-svg, .tt-fx-sparks, .tt-fx-petals"),
       };
     }
-    return { init, start, stop, sync, state };
+    return { init, start, stop, sync, state, toggleSound, enableSound, disableSound, syncGlobalMute };
   })();
 
   function initDOM() {
@@ -5854,32 +6015,36 @@
     const landing = document.createElement("section");
     landing.className = "tt-pane tt-landing"; landing.id = "ttPaneLanding";
     landing.innerHTML = `
+      <h1 class="tt-sr-only">트래블타운 — 세계여행 부동산 보드게임</h1>
       <div class="tt-landing-scroll">
-        <div class="tt-hero">
-          <h1 class="tt-sr-only">트래블타운 — 세계여행 부동산 보드게임</h1>
-          <video class="tt-hero-video" id="ttHeroVideo" src="${HERO_VIDEO_SRC}" poster="${HERO_POSTER_SRC}" width="822" height="636" autoplay loop muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="트래블타운 세계여행 부동산 보드게임 — 풍차와 에펠탑, 열기구, 콜로세움, 자유의 여신상과 벚꽃 사이로 지후·하나·다니엘·루나가 미니어처 에펠탑 보드게임을 둘러싸고 있어요" draggable="false"></video>
+        <div class="tt-live-stage" id="ttLiveStage">
+          <video class="tt-live-video" id="ttHeroVideo" src="${LIVE_VIDEO_SRC}" poster="${LIVE_POSTER_SRC}" width="720" height="1280" autoplay loop muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="트래블타운 세계여행 보드게임 — 주사위와 황금 카드, 비행기, 지후·하나·다니엘·루나가 살아 움직이는 타이틀 영상" draggable="false"></video>
+          <button type="button" class="tt-live-hit tt-live-hit-create" id="ttCreateBtn" aria-label="방 만들기 — 4자리 코드로 친구 초대"><span class="tt-sr-only">방 만들기 — 4자리 코드로 친구 초대</span></button>
+          <button type="button" class="tt-live-hit tt-live-hit-quick" id="ttQuickBtn" aria-label="빠른 입장 — 새 공개 방 만들기"><span class="tt-sr-only">빠른 입장 — 새 공개 방 만들기</span><span class="tt-sr-only" id="ttQuickHint">새 공개 방 만들기</span></button>
+          <button type="button" class="tt-live-hit tt-live-hit-solo" id="ttSoloBtn" aria-label="혼자서 AI와 바로 하기"><span class="tt-sr-only">혼자서 AI와 바로 하기</span></button>
+          <button type="button" class="tt-live-sound" id="ttLiveSoundBtn" aria-pressed="false" aria-label="타이틀 영상 소리 켜기" title="타이틀 영상 소리 켜기"><span class="tt-live-sound-ico" id="ttLiveSoundIco" aria-hidden="true">🔇</span><span class="tt-live-sound-txt" id="ttLiveSoundTxt">소리 켜기</span></button>
         </div>
-        <div class="tt-landing-btns">
-          <button type="button" class="tt-btn tt-cta tt-cta-gold" id="ttCreateBtn"><i class="tt-spark s1" aria-hidden="true"></i><i class="tt-spark s2" aria-hidden="true"></i><span class="tt-cta-ico" aria-hidden="true">🚪</span><span class="tt-cta-label">방 만들기</span><small>4자리 코드로 친구 초대</small><i class="tt-spark s3" aria-hidden="true"></i></button>
-          <button type="button" class="tt-btn tt-btn-quick tt-cta tt-cta-orange" id="ttQuickBtn"><i class="tt-cloud c1" aria-hidden="true"></i><i class="tt-cloud c2" aria-hidden="true"></i><span class="tt-quick-bolt" aria-hidden="true">⚡</span><span class="tt-cta-label">빠른 입장</span><small id="ttQuickHint">새 공개 방 만들기</small><span class="tt-quick-plane" aria-hidden="true">✈️</span><i class="tt-spark s2" aria-hidden="true"></i></button>
-          <div class="tt-open-rooms" id="ttOpenRooms">
-            <div class="tt-open-head"><span class="tt-open-heading">🏠 열려 있는 방 (<b id="ttOpenCount">0</b>)</span><span class="tt-open-live connecting" id="ttOpenLive">🟡 연결 중…</span></div>
-            <div class="tt-open-list" id="ttOpenList"><div class="tt-open-empty"><span class="tt-open-empty-art" aria-hidden="true">🏘️</span><span class="tt-open-empty-txt">아직 열린 방이 없어요! <br>첫 방을 만들어 보세요!</span></div></div>
-          </div>
-          <div class="tt-join-row">
-            <div class="tt-code-field" id="ttCodeField">
-              <span class="tt-code-hint" id="ttCodeHint">방 코드 4자리 입력</span>
-              <span class="tt-code-slots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              <input type="text" id="ttJoinCode" class="tt-code-input" maxlength="4" placeholder=" " aria-label="방 코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <div class="tt-live-extras">
+          <div class="tt-live-extras-head"><span aria-hidden="true">🧳</span> 열려 있는 방 · 방 코드 입장 · 닉네임</div>
+          <div class="tt-landing-btns">
+            <div class="tt-open-rooms" id="ttOpenRooms">
+              <div class="tt-open-head"><span class="tt-open-heading">🏠 열려 있는 방 (<b id="ttOpenCount">0</b>)</span><span class="tt-open-live connecting" id="ttOpenLive">🟡 연결 중…</span></div>
+              <div class="tt-open-list" id="ttOpenList"><div class="tt-open-empty"><span class="tt-open-empty-art" aria-hidden="true">🏘️</span><span class="tt-open-empty-txt">아직 열린 방이 없어요! <br>첫 방을 만들어 보세요!</span></div></div>
             </div>
-            <button type="button" class="tt-btn tt-btn-blue tt-join-btn" id="ttJoinBtn"><span aria-hidden="true">🚪</span> 방 참가하기</button>
+            <div class="tt-join-row">
+              <div class="tt-code-field" id="ttCodeField">
+                <span class="tt-code-hint" id="ttCodeHint">방 코드 4자리 입력</span>
+                <span class="tt-code-slots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <input type="text" id="ttJoinCode" class="tt-code-input" maxlength="4" placeholder=" " aria-label="방 코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
+              </div>
+              <button type="button" class="tt-btn tt-btn-blue tt-join-btn" id="ttJoinBtn"><span aria-hidden="true">🚪</span> 방 참가하기</button>
+            </div>
+            ${nickPanelHtml("landing", "ttNickLandingInput")}
+            <p class="tt-landing-err" id="ttLandingErr"></p>
           </div>
-          ${nickPanelHtml("landing", "ttNickLandingInput")}
-          <button type="button" class="tt-btn tt-btn-green tt-cta tt-cta-green" id="ttSoloBtn"><i class="tt-spark s1" aria-hidden="true"></i><i class="tt-spark s2" aria-hidden="true"></i><span class="tt-solo-ico" aria-hidden="true">🤖</span> 혼자서 AI와 바로 하기<i class="tt-spark s3" aria-hidden="true"></i></button>
-          <p class="tt-landing-err" id="ttLandingErr"></p>
         </div>
-      </div>
-      <div class="tt-landing-desk" aria-hidden="true"><img src="/traveltown/landing-footer.webp?v=84" width="822" height="118" alt="" draggable="false"></div>`;
+      </div>`;
+
     $("ttView").appendChild(landing);
     try { LandingHero.init(); } catch {}
 
@@ -8925,14 +9090,15 @@
     try { DiceAudio.preload(); } catch {}
     try { BtnAudio.preload(); } catch {}
     try { fitLandingClass(); } catch {}
-    try { Bgm.start(); } catch {}
     const room = opts && opts.room ? String(opts.room).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) : "";
     if (room && !inRoom) {
       const jc = $("ttJoinCode"); if (jc) jc.value = room;
       joinRoom(room);
     } else render();
+    /* v11.9 — 랜딩 라이브 영상이 원본 소리를 먼저 잡으면 BGM 은 그 뒤에 시작(겹침 0) */
+    try { Bgm.start(); } catch {}
   }
-  function minimize() { win.classList.remove("open"); document.body.classList.remove("tt-window-open"); if (taskBtn) taskBtn.classList.remove("pressed"); try { Bgm.stop(); } catch {} try { closeBgmPop(); } catch {} }
+  function minimize() { win.classList.remove("open"); document.body.classList.remove("tt-window-open"); if (taskBtn) taskBtn.classList.remove("pressed"); try { LandingHero.stop(); } catch {} try { Bgm.stop(); } catch {} try { closeBgmPop(); } catch {} }
   /* v8.6 — 게임 중 X를 눌러도 즉시 깔끔하게 닫힘: 대기 중인 반응·레벨업·선택·타이머·RAF·워프·비행·
      BGM·실시간 채널을 모두 정리하고 바탕화면으로 돌아간다 ("X 누르면 게임에서 안 나가" 수정) */
   function close() {
