@@ -857,8 +857,11 @@
      (YouTube iframe 자체 오디오는 iOS Safari 가 화면 잠금·다른 앱 전환 때 멈출 수 있어요 —
       그래서 이 페이지는 탭이 숨겨져도 절대 pauseVideo() 를 부르지 않고,
       탭으로 돌아오면 플레이어가 임의로 멈춘 경우에만 이어 재생을 다시 요청합니다.) */
+  const MS_ACTIONS = ["play", "pause", "stop", "previoustrack", "nexttrack", "seekbackward", "seekforward", "seekto"];
+  let mediaSessionBound = false;
   function setupMediaSession() {
-    if (!("mediaSession" in navigator)) return;
+    if (!("mediaSession" in navigator) || mediaSessionBound) return;
+    mediaSessionBound = true;
     const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch {} };
     set("play", () => {
       if (mp.state === "paused") togglePlayPause();
@@ -877,9 +880,27 @@
       }
     });
   }
+  function teardownMediaSession() {
+    if (!("mediaSession" in navigator) || !mediaSessionBound) return;
+    mediaSessionBound = false;
+    MS_ACTIONS.forEach((action) => { try { navigator.mediaSession.setActionHandler(action, null); } catch {} });
+  }
+  /* v114: 실제로 WMP를 재생·대기·일시정지한 상태에서만 OS 미디어 컨트롤(아이폰 다이나믹 아일랜드)을 점유한다.
+     사이트만 열었거나 정지(idle)된 상태에서는 메타데이터를 비워 아이콘이 뜨지 않게 한다. */
+  function isMediaSessionActive() {
+    return mp.state === "playing" || mp.state === "paused" || mp.state === "connecting";
+  }
   function updateMediaSession() {
     if (!("mediaSession" in navigator)) return;
     try {
+      if (!isMediaSessionActive()) {
+        try { navigator.mediaSession.metadata = null; } catch {}
+        try { navigator.mediaSession.playbackState = "none"; } catch {}
+        teardownMediaSession();
+        BG.mediaSessionUpdates++;
+        return;
+      }
+      setupMediaSession();
       const ep = EPISODES[mp.idx];
       const info = parseTitle(ep ? ep.title : "");
       if (typeof window.MediaMetadata === "function") {
@@ -896,7 +917,9 @@
   }
   /* 탭에 돌아왔을 때: 듣고 있던 상태(playing)인데 브라우저가 iframe 을 멈춰 두었으면 이어서 재생 */
   function nudgeResumeIfNeeded(reason) {
-    if (!mp.wantPlay || !mp.yt || !mp.ytReady) { updateMediaSession(); return; }
+    /* v114: 듣고 있는 상태(wantPlay)가 아니면 MediaSession을 건드리지 않는다 —
+       사이트 진입·탭 전환만으로 다이나믹 아일랜드에 미디어 아이콘이 뜨지 않게 한다. */
+    if (!mp.wantPlay || !mp.yt || !mp.ytReady) return;
     try {
       const st = mp.yt.getPlayerState();
       if (st === 2 || st === 5 || st === -1) {
@@ -1008,7 +1031,6 @@
     }),
   };
 
-  setupMediaSession();
   buildYearOptions();
   buildMonthOptions();
   populateSelect("");
