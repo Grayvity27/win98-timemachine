@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v12.2 — 🛡️ 배리어! 카드 + 황금 돔 시네마틱 컷인 =====
+/* ===== 🌍 트래블타운 v12.3 — ✈️ 세계여행 VIP 전용기 3단 연출 (모달 헤더 · 활공 · 쾅 착륙) =====
+   - v12.3: ✈️ 사용자가 만든 VIP 전용기 3단 아트(흰 배경 플러드필 투명 누끼 RGBA WebP · traveltown/fx/wt-jet-{front,fly,land}.webp?v=123) 통합 — ① 도시 선택 모달(세계여행! timedSec · v11.4 10초 타이머 컷신/모달 100% 유지) 헤더에 전용기(wt-jet-front) 부유 배너 · ② 활공 비행기를 wt-jet-fly 아트로 교체(진행 방향 좌/우에 따라 좌우 반전 · 154°/26° 기수 정렬 회전 · 황금-보라 속도선 · 지면 그림자) · ③ 착륙 임팩트 전면 업그레이드: wt-jet-land 아트가 목적지 타일에 쾅! 강하 스쿼시 · 금/보라 이중 충격파 링 3겹 · 황금 불꽃 파티클 18개 · 흙먼지 퍼프 12개 · 타일 섬광 · 보드 카메라 셰이크(tt-wt-quake) · WebAudio 착륙음 SFX("wtLand": 하강 whoosh→쾅 thud→금속 울림→반짝, window.__win98Muted 존중) · G.flight seq 로 로컬·원격 동기화 · window.__ttFast 면 스킵 · ?v=123 · TravelTown.version 12.3 · update note v12.3(103)
    - v12.2: 🛡️ 패트리어트!(h5)를 🛡️ 배리어! 로 리네임 — 상대 🚀 미사일 폭파·☄️ 메테오를 황금 돔 배리어로 막아낼 때 사용자 영상 barrier-cutin.mp4(640×360 · 24fps · 10.0초 · H.264 faststart CRF26 · 원본 AAC 48kHz 스테레오 그대로 copy · 1.45MB) 시네마틱 컷인 재생(#ttBarrierCutin · #ttMeteorCutin 과 동일한 rgba(6, 4, 14, .84→.97)+blur(6px) 어두운 배경 · 어두운 캡션 박스 · BGM duck(0.12)→복귀 · 화면 탭/건너뛰기 ▶ · G.barrierCutin seq 로 전원 동기화 · 컷인 종료·스킵 후에만 요격 폭발 연출·초토화/처리 진행) · 미사일·메테오 요격 시 제목 「🛡️ 배리어! ○○」·부제 「○○의 황금 돔이 공격을 산산조각 냈다!」 · 배치/요격 로그·팝업·상태 알약 전부 '배리어' · ?v=122 · TravelTown.version 12.2 · update note v12.2(102)
    - v12.1: 🪟 닉네임 라벨 옆 동그란 아바타(.tt-np-av)에 비치던 네모 틀/배경 경계/이중 테두리 제거 — 원인은 160×160 RGB 카드 아트(chars/*.png)를 26px 원형으로 크롭해 오른쪽 파란-분홍 테두리 띠와 네모 배경이 원 안에 비치던 것 · 3D 초상화(portraits/*_joy.webp)에서 흰 배경을 투명 누끼로 따낸 전용 아바타 6장(traveltown/avatars/{jihu,hana,daniel,luna,ren,haru}.webp · 128×128 RGBA · 각 5.6~7.4KB)을 새로 만들어 nickPanelHtml·syncNickAvatar가 이걸 쓰도록 교체(로비·랜딩 공통) · .tt-np-av는 단일 테두리 + 은은한 원형 그라데이션 배경(로비 황동 #b0864a·크림, 랜딩 골드 #ffb81c·하늘빛)만 남기고 바깥 1px 크림 링(box-shadow) 제거 → 이중 테두리 0 · object-fit cover·object-position 50% 50% · 선택 시 팝 애니메이션(.tt-np-av.pop) 유지 · v12.0 타이틀 화면·로고·버튼·오디오·Bgm.setLandingHold 100% 그대로 · ?v=121 · TravelTown.version 12.1 · update note v12.1(101)
    - v12.0: 🎬 입장(타이틀/랜딩) 화면을 사용자가 최종 선택한 6인 완전체 · 보드판 1개 고정 라이브 영상(8초 · title-live-v120.mp4 720×1280 · 24fps · H.264 yuv420p CRF25 faststart 1.62MB · 원본 AAC 48k 스테레오 스트림 그대로 copy · 워터마크 0 · poster=title-live-v120-poster.webp)으로 교체 · 상단 맑은 노을 하늘 공간에 공식 트래블타운 로고(로비 히어로 배너에서 깔끔하게 누끼·2배 업스케일한 투명 PNG/WebP `traveltown/img/tt-logo-v120.webp` · 은은한 드롭섀도 · 6인 얼굴·유람선·열기구·에펠탑 가림 0) · 영상에 그려진 버튼이 없는 새 영상에 맞춰 투명 히트박스 → 실제 럭셔리 입체 버튼 3개(#ttCreateBtn 방 만들기 황금 앰버+브론즈 테두리 · #ttQuickBtn 빠른 입장 코랄·오렌지 골드+브론즈 · #ttSoloBtn 🤖 혼자서 AI와 바로 하기 에메랄드 크리스털+골드)를 하단 목재 테이블 앞쪽 영역에 반투명 웜톤 페이드 위로 콤팩트 배치(터치 높이 46px · 겹침 0) · v11.9의 비디오 스테이지·자동재생/음소거 폴백·Bgm.setLandingHold·소리 배지·화면 전환/닫기 시 영상 정지·BGM 전환 로직 100% 유지 · ?v=120 · TravelTown.version 12.0 · update note v12.0(100)
@@ -64,7 +65,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "12.2";
+  const VERSION = "12.3";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -216,6 +217,14 @@
     ms: 10000,     /* 영상 길이 10.0초 */
     skipAt: 1200,  /* 시작 1.2초 뒤부터 건너뛰기 버튼 표시 (화면 탭은 언제든 스킵) */
     duck: 0.12,    /* 컷인 재생 동안 BGM 볼륨 duck 비율 */
+  };
+  /* v12.3 — ✈️ 세계여행 VIP 전용기 3단 아트 (흰 배경 플러드필 투명 누끼 · RGBA WebP · 512px 이내) */
+  const WT_JET = {
+    front: "/traveltown/fx/wt-jet-front.webp?v=123",
+    fly: "/traveltown/fx/wt-jet-fly.webp?v=123",
+    land: "/traveltown/fx/wt-jet-land.webp?v=123",
+    flyW: 512, flyH: 353,     /* wt-jet-fly.webp 비율 (기본 기수 방향 = 왼쪽 아래 154°) */
+    landW: 512, landH: 329,
   };
   const WING_IMG = "/traveltown/wings.svg";
   const LEVELUP_HOLD_MS = 2800;            /* v8.3 — 빛기둥 강림→엠블럼 절정→여운(건물 톡!) 전체 2.78초 */
@@ -1501,6 +1510,24 @@
         noise(t + 0.11, 0.026, { type: "bandpass", freq: 2100 * pitch, q: 2.2, gain: 0.15 * vol });
         tone(t + 0.11, 1120 * pitch, 0.036, { type: "triangle", lp: 3400, gain: 0.075 * vol, attack: 0.001 });
       },
+      /* 27. v12.3 — ✈️ 세계여행 착륙 ‘쾅!’ (하강 휘슬 → 묵직한 쿵 → 금속 울림 → 황금 반짝) */
+      wtLand() {
+        const t = ac.currentTime + 0.004;
+        /* 하강 휘슬 whoosh (0.18s) */
+        noise(t, 0.20, { type: "bandpass", freq: 2800, to: 380, q: 0.8, gain: 0.14 });
+        tone(t, 1320, 0.20, { type: "sine", to: 140, slide: 0.18, gain: 0.10, attack: 0.02 });
+        /* 쾅 — 착지 순간(t+0.16s): 깊은 저역 쿵 + 서브 베이스 + 충격 노이즈 */
+        const h = t + 0.16;
+        tone(h, 124, 0.48, { type: "sine", to: 36, slide: 0.36, gain: 0.36, attack: 0.004 });
+        tone(h, 248, 0.26, { type: "triangle", to: 72, slide: 0.2, gain: 0.15, attack: 0.004 });
+        noise(h, 0.32, { type: "lowpass", freq: 950, q: 0.6, gain: 0.22 });
+        noise(h, 0.16, { type: "bandpass", freq: 2500, to: 520, q: 0.8, gain: 0.12 });
+        /* 금속·타이어 울림 */
+        tone(h + 0.01, 540, 0.13, { type: "square", lp: 1600, gain: 0.055 });
+        /* 황금 충격파 반짝 (h+0.10s) */
+        [note.E6, note.A6, note.E6 * 2].forEach((f, i) => tone(h + 0.10 + i * 0.045, f, 0.26, { type: "triangle", gain: 0.075 }));
+        noise(h + 0.12, 0.3, { freq: 5200, q: 0.7, gain: 0.04 });
+      },
     };
 
     function play(type, extra) {
@@ -1702,8 +1729,66 @@
     let active = null;   /* 진행 중인 비행 */
     let seqNow = 0;
     const log = [];
+    const wtLandLog = [];   /* v12.3 — ✈️ 쾅! 착륙 임팩트 기록 */
+    let lastWtImpact = null;
     const easeInOutQuad = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     const layer = () => $("ttFlightLayer");
+    /* v12.3 — ✈️ 쾅! 착륙 임팩트: 전용기 착륙 아트 강하·스쿼시 + 금/보라 충격파 3겹 + 흙먼지 12 + 황금 불꽃 18 + 섬광 + 카메라 셰이크 + 착륙음 */
+    function landingImpact(p2, sz, a, entry) {
+      const L = layer(); if (!L) return;
+      const W = L.clientWidth, H = L.clientHeight;
+      let lw = Math.max(124, Math.min(204, W * 0.46));        /* 착륙 제트 아트 폭 */
+      /* v12.3 — 가장자리 타일에서도 착륙 아트가 화면 밖으로 잘리지 않도록 살짝 축소 + 안쪽으로 보정 */
+      const edge = Math.min(p2.x, W - p2.x, p2.y, H - p2.y);
+      if (edge < lw * 0.46) lw = Math.max(118, lw * (0.50 + edge / (lw * 1.15)));
+      const hx = lw * 0.40, hy = lw * 0.34;
+      let ix = p2.x, iy = p2.y;
+      if (ix < hx) ix = Math.min(p2.x + lw * 0.26, hx); else if (ix > W - hx) ix = Math.max(p2.x - lw * 0.26, W - hx);
+      if (iy < hy) iy = Math.min(p2.y + lw * 0.18, hy); else if (iy > H - hy) iy = Math.max(p2.y - lw * 0.18, H - hy);
+      const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const box = document.createElement("div"); box.className = "tt-wt-impact";
+      box.style.left = ix.toFixed(1) + "px"; box.style.top = iy.toFixed(1) + "px";
+      box.style.setProperty("--lw", lw.toFixed(1) + "px");
+      let ph = `<i class="tt-wt-flash"></i><i class="tt-wt-shock s1"></i><i class="tt-wt-shock s2"></i><i class="tt-wt-shock s3"></i>`;
+      /* 흙먼지 퍼프 12개 — 지면을 타고 좌우로 방사형 */
+      for (let k = 0; k < 12; k++) {
+        const ang = (k / 12) * Math.PI * 2 + (k % 2) * 0.18;
+        const dist = lw * (0.30 + (k % 4) * 0.09);
+        const dx = Math.cos(ang) * dist;
+        const dy = Math.sin(ang) * dist * 0.55 + lw * 0.05;
+        ph += `<i class="tt-wt-dust" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--sc:${(1.1 + (k % 3) * 0.55).toFixed(2)};--d:${(0.02 + (k % 4) * 0.03).toFixed(2)}s"></i>`;
+      }
+      /* 황금 불꽃 파티클 18개 */
+      for (let k = 0; k < 18; k++) {
+        const ang = (k / 18) * Math.PI * 2 + (k % 3) * 0.21;
+        const dist = lw * (0.34 + (k % 5) * 0.12);
+        const dx = Math.cos(ang) * dist;
+        const dy = Math.sin(ang) * dist * 0.62 + lw * 0.04;
+        ph += `<i class="tt-wt-spark" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--r:${Math.round(Math.atan2(dy, dx) * 180 / Math.PI)}deg;--d:${(0.06 + (k % 6) * 0.025).toFixed(2)}s"></i>`;
+      }
+      ph += `<img class="tt-wt-landjet" src="${WT_JET.land}" alt="" draggable="false" decoding="async">`;
+      box.innerHTML = ph;
+      L.appendChild(box);
+      /* 급강하 → 쾅! → 여운 페이드 (1.15초 뒤 정리) */
+      a.timers.push(setTimeout(() => { try { if (box.parentNode) box.parentNode.removeChild(box); } catch (e) {} }, 1250));
+      /* 보드 카메라 셰이크 — 짧고 묵직하게 (reduced-motion 이면 생략) */
+      let quake = false;
+      if (app && !reduced) {
+        quake = true;
+        app.classList.remove("tt-wt-quake"); void app.offsetWidth; app.classList.add("tt-wt-quake");
+        a.timers.push(setTimeout(() => { try { app.classList.remove("tt-wt-quake"); } catch (e) {} }, 640));
+      }
+      /* 착륙음: 하강 whoosh → 쾅 thud (window.__win98Muted 존중 · SFX.play 내부에서 처리) */
+      let sfxOk = false;
+      try { sfxOk = !!SFX.play("wtLand"); } catch (e) {}
+      const rec = { seq: a.seq, pid: a.pid, to: a.to, at: Date.now(), art: WT_JET.land, lw: Math.round(lw), at2: [Math.round(ix), Math.round(iy)], tile2: [Math.round(p2.x), Math.round(p2.y)], quake: quake, sfx: "wtLand", sfxOk: sfxOk, muted: !!window.__win98Muted, reduced: reduced };
+      wtLandLog.push(rec); if (wtLandLog.length > 30) wtLandLog.shift();
+      lastWtImpact = rec;
+      entry.impact = rec;
+      /* 착륙 아트 로드 실패 시(드묾) CSS 링·먼지만으로 임팩트 유지 */
+      const li = box.querySelector(".tt-wt-landjet");
+      if (li) li.addEventListener("error", () => { try { li.style.display = "none"; } catch (e) {} });
+    }
     function tokenOf(pid) {
       const tok = $("ttTokens"); if (!tok) return null;
       return Array.from(tok.children).find((el) => el.dataset.pid === pid) || null;
@@ -1720,9 +1805,11 @@
       return { x: ((t.c + 0.5) / 10) * W, y: ((t.r + 0.5) / 9) * H };
     }
     function state() {
-      if (!active) return { active: false, last: log[log.length - 1] || null, flights: log.length };
+      if (!active) return { active: false, last: log[log.length - 1] || null, flights: log.length, wtLandLog: wtLandLog.slice(), lastImpact: lastWtImpact, quake: !!(app && app.classList.contains("tt-wt-quake")) };
       const a = active;
       const cx = a.cloudEl ? parseFloat(a.cloudEl.style.opacity || "0") : 0;
+      const ji = L_query(".tt-flight-plane .tt-wt-jet-img");
+      const li = L_query(".tt-wt-landjet");
       return { active: true, seq: a.seq, pid: a.pid, from: a.from, to: a.to, t: a.t, dur: a.dur, phase: a.phase, landed: !!a.landed,
         plane: { x: Math.round(a.pt.x), y: Math.round(a.pt.y), angle: Math.round(a.ang), scale: Number(a.sc.toFixed(2)), bank: Number((a.bank || 0).toFixed(1)) },
         bank: Number((a.bank || 0).toFixed(1)),
@@ -1730,7 +1817,13 @@
         contrails: L_queryAll(".tt-contrail").length, contrailLen: a.contrailLen || 0, trailPuffs: L_queryAll(".tt-flight-puff2").length,
         clouds: L_queryAll(".tt-flight-cloud").length, cloudsOpacity: Number(cx.toFixed(2)),
         landRing: L_queryAll(".tt-flight-landring").length, svg: !!L_query(".tt-flight-plane svg"),
-        svgPaths: L_queryAll(".tt-flight-plane svg path").length };
+        svgPaths: L_queryAll(".tt-flight-plane svg path").length,
+        /* v12.3 — ✈️ VIP 전용기 3단 연출 검증 */
+        jetImg: !!ji, jetSrc: ji ? (ji.getAttribute("src") || "") : "", jetLoaded: ji ? !!(ji.complete && ji.naturalWidth > 0) : false, jetNatural: ji ? [ji.naturalWidth, ji.naturalHeight] : [0, 0],
+        jetFlip: a.flip || 0, jetRot: Math.round(a.rot || 0), speedLines: L_queryAll(".tt-wt-speed").length,
+        landJet: L_queryAll(".tt-wt-landjet").length, landJetSrc: li ? (li.getAttribute("src") || "") : "", landJetLoaded: li ? !!(li.complete && li.naturalWidth > 0) : false,
+        impact: !!L_query(".tt-wt-impact"), shockRings: L_queryAll(".tt-wt-shock").length, dust: L_queryAll(".tt-wt-dust").length, sparks: L_queryAll(".tt-wt-spark").length, flash: L_queryAll(".tt-wt-flash").length,
+        quake: !!(app && app.classList.contains("tt-wt-quake")), lastImpact: lastWtImpact, wtLandLog: wtLandLog.slice() };
     }
     function L_query(sel) { const L = layer(); return L ? L.querySelector(sel) : null; }
     function L_queryAll(sel) { const L = layer(); return L ? Array.from(L.querySelectorAll(sel)) : []; }
@@ -1773,7 +1866,10 @@
         }
       }
       const d = `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} Q ${ctlX.toFixed(2)} ${ctlY.toFixed(2)} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
-      const sz = Math.max(28, Math.min(48, W * 0.105));
+      /* v12.3 — 전용기 아트에 맞춰 비행기를 크게 (기존 28~48 → 52~96) · 진행 방향에 따라 좌우 반전 */
+      const sz = Math.max(52, Math.min(96, W * 0.185));
+      const flip = (p2.x >= p0.x) ? -1 : 1;   /* 아트 기본 기수 = 왼쪽 아래(154°) → 오른쪽으로 날면 반전(26°) */
+      const baseHeading = flip === 1 ? 154 : 26;
       const charAv = CHARS[charId] ? charId : "jihu";
 
       L.innerHTML = "";
@@ -1800,9 +1896,11 @@
       /* 2) 지면 그림자 · 하늘 이중 비행운(콘트레일) · 비행기 · 승객 아바타 알약 · 구름 통과 */
       const shadow = document.createElement("div"); shadow.className = "tt-flight-shadow";
       shadow.style.width = (sz * 1.46).toFixed(1) + "px"; shadow.style.height = (sz * 0.48).toFixed(1) + "px";
-      const trail = document.createElement("div"); trail.className = "tt-flight-trail";
+      const trail = document.createElement("div"); trail.className = "tt-flight-trail tt-wt-trail";
       trail.style.setProperty("--pc", tokenColor(c.id));
-      trail.innerHTML = `<i class="tt-contrail c1"></i><i class="tt-contrail c2"></i>`;
+      /* v12.3 — 황금-보라 이중 비행운 + 속도선 3줄 */
+      trail.innerHTML = `<i class="tt-contrail c1"></i><i class="tt-contrail c2"></i>` +
+        `<i class="tt-wt-speed s1" style="--sy:-7px;--sl:52px;--sd:.38s"></i><i class="tt-wt-speed s2" style="--sy:0px;--sl:38px;--sd:.46s"></i><i class="tt-wt-speed s3" style="--sy:6px;--sl:28px;--sd:.42s"></i>`;
       const cloudsWrap = document.createElement("div"); cloudsWrap.className = "tt-flight-clouds";
       cloudsWrap.style.setProperty("--fw", W.toFixed(0) + "px");
       cloudsWrap.setAttribute("aria-hidden", "true");
@@ -1811,9 +1909,16 @@
         cloudHtml += `<i class="tt-flight-cloud c${ci}" style="--cy:${(8 + ci * 19 + (ci % 2) * 6)}%;--cs:${(0.72 + ci * 0.17).toFixed(2)};--cd:${(ci * 0.07).toFixed(2)}s"></i>`;
       }
       cloudsWrap.innerHTML = cloudHtml;
-      const plane = document.createElement("div"); plane.className = "tt-flight-plane";
+      const plane = document.createElement("div"); plane.className = "tt-flight-plane tt-wt-plane";
       plane.style.setProperty("--sz", sz.toFixed(1) + "px"); plane.style.setProperty("--pc", tokenColor(c.id));
-      plane.innerHTML = PLANE_SVG;
+      /* v12.3 — ✈️ VIP 전용기 활공 아트 (로드 실패 시 기존 SVG 여객기로 안전 폴백) */
+      plane.innerHTML = `<img class="tt-wt-jet-img" src="${WT_JET.fly}" alt="" draggable="false" decoding="async"><span class="tt-wt-jet-fallback" hidden>${PLANE_SVG}</span>`;
+      const jetImgEl = plane.querySelector(".tt-wt-jet-img");
+      let jetSvgMode = false;
+      if (jetImgEl) jetImgEl.addEventListener("error", () => {
+        jetSvgMode = true; plane.classList.add("tt-flight-plane-svg"); plane.classList.remove("tt-wt-plane");
+        plane.innerHTML = PLANE_SVG;
+      });
       const pill = document.createElement("div"); pill.className = "tt-flight-pill";
       pill.style.setProperty("--pc", tokenColor(c.id));
       pill.style.width = pill.style.height = Math.max(17, Math.min(24, sz * 0.56)).toFixed(1) + "px";
@@ -1826,31 +1931,40 @@
       log.push(entry); if (log.length > 40) log.shift();
       entry.flySound = PlaneAudio.play("fly");
 
-      const a = active = { seq: f.seq, pid: f.pid, from: f.from, to: f.to, dur: dur, startedAt: performance.now() - Math.max(0, Math.min(dur * 0.4, Date.now() - (Number(f.at) || Date.now()))), t: 0, phase: "fly", landed: false, raf: 0, timers: [], pt: { x: p0.x, y: p0.y }, ang: 0, sc: 0.84, bank: 0, contrailLen: 0, cloudEl: cloudsWrap, lastPuffAt: 0, entry: entry };
+      const a = active = { seq: f.seq, pid: f.pid, from: f.from, to: f.to, dur: dur, startedAt: performance.now() - Math.max(0, Math.min(dur * 0.4, Date.now() - (Number(f.at) || Date.now()))), t: 0, phase: "fly", landed: false, raf: 0, timers: [], pt: { x: p0.x, y: p0.y }, ang: 0, sc: 0.84, bank: 0, contrailLen: 0, cloudEl: cloudsWrap, lastPuffAt: 0, entry: entry, flip: flip, rot: 0, jetSvg: false };
       seqNow = f.seq;
 
       const touchdown = () => {
         if (a.landed) return;
         a.landed = true; a.phase = "touchdown";
         entry.landedAt = Date.now();
-        entry.landSound = PlaneAudio.play("land");
-        /* v9.8 — 흰 타이어 연기 펑! 4덩이 + 충격 링 + 도착 타일 미세 흔들림 */
-        [-1, 1].forEach((side) => {
-          for (let k = 0; k < 2; k++) {
-            const puff = document.createElement("div");
-            puff.className = "tt-flight-puff" + (k ? " big" : "");
-            puff.style.left = (p2.x + side * sz * (0.20 + k * 0.16)).toFixed(1) + "px";
-            puff.style.top = (p2.y + sz * 0.13 + (side > 0 ? 1.5 : 0) - k * 2).toFixed(1) + "px";
-            puff.style.setProperty("--dx", (side * sz * (0.42 + k * 0.28)).toFixed(1) + "px");
-            L.appendChild(puff);
-            a.timers.push(setTimeout(() => puff.remove(), 1650));
-          }
-        });
-        const ring = document.createElement("div"); ring.className = "tt-flight-landring";
-        ring.style.left = p2.x.toFixed(1) + "px"; ring.style.top = (p2.y + sz * 0.10).toFixed(1) + "px";
-        ring.style.width = ring.style.height = (sz * 1.9).toFixed(1) + "px";
-        L.appendChild(ring);
-        a.timers.push(setTimeout(() => ring.remove(), 700));
+        const fast = !!window.__ttFast;
+        entry.landSound = fast ? null : PlaneAudio.play("land");
+        /* v12.3 — 활공 비행기는 착륙 제트 아트로 교체 (겹침 0) */
+        try { plane.remove(); trail.remove(); pill.remove(); shadow.remove(); if (cloudsWrap) cloudsWrap.style.opacity = "0"; } catch (e) {}
+        /* v12.3 — ✈️ 쾅! 착륙 임팩트: 전용기 착륙 아트 · 충격파 3겹 · 흙먼지 12 · 황금 불꽃 18 · 섬광 · 카메라 셰이크 · 착륙음 (__ttFast 면 스킵) */
+        if (!fast) {
+          try { landingImpact(p2, sz, a, entry); } catch (e) { console.warn("wt land fx err", e); entry.impact = null; }
+          /* v9.8 — 흰 타이어 연기 펑! 4덩이 + 충격 링 (v12.3 부터 fast 모드에선 생략) */
+          [-1, 1].forEach((side) => {
+            for (let k = 0; k < 2; k++) {
+              const puff = document.createElement("div");
+              puff.className = "tt-flight-puff" + (k ? " big" : "");
+              puff.style.left = (p2.x + side * sz * (0.20 + k * 0.16)).toFixed(1) + "px";
+              puff.style.top = (p2.y + sz * 0.13 + (side > 0 ? 1.5 : 0) - k * 2).toFixed(1) + "px";
+              puff.style.setProperty("--dx", (side * sz * (0.42 + k * 0.28)).toFixed(1) + "px");
+              L.appendChild(puff);
+              a.timers.push(setTimeout(() => puff.remove(), 1650));
+            }
+          });
+          const ring = document.createElement("div"); ring.className = "tt-flight-landring";
+          ring.style.left = p2.x.toFixed(1) + "px"; ring.style.top = (p2.y + sz * 0.10).toFixed(1) + "px";
+          ring.style.width = ring.style.height = (sz * 1.9).toFixed(1) + "px";
+          L.appendChild(ring);
+          a.timers.push(setTimeout(() => ring.remove(), 700));
+        } else {
+          entry.impact = null;
+        }
         /* 도착 타일 미세 흔들림 */
         const tileEl = document.querySelector(`.tt-tile[data-i="${f.to}"]`);
         if (tileEl) {
@@ -1879,7 +1993,14 @@
         const alt = Math.sin(Math.PI * t);
         const sc = 0.84 + 0.51 * Math.pow(Math.max(0, alt), 0.85);   /* 이륙 0.84 → 순항 1.35 → 착륙 0.84 */
         a.t = t; a.pt = { x: x, y: y }; a.ang = ang; a.sc = sc;
-        plane.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.31).toFixed(1)}px) rotate(${(ang + a.bank * 0.55).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+        /* v12.3 — 전용기 아트: 기수 정렬 회전(±68° 클램프) + 진행 방향 좌우 반전 + 고도 스케일 · SVG 폴백은 기존 그대로 */
+        const rotClamped = Math.max(-68, Math.min(68, ang - baseHeading)) + a.bank * 0.45;
+        a.rot = rotClamped;
+        if (jetSvgMode) {
+          plane.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.31).toFixed(1)}px) rotate(${(ang + a.bank * 0.55).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+        } else {
+          plane.style.transform = `translate(${(x - sz / 2).toFixed(1)}px, ${(y - sz * 0.3448).toFixed(1)}px) rotate(${rotClamped.toFixed(1)}deg) scale(${(flip * sc).toFixed(3)}, ${sc.toFixed(3)})`;
+        }
         const sx = p0.x + (p2.x - p0.x) * e;
         const sy = p0.y + (p2.y - p0.y) * e + sz * 0.12;
         const shSc = 1 - 0.42 * alt;
@@ -9136,6 +9257,12 @@
       /* v11.4 — ✈️ 세계여행 타일의 도시 선택 모달(timedSec)에만 10초 카운트다운 배지 + 진행 바 */
       const timedSec = Math.max(0, Number(pd.timedSec) || 0);
       body.innerHTML = `<div class="tt-decide tt-decide-pick${timedSec ? " tt-decide-timed" : ""}">
+        ${timedSec ? `<div class="tt-wt-head" aria-hidden="true">
+          <div class="tt-wt-head-rays"></div>
+          <div class="tt-wt-head-runway"></div>
+          <img class="tt-wt-head-jet" src="${WT_JET.front}" alt="" draggable="false" decoding="async">
+          <span class="tt-wt-head-badge">✦ VIP 전용기 ✦</span>
+        </div>` : ""}
         <div class="tt-decide-banner">✈️ ${escapeHtml(pd.title || "도시 선택")}</div>
         <div class="tt-decide-desc">${escapeHtml(pd.desc || "")}</div>
         ${timedSec ? `<div class="tt-pick-timer" id="ttPickTimer" data-secs="${timedSec}" role="timer" aria-label="남은 시간 ${timedSec}초">
@@ -9365,6 +9492,9 @@
     _debugFly: (pid, idx, opts) => { const p = G && G.players && G.players[pid]; if (!p || !TILES[idx] || TILES[idx].type !== "city") return Promise.resolve(false); return flyTo(p, idx, 0, opts).then(() => true).catch((e) => { console.warn("fly err", e); return false; }); },
     flight: () => FlightFx.state(),
     flightLog: () => FlightFx.log(),
+    /* v12.3 — ✈️ 세계여행 VIP 전용기 3단 아트(모달 헤더·활공·쾅 착륙) 검증 API */
+    wtJetSrc: () => Object.assign({}, WT_JET),
+    wtJetLog: () => (FlightFx.state().wtLandLog || []).slice(),
     planeAudioLog: () => PlaneAudio.log(),
     planeAudioSources: () => Object.assign({}, PlaneAudio.sources),
     _planeAudioStop: () => PlaneAudio.stop(),
