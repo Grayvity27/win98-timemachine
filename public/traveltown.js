@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v12.0 — 6인 완전체 라이브 타이틀 (공식 로고 + 실제 럭셔리 버튼 3개) =====
+/* ===== 🌍 트래블타운 v12.1 — 닉네임 아바타 네모 틀 제거 (6인 투명 누끼 3D 아바타) =====
+   - v12.1: 🪟 닉네임 라벨 옆 동그란 아바타(.tt-np-av)에 비치던 네모 틀/배경 경계/이중 테두리 제거 — 원인은 160×160 RGB 카드 아트(chars/*.png)를 26px 원형으로 크롭해 오른쪽 파란-분홍 테두리 띠와 네모 배경이 원 안에 비치던 것 · 3D 초상화(portraits/*_joy.webp)에서 흰 배경을 투명 누끼로 따낸 전용 아바타 6장(traveltown/avatars/{jihu,hana,daniel,luna,ren,haru}.webp · 128×128 RGBA · 각 5.6~7.4KB)을 새로 만들어 nickPanelHtml·syncNickAvatar가 이걸 쓰도록 교체(로비·랜딩 공통) · .tt-np-av는 단일 테두리 + 은은한 원형 그라데이션 배경(로비 황동 #b0864a·크림, 랜딩 골드 #ffb81c·하늘빛)만 남기고 바깥 1px 크림 링(box-shadow) 제거 → 이중 테두리 0 · object-fit cover·object-position 50% 50% · 선택 시 팝 애니메이션(.tt-np-av.pop) 유지 · v12.0 타이틀 화면·로고·버튼·오디오·Bgm.setLandingHold 100% 그대로 · ?v=121 · TravelTown.version 12.1 · update note v12.1(101)
    - v12.0: 🎬 입장(타이틀/랜딩) 화면을 사용자가 최종 선택한 6인 완전체 · 보드판 1개 고정 라이브 영상(8초 · title-live-v120.mp4 720×1280 · 24fps · H.264 yuv420p CRF25 faststart 1.62MB · 원본 AAC 48k 스테레오 스트림 그대로 copy · 워터마크 0 · poster=title-live-v120-poster.webp)으로 교체 · 상단 맑은 노을 하늘 공간에 공식 트래블타운 로고(로비 히어로 배너에서 깔끔하게 누끼·2배 업스케일한 투명 PNG/WebP `traveltown/img/tt-logo-v120.webp` · 은은한 드롭섀도 · 6인 얼굴·유람선·열기구·에펠탑 가림 0) · 영상에 그려진 버튼이 없는 새 영상에 맞춰 투명 히트박스 → 실제 럭셔리 입체 버튼 3개(#ttCreateBtn 방 만들기 황금 앰버+브론즈 테두리 · #ttQuickBtn 빠른 입장 코랄·오렌지 골드+브론즈 · #ttSoloBtn 🤖 혼자서 AI와 바로 하기 에메랄드 크리스털+골드)를 하단 목재 테이블 앞쪽 영역에 반투명 웜톤 페이드 위로 콤팩트 배치(터치 높이 46px · 겹침 0) · v11.9의 비디오 스테이지·자동재생/음소거 폴백·Bgm.setLandingHold·소리 배지·화면 전환/닫기 시 영상 정지·BGM 전환 로직 100% 유지 · ?v=120 · TravelTown.version 12.0 · update note v12.0(100)
    - v11.9: 🎬 입장(타이틀/랜딩) 화면을 사용자가 직접 만든 10초 라이브 애니메이션 영상(주사위·황금 카드·비행기·4인 캐릭터 · title-live-v119.mp4 720×1280 · H.264 yuv420p faststart 1.76MB · 원본 AAC 48k 스트림 그대로 · poster=title-live-v119-poster.webp)으로 교체 · 영상에 그려진 방 만들기/빠른 입장/혼자서 AI와 버튼 위에 픽셀 실측 비율(720×1280 → %)로 정확히 맞춘 투명 클릭 히트박스 3개(중복 버튼 0 · hover/active 피드백) · 우상단 🔊 소리 배지 + 영상 빈 곳 한 번 탭 → 즉시 원본 소리(muted=false) · 데스크톱·언락 상태에선 처음부터 원본 소리 재생, iOS Safari 자동재생 정책에 막히면 음소거로 안전 폴백 + 「🔇 소리 켜기」 배지 · 원본 소리 재생 동안 기존 BGM 완전 정지(Bgm.setLandingHold 신설 · 워프 splashHold 와 독립) · 로비/게임 진입·최소화·창 닫기 즉시 영상 pause + hold 해제 → 워프 인트로·게임 BGM 흐름 그대로 · 열려 있는 방·4자리 코드 입장·닉네임 패널은 영상 아래 스크롤 영역에 그대로 · prefers-reduced-motion 포스터 정지 · ?v=119 · TravelTown.version 11.9 · update note v11.9(99)
    - v11.8: 🛎️ 로비 전체(4인 슬롯 카드 · 캐릭터 선택 헤더 & 6인 카드 · 닉네임 패널 · 방 설정 주변)를 빈티지 황동·양피지·가죽 럭셔리 시안에 맞춰 100% 순수 CSS로 통일 — 로비 배경을 하늘색 → 따뜻한 월넛 우드 선실 + 금빛 아우라 + 세로 판자 결로 교체(히어로 배너는 자르지 않고 아래쪽만 우드 톤으로 녹임 · 푸터는 세피아 톤) · 4인 슬롯: 양피지 크림(#fbf5e5→#eee0c1) + 엔틱 골드/브론즈 이중 테두리 + 네 모서리 황동 리벳 · 방장/선택 슬롯은 금빛 광택 테두리 + 사파이어 블루 네임태그(#1d68c4~#4aa8ff) + 진한 브론즈 👑 방장 배지 · 빈 자리 슬롯은 안쪽 점선 브론즈 프레임 + 입체 메탈릭 원형 ＋ 버튼 + 진갈색 빈 자리/친구 초대 · 캐릭터 선택 헤더를 다크 월넛 바 + 사파이어·황동 리본 배지 + 크림 안내 문구 + 사파이어·골드 랜덤/상세 버튼으로 · 6인 카드: 양피지 + 브론즈 이중 테두리 + 모서리 황동 리벳, 선택(.sel)은 황금 글로우 테두리(#e2aa32) + 에메랄드 체크(#4bbf55→#2b8a3e) · 닉네임 패널: 로비 한정 양피지+황동 카드 + 진한 브라운 가죽 입력창(안쪽 스티치 점선 · 밝은 크림 글씨 · caret-color 밝게 · 밝은 베이지 placeholder) + 앰버 골드 랜덤 자동 변경 + 앞 3버튼 아이보리 양피지 + 랜덤(섞어) 사파이어 크리스털·골드 테두리(랜딩 패널은 기존 유지) · 방 설정 배지(.tt-set-badge) 옆에 작은 황동 톱니바퀴 SVG 장식 2개 추가(천천히 회전 · reduced-motion 정지) · 세로 간격 쫀쫀하게 당겨 네 구간이 한 덩어리 보드처럼 이어짐(390×844 스크롤 0 유지) · HTML 구조·이벤트·로직 100% 보존 · ?v=118 · TravelTown.version 11.8 · update note v11.8(98)
@@ -62,7 +63,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "12.0";
+  const VERSION = "12.1";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -258,6 +259,10 @@
      v9.6 — 하나·렌도 3D 전신 스프라이트가 생겨 로비에서도 6인 전원 3D 전신 움직이는 캔버스로 통일(해제) */
   const LOBBY_PORTRAIT_CHARS = [];
   const lobbyAvatarSrc = (charId) => (LOBBY_PORTRAIT_CHARS.includes(charId) ? portraitUrl(charId, "joy") : "/traveltown/chars/" + (CHARS[charId] ? charId : "jihu") + ".png?v=84");
+  /* v12.1 — 닉네임 패널 아바타: 2D 카드 아트(chars/*.png · 불투명 RGB)를 쓰면 네모 배경·오른쪽 테두리 띠가 26px 원 안에 비쳐 '틀'처럼 보임
+     → 3D 초상화(portraits/*_joy.webp)의 흰 배경을 투명 누끼로 딴 전용 아바타(traveltown/avatars/{id}.webp · 128×128 RGBA)로 교체 */
+  const NICK_AV_VER = "121";
+  const nickAvatarSrc = (charId) => "/traveltown/avatars/" + (CHARS[charId] ? charId : "jihu") + ".webp?v=" + NICK_AV_VER;
   /* v9.6 — 로비 아바타가 3D 스프라이트 캔버스로 그려지는 캐릭터 = 6인 전원 */
   const lobbySpriteChar = (charId) => SPR_CHARS.includes(charId) && !LOBBY_PORTRAIT_CHARS.includes(charId);
   /* 표정 → 희·노·애·락: joy*·통행료 수령 → fun · anger/shock → anger · despair*·통행료 지불·파산·세금 → sad · 기본 → joy */
@@ -4870,7 +4875,7 @@
     return `<div class="tt-nick-panel" data-nick-scope="${scope}">
       <div class="tt-np-row">
         <label for="${inputId}">닉네임</label>
-        <span class="tt-np-av" aria-hidden="true"><img src="${lobbyAvatarSrc(myChar || "jihu")}" alt="" draggable="false" data-char="${CHARS[myChar] ? myChar : "jihu"}"></span>
+        <span class="tt-np-av" aria-hidden="true"><img src="${nickAvatarSrc(myChar || "jihu")}" alt="" draggable="false" data-char="${CHARS[myChar] ? myChar : "jihu"}"></span>
         <input type="text" id="${inputId}" class="tt-nick-input tt-np-input" maxlength="${NICK_MAX}" placeholder="닉네임" autocomplete="off" spellcheck="false">
         <button type="button" class="tt-np-btn roll" data-nick-action="roll"><span class="tt-np-dice">🎲</span> 랜덤 자동 변경</button>
       </div>
@@ -4903,7 +4908,7 @@
   }
   function syncNickAvatar(animate) {
     const cid = currentNickCharId();
-    const src = lobbyAvatarSrc(cid);
+    const src = nickAvatarSrc(cid);
     let abs = src;
     try { abs = new URL(src, location.href).href; } catch {}
     win.querySelectorAll(".tt-nick-panel .tt-np-av img").forEach((im) => {
@@ -9381,6 +9386,7 @@
     portraitUrl: (charId, mood) => portraitUrl(charId, mood),
     portraitMood: (expr, side) => portraitMood(expr, side),
     lobbyAvatarSrc: (charId) => lobbyAvatarSrc(charId),
+    nickAvatarSrc: (charId) => nickAvatarSrc(charId),
     lobbyPortraitChars: () => LOBBY_PORTRAIT_CHARS.slice(),
     lobbySpriteChar: (charId) => lobbySpriteChar(charId),
     buildingSrc: (lv) => BUILDING_IMG[lv] || BUILDING_IMG[1],

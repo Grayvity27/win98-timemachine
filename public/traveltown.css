@@ -428,8 +428,9 @@ body.tt-window-open .office-helper { display: none !important; }
 }
 .tt-np-row { display: flex; align-items: center; gap: 5px; }
 .tt-np-row label { font-size: 9.5px; font-weight: 900; color: #1a4eb0; white-space: nowrap; flex: 0 0 auto; }
-.tt-np-av { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; border: 2px solid #ffb81c; background: #eaf3ff; box-shadow: 0 1px 2px rgba(20,60,120,.28); }
-.tt-np-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* v12.1 — 닉네임 아바타: 투명 누끼 3D 아바타(avatars/*.webp) + 단일 테두리·원형 그라데이션 배경 (네모 틀·이중 테두리 0) */
+.tt-np-av { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; border: 2px solid #ffb81c; background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e6f0ff 100%); box-shadow: 0 1px 2px rgba(20,60,120,.28); }
+.tt-np-av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .tt-np-input { height: 30px; padding: 0 7px; font-size: 12px; min-width: 0; border-radius: 9px; background: #fff; }
 .tt-np-input.rolling { border-color: #ff9f1c; background: #fffbe6; animation: ttNickShake .14s linear infinite; }
 .tt-np-input.flash { color: #c2410c; }
@@ -3416,7 +3417,7 @@ body.tt-window-open .office-helper { display: none !important; }
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .tt-lobby .tt-np-row label { color: #3f2c15; text-shadow: 0 1px 0 rgba(255,248,228,.75); }
-.tt-lobby .tt-np-av { border: 2px solid #b0864a; background: #f3e6c9; box-shadow: 0 0 0 1px rgba(255,244,210,.8), 0 1px 2px rgba(60,35,5,.3); }
+.tt-lobby .tt-np-av { border: 2px solid #b0864a; background: radial-gradient(circle at 50% 35%, #fffdf6 0%, #f0dfbd 100%); box-shadow: 0 1px 2px rgba(60,35,5,.3); }
 /* 진한 브라운 가죽 입력창 + 안쪽 스티치 점선 + 밝은 크림 글씨 */
 .tt-lobby .tt-np-input {
   height: 32px; border-radius: 8px; padding: 0 9px;
