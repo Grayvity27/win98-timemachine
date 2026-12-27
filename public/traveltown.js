@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.8 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.8: 🛎️ 로비 전체(4인 슬롯 카드 · 캐릭터 선택 헤더 & 6인 카드 · 닉네임 패널 · 방 설정 주변)를 빈티지 황동·양피지·가죽 럭셔리 시안에 맞춰 100% 순수 CSS로 통일 — 로비 배경을 하늘색 → 따뜻한 월넛 우드 선실 + 금빛 아우라 + 세로 판자 결로 교체(히어로 배너는 자르지 않고 아래쪽만 우드 톤으로 녹임 · 푸터는 세피아 톤) · 4인 슬롯: 양피지 크림(#fbf5e5→#eee0c1) + 엔틱 골드/브론즈 이중 테두리 + 네 모서리 황동 리벳 · 방장/선택 슬롯은 금빛 광택 테두리 + 사파이어 블루 네임태그(#1d68c4~#4aa8ff) + 진한 브론즈 👑 방장 배지 · 빈 자리 슬롯은 안쪽 점선 브론즈 프레임 + 입체 메탈릭 원형 ＋ 버튼 + 진갈색 빈 자리/친구 초대 · 캐릭터 선택 헤더를 다크 월넛 바 + 사파이어·황동 리본 배지 + 크림 안내 문구 + 사파이어·골드 랜덤/상세 버튼으로 · 6인 카드: 양피지 + 브론즈 이중 테두리 + 모서리 황동 리벳, 선택(.sel)은 황금 글로우 테두리(#e2aa32) + 에메랄드 체크(#4bbf55→#2b8a3e) · 닉네임 패널: 로비 한정 양피지+황동 카드 + 진한 브라운 가죽 입력창(안쪽 스티치 점선 · 밝은 크림 글씨 · caret-color 밝게 · 밝은 베이지 placeholder) + 앰버 골드 랜덤 자동 변경 + 앞 3버튼 아이보리 양피지 + 랜덤(섞어) 사파이어 크리스털·골드 테두리(랜딩 패널은 기존 유지) · 방 설정 배지(.tt-set-badge) 옆에 작은 황동 톱니바퀴 SVG 장식 2개 추가(천천히 회전 · reduced-motion 정지) · 세로 간격 쫀쫀하게 당겨 네 구간이 한 덩어리 보드처럼 이어짐(390×844 스크롤 0 유지) · HTML 구조·이벤트·로직 100% 보존 · ?v=118 · TravelTown.version 11.8 · update note v11.8(98)
    - v11.7: 🛎️ 로비 `방 설정` 패널을 빈티지 황동·양피지 럭셔리 리디자인 — 목표 시안의 가운데 여행 파노라마(트렁크·지구본·에펠탑·자유의 여신상·피사·콜로세움·타지마할·빅벤·피라미드·열기구·여객기·지도·쌍안경·나침반)만 정밀 크롭해 페더 알파 WebP(`traveltown/img/lobby-room-settings-art.webp` · 900×536 · 106KB)로 에셋화(좌우 라벨·버튼·Gemini 워터마크 0) · 카드 외곽을 따뜻한 양피지 크림 그라데이션(`#fbf5e5`→`#ead9ba`) + 엔틱 골드/브론즈 이중 테두리 + 코너 장식·리벳 + `방 설정` 진한 브라운-골드 메탈 배지로 교체 · 오른쪽 세그먼트를 청동 알약 트랙 안에 비선택 아이보리-베이지 메탈릭 · 선택 `.on` 빛나는 사파이어 블루 크리스털 그라데이션+하늘색 글로우로 리디자인(버튼·토글·로직 100% 그대로) · ?v=117 · TravelTown.version 11.7 · update note v11.7(97)
    - v11.6: 🪪 6인 캐릭터 나이·직업 프로필 추가 — CHARS 6인에 ageJob 필드(지후 46세 · 무직 · 하나 32세 · 중소기업 직장인 · 다니엘 27세 · 대기업 직장인 · 루나 24세 · 무명 아이돌 · 렌 35세 · 아르바이트 · 하루 300세 · 영물) 추가 · 캐릭터 상세 보기 모달 각 행의 이름 줄 아래 작은 회색 메타 줄(.tt-cd-meta)로 표시(390px 모바일에서 6인 모두 겹침·잘림·스크롤 없이 한눈에) · 로비 캐릭터 선택 카드는 그대로(슬림 유지) · ?v=116 · TravelTown.version 11.6 · update note v11.6(96)
    - v11.5: 🎙️ 다니엘(daniel) 보이스 16종 전면 리뉴얼 — K-직장인 번아웃 워커홀릭 나르시스트 톤(ko-kr-storyteller-1)으로 16줄(excited·joy·sad·despair 각 01~03 + levelup·welcome_01·select_01·ult_01) 전체 교체 · welcome_01 7.18s 실측 반영 WELCOME_MS.daniel 4110→7180(통행료 환영 인사 뒤 리액션 보이스 겹침 0) · WELCOME_TEXT·SELECT_TEXT 다니엘 새 대사 반영 · 다니엘 보이스 URL만 ?v=115 캐시 버스팅(다른 캐릭터 ?v=103 유지) · 📖 6인 캐릭터 role·desc 리뉴얼(jihu 쉬었음 청년 · hana 직장인 · daniel 워커홀릭 · luna 무명 아이돌 · ren 동네 바보 · haru 영물 — 캐릭터 상세 보기·로비 카드) · ?v=115 · TravelTown.version 11.5 · update note v11.5(95)
@@ -59,7 +60,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.7";
+  const VERSION = "11.8";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -5910,7 +5911,8 @@
         ${nickPanelHtml("lobby", "ttNickInput")}
         <div class="tt-settings-card">
           <span class="tt-set-orn" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <div class="tt-settings-title"><span class="tt-set-gear" aria-hidden="true">⚙️</span> 방 설정</div>
+          <div class="tt-settings-title tt-set-badge"><span class="tt-set-gear" aria-hidden="true">⚙️</span> 방 설정</div>
+          <span class="tt-set-gears" aria-hidden="true"><svg class="g1" viewBox="0 0 24 24" width="17" height="17"><defs><linearGradient id="ttSetGearGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe8a8"/><stop offset=".45" stop-color="#c8964a"/><stop offset="1" stop-color="#6f4618"/></linearGradient></defs><path fill="url(#ttSetGearGold)" fill-rule="evenodd" stroke="#4a2d10" stroke-width=".8" d="M9.78 4.0 L10.06 0.97 L13.94 0.97 L14.22 4.0 L16.09 4.78 L18.42 2.83 L21.17 5.58 L19.22 7.91 L20.0 9.78 L23.03 10.06 L23.03 13.94 L20.0 14.22 L19.22 16.09 L21.17 18.42 L18.42 21.17 L16.09 19.22 L14.22 20.0 L13.94 23.03 L10.06 23.03 L9.78 20.0 L7.91 19.22 L5.58 21.17 L2.83 18.42 L4.78 16.09 L4.0 14.22 L0.97 13.94 L0.97 10.06 L4.0 9.78 L4.78 7.91 L2.83 5.58 L5.58 2.83 L7.91 4.78 Z M15.6 12 A3.6 3.6 0 1 0 8.4 12 A3.6 3.6 0 1 0 15.6 12 Z"/></svg><svg class="g2" viewBox="0 0 24 24" width="12" height="12"><path fill="url(#ttSetGearGold)" fill-rule="evenodd" stroke="#4a2d10" stroke-width=".9" d="M9.78 4.0 L10.06 0.97 L13.94 0.97 L14.22 4.0 L16.09 4.78 L18.42 2.83 L21.17 5.58 L19.22 7.91 L20.0 9.78 L23.03 10.06 L23.03 13.94 L20.0 14.22 L19.22 16.09 L21.17 18.42 L18.42 21.17 L16.09 19.22 L14.22 20.0 L13.94 23.03 L10.06 23.03 L9.78 20.0 L7.91 19.22 L5.58 21.17 L2.83 18.42 L4.78 16.09 L4.0 14.22 L0.97 13.94 L0.97 10.06 L4.0 9.78 L4.78 7.91 L2.83 5.58 L5.58 2.83 L7.91 4.78 Z M15.6 12 A3.6 3.6 0 1 0 8.4 12 A3.6 3.6 0 1 0 15.6 12 Z"/></svg></span>
           <div class="tt-set-art" aria-hidden="true"><img src="/traveltown/img/lobby-room-settings-art.webp?v=117" width="900" height="536" alt="" draggable="false"></div>
           <div class="tt-settings" id="ttSettings"></div>
         </div>

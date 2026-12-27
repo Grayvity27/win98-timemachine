@@ -3214,3 +3214,298 @@ body.tt-window-open .office-helper { display: none !important; }
   background: rgba(255, 255, 255, .9); color: #1c1450;
   box-shadow: 0 2px 0 rgba(0, 0, 0, .3), 0 0 0 1.5px rgba(190, 150, 255, .85), 0 0 14px rgba(120, 60, 230, .5);
 }
+
+/* ============================================================
+   v11.8 — 🛎️ 트래블타운 로비 전체 빈티지 황동·양피지·가죽 리디자인
+   · 로비 외곽: 하늘색 → 따뜻한 월넛 우드 선실 + 금빛 아우라
+   · 4인 슬롯 · 캐릭터 선택 바 · 6인 카드 · 닉네임 패널을
+     v11.7 `방 설정` 카드와 같은 양피지(#fbf5e5→#eee0c1)·황동(#7c592d·#ab8044) 재질로 통일
+============================================================ */
+.tt-lobby {
+  --tt-parch: linear-gradient(180deg, #fbf5e5 0%, #f3e7cc 50%, #eee0c1 100%);
+  --tt-parch-hi: linear-gradient(180deg, #fffaea 0%, #f9e9bd 52%, #f1d898 100%);
+  --tt-parch-lite: linear-gradient(180deg, #fdf8ec 0%, #f5ead2 55%, #eddfc0 100%);
+  --tt-rivets:
+    radial-gradient(circle at 5px 5px, #c99b4e 0 1.4px, rgba(0,0,0,0) 2.1px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #c99b4e 0 1.4px, rgba(0,0,0,0) 2.1px),
+    radial-gradient(circle at 5px calc(100% - 5px), #c99b4e 0 1.4px, rgba(0,0,0,0) 2.1px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #c99b4e 0 1.4px, rgba(0,0,0,0) 2.1px);
+  --tt-rivets-gold:
+    radial-gradient(circle at 5px 5px, #e2aa32 0 1.5px, rgba(0,0,0,0) 2.2px),
+    radial-gradient(circle at calc(100% - 5px) 5px, #e2aa32 0 1.5px, rgba(0,0,0,0) 2.2px),
+    radial-gradient(circle at 5px calc(100% - 5px), #e2aa32 0 1.5px, rgba(0,0,0,0) 2.2px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #e2aa32 0 1.5px, rgba(0,0,0,0) 2.2px);
+  background:
+    radial-gradient(120% 26% at 50% 0%, rgba(255,206,120,.34) 0%, rgba(255,206,120,0) 72%),
+    radial-gradient(84% 36% at 50% 30%, rgba(255,190,92,.20) 0%, rgba(255,190,92,0) 74%),
+    radial-gradient(120% 30% at 50% 100%, rgba(14,7,2,.55) 0%, rgba(14,7,2,0) 70%),
+    repeating-linear-gradient(90deg, rgba(255,222,164,.055) 0 1px, rgba(255,222,164,0) 1px 12px, rgba(0,0,0,.13) 12px 14px, rgba(0,0,0,0) 14px 27px),
+    repeating-linear-gradient(0deg, rgba(255,224,170,.028) 0 2px, rgba(0,0,0,0) 2px 9px),
+    linear-gradient(180deg, #5a3a1d 0%, #472d16 24%, #3d2612 56%, #33200e 84%, #442b15 100%);
+}
+/* 히어로 배너는 그대로 두고(자르지 않음) 아래쪽만 우드 톤으로 자연스럽게 녹임 */
+.tt-lobby-hero { background: #472d16; }
+.tt-lobby-hero::after {
+  height: 16px;
+  background: linear-gradient(180deg, rgba(71,45,22,0) 0%, rgba(71,45,22,.5) 52%, #5a3a1d 100%);
+}
+/* 방 코드 바(황금) — 엔틱 황동 톤으로 살짝 깊게 */
+.tt-room-bar {
+  border-color: #ffe9ac;
+  background: linear-gradient(180deg, #fff1b0 0%, #ffd964 40%, #e9ad2d 78%, #c88a1e 100%);
+  box-shadow: 0 0 0 1.5px #8a5e22, 0 2.5px 0 #5e3d12, 0 4px 8px rgba(0,0,0,.36), inset 0 1px 0 #fff6d2, inset 0 -2px 2px rgba(150,90,10,.3);
+}
+.tt-invite-url { color: #f2dcab; text-shadow: 0 1px 1px rgba(0,0,0,.65); }
+
+/* ── 상단 4인 슬롯 ── */
+.tt-seat {
+  border-radius: 10px;
+  background: var(--tt-rivets), radial-gradient(92% 70% at 50% 0%, rgba(255,253,244,.9) 0%, rgba(255,248,228,0) 72%), var(--tt-parch);
+  border: 1.5px solid #7c592d;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,246,216,.92),
+    inset 0 0 0 2.4px #ab8044,
+    inset 0 0 0 3.4px rgba(255,247,222,.55),
+    inset 0 2px 5px rgba(110,75,25,.16),
+    0 0 0 1px rgba(50,30,8,.55),
+    0 2px 0 #4a2e10,
+    0 3px 6px rgba(0,0,0,.32);
+}
+.tt-seat.host {
+  border-color: #e2aa32;
+  background: var(--tt-rivets-gold), radial-gradient(80% 62% at 50% 0%, rgba(255,250,224,.95) 0%, rgba(255,236,170,0) 72%), var(--tt-parch-hi);
+  box-shadow:
+    inset 0 0 0 1px #fff7da,
+    inset 0 0 0 2.4px #d9a544,
+    inset 0 0 0 3.4px rgba(255,248,224,.72),
+    inset 0 2px 6px rgba(150,100,25,.16),
+    0 0 0 1.5px #f4c456,
+    0 0 8px 1px rgba(255,198,72,.62),
+    0 0 16px 3px rgba(255,168,36,.28),
+    0 2px 0 #9a6a1c,
+    0 4px 8px rgba(0,0,0,.3);
+}
+.tt-seat.me:not(.host), .tt-seat.bot {
+  border-color: #7c592d;
+  background: var(--tt-rivets), radial-gradient(92% 70% at 50% 0%, rgba(255,253,244,.9) 0%, rgba(255,248,228,0) 72%), var(--tt-parch);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,246,216,.92),
+    inset 0 0 0 2.4px #ab8044,
+    inset 0 0 0 3.4px rgba(255,247,222,.55),
+    inset 0 2px 5px rgba(110,75,25,.16),
+    0 0 0 1px rgba(50,30,8,.55),
+    0 2px 0 #4a2e10,
+    0 3px 6px rgba(0,0,0,.32);
+}
+.tt-seat.empty {
+  border: 1.5px solid #7c592d;
+  background: var(--tt-parch);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,246,216,.92),
+    inset 0 0 0 2.4px #ab8044,
+    inset 0 2px 5px rgba(110,75,25,.16),
+    0 0 0 1px rgba(50,30,8,.55),
+    0 2px 0 #4a2e10,
+    0 3px 6px rgba(0,0,0,.3);
+  cursor: pointer;
+}
+.tt-seat.empty::before { content: ""; position: absolute; inset: 4px; border: 1px dashed rgba(150,108,56,.72); border-radius: 6px; pointer-events: none; }
+.tt-seat-av { color: #7d5b33; background: radial-gradient(circle at 50% 35%, #fffaf0, #ecd9b4); box-shadow: 0 1px 2px rgba(60,35,5,.3), inset 0 0 0 1.5px rgba(176,134,74,.7); }
+.tt-seat-av img { background: #f3e6c9; }
+.tt-seat.host .tt-seat-av img { border-color: #fff; box-shadow: 0 0 0 2px #e2aa32, 0 0 7px 1px rgba(255,196,70,.65); }
+.tt-seat-name {
+  background: linear-gradient(180deg, #6dbaff 0%, #3f90ec 42%, #1d68c4 78%, #154f9e 100%);
+  border: 1.5px solid #eaf5ff;
+  box-shadow: 0 0 0 1px rgba(20,60,130,.55), 0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.55);
+  color: #fff; text-shadow: 0 1px 1px rgba(8,30,80,.8);
+}
+.tt-seat.host .tt-seat-name { border-color: #fff3c8; box-shadow: 0 0 0 1px #b37a20, 0 0 6px rgba(255,206,100,.7), inset 0 1px 0 rgba(255,255,255,.6); }
+.tt-seat-tag { color: #7a5a35; }
+.tt-seat.host .tt-seat-tag {
+  padding: 0 7px; border-radius: 999px; color: #ffe7ac; font-size: 7.2px;
+  background: linear-gradient(180deg, #9a6a2e 0%, #6b4218 52%, #43280c 100%);
+  border: 1.5px solid #e0b869;
+  box-shadow: 0 0 0 1px #2a1706, 0 1.5px 0 #2a1706, inset 0 1px 0 rgba(255,236,190,.45);
+  text-shadow: 0 1px 1px rgba(30,15,0,.85);
+}
+.tt-seat-plus {
+  width: 30px; height: 30px; margin-bottom: 2px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #fff5da 0%, #f5e2b3 43%, #d6a957 46%, #b5823a 66%, #865a22 100%);
+  border: 1.5px solid #6a461a;
+  box-shadow: 0 0 0 1.5px #e9cc8b, inset 0 1.5px 1px rgba(255,255,255,.85), inset 0 -2px 2px rgba(90,55,10,.45), 0 2px 2px rgba(40,24,4,.35);
+  color: #7a4d16; font-size: 16px; text-shadow: 0 1px 0 rgba(255,244,214,.85);
+}
+.tt-seat-empty-t { color: #3f2c15; }
+.tt-seat-empty-s { color: #7a5a35; }
+
+/* ── 캐릭터 선택 헤더 바 (다크 월넛 바 + 사파이어·황동 리본 배지) ── */
+.tt-lobby .tt-sec-head {
+  margin: 0 0 3px; padding: 3px 4px; border-radius: 9px;
+  background: linear-gradient(180deg, #634120 0%, #452b11 46%, #2e1b0a 100%);
+  border: 1.5px solid #b0864a;
+  box-shadow: inset 0 1px 0 rgba(255,224,160,.30), inset 0 0 0 2px rgba(255,214,140,.10), 0 0 0 1px #1b0f05, 0 1.5px 0 #1b0f05, 0 3px 5px rgba(0,0,0,.35);
+}
+.tt-lobby .tt-sec-chip {
+  border-radius: 6px; padding: 2px 8px 2px 6px;
+  background: linear-gradient(180deg, #8fd0ff 0%, #3f92ee 36%, #1d62c8 68%, #143f96 100%);
+  border: 1.5px solid #e8c477;
+  box-shadow: 0 0 0 1px #3a2410, 0 1.5px 0 #2a1908, inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1.5px 1px rgba(6,24,70,.45);
+  text-shadow: 0 1px 1px rgba(6,26,70,.85);
+}
+.tt-lobby .tt-sec-title small { color: #f5e6c4; font-weight: 800; text-shadow: 0 1px 1px rgba(0,0,0,.65); }
+.tt-lobby .tt-char-random-btn, .tt-lobby .tt-char-detail-btn {
+  color: #fff; padding: 2.5px 7px 2.5px 5px;
+  background: linear-gradient(180deg, #8fd0ff 0%, #3f92ee 36%, #1d62c8 68%, #143f96 100%);
+  border: 1.5px solid #e8c477;
+  box-shadow: 0 0 0 1px #3a2410, 0 1.5px 0 #2a1908, inset 0 1px 0 rgba(255,255,255,.55);
+  text-shadow: 0 1px 1px rgba(6,26,70,.8);
+}
+.tt-lobby .tt-char-random-btn:active, .tt-lobby .tt-char-detail-btn:active { transform: translateY(1px); box-shadow: 0 0 0 1px #3a2410, 0 0.5px 0 #2a1908; }
+
+/* ── 6인 캐릭터 카드 ── */
+.tt-char-grid { gap: 2px 4px; }
+.tt-char {
+  border-radius: 10px; border: 1.5px solid #7c592d;
+  background: var(--tt-rivets), radial-gradient(92% 70% at 30% 0%, rgba(255,253,244,.85) 0%, rgba(255,248,228,0) 72%), var(--tt-parch-lite);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,246,216,.92),
+    inset 0 0 0 2.2px #ab8044,
+    inset 0 0 0 3.1px rgba(255,247,222,.5),
+    0 0 0 1px rgba(50,30,8,.5),
+    0 1.5px 0 #4a2e10,
+    0 2px 4px rgba(0,0,0,.26);
+}
+.tt-char-av { background: #f3e6c9; box-shadow: 0 1px 2px rgba(60,35,5,.3); }
+.tt-char-name { color: #3a2312; }
+.tt-char-name small { color: #8a6a45; }
+.tt-char-name em { box-shadow: 0 1px 1px rgba(0,0,0,.25); }
+.tt-char-stats i { color: #4a3017; background: #fffaf0; border: 1px solid #d8bd8e; box-shadow: 0 1px 0 rgba(120,86,40,.2); }
+.tt-char.pressing { background: var(--tt-rivets-gold), linear-gradient(180deg, #fff7d8 0%, #ffe9a8 100%); box-shadow: 0 0 0 2px rgba(226,170,50,.65), 0 1px 0 #4a2e10, inset 0 2px 5px rgba(110,70,15,.2); }
+.tt-char.sel {
+  border-color: #e2aa32;
+  background: var(--tt-rivets-gold), radial-gradient(70% 90% at 22% 50%, rgba(255,246,206,.95) 0%, rgba(255,232,160,0) 72%), linear-gradient(180deg, #fffbee 0%, #fbeec4 55%, #f3dc9f 100%);
+  box-shadow:
+    inset 0 0 0 1px #fff7da,
+    inset 0 0 0 2.2px #d9a544,
+    inset 0 0 0 3.1px rgba(255,248,224,.7),
+    0 0 0 1.5px #f4c456,
+    0 0 9px 2px rgba(255,198,72,.68),
+    0 0 16px 3px rgba(255,168,36,.32),
+    0 2px 0 #9a6a1c;
+}
+.tt-char-check {
+  width: 17px; height: 17px; top: -6px; right: -5px; border: 1.5px solid #edffe9;
+  background: linear-gradient(180deg, #6fd67a 0%, #4bbf55 45%, #2b8a3e 100%);
+  box-shadow: 0 0 0 1.5px #2b8a3e, 0 0 6px rgba(90,210,110,.7), 0 1px 2px rgba(0,0,0,.3);
+}
+.tt-char-taken { background: linear-gradient(180deg, #7a5a35, #51371b); }
+
+/* ── 닉네임 패널 (로비 전용 · 방 설정 카드와 같은 양피지+황동 재질) ── */
+.tt-lobby .tt-nick-panel {
+  border-radius: 10px; padding: 5px 6px 5px;
+  background: radial-gradient(92% 80% at 50% 0%, rgba(255,253,244,.88) 0%, rgba(255,248,228,0) 72%), var(--tt-parch);
+  border: 1.5px solid #7c592d;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,246,216,.92),
+    inset 0 0 0 2.4px #ab8044,
+    inset 0 0 0 3.4px rgba(255,247,222,.6),
+    inset 0 2px 5px rgba(110,75,25,.14),
+    0 0 0 1px rgba(50,30,8,.55),
+    0 2px 0 #4a2e10,
+    0 3px 6px rgba(0,0,0,.3);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.tt-lobby .tt-np-row label { color: #3f2c15; text-shadow: 0 1px 0 rgba(255,248,228,.75); }
+.tt-lobby .tt-np-av { border: 2px solid #b0864a; background: #f3e6c9; box-shadow: 0 0 0 1px rgba(255,244,210,.8), 0 1px 2px rgba(60,35,5,.3); }
+/* 진한 브라운 가죽 입력창 + 안쪽 스티치 점선 + 밝은 크림 글씨 */
+.tt-lobby .tt-np-input {
+  height: 32px; border-radius: 8px; padding: 0 9px;
+  color: #f9edd4; caret-color: #ffd76a;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,220,160,.035) 0 1px, rgba(0,0,0,0) 1px 5px),
+    linear-gradient(180deg, #5c3b1e 0%, #4a2d15 52%, #3a2210 100%);
+  border: 1px dashed rgba(232,199,138,.62);
+  box-shadow: 0 0 0 2px #4a2d15, 0 0 0 3px #2a1708, inset 0 2px 4px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,220,160,.12);
+  text-shadow: 0 1px 1px rgba(30,15,0,.7);
+}
+.tt-lobby .tt-np-input::placeholder { color: rgba(236,214,170,.64); }
+.tt-lobby .tt-np-input:focus { border-color: #f0ca6f; box-shadow: 0 0 0 2px #4a2d15, 0 0 0 3px #2a1708, 0 0 0 4.5px rgba(255,196,80,.35), inset 0 2px 4px rgba(0,0,0,.5); outline: none; }
+.tt-lobby .tt-np-input.rolling { border-color: #ffb347; background: linear-gradient(180deg, #68431f 0%, #503016 52%, #3f2611 100%); }
+.tt-lobby .tt-np-input.flash { color: #ffd27a; }
+/* 하단 4버튼 — 앞 3개 아이보리 양피지 + 브론즈 이중 테두리 */
+.tt-lobby .tt-np-btn {
+  color: #4a3017; border: 1.5px solid #a87c46; border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf5 0%, #f7ecd4 45%, #ead8b3 100%);
+  box-shadow: 0 0 0 1px rgba(90,58,20,.35), 0 1.5px 0 #8a6530, inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 2px rgba(140,100,50,.22);
+  text-shadow: 0 1px 0 rgba(255,250,235,.8);
+}
+.tt-lobby .tt-np-btn:active { transform: translateY(1px); box-shadow: 0 0 0 1px rgba(90,58,20,.35), 0 0.5px 0 #8a6530; }
+/* 🎲 랜덤 자동 변경 — 황금빛 앰버 골드 버튼 */
+.tt-lobby .tt-np-btn.roll {
+  color: #4a2a00; border: 1.5px solid #fff0b8;
+  background: linear-gradient(180deg, #ffe98a 0%, #f6c34c 42%, #e09a22 100%);
+  box-shadow: 0 0 0 1.5px #8a5a16, 0 2px 0 #6b4410, inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 3px rgba(150,90,10,.35);
+  text-shadow: 0 1px 0 rgba(255,244,205,.6);
+}
+/* 랜덤(섞어) — 빛나는 사파이어 블루 크리스털 + 골드 테두리 */
+.tt-lobby .tt-np-btn.style[data-nick-style="mix"] {
+  color: #fff; border-color: #f3d07c;
+  background: linear-gradient(180deg, #c4ecff 0%, #66bcfb 26%, #2687eb 58%, #0e55c0 100%);
+  box-shadow: 0 0 0 1.5px #8a5a16, 0 2px 0 #6b4410, 0 0 6px 1px rgba(110,200,255,.55), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 3px rgba(4,28,90,.45);
+  text-shadow: 0 1px 1px rgba(4,30,90,.85);
+}
+.tt-lobby .tt-np-btn.style.on {
+  border-color: #8a5e22; color: #4a2a06;
+  background: linear-gradient(180deg, #ffe9a8 0%, #e8bd63 60%, #d19a3a 100%);
+  box-shadow: 0 0 0 1px #6b4410, 0 1.5px 0 #5a3a10, inset 0 2px 3px rgba(120,80,20,.35);
+  text-shadow: 0 1px 0 rgba(255,248,224,.6);
+}
+.tt-lobby .tt-np-btn.style[data-nick-style="mix"].on {
+  border-color: #ffe08a; color: #fff;
+  background: linear-gradient(180deg, #cdf0ff 0%, #6ec2ff 26%, #2a8df0 58%, #1058c8 100%);
+  box-shadow: 0 0 0 1.5px #8a5a16, 0 2px 0 #6b4410, 0 0 9px 2px rgba(120,205,255,.85), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -2px 3px rgba(4,28,90,.45);
+  text-shadow: 0 1px 1px rgba(4,30,90,.85);
+}
+
+/* ── 방 설정 카드: 옆에 작은 황동 톱니바퀴 SVG 장식 2개 (시안 장식) ── */
+.tt-settings-card { margin-top: 9px; }
+.tt-set-gears { position: absolute; top: -9px; left: 78px; z-index: 5; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; line-height: 0; }
+.tt-set-gears svg { display: block; overflow: visible; filter: drop-shadow(0 1px 1px rgba(20,10,0,.6)); }
+.tt-set-gears .g1 { animation: ttSetGearSpin 16s linear infinite; }
+.tt-set-gears .g2 { width: 12px; height: 12px; margin-left: -3px; margin-bottom: -1px; animation: ttSetGearSpin 11s linear infinite reverse; }
+@keyframes ttSetGearSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tt-set-gears .g1, .tt-set-gears .g2 { animation: none; } }
+.tt-settings-title { top: -11px; }
+
+/* ── 안내 문구 · 하단 버튼 바 · 푸터 ── */
+.tt-lobby-note {
+  margin: 4px -5px 0; color: #f3e2bd;
+  background: linear-gradient(180deg, rgba(58,36,16,.55), rgba(34,20,8,.68));
+  border-top: 1px solid rgba(214,170,95,.45); border-bottom: 1px solid rgba(0,0,0,.35);
+  text-shadow: 0 1px 1px rgba(0,0,0,.6);
+}
+.tt-lobby-actions {
+  background: linear-gradient(180deg, #5a3a1c 0%, #40270f 42%, #2c1a0a 100%);
+  border-top: 1.5px solid #b0864a;
+  box-shadow: inset 0 1px 0 rgba(255,224,160,.26), 0 -2px 6px rgba(0,0,0,.35);
+}
+.tt-lobby-actions .tt-btn-blue {
+  color: #fff; border-color: #e8c477;
+  background: linear-gradient(180deg, #8fd0ff 0%, #3f92ee 36%, #1d62c8 68%, #143f96 100%);
+  box-shadow: 0 0 0 1px #3a2410, 0 2.5px 0 #1b0f05, inset 0 1px 0 rgba(255,255,255,.6);
+  text-shadow: 0 1px 1px rgba(6,26,70,.8);
+}
+.tt-lobby-actions .tt-btn-start {
+  color: #4a2a00; border-color: #fff0b8;
+  background: linear-gradient(180deg, #ffe98a 0%, #f6c34c 42%, #e09a22 100%);
+  box-shadow: 0 0 0 2px #7a4e14, 0 3.5px 0 #5a3a10, 0 5px 10px rgba(0,0,0,.4), inset 0 2px 1px rgba(255,255,255,.9), inset 0 -3px 5px rgba(150,90,10,.35);
+  text-shadow: 0 1px 0 rgba(255,244,205,.7);
+}
+.tt-lobby-actions .tt-btn-ghost2 {
+  color: #4a3017; border-color: #a87c46;
+  background: linear-gradient(180deg, #fffdf5 0%, #f7ecd4 45%, #ead8b3 100%);
+  box-shadow: 0 0 0 1px rgba(60,38,12,.5), 0 2.5px 0 #6b4a1c, inset 0 1px 0 rgba(255,255,255,.9);
+  text-shadow: 0 1px 0 rgba(255,250,235,.7);
+}
+.tt-lobby-footer { background: #2a190b; }
+.tt-lobby-footer img { filter: sepia(.78) saturate(.9) brightness(.82) hue-rotate(-8deg) contrast(1.04); }
