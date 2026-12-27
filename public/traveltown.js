@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.6: 🪪 6인 캐릭터 나이·직업 프로필 추가 — CHARS 6인에 ageJob 필드(지후 46세 · 무직 · 하나 32세 · 중소기업 직장인 · 다니엘 27세 · 대기업 직장인 · 루나 24세 · 무명 아이돌 · 렌 35세 · 아르바이트 · 하루 300세 · 영물) 추가 · 캐릭터 상세 보기 모달 각 행의 이름 줄 아래 작은 회색 메타 줄(.tt-cd-meta)로 표시(390px 모바일에서 6인 모두 겹침·잘림·스크롤 없이 한눈에) · 로비 캐릭터 선택 카드는 그대로(슬림 유지) · ?v=116 · TravelTown.version 11.6 · update note v11.6(96)
    - v11.5: 🎙️ 다니엘(daniel) 보이스 16종 전면 리뉴얼 — K-직장인 번아웃 워커홀릭 나르시스트 톤(ko-kr-storyteller-1)으로 16줄(excited·joy·sad·despair 각 01~03 + levelup·welcome_01·select_01·ult_01) 전체 교체 · welcome_01 7.18s 실측 반영 WELCOME_MS.daniel 4110→7180(통행료 환영 인사 뒤 리액션 보이스 겹침 0) · WELCOME_TEXT·SELECT_TEXT 다니엘 새 대사 반영 · 다니엘 보이스 URL만 ?v=115 캐시 버스팅(다른 캐릭터 ?v=103 유지) · 📖 6인 캐릭터 role·desc 리뉴얼(jihu 쉬었음 청년 · hana 직장인 · daniel 워커홀릭 · luna 무명 아이돌 · ren 동네 바보 · haru 영물 — 캐릭터 상세 보기·로비 카드) · ?v=115 · TravelTown.version 11.5 · update note v11.5(95)
    - v11.4: ⏱ 세계여행 도시 선택 10초 타임리미트 — `✈️ 세계여행! 날아갈 도시를 고르세요 (즉시 이동)` 모달(pickCity purpose "travel" · title "세계여행!" · timedSec 10)에만 10초 카운트다운 배지(⏱ 10초→0) + 가로 진행 바 추가(3초 이하 빨간 펄스 강조) · 5초~1초 매 초 째깍 SFX.play("tick") (WebAudio 신규 효과음 · 3초 이하 높은 피치 urgent · window.__win98Muted 존중 · SFX.log 기록) · 0초 만료 시 취소가 아니라 표시된 도시 목록에서 무작위 1곳을 골라 즉시 비행 출발(안내 토스트 「⏱ 시간 초과! 랜덤으로 ○○에 출발!」 · 기존 pickCity 액션 그대로 guiAction → 멀티 동기화 안전) · 사용자가 도시 선택·취소 클릭/모달 닫힘/화면 전환/창 닫기 때 clearInterval 로 타이머·오디오 정리 · 세계여행 타일 칸에만 적용(다른 pickCity·찬스 카드·전세 비행은 그대로) · ?v=114 · TravelTown.version 11.4 · update note v11.4(94)
    - v11.3: ☄️ 메테오! 컷인 자막 정리 — #ttMeteorCutin 오버레이 배경을 더 짙은 반투명 검정(rgba(6, 4, 14, .84)→.97) + blur(6px)로 강화하고, 캡션(「☄️ 메테오! ○○」·「○○의 메테오 · 최대 3칸 초토화!」)을 어두운 캡션 박스 안에 올려 뒤쪽 보드 중앙 문구가 비치지 않게 정리 · ?v=113 · update note v11.3(93)
@@ -57,18 +58,18 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.5";
+  const VERSION = "11.6";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
   ============================================================ */
   const CHARS = {
-    jihu:   { id: "jihu",   name: "지후",   en: "",       role: "쉬었음 청년", desc: "모험가 코스프레 중인 그냥 쉬었음 청년. 동네에선 정상으로 안 본다.", stats: { luck: 3, wealth: 3, invest: 3, move: 4 }, color: "#2f8fe8" },
-    hana:   { id: "hana",   name: "하나",   en: "Hana",   role: "직장인", desc: "돈 벌어 여행에 다 쓰는 직장인. 아직 철이 없다.", stats: { luck: 4, wealth: 4, invest: 2, move: 3 }, color: "#e85a9a" },
-    daniel: { id: "daniel", name: "다니엘", en: "Daniel", role: "워커홀릭", desc: "대기업 다니는 워커홀릭. 주식과 코인에 전부 꼬라박았다.", stats: { luck: 2, wealth: 5, invest: 5, move: 2 }, color: "#5a6b8c" },
-    luna:   { id: "luna",   name: "루나",   en: "Luna",   role: "무명 아이돌", desc: "5년 차 무명 아이돌. 늘 미래를 걱정한다.", stats: { luck: 5, wealth: 3, invest: 3, move: 4 }, color: "#8a4fd8" },
-    ren:    { id: "ren",    name: "렌",     en: "Ren",    role: "동네 바보", desc: "지후를 따라다니는 동네 바보 2인조 중 루이지 포지션. 그냥 바보다.", stats: { luck: 3, wealth: 3, invest: 4, move: 5 }, color: "#3a9a55" },
-    haru:   { id: "haru",   name: "하루",   en: "Haru",   role: "영물",   desc: "300년을 산 영물. 사람이 되기 위해 돌아다닌다.", stats: { luck: 4, wealth: 2, invest: 3, move: 5 }, color: "#e8703a" },
+    jihu:   { id: "jihu",   name: "지후",   en: "",       role: "쉬었음 청년", ageJob: "46세 · 무직", desc: "모험가 코스프레 중인 그냥 쉬었음 청년. 동네에선 정상으로 안 본다.", stats: { luck: 3, wealth: 3, invest: 3, move: 4 }, color: "#2f8fe8" },
+    hana:   { id: "hana",   name: "하나",   en: "Hana",   role: "직장인", ageJob: "32세 · 중소기업 직장인", desc: "돈 벌어 여행에 다 쓰는 직장인. 아직 철이 없다.", stats: { luck: 4, wealth: 4, invest: 2, move: 3 }, color: "#e85a9a" },
+    daniel: { id: "daniel", name: "다니엘", en: "Daniel", role: "워커홀릭", ageJob: "27세 · 대기업 직장인", desc: "대기업 다니는 워커홀릭. 주식과 코인에 전부 꼬라박았다.", stats: { luck: 2, wealth: 5, invest: 5, move: 2 }, color: "#5a6b8c" },
+    luna:   { id: "luna",   name: "루나",   en: "Luna",   role: "무명 아이돌", ageJob: "24세 · 무명 아이돌", desc: "5년 차 무명 아이돌. 늘 미래를 걱정한다.", stats: { luck: 5, wealth: 3, invest: 3, move: 4 }, color: "#8a4fd8" },
+    ren:    { id: "ren",    name: "렌",     en: "Ren",    role: "동네 바보", ageJob: "35세 · 아르바이트", desc: "지후를 따라다니는 동네 바보 2인조 중 루이지 포지션. 그냥 바보다.", stats: { luck: 3, wealth: 3, invest: 4, move: 5 }, color: "#3a9a55" },
+    haru:   { id: "haru",   name: "하루",   en: "Haru",   role: "영물",   ageJob: "300세 · 영물", desc: "300년을 산 영물. 사람이 되기 위해 돌아다닌다.", stats: { luck: 4, wealth: 2, invest: 3, move: 5 }, color: "#e8703a" },
   };
   const CHAR_ORDER = ["jihu", "hana", "daniel", "luna", "ren", "haru"];
   const STAT_KEYS = ["luck", "wealth", "invest", "move"];
@@ -5605,6 +5606,7 @@
           <span class="tt-cd-av${lobbySpriteChar(cid) ? " jihu-av" : ""}">${lobbySpriteChar(cid) ? charCanvasHtml(cid, "idle", { t0: 0, where: "detail", aria: c.name }) : `<img src="${lobbyAvatarSrc(cid)}" alt="" draggable="false">`}</span>
           <div class="tt-cd-info">
             <b class="tt-cd-name">${c.name}${c.en ? ` <small>${c.en}</small>` : ""} <em>${c.role}</em>${focus ? ` <span class="tt-cd-focus-badge">꾹!</span>` : ""}</b>
+            ${c.ageJob ? `<span class="tt-cd-meta">${escapeHtml(c.ageJob)}</span>` : ""}
             <span class="tt-cd-desc">${escapeHtml(c.desc)}</span>
             ${stats}
           </div>
@@ -9093,6 +9095,7 @@
         open: !!(m && !m.hidden), focus: charDetailFocus,
         headText: head ? head.textContent.replace(/\s+/g, " ").trim() : "",
         rowChars: rows.map((r) => r.dataset.char), focusFirst: !!(fr && rows[0] === fr),
+        metas: rows.map((r) => { const m = r.querySelector(".tt-cd-meta"); return m ? m.textContent.trim() : ""; }),
         focusStats: fr ? Array.from(fr.querySelectorAll(".tt-cd-stats-big .tt-cd-stat")).map((e) => e.textContent.trim()) : [],
         pipsOn: fr ? fr.querySelectorAll(".tt-cd-pips u.on").length : 0,
       };
