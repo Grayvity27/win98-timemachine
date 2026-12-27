@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.3 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.4: ⏱ 세계여행 도시 선택 10초 타임리미트 — `✈️ 세계여행! 날아갈 도시를 고르세요 (즉시 이동)` 모달(pickCity purpose "travel" · title "세계여행!" · timedSec 10)에만 10초 카운트다운 배지(⏱ 10초→0) + 가로 진행 바 추가(3초 이하 빨간 펄스 강조) · 5초~1초 매 초 째깍 SFX.play("tick") (WebAudio 신규 효과음 · 3초 이하 높은 피치 urgent · window.__win98Muted 존중 · SFX.log 기록) · 0초 만료 시 취소가 아니라 표시된 도시 목록에서 무작위 1곳을 골라 즉시 비행 출발(안내 토스트 「⏱ 시간 초과! 랜덤으로 ○○에 출발!」 · 기존 pickCity 액션 그대로 guiAction → 멀티 동기화 안전) · 사용자가 도시 선택·취소 클릭/모달 닫힘/화면 전환/창 닫기 때 clearInterval 로 타이머·오디오 정리 · 세계여행 타일 칸에만 적용(다른 pickCity·찬스 카드·전세 비행은 그대로) · ?v=114 · TravelTown.version 11.4 · update note v11.4(94)
    - v11.3: ☄️ 메테오! 컷인 자막 정리 — #ttMeteorCutin 오버레이 배경을 더 짙은 반투명 검정(rgba(6, 4, 14, .84)→.97) + blur(6px)로 강화하고, 캡션(「☄️ 메테오! ○○」·「○○의 메테오 · 최대 3칸 초토화!」)을 어두운 캡션 박스 안에 올려 뒤쪽 보드 중앙 문구가 비치지 않게 정리 · ?v=113 · update note v11.3(93)
    - v11.2: ⚖️ 일반 이동으로 남의 도시(LV0~LV3)에 도착했을 때 뜨던 「⚡ 강제 인수 기회!」 팝업(가치 1.5배 인수 제안) OFF — 이제 일반 도착 시에는 통행료만 지불(플레이어·AI 봇 동일) · 찬스 카드「강제 인수권」·다니엘 필살기「적대적 인수」는 그대로 유지 · 😇 천사의 후원(h1)은 선택 팝업 없이 본인 제외 현재 꼴찌(총자산 기준)에게 자동 +30,000G 선물 · ☄️ 메테오!(a6 · 하늘에서 거대 유성이 떨어져 선택 도시 + 양옆 인접 도시 최대 3칸 초토화, LV3 호텔도 한 방에 미보유 LV0 · 보호막 방어 · 발동 시 meteor-cutin.mp4 640×360 10초 오디오 포함 시네마틱 컷인 + BGM duck → 복귀 + 지진급 셰이크 + 거대 폭발 구름/전화면 섬광) · 🛡️ 패트리어트!(h5 · 상대 미사일·메테오 우선 자동 요격, patriot 1 소모 · 보호막 미소모 · 역방향 요격 궤적 + 공중 교차 폭발) · 🔒 비밀 개인 버프(패트리어트·보호막·통행료면제·숫자지정·건설50%·세금면제)는 본인 화면 카드에만 표시(다른 플레이어 카드 완전 비노출 · 중앙 문구/비밀 카드 🤫 가림) · ?v=113 · update note v11.2(92)
    - v11.1: 🌀 출발 스플래시(게임 시작 직후 트래블타운/세계여행 출발!/N명 출발!) 배경을 사용자가 만든 워프 터널 동영상(warp-intro-v111.mp4 · 540×960 · 10초 · H.264 faststart 2.05MB · 원본 AAC 48k stereo 그대로 · 우하단 Gemini 별표 워터마크만 크롭)으로 교체 — 영상 자체 오디오 재생(게임 시작 클릭 제스처 안에서 play() · window.__win98Muted면 muted · 소리 포함 재생 거부 시 음소거 재생+탭으로 즉시 사운드 해제 · 영상 실패 시 기존 캔버스 워프 폴백) · 스플래시 동안 BGM 완전 정지(Bgm.setSplashHold → 일시정지) · 보드 진입(자동 9.8초 또는 3.5초 이후 탭/건너뛰기) 순간 영상 정지 + ingame BGM 처음부터 재생 · 첫 턴 시작은 워프 종료 콜백(Warp.whenDone) · ?v=111 · update note v11.1(91)
@@ -55,7 +56,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.3";
+  const VERSION = "11.4";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -1462,6 +1463,21 @@
         tone(t, note.A5, 0.12, { type: "triangle", gain: 0.14 });
         tone(t + 0.08, note.E6, 0.22, { type: "triangle", gain: 0.16 });
         noise(t, 0.18, { freq: 6200, q: 1.0, gain: 0.045 });
+      },
+      /* 26. v11.4 — ⏱ 세계여행 10초 타임리미트 '째깍째깍' (5초~1초 매 초) · urgent(3초 이하)면 더 높고 또렷하게 */
+      tick(extra) {
+        const o = extra || {};
+        const urgent = !!o.urgent;
+        const pitch = urgent ? 1.34 : 1.0;
+        const vol = urgent ? 1.3 : 1.0;
+        const t = ac.currentTime + 0.004;
+        /* '째' — 짧고 또렷한 기계식 클릭 (높은 틱) */
+        noise(t, 0.02, { type: "bandpass", freq: 3300 * pitch, q: 2.6, gain: 0.15 * vol });
+        tone(t, 1720 * pitch, 0.026, { type: "square", lp: 5000, gain: 0.075 * vol, attack: 0.001 });
+        tone(t, 860 * pitch, 0.03, { type: "triangle", gain: 0.06 * vol, attack: 0.001 });
+        /* '깍' — 살짝 늦게 따라오는 낮은 틱 */
+        noise(t + 0.11, 0.026, { type: "bandpass", freq: 2100 * pitch, q: 2.2, gain: 0.15 * vol });
+        tone(t + 0.11, 1120 * pitch, 0.036, { type: "triangle", lp: 3400, gain: 0.075 * vol, attack: 0.001 });
       },
     };
 
@@ -3960,7 +3976,8 @@
     } else if (tile.type === "travel") {
       pushLog(`✈️ ${p.name}, 세계여행! 어느 도시로 날아갈까요?`);
       publish();
-      const idx = await pickCity(p, { purpose: "travel", title: "세계여행!", desc: "날아갈 도시를 고르세요 (즉시 이동)", filter: "any" });
+      /* v11.4 — ✈️ 세계여행 도시 선택 모달에만 10초 타임리미트(timedSec) 부여 */
+      const idx = await pickCity(p, { purpose: "travel", title: "세계여행!", desc: "날아갈 도시를 고르세요 (즉시 이동)", filter: "any", timedSec: 10 });
       if (idx != null && G.phase === "playing") { await flyTo(p, idx, depth); }
     } else if (tile.type === "lucky") {
       await luckyBox(p);
@@ -4612,7 +4629,7 @@
     if (opts.maxPay != null) list = list.filter((i) => opts.maxPay(i) <= p.money);   /* v10.3 — 다니엘 적대적 인수(정가 50%) */
     if (!list.length) return null;
     if (p.isBot) { await sleep(420); return botPickCity(p, opts.purpose, list); }
-    const a = await waitFor(p.id, "pickCity", { purpose: opts.purpose, title: opts.title, desc: opts.desc, list });
+    const a = await waitFor(p.id, "pickCity", { purpose: opts.purpose, title: opts.title, desc: opts.desc, list, timedSec: opts.timedSec || 0 });
     if (a && a.type === "pickCity") {
       const v = Number(a.tile);
       if (list.includes(v)) return v;
@@ -6001,6 +6018,8 @@
       const b = e.target.closest("button[data-act]"); if (!b) return;
       const act = b.dataset.act;
       SFX.unlock();
+      /* v11.4 — 모달 버튼(도시 선택 · 취소 등)을 누르는 순간 세계여행 카운트다운·째깍 정지 */
+      try { stopWorldTimer("click:" + act); } catch (e2) {}
       if (act === "charDetailClose") { $("ttModal").hidden = true; lastModalKey = ""; charDetailFocus = ""; }
       else if (act === "again") { backToLobby(); }
       else if (act === "leave") { leaveRoom(); }
@@ -8570,6 +8589,85 @@
     try { fitBoard(); } catch (e) {}
   }
 
+  /* ---------- v11.4 — ⏱ 세계여행 도시 선택 10초 타임리미트 ---------- */
+  const PICK_TIMER_TICK_FROM = 5;   /* v11.4 — 5초~1초 구간에서만 째깍 소리 (10~6초는 무음) */
+  const PICK_TIMER_URGENT_AT = 3;   /* 3초 이하: 빨간 펄스 강조 + 높은 피치 째깍 */
+  let worldTimer = null;            /* { pendingId, total, deadline, lastSec, active, endReason, ticks:[], pickedTile, pickedName, list } */
+  let worldTimerInterval = null;
+
+  function worldTimerState() {
+    if (!worldTimer) return { active: false, pendingId: 0, total: 0, secsLeft: 0, remainMs: 0, lastSec: 0, tickFrom: PICK_TIMER_TICK_FROM, urgentAt: PICK_TIMER_URGENT_AT, ticks: [], endReason: "", pickedTile: null, pickedName: "", list: [] };
+    const remain = worldTimer.active ? Math.max(0, worldTimer.deadline - Date.now()) : 0;
+    return {
+      active: !!worldTimer.active, pendingId: worldTimer.pendingId, total: worldTimer.total,
+      secsLeft: worldTimer.active ? Math.ceil(remain / 1000) : worldTimer.lastSec,
+      remainMs: Math.round(remain), lastSec: worldTimer.lastSec,
+      tickFrom: PICK_TIMER_TICK_FROM, urgentAt: PICK_TIMER_URGENT_AT,
+      ticks: worldTimer.ticks.slice(), endReason: worldTimer.endReason || "",
+      pickedTile: worldTimer.pickedTile, pickedName: worldTimer.pickedName || "",
+      list: (worldTimer.list || []).slice(),
+    };
+  }
+  /* 타이머·오디오 정리(clearInterval) — 선택·취소·만료·모달 닫힘·화면 전환·창 닫기 모두 여기로 */
+  function stopWorldTimer(reason) {
+    if (worldTimerInterval) { clearInterval(worldTimerInterval); worldTimerInterval = null; }
+    if (worldTimer && worldTimer.active) {
+      worldTimer.active = false;
+      if (!worldTimer.endReason) worldTimer.endReason = reason || "stopped";
+    }
+    return worldTimerState();
+  }
+  /* 0초 만료 — 취소가 아니라 지금 모달에 표시된 도시 목록 중 무작위 1곳을 골라 즉시 비행 출발 */
+  function finishWorldTimer() {
+    if (worldTimerInterval) { clearInterval(worldTimerInterval); worldTimerInterval = null; }
+    const st = worldTimer;
+    if (!st || st.endReason) return;
+    st.active = false;
+    st.endReason = "timeout";
+    const pd = (G && G.phase === "playing" && !G.card) ? G.pending : null;
+    if (!pd || pd.id !== st.pendingId || pd.kind !== "pickCity") return;   /* 이미 닫힌 모달이면 아무것도 안 함 */
+    const list = (pd.list && pd.list.length) ? pd.list : st.list;
+    if (!list || !list.length) return;
+    const tile = Number(list[Math.floor(Math.random() * list.length)]);
+    if (!TILES[tile]) return;
+    st.pickedTile = tile; st.pickedName = TILES[tile].name;
+    try { showToast(`⏱ 시간 초과! 랜덤으로 ${TILES[tile].name}에 출발!`); } catch (e) {}
+    /* 기존 도시 선택 버튼과 완전히 같은 액션(pickCity)으로 제출 → 싱글·멀티 동기화 동일 흐름 */
+    try { guiAction({ type: "pickCity", tile: tile }); } catch (e) {}
+  }
+  function startWorldTimer(pd, list) {
+    stopWorldTimer("restart");
+    const total = Math.max(1, Math.round(Number(pd.timedSec) || 10)) * 1000;
+    const st = { pendingId: pd.id, total, deadline: Date.now() + total, lastSec: -1, active: true, endReason: "", ticks: [], pickedTile: null, pickedName: "", list: (list || []).slice() };
+    worldTimer = st;
+    const boxEl = $("ttPickTimer"), numEl = $("ttTimerNum"), fillEl = $("ttTimerFill");
+    const paint = () => {
+      if (worldTimer !== st || !st.active) return;
+      const remain = Math.max(0, st.deadline - Date.now());
+      const secs = Math.ceil(remain / 1000);
+      if (fillEl) fillEl.style.width = (remain / total * 100).toFixed(2) + "%";
+      if (secs !== st.lastSec) {
+        const prev = st.lastSec;
+        st.lastSec = secs;
+        if (numEl) numEl.textContent = String(secs);
+        if (boxEl) {
+          boxEl.classList.toggle("urgent", secs <= PICK_TIMER_URGENT_AT && secs > 0);
+          boxEl.classList.toggle("zero", secs <= 0);
+          boxEl.dataset.secs = String(secs);
+        }
+        /* v11.4 — 5초~1초: 매 초 째깍 소리 (3초 이하부터는 높은 피치로 긴장감 있게) */
+        if (prev !== -1 && secs >= 1 && secs <= PICK_TIMER_TICK_FROM) {
+          const urgent = secs <= PICK_TIMER_URGENT_AT;
+          st.ticks.push({ sec: secs, urgent: urgent, at: Date.now(), muted: !!window.__win98Muted });
+          try { SFX.play("tick", { urgent: urgent, sec: secs }); } catch (e) {}
+        }
+      }
+      if (remain <= 0) finishWorldTimer();
+    };
+    paint();
+    worldTimerInterval = setInterval(paint, 80);
+  }
+
   /* ---------- 모달 (구매/건설/찬스/선택/우승) ---------- */
   let lastModalKey = "";
   let overShownAt = 0;   /* v8.2 — 우승 포디움 BAD 댄스의 프레임 위상 기준 */
@@ -8584,9 +8682,12 @@
     const modal = $("ttModal"), body = $("ttModalBody");
     const key = modalKey();
     if (G.phase !== "over") overShownAt = 0;
-    if (!key) { modal.hidden = true; body.innerHTML = ""; lastModalKey = ""; return; }
+    if (!key) { modal.hidden = true; body.innerHTML = ""; lastModalKey = ""; stopWorldTimer("closed"); return; }
     if (key === lastModalKey) return;
     lastModalKey = key;
+    /* v11.4 — 세계여행 타이머: 같은 timed pickCity 모달이 유지될 때만 살리고, 다른 모달로 바뀌면 정리 */
+    { const _tpd = (G.phase === "playing" && !G.card) ? G.pending : null;
+      if (!(_tpd && _tpd.kind === "pickCity" && (_tpd.timedSec || 0) > 0 && worldTimer && worldTimer.active && worldTimer.pendingId === _tpd.id)) stopWorldTimer("change"); }
     const me = myPlayer();
 
     if (G.phase === "over") {
@@ -8707,12 +8808,22 @@
           <span class="tt-pick-toll">${own ? `통행료 ${fmtN(toll)}G` : (t.price ? `매입가 ${fmtN(t.price)}G` : nonCityNote)}</span>
         </button>`;
       });
-      body.innerHTML = `<div class="tt-decide tt-decide-pick">
+      /* v11.4 — ✈️ 세계여행 타일의 도시 선택 모달(timedSec)에만 10초 카운트다운 배지 + 진행 바 */
+      const timedSec = Math.max(0, Number(pd.timedSec) || 0);
+      body.innerHTML = `<div class="tt-decide tt-decide-pick${timedSec ? " tt-decide-timed" : ""}">
         <div class="tt-decide-banner">✈️ ${escapeHtml(pd.title || "도시 선택")}</div>
         <div class="tt-decide-desc">${escapeHtml(pd.desc || "")}</div>
+        ${timedSec ? `<div class="tt-pick-timer" id="ttPickTimer" data-secs="${timedSec}" role="timer" aria-label="남은 시간 ${timedSec}초">
+          <div class="tt-pick-timer-row">
+            <span class="tt-pick-timer-badge">⏱ <b id="ttTimerNum">${timedSec}</b>초</span>
+            <span class="tt-pick-timer-hint">시간 초과 시 랜덤 도시로 출발!</span>
+          </div>
+          <div class="tt-pick-timer-track"><i class="tt-pick-timer-fill" id="ttTimerFill"></i></div>
+        </div>` : ""}
         <div class="tt-pick-grid">${cards}</div>
         <div class="tt-modal-btns"><button type="button" class="tt-btn tt-btn-ghost2" data-act="default" data-type="default">취소</button></div>
       </div>`;
+      if (timedSec) startWorldTimer(pd, pd.list);
     } else if (pd.kind === "choice") {
       const opts = (pd.options || []).map((o) => `<button type="button" class="tt-btn tt-btn-gold" data-act="choice" data-option="${o.id}">${o.label}</button>`).join("");
       body.innerHTML = `<div class="tt-decide tt-decide-choice">
@@ -8783,6 +8894,8 @@
         /* v10.8 — 세계여행 컷인 정리 */
         try { travelCutinReset(); } catch (e) {}
         try { meteorCutinReset(); } catch (e) {}
+        /* v11.4 — 세계여행 10초 타임리미트 정리 */
+        try { stopWorldTimer("view"); } catch (e) {}
       }
     }
     if (view === "landing") { renderLanding(); try { LandingHero.start(); } catch {} }
@@ -8839,6 +8952,7 @@
     try { clearTimeout(ultSkipTimer); clearTimeout(ultHideTimer); clearTimeout(ultQuakeTimer); app.classList.remove("tt-quake", "tt-ult-shake"); const ule = $("ttUlt"); if (ule) { ule.hidden = true; ule.classList.remove("show", "out", "fallback"); } const ulv = $("ttUltVideo"); if (ulv) { try { ulv.pause(); } catch (e2) {} } lastUltSeq = 0; } catch (e) {}
     try { travelCutinReset(); } catch (e) {}
     try { meteorCutinReset(); } catch (e) {}
+    try { stopWorldTimer("close"); } catch (e) {}
     try { loanOpen = false; lastLoanHtml = ""; const lnE = $("ttLoan"); if (lnE) lnE.hidden = true; const dpE = $("ttDicePick"); if (dpE) dpE.hidden = true; const lbE = $("ttLoanBtn"); if (lbE) lbE.hidden = true; } catch (e) {}
     try { if (FlightFx && FlightFx.stop) FlightFx.stop(); } catch (e) {}
     try { if (PlaneAudio && PlaneAudio.stop) PlaneAudio.stop(); } catch (e) {}
@@ -9226,6 +9340,18 @@
       };
     },
     travelCutinSkip: () => { if (!cutinOpen) return false; travelCutinHide(true); return true; },
+    /* v11.4 — ⏱ 세계여행 도시 선택 10초 타임리미트 검증 API */
+    worldPickTimer: () => worldTimerState(),
+    worldPickTimerCfg: () => ({ totalSec: 10, tickFromSec: PICK_TIMER_TICK_FROM, urgentAtSec: PICK_TIMER_URGENT_AT }),
+    _worldTimerStop: (reason) => stopWorldTimer(reason || "debug"),
+    _debugWorldTravelModal: (pid) => {
+      const p = G && G.players && G.players[pid || myId];
+      if (!p) return Promise.resolve(false);
+      const tIdx = TILES.findIndex((t) => t.type === "travel");
+      if (tIdx < 0) return Promise.resolve(false);
+      p.pos = tIdx; publish();
+      return resolveArrival(p, 0).then(() => true).catch((e) => { console.warn("world travel err", e); return false; });
+    },
   };
   window.TravelTown = Api;
   window.__win98TravelTownSound = SFX;

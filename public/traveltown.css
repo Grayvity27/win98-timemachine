@@ -938,6 +938,25 @@ body.tt-window-open .office-helper { display: none !important; }
 .tt-pick-val { font-size: 8.8px; font-weight: 900; color: #b04300; letter-spacing: -.3px; white-space: nowrap; }
 .tt-pick-toll { font-size: 7px; font-weight: 900; color: #17335e; background: #fff3c4; border: 1px solid #f0c86a; border-radius: 5px; padding: 0 4px; line-height: 1.5; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
+/* v11.4 — ⏱ 세계여행 도시 선택 10초 타임리미트: 카운트다운 배지 + 가로 진행 바 (3초 이하 빨간 펄스) */
+.tt-decide-timed .tt-pick-grid { max-height: 214px; }
+.tt-pick-timer { margin-top: 5px; padding: 4px 7px 5px; background: rgba(255,255,255,.88); border: 1.5px solid #f0c86a; border-radius: 9px; box-shadow: inset 0 1px 0 #fff; }
+.tt-pick-timer-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.tt-pick-timer-badge { display: inline-flex; align-items: baseline; gap: 1px; font-size: 11.5px; font-weight: 900; color: #14284a; background: #ffd54a; border: 1.5px solid #d99700; border-radius: 999px; padding: 0 8px 0 7px; line-height: 1.5; white-space: nowrap; box-shadow: 0 1.5px 0 #c98a00; }
+.tt-pick-timer-badge b { display: inline-block; font-size: 15px; color: #b2470b; min-width: 17px; text-align: center; font-variant-numeric: tabular-nums; }
+.tt-pick-timer-hint { font-size: 8px; font-weight: 800; color: #7a5a16; line-height: 1.2; text-align: right; }
+.tt-pick-timer-track { height: 7px; margin-top: 3px; background: #f3e3b5; border-radius: 999px; overflow: hidden; box-shadow: inset 0 1px 2px rgba(90,60,0,.18); }
+.tt-pick-timer-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffd54a, #ff9d1c); border-radius: 999px; transition: width .1s linear; }
+.tt-pick-timer.urgent { border-color: #e33b2e; background: #fff1ee; }
+.tt-pick-timer.urgent .tt-pick-timer-badge { background: #e33b2e; border-color: #a81d12; color: #fff; box-shadow: 0 1.5px 0 #8f180e; animation: ttTimerPulse .5s ease-in-out infinite; }
+.tt-pick-timer.urgent .tt-pick-timer-badge b { color: #fff; }
+.tt-pick-timer.urgent .tt-pick-timer-hint { color: #b3261a; }
+.tt-pick-timer.urgent .tt-pick-timer-fill { background: linear-gradient(90deg, #ff7a5c, #e33b2e); }
+.tt-pick-timer.zero .tt-pick-timer-badge { background: #6b7280; border-color: #4b5563; box-shadow: 0 1.5px 0 #374151; animation: none; }
+.tt-pick-timer.zero .tt-pick-timer-fill { width: 0 !important; }
+@keyframes ttTimerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .tt-pick-timer.urgent .tt-pick-timer-badge { animation: none; } }
+
 .tt-chance {
   background: linear-gradient(180deg, #fffbe2 0%, #ffe89e 100%); border: 3px solid #f5a300; border-radius: 18px;
   padding: 12px 12px 12px; text-align: center; box-shadow: 0 10px 26px rgba(0,0,30,.5), inset 0 0 0 2px #fff;
