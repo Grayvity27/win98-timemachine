@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.4 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.5 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.5: 🎙️ 다니엘(daniel) 보이스 16종 전면 리뉴얼 — K-직장인 번아웃 워커홀릭 나르시스트 톤(ko-kr-storyteller-1)으로 16줄(excited·joy·sad·despair 각 01~03 + levelup·welcome_01·select_01·ult_01) 전체 교체 · welcome_01 7.18s 실측 반영 WELCOME_MS.daniel 4110→7180(통행료 환영 인사 뒤 리액션 보이스 겹침 0) · WELCOME_TEXT·SELECT_TEXT 다니엘 새 대사 반영 · 다니엘 보이스 URL만 ?v=115 캐시 버스팅(다른 캐릭터 ?v=103 유지) · 📖 6인 캐릭터 role·desc 리뉴얼(jihu 쉬었음 청년 · hana 직장인 · daniel 워커홀릭 · luna 무명 아이돌 · ren 동네 바보 · haru 영물 — 캐릭터 상세 보기·로비 카드) · ?v=115 · TravelTown.version 11.5 · update note v11.5(95)
    - v11.4: ⏱ 세계여행 도시 선택 10초 타임리미트 — `✈️ 세계여행! 날아갈 도시를 고르세요 (즉시 이동)` 모달(pickCity purpose "travel" · title "세계여행!" · timedSec 10)에만 10초 카운트다운 배지(⏱ 10초→0) + 가로 진행 바 추가(3초 이하 빨간 펄스 강조) · 5초~1초 매 초 째깍 SFX.play("tick") (WebAudio 신규 효과음 · 3초 이하 높은 피치 urgent · window.__win98Muted 존중 · SFX.log 기록) · 0초 만료 시 취소가 아니라 표시된 도시 목록에서 무작위 1곳을 골라 즉시 비행 출발(안내 토스트 「⏱ 시간 초과! 랜덤으로 ○○에 출발!」 · 기존 pickCity 액션 그대로 guiAction → 멀티 동기화 안전) · 사용자가 도시 선택·취소 클릭/모달 닫힘/화면 전환/창 닫기 때 clearInterval 로 타이머·오디오 정리 · 세계여행 타일 칸에만 적용(다른 pickCity·찬스 카드·전세 비행은 그대로) · ?v=114 · TravelTown.version 11.4 · update note v11.4(94)
    - v11.3: ☄️ 메테오! 컷인 자막 정리 — #ttMeteorCutin 오버레이 배경을 더 짙은 반투명 검정(rgba(6, 4, 14, .84)→.97) + blur(6px)로 강화하고, 캡션(「☄️ 메테오! ○○」·「○○의 메테오 · 최대 3칸 초토화!」)을 어두운 캡션 박스 안에 올려 뒤쪽 보드 중앙 문구가 비치지 않게 정리 · ?v=113 · update note v11.3(93)
    - v11.2: ⚖️ 일반 이동으로 남의 도시(LV0~LV3)에 도착했을 때 뜨던 「⚡ 강제 인수 기회!」 팝업(가치 1.5배 인수 제안) OFF — 이제 일반 도착 시에는 통행료만 지불(플레이어·AI 봇 동일) · 찬스 카드「강제 인수권」·다니엘 필살기「적대적 인수」는 그대로 유지 · 😇 천사의 후원(h1)은 선택 팝업 없이 본인 제외 현재 꼴찌(총자산 기준)에게 자동 +30,000G 선물 · ☄️ 메테오!(a6 · 하늘에서 거대 유성이 떨어져 선택 도시 + 양옆 인접 도시 최대 3칸 초토화, LV3 호텔도 한 방에 미보유 LV0 · 보호막 방어 · 발동 시 meteor-cutin.mp4 640×360 10초 오디오 포함 시네마틱 컷인 + BGM duck → 복귀 + 지진급 셰이크 + 거대 폭발 구름/전화면 섬광) · 🛡️ 패트리어트!(h5 · 상대 미사일·메테오 우선 자동 요격, patriot 1 소모 · 보호막 미소모 · 역방향 요격 궤적 + 공중 교차 폭발) · 🔒 비밀 개인 버프(패트리어트·보호막·통행료면제·숫자지정·건설50%·세금면제)는 본인 화면 카드에만 표시(다른 플레이어 카드 완전 비노출 · 중앙 문구/비밀 카드 🤫 가림) · ?v=113 · update note v11.2(92)
@@ -56,18 +57,18 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.4";
+  const VERSION = "11.5";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
   ============================================================ */
   const CHARS = {
-    jihu:   { id: "jihu",   name: "지후",   en: "",       role: "여행가", desc: "균형형 · 세계를 누비는 열정적인 여행자", stats: { luck: 3, wealth: 3, invest: 3, move: 4 }, color: "#2f8fe8" },
-    hana:   { id: "hana",   name: "하나",   en: "Hana",   role: "관광객", desc: "행운 가득 · 여행과 쇼핑을 좋아하는 관광객", stats: { luck: 4, wealth: 4, invest: 2, move: 3 }, color: "#e85a9a" },
-    daniel: { id: "daniel", name: "다니엘", en: "Daniel", role: "사업가", desc: "투자의 달인 · 냉철한 비즈니스맨",       stats: { luck: 2, wealth: 5, invest: 5, move: 2 }, color: "#5a6b8c" },
-    luna:   { id: "luna",   name: "루나",   en: "Luna",   role: "스타",   desc: "행운 만렙 · 인기와 행운을 가진 스타",     stats: { luck: 5, wealth: 3, invest: 3, move: 4 }, color: "#8a4fd8" },
-    ren:    { id: "ren",    name: "렌",     en: "Ren",    role: "모험가", desc: "탐험가 · 도전과 탐험을 즐기는 모험가",     stats: { luck: 3, wealth: 3, invest: 4, move: 5 }, color: "#3a9a55" },
-    haru:   { id: "haru",   name: "하루",   en: "Haru",   role: "냥집사", desc: "냥집사 · 여행을 좋아하는 흰 고양이",       stats: { luck: 4, wealth: 2, invest: 3, move: 5 }, color: "#e8703a" },
+    jihu:   { id: "jihu",   name: "지후",   en: "",       role: "쉬었음 청년", desc: "모험가 코스프레 중인 그냥 쉬었음 청년. 동네에선 정상으로 안 본다.", stats: { luck: 3, wealth: 3, invest: 3, move: 4 }, color: "#2f8fe8" },
+    hana:   { id: "hana",   name: "하나",   en: "Hana",   role: "직장인", desc: "돈 벌어 여행에 다 쓰는 직장인. 아직 철이 없다.", stats: { luck: 4, wealth: 4, invest: 2, move: 3 }, color: "#e85a9a" },
+    daniel: { id: "daniel", name: "다니엘", en: "Daniel", role: "워커홀릭", desc: "대기업 다니는 워커홀릭. 주식과 코인에 전부 꼬라박았다.", stats: { luck: 2, wealth: 5, invest: 5, move: 2 }, color: "#5a6b8c" },
+    luna:   { id: "luna",   name: "루나",   en: "Luna",   role: "무명 아이돌", desc: "5년 차 무명 아이돌. 늘 미래를 걱정한다.", stats: { luck: 5, wealth: 3, invest: 3, move: 4 }, color: "#8a4fd8" },
+    ren:    { id: "ren",    name: "렌",     en: "Ren",    role: "동네 바보", desc: "지후를 따라다니는 동네 바보 2인조 중 루이지 포지션. 그냥 바보다.", stats: { luck: 3, wealth: 3, invest: 4, move: 5 }, color: "#3a9a55" },
+    haru:   { id: "haru",   name: "하루",   en: "Haru",   role: "영물",   desc: "300년을 산 영물. 사람이 되기 위해 돌아다닌다.", stats: { luck: 4, wealth: 2, invest: 3, move: 5 }, color: "#e8703a" },
   };
   const CHAR_ORDER = ["jihu", "hana", "daniel", "luna", "ren", "haru"];
   const STAT_KEYS = ["luck", "wealth", "invest", "move"];
@@ -2108,6 +2109,7 @@
     const AUDIO_BASE_PATH = "/traveltown/voice";
     const AUDIO_EXT = "mp3";
     const AUDIO_VER = "103";   /* v10.3 — 필살기 보이스 ult_01 추가 캐시 버스팅 (?v=103) */
+    const AUDIO_CHAR_VER = { daniel: "115" };   /* v11.5 — 다니엘 보이스 16종 리뉴얼 캐시 버스팅 (?v=115) */
     const LINES = {};
     CHAR_ORDER.forEach((c) => {
       LINES[c] = {
@@ -2130,7 +2132,7 @@
     const isMuted = () => !!window.__win98Muted;
     const genderOf = (charId) => GENDER[charId] || "m";
     const charOfVoice = (charId) => (CHARS[charId] ? charId : "jihu");
-    const srcFor = (charId, lineId) => `${AUDIO_BASE_PATH}/${charOfVoice(charId)}/${lineId}.${AUDIO_EXT}?v=${AUDIO_VER}`;
+    const srcFor = (charId, lineId) => { const ch = charOfVoice(charId); return `${AUDIO_BASE_PATH}/${ch}/${lineId}.${AUDIO_EXT}?v=${AUDIO_CHAR_VER[ch] || AUDIO_VER}`; };
     function pickLine(charId, emotion, explicitId) {
       const ch = charOfVoice(charId);
       const bank = (LINES[ch] && LINES[ch][emotion]) || LINES[ch].joy;
@@ -5409,7 +5411,7 @@
   const SELECT_TEXT = {
     jihu: "야! 준비 다 됐다 아이가! 뭐 하노, 빨리 가자! 오늘 판 내가 다 쓸어 버린다!",
     hana: "우와! 나랑 같이 여행 갈래? 사진 많이 찍자! 응?",
-    daniel: "<laugh> 역시 나를 고를 줄 알았어. 수익도, 비주얼도 완벽하니까.",
+    daniel: "또 저를 부르셨네요… 뭐, 저 없으면 이 판 안 돌아가니까요.",
     luna: "나를 골랐어? 오늘 무대 찢어 버릴게!",
     ren: "지도 다 챙겼어! 얼른 모험 떠나자! 진짜 재밌겠다!",
     haru: "야옹! 좋은 선택이다냥, 같이 놀자냥!",
@@ -6682,12 +6684,12 @@
     return { charId: side.charId, gender: gender, emotion: emotion, lineId: lineId, role: side.pid === myId ? "me" : "other", pid: side.pid };
   }
   /* v9.9 — 땅 주인 "환영합니다!" (하루는 "환영합니다냥!") — 통행료 도착 리액션에서 먼저 재생하고, 끝나면 리액션 보이스를 순차 재생(겹침 0) */
-  const WELCOME_MS = { jihu: 4040, hana: 3340, daniel: 4110, luna: 640, ren: 3030, haru: 1300 };   /* v10.2 — 지후·하나·다니엘·렌 새 welcome_01 실측 길이(ms) */
+  const WELCOME_MS = { jihu: 4040, hana: 3340, daniel: 7180, luna: 640, ren: 3030, haru: 1300 };   /* v11.5 — 다니엘 새 welcome_01 실측 7.18s(7180ms) 반영 */
   const WELCOME_GAP_MS = 150;
   const WELCOME_TEXT = {
     jihu: "어이구, 반갑다 아이가! 통행료 챙겨 놨나? 얼른 내라!",
     hana: "어서 와! 내 땅에 왔으니까 환영해! 통행료도 내고!",
-    daniel: "환영합니다. 제 안목에 감탄하셨나요? 통행료는 정직하게 내시죠.",
+    daniel: "하… 어차피 집에도 못 가는데, 제 땅에서 쉬다 가세요. 통행료는 깔끔하게 정산 부탁해요.",
     luna: "환영합니다!",
     ren: "우와, 환영합니다! 여기 내 땅이야! 통행료 내야 해!",
     haru: "환영합니다냥!",
