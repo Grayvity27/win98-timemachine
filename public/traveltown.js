@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v11.6 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+/* ===== 🌍 트래블타운 v11.7 — 4인 실시간 멀티 세계여행 부동산 보드게임 =====
+   - v11.7: 🛎️ 로비 `방 설정` 패널을 빈티지 황동·양피지 럭셔리 리디자인 — 목표 시안의 가운데 여행 파노라마(트렁크·지구본·에펠탑·자유의 여신상·피사·콜로세움·타지마할·빅벤·피라미드·열기구·여객기·지도·쌍안경·나침반)만 정밀 크롭해 페더 알파 WebP(`traveltown/img/lobby-room-settings-art.webp` · 900×536 · 106KB)로 에셋화(좌우 라벨·버튼·Gemini 워터마크 0) · 카드 외곽을 따뜻한 양피지 크림 그라데이션(`#fbf5e5`→`#ead9ba`) + 엔틱 골드/브론즈 이중 테두리 + 코너 장식·리벳 + `방 설정` 진한 브라운-골드 메탈 배지로 교체 · 오른쪽 세그먼트를 청동 알약 트랙 안에 비선택 아이보리-베이지 메탈릭 · 선택 `.on` 빛나는 사파이어 블루 크리스털 그라데이션+하늘색 글로우로 리디자인(버튼·토글·로직 100% 그대로) · ?v=117 · TravelTown.version 11.7 · update note v11.7(97)
    - v11.6: 🪪 6인 캐릭터 나이·직업 프로필 추가 — CHARS 6인에 ageJob 필드(지후 46세 · 무직 · 하나 32세 · 중소기업 직장인 · 다니엘 27세 · 대기업 직장인 · 루나 24세 · 무명 아이돌 · 렌 35세 · 아르바이트 · 하루 300세 · 영물) 추가 · 캐릭터 상세 보기 모달 각 행의 이름 줄 아래 작은 회색 메타 줄(.tt-cd-meta)로 표시(390px 모바일에서 6인 모두 겹침·잘림·스크롤 없이 한눈에) · 로비 캐릭터 선택 카드는 그대로(슬림 유지) · ?v=116 · TravelTown.version 11.6 · update note v11.6(96)
    - v11.5: 🎙️ 다니엘(daniel) 보이스 16종 전면 리뉴얼 — K-직장인 번아웃 워커홀릭 나르시스트 톤(ko-kr-storyteller-1)으로 16줄(excited·joy·sad·despair 각 01~03 + levelup·welcome_01·select_01·ult_01) 전체 교체 · welcome_01 7.18s 실측 반영 WELCOME_MS.daniel 4110→7180(통행료 환영 인사 뒤 리액션 보이스 겹침 0) · WELCOME_TEXT·SELECT_TEXT 다니엘 새 대사 반영 · 다니엘 보이스 URL만 ?v=115 캐시 버스팅(다른 캐릭터 ?v=103 유지) · 📖 6인 캐릭터 role·desc 리뉴얼(jihu 쉬었음 청년 · hana 직장인 · daniel 워커홀릭 · luna 무명 아이돌 · ren 동네 바보 · haru 영물 — 캐릭터 상세 보기·로비 카드) · ?v=115 · TravelTown.version 11.5 · update note v11.5(95)
    - v11.4: ⏱ 세계여행 도시 선택 10초 타임리미트 — `✈️ 세계여행! 날아갈 도시를 고르세요 (즉시 이동)` 모달(pickCity purpose "travel" · title "세계여행!" · timedSec 10)에만 10초 카운트다운 배지(⏱ 10초→0) + 가로 진행 바 추가(3초 이하 빨간 펄스 강조) · 5초~1초 매 초 째깍 SFX.play("tick") (WebAudio 신규 효과음 · 3초 이하 높은 피치 urgent · window.__win98Muted 존중 · SFX.log 기록) · 0초 만료 시 취소가 아니라 표시된 도시 목록에서 무작위 1곳을 골라 즉시 비행 출발(안내 토스트 「⏱ 시간 초과! 랜덤으로 ○○에 출발!」 · 기존 pickCity 액션 그대로 guiAction → 멀티 동기화 안전) · 사용자가 도시 선택·취소 클릭/모달 닫힘/화면 전환/창 닫기 때 clearInterval 로 타이머·오디오 정리 · 세계여행 타일 칸에만 적용(다른 pickCity·찬스 카드·전세 비행은 그대로) · ?v=114 · TravelTown.version 11.4 · update note v11.4(94)
@@ -58,7 +59,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "11.6";
+  const VERSION = "11.7";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -5908,8 +5909,9 @@
         <div class="tt-char-grid" id="ttCharGrid"></div>
         ${nickPanelHtml("lobby", "ttNickInput")}
         <div class="tt-settings-card">
-          <div class="tt-settings-title"><span aria-hidden="true">⚙️</span> 방 설정</div>
-          <div class="tt-set-art" aria-hidden="true"><img src="/traveltown/lobby-settings-art.webp?v=78" width="315" height="220" alt="" draggable="false"></div>
+          <span class="tt-set-orn" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <div class="tt-settings-title"><span class="tt-set-gear" aria-hidden="true">⚙️</span> 방 설정</div>
+          <div class="tt-set-art" aria-hidden="true"><img src="/traveltown/img/lobby-room-settings-art.webp?v=117" width="900" height="536" alt="" draggable="false"></div>
           <div class="tt-settings" id="ttSettings"></div>
         </div>
         <p class="tt-lobby-note" id="ttLobbyNote"></p>
