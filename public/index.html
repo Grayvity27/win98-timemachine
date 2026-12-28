@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>윈도우 98 웹 타임머신 - 추억의 인터넷 여행</title>
 <meta name="description" content="옛날 인터넷 주소와 날짜를 입력하면 그 시절 웹페이지를 윈도우 98 감성으로 바로 열어봅니다.">
-<link rel="stylesheet" href="/win98.css?v=65">
+<link rel="stylesheet" href="/win98.css?v=66">
 <link rel="stylesheet" href="/dongnae.css?v=60">
 <link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
-<link rel="stylesheet" href="/traveltown.css?v=124">
+<link rel="stylesheet" href="/traveltown.css?v=125">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1200,6 +1200,36 @@
   </div>
 </div>
 
+<!-- 🧩 v12.5: 바탕화면 아이콘 여러 개 묶기 — 한 손 선택 바 · 폴더 선택 창 · 아이콘 길게 누르기 메뉴 -->
+<div class="bulk-bar" id="bulkBar" hidden role="region" aria-label="여러 개 묶기">
+  <span class="bulk-bar-ico" aria-hidden="true">🧩</span>
+  <span class="bulk-bar-text" id="bulkBarText">0개 선택됨</span>
+  <button type="button" class="win-btn bulk-bar-btn" id="bulkBarPutBtn" disabled>📁 폴더에 넣기</button>
+  <button type="button" class="win-btn bulk-bar-btn" id="bulkBarCancelBtn">취소</button>
+</div>
+<div class="folder-rename-overlay bulk-picker-overlay" id="bulkPickerOverlay" aria-hidden="true">
+  <div class="win-window folder-rename-window" id="bulkPickerWindow" role="dialog" aria-modal="true" aria-labelledby="bulkPickerTitle">
+    <div class="title-bar" id="bulkPickerTitleBar">
+      <span class="title-text"><img class="icon" src="/icons/folder-open-16.png" width="16" height="16" alt=""><span id="bulkPickerTitle">어느 폴더에 넣을까요?</span></span>
+      <div class="title-btns">
+        <button type="button" class="win-btn win-ctrl-btn" id="bulkPickerCloseBtn" title="닫기">✕</button>
+      </div>
+    </div>
+    <div class="bulk-picker-body">
+      <div class="bulk-picker-sub" id="bulkPickerSub"></div>
+      <div class="bulk-picker-list" id="bulkPickerList"></div>
+    </div>
+    <div class="bulk-picker-actions">
+      <button type="button" class="win-btn folder-rename-btn" id="bulkPickerNewBtn">🐦 새 폴더 만들어 담기</button>
+      <button type="button" class="win-btn folder-rename-btn" id="bulkPickerCancelBtn">취소</button>
+    </div>
+  </div>
+</div>
+<div class="desk-icon-menu" id="deskIconMenu" role="menu" hidden>
+  <div class="desk-icon-menu-title" id="deskIconMenuTitle">아이콘</div>
+  <button type="button" class="desk-icon-menu-item" id="deskIconMenuBulk" role="menuitem">🧩 여러 개 묶기</button>
+</div>
+
 <!-- Taskbar -->
 <div class="taskbar">
   <button type="button" class="win-btn" id="startBtn"><img class="icon" src="/icons/start-win.png" width="16" height="16" alt=""><b>시작</b></button>
@@ -1272,7 +1302,7 @@
 </div>
 
 <script src="/saver.js"></script>
-<script src="/desktop.js?v=69"></script>
+<script src="/desktop.js?v=70"></script>
 <script src="/minesweeper.js"></script>
 <script src="/freecell.js"></script>
 <script src="/gostop.js"></script>
@@ -1285,7 +1315,7 @@
 <script src="/podoshop.js"></script>
 <script src="/nsn.js?v=1"></script>
 <script src="/realtime.js?v=70"></script>
-<script src="/traveltown.js?v=124"></script>
+<script src="/traveltown.js?v=125"></script>
 <script src="/helper.js?v=65"></script>
 </body>
 </html>

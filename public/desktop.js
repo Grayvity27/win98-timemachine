@@ -403,11 +403,20 @@ function animateTouchActivate(el) {
 
 document.addEventListener("click", (e) => {
   if (clickSuppressed()) {
-    suppressClickUntil = 0;
-    if (e.target.closest("button, a, .tree-row, .desk-icon")) { e.preventDefault(); e.stopPropagation(); return; }
+    if (e.target.closest("#deskIconMenu, #bulkBar, #bulkPickerOverlay")) { /* v12.5 — 길게 누르기 메뉴·선택 바는 직후에도 정상 동작 */ }
+    else {
+      suppressClickUntil = 0;
+      if (e.target.closest("button, a, .tree-row, .desk-icon")) { e.preventDefault(); e.stopPropagation(); return; }
+    }
   }
   if (synthClick) return;
   if (lastPointerType !== "touch") return;
+  /* v12.5 — 한 손 선택 모드: 아이콘을 탭하면 앱을 열지 않고 체크만 토글 */
+  if (bulkSelectMode) {
+    const bulkIc = e.target.closest("#desktopIcons > .desk-icon");
+    if (bulkIc) { e.preventDefault(); e.stopPropagation(); toggleBulkSelection(bulkIc); return; }
+    if (e.target.closest("#bulkBar, #bulkPickerOverlay, #deskIconMenu")) return;
+  }
   if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #pichonkunWindow, #ttWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
@@ -425,12 +434,14 @@ document.addEventListener("click", (e) => {
   if (clickSuppressed()) return; /* v6.4: 길게 누르기 이름 바꾸기 뒤 따라오는 클릭 무시 */
   const ic = e.target.closest("#desktopIcons > .desk-icon");
   if (!ic) return;
+  if (bulkSelectMode) { toggleBulkSelection(ic); return; }
   document.querySelectorAll("#desktopIcons > .desk-icon.selected").forEach(x => x.classList.remove("selected"));
   ic.classList.add("selected");
   playClickSfx(true);
 });
 document.addEventListener("dblclick", (e) => {
   if (clickSuppressed()) return;
+  if (bulkSelectMode) return;
   const ic = e.target.closest("#desktopIcons > .desk-icon");
   if (!ic) return;
   e.preventDefault();
@@ -445,6 +456,11 @@ let iconDrag = null;
 let suppressClickUntil = 0;
 let iconArrangeTimer = null;
 let iconFixTimer1 = null, iconFixTimer2 = null;
+/* v12.5 — 🧩 아이콘 여러 개 묶기: 아이폰식 멀티터치 스택 · 한 손 선택 모드 */
+let bulkSelectMode = false;
+const bulkSelection = new Set();
+let iconLp = null; /* { timer, icon, pointerId } — 아이콘 길게 누르기 메뉴 대기 */
+let iconMenuTarget = null;
 
 /* 겹침 판정 규칙: 아이콘 면적의 18% 넘게 겹치면 '가려졌다'고 보고 비켜 놓는다.
    기본 격자 배치(사이 간격 2~3px)는 겹침이 0%라 그대로 둔다. */
@@ -687,31 +703,45 @@ function arrangeDesktopIconsNow() {
   function startIconDrag(ic, e) {
     const rect = ic.getBoundingClientRect();
     const home = iconHomeRect(ic);
+    /* v12.5 — 한 손 선택 모드에서 끌기 시작하면 선택된 아이콘 전부가 함께 움직일 준비 */
+    let stack = [ic.id];
+    if (bulkSelectMode) {
+      stack = Array.from(bulkSelection).filter(id => { const el = document.getElementById(id); return el && el.parentElement === root; });
+      if (stack.indexOf(ic.id) === -1) stack.push(ic.id);
+    }
     iconDrag = {
       el: ic, pointerId: e.pointerId, pointerType: e.pointerType,
       startX: e.clientX, startY: e.clientY,
       baseLeft: rect.left, baseTop: rect.top, home, moved: false,
-      lastLeft: rect.left, lastTop: rect.top, lastX: e.clientX, lastY: e.clientY
+      lastLeft: rect.left, lastTop: rect.top, lastX: e.clientX, lastY: e.clientY,
+      stack: stack
     };
     try { ic.setPointerCapture(e.pointerId); } catch {}
-    /* v6.4: 폴더 아이콘은 길게 누르면(~500ms, 8px 이내) 이름 바꾸기 대화 상자가 열린다 */
-    if (ic.classList.contains("folder-icon")) startFolderIconLongPress(ic, e.pointerId);
-    else cancelFolderIconLongPress();
+    /* v6.4: 폴더 아이콘은 길게 누르면(~500ms, 8px 이내) 이름 바꾸기 대화 상자가 열린다
+       v12.5: 일반 아이콘은 길게 누르면 메뉴(여러 개 묶기) — 선택 모드에서는 길게 누르기 메뉴 사용 안 함 */
+    if (ic.classList.contains("folder-icon")) {
+      cancelIconLongPress();
+      if (!bulkSelectMode) startFolderIconLongPress(ic, e.pointerId); else cancelFolderIconLongPress();
+    } else {
+      cancelFolderIconLongPress();
+      if (!bulkSelectMode) startIconLongPress(ic, e.pointerId); else cancelIconLongPress();
+    }
   }
 
   function finishIconDrag(d, e, cancelled) {
     if (!d) return;
     cancelFolderIconLongPress(); /* v6.4: 손을 뗄 때 길게 누르기 타이머 정리 */
+    cancelIconLongPress();       /* v12.5 */
     if (iconDrag === d) iconDrag = null;
     d.el.classList.remove("dragging");
     clearFolderDropHighlight();
     try { d.el.releasePointerCapture(d.pointerId); } catch {}
-    if (!d.moved) return; /* 이동 없음 → 기존 탭/클릭 흐름 그대로 */
+    const groupIds = dragGroupIds(d);
+    if (!d.moved) { clearDragStackVisuals(d); return; } /* 이동 없음 → 기존 탭/클릭 흐름 그대로 */
     suppressClicksBriefly(400);
     if (cancelled) {
-      const prev = iconPositions[d.el.id];
-      if (prev) placeIconAt(d.el, prev.left, prev.top);
-      else { d.el.style.transform = ""; d.el.classList.remove("free-pos"); }
+      restoreIconDragOrigin(d);
+      clearDragStackVisuals(d);
       d.el.classList.remove("selected");
       return;
     }
@@ -719,14 +749,31 @@ function arrangeDesktopIconsNow() {
     const hasXY = e && typeof e.clientX === "number" && (e.clientX !== 0 || e.clientY !== 0);
     const px = hasXY ? e.clientX : d.lastX;
     const py = hasXY ? e.clientY : d.lastY;
-    /* 폴더 아이콘 위에 떨어뜨리면 그 폴더 안으로 쏙! (v6.1) */
+    /* 폴더 아이콘 위에 떨어뜨리면 그 폴더 안으로 쏙! (v6.1 · v12.5 여러 개 스택도 한꺼번에) */
     if (!d.el.classList.contains("folder-icon")) {
       const targetFolder = folderIconAtPoint(px, py, d.el);
       if (targetFolder && targetFolder.dataset.folderId) {
+        const folderId = targetFolder.dataset.folderId;
         d.el.classList.remove("selected");
-        moveIconToFolder(d.el.id, targetFolder.dataset.folderId);
+        const ids = groupIds.filter(id => id && id !== "folderIcon-" + folderId);
+        if (ids.length > 1) {
+          clearDragStackVisuals(d);
+          moveIconsToFolder(ids, folderId);
+          if (bulkSelectMode) exitBulkSelectMode();
+          return;
+        }
+        clearDragStackVisuals(d);
+        moveIconToFolder(d.el.id, folderId);
+        if (bulkSelectMode) exitBulkSelectMode();
         return;
       }
+    }
+    /* v12.5 — 여러 개 묶은 채로 폴더가 아닌 곳에 놓으면 깔끔하게 풀고 제자리로 */
+    if (groupIds.length > 1) {
+      restoreIconDragOrigin(d);
+      clearDragStackVisuals(d);
+      showDesktopToast("폴더 아이콘 위에 놓으면 한꺼번에 담겨요!");
+      return;
     }
     let pos = clampIconPos(d.el, d.lastLeft, d.lastTop);
     /* 다른 아이콘과 크게 겹치면 → 가장 가까운 빈 자리로 깔끔하게 비켜 놓는다
@@ -735,6 +782,7 @@ function arrangeDesktopIconsNow() {
     iconPositions[d.el.id] = pos;
     saveIconPositions();
     placeIconAt(d.el, pos.left, pos.top);
+    clearDragStackVisuals(d);
   }
   /* 손가락이 이미 떨어졌는데 pointerup을 놓친 경우 → 끌던 자리에 내려놓고 정리 */
   function finishStaleIconDrag() {
@@ -748,7 +796,16 @@ function arrangeDesktopIconsNow() {
     if (!ic || ic.parentElement !== root) return;
     if (iconDrag) {
       if (iconDrag.pointerId === e.pointerId) return;
-      if (activePointers.has(iconDrag.pointerId)) return; /* 진짜 두 번째 손가락 — 첫 손가락 끌기는 그대로 */
+      if (activePointers.has(iconDrag.pointerId)) {
+        /* v12.5 — 아이폰식 멀티터치 스태킹: 첫 손가락이 아이콘을 쥐고 있는 동안 다른 손가락으로 아이콘을 톡 → 스택에 합류(다시 톡 → 빼기) */
+        if (e.pointerType !== "mouse" && !bulkSelectMode && ic !== iconDrag.el && !ic.classList.contains("folder-icon")) {
+          if (iconDrag.stack && iconDrag.stack.indexOf(ic.id) !== -1) stackRemoveIcon(iconDrag, ic);
+          else stackAddIcon(iconDrag, ic);
+          suppressClicksBriefly(500);
+          if (e.cancelable) e.preventDefault();
+        }
+        return; /* 진짜 두 번째 손가락 — 첫 손가락 끌기는 그대로 */
+      }
       finishStaleIconDrag(); /* 옛 끌기가 남아 있으면 정리하고 새 끌기 시작 */
     }
     startIconDrag(ic, e);
@@ -763,9 +820,11 @@ function arrangeDesktopIconsNow() {
       if (Math.hypot(dx, dy) < ICON_DRAG_START) return; /* 8px 미만 = 평소 탭/클릭 */
       d.moved = true;
       cancelFolderIconLongPress(); /* v6.4: 끌기 시작 → 길게 누르기 이름 바꾸기 취소 */
+      cancelIconLongPress();       /* v12.5: 끌기 시작 → 길게 누르기 메뉴 취소 */
       d.el.classList.add("dragging", "selected");
       document.querySelectorAll(".desk-icon.selected").forEach(x => { if (x !== d.el) x.classList.remove("selected"); });
       closeStartAll();
+      refreshStackPreview(d);      /* v12.5 — 여러 개 묶음이면 겹친 아이콘 + 숫자 배지 표시 */
       if (touchCursor) { touchCursor.classList.remove("show"); cursorShown = false; }
     }
     if (e.cancelable) e.preventDefault();
@@ -799,7 +858,7 @@ function arrangeDesktopIconsNow() {
   /* 검증용 작은 API */
   window.Win98IconDrag = {
     active: () => !!iconDrag,
-    state: () => iconDrag ? { id: iconDrag.el.id, pointerId: iconDrag.pointerId, moved: iconDrag.moved, left: iconDrag.lastLeft, top: iconDrag.lastTop } : null,
+    state: () => iconDrag ? { id: iconDrag.el.id, pointerId: iconDrag.pointerId, moved: iconDrag.moved, left: iconDrag.lastLeft, top: iconDrag.lastTop, stack: dragGroupIds(iconDrag) } : null,
     staleCheck: () => { if (iconDrag && !activePointers.has(iconDrag.pointerId)) finishStaleIconDrag(); }
   };
 
@@ -1352,6 +1411,365 @@ window.BirdFolders = {
   BIRD_NAMES: BIRD_FOLDER_NAMES,
   BIRD_SFX: BIRD_SFX
 };
+
+/* ============================================================
+   🧩 v12.5 — 바탕화면 아이콘 여러 개 묶기
+   ① 아이폰식 멀티터치 스태킹: 한 손가락으로 아이콘을 끄는 중에 다른 손가락으로 아이콘을 톡톡 → 스택(겹친 아이콘 + 숫자 배지)
+   ② 한 손 선택 모드(여러 개 묶기): 아이콘 길게 누르기(또는 우클릭) 메뉴 → 아이콘 탭으로 체크 → [폴더에 넣기] 또는 폴더로 끌어다 놓기
+   ============================================================ */
+function dragGroupIds(d) {
+  if (!d) return [];
+  if (Array.isArray(d.stack) && d.stack.length) return d.stack.slice();
+  return d.el ? [d.el.id] : [];
+}
+function restoreIconDragOrigin(d) {
+  if (!d || !d.el) return;
+  const prev = iconPositions[d.el.id];
+  if (prev) placeIconAt(d.el, prev.left, prev.top);
+  else { d.el.style.transform = ""; d.el.classList.remove("free-pos"); }
+}
+function refreshStackPreview(d) {
+  if (!d || !d.el) return;
+  const el = d.el;
+  const ids = dragGroupIds(d);
+  el.querySelectorAll(".stack-ghost, .stack-badge").forEach((n) => n.remove());
+  const multi = ids.length > 1;
+  el.classList.toggle("stacking", multi);
+  if (multi) el.dataset.stackCount = String(ids.length); else el.removeAttribute("data-stack-count");
+  if (!multi) return;
+  /* 마지막에 합류한 아이콘 최대 2개의 그림을 뒤에 겹쳐 보여 준다 */
+  const others = ids.slice(1).map((id) => document.getElementById(id)).filter(Boolean).slice(-2);
+  others.forEach((o, k) => {
+    const img = o.querySelector("img.icon");
+    if (!img) return;
+    const g = document.createElement("img");
+    g.className = "stack-ghost"; g.alt = ""; g.draggable = false;
+    g.src = img.getAttribute("src") || img.src;
+    g.style.setProperty("--gh", String(k + 1));
+    el.insertBefore(g, el.firstChild);
+  });
+  const b = document.createElement("span");
+  b.className = "stack-badge";
+  b.textContent = String(ids.length);
+  el.appendChild(b);
+}
+function stackAddIcon(d, ic) {
+  if (!d || !ic || ic === d.el || ic.classList.contains("folder-icon")) return false;
+  if (!Array.isArray(d.stack)) d.stack = d.el ? [d.el.id] : [];
+  if (d.stack.indexOf(ic.id) !== -1) return false;
+  d.stack.push(ic.id);
+  ic.classList.add("stack-picked");
+  refreshStackPreview(d);
+  try { if (typeof navigator.vibrate === "function") navigator.vibrate(10); } catch {}
+  playClickSfx(false);
+  return true;
+}
+function stackRemoveIcon(d, ic) {
+  if (!d || !ic || !Array.isArray(d.stack)) return false;
+  const i = d.stack.indexOf(ic.id);
+  if (i < 0 || ic === d.el) return false;
+  d.stack.splice(i, 1);
+  ic.classList.remove("stack-picked");
+  refreshStackPreview(d);
+  playClickSfx(false);
+  return true;
+}
+function clearDragStackVisuals(d) {
+  if (!d) return;
+  (d.stack || []).forEach((id) => { const el = document.getElementById(id); if (el) el.classList.remove("stack-picked"); });
+  if (d.el) {
+    d.el.classList.remove("stacking");
+    d.el.removeAttribute("data-stack-count");
+    d.el.querySelectorAll(".stack-ghost, .stack-badge").forEach((n) => n.remove());
+  }
+}
+/* 여러 아이콘을 한 번에 폴더로 — 바탕화면에 남아 있는 아이콘만 이동하고 한 번에 저장 */
+function moveIconsToFolder(iconIds, folderId) {
+  const root = $("desktopIcons");
+  const f = folderState.folders.find((x) => x.id === folderId);
+  if (!root || !f) return 0;
+  const moved = [];
+  (iconIds || []).forEach((iconId) => {
+    const info = DESK_ICON_INFO[iconId];
+    if (!info) return;
+    const el = document.getElementById(iconId);
+    if (!el || el.parentElement !== root) return;
+    folderState.folders.forEach((x) => { if (x !== f) x.items = x.items.filter((i) => i !== iconId); });
+    if (f.items.indexOf(iconId) === -1) f.items.push(iconId);
+    el.remove();
+    delete iconPositions[iconId];
+    moved.push(iconId);
+  });
+  if (!moved.length) return 0;
+  saveIconPositions();
+  saveFolders();
+  if (openFolderId === folderId) renderFolderWindow();
+  ensureDesktopIconsVisible(true);
+  const names = moved.map((id) => (DESK_ICON_INFO[id] && DESK_ICON_INFO[id].label) || "아이콘");
+  showDesktopToast(`'${f.name}' 폴더에 ${moved.length}개를 넣었어요! (${names.slice(0, 3).join("·")}${names.length > 3 ? " 등" : ""})`);
+  playClickSfx(true);
+  return moved.length;
+}
+/* ----- 아이콘 길게 누르기(또는 우클릭) 메뉴 ----- */
+const ICON_MENU_LONGPRESS_MS = 500;
+let iconMenuGuard = null; /* { pointerId } — 메뉴를 연 손가락이 떨어질 때까지 클릭 방지 */
+function cancelIconLongPress() {
+  if (iconLp) { if (iconLp.timer) clearTimeout(iconLp.timer); iconLp = null; }
+}
+function startIconLongPress(icon, pointerId) {
+  cancelIconLongPress();
+  if (bulkSelectMode) return;
+  if (!icon || icon.classList.contains("folder-icon")) return;
+  const lp = { timer: 0, icon: icon, pointerId: pointerId };
+  lp.timer = setTimeout(() => {
+    if (iconLp !== lp) return;
+    lp.timer = 0; iconLp = null;
+    if (!icon.isConnected || iconDrag === null || iconDrag.el !== icon || iconDrag.moved) return;
+    fireIconLongPress(icon, lp.pointerId);
+  }, ICON_MENU_LONGPRESS_MS);
+  iconLp = lp;
+}
+function fireIconLongPress(icon, pointerId) {
+  if (iconDrag && iconDrag.el === icon) {
+    try { icon.releasePointerCapture(iconDrag.pointerId); } catch {}
+    icon.classList.remove("dragging");
+    clearDragStackVisuals(iconDrag);
+    iconDrag = null;
+  }
+  iconMenuGuard = { pointerId: pointerId };
+  suppressClicksBriefly(650);
+  lastEmptyTapUp = null;
+  closeStartAll();
+  icon.classList.remove("icon-menu-fire");
+  void icon.offsetWidth;
+  icon.classList.add("icon-menu-fire");
+  setTimeout(() => icon.classList.remove("icon-menu-fire"), 580);
+  try { if (typeof navigator.vibrate === "function") navigator.vibrate(12); } catch {}
+  playClickSfx(true);
+  const r = icon.getBoundingClientRect();
+  openIconMenu(icon, Math.min(window.innerWidth - 10, r.right + 2), Math.min(window.innerHeight - 80, r.bottom - 2));
+}
+function openIconMenu(icon, x, y) {
+  const menu = $("deskIconMenu");
+  if (!menu || !icon) return;
+  iconMenuTarget = icon;
+  const title = $("deskIconMenuTitle");
+  const lb = icon.querySelector(".desk-label");
+  if (title) title.textContent = lb ? lb.textContent : "아이콘";
+  menu.hidden = false;
+  menu.style.left = "0px"; menu.style.top = "0px";
+  const mw = menu.offsetWidth || 152, mh = menu.offsetHeight || 68;
+  const left = Math.max(6, Math.min(window.innerWidth - mw - 6, x - mw + 6));
+  const top = Math.max(6, Math.min(window.innerHeight - mh - 6, y));
+  menu.style.left = left + "px"; menu.style.top = top + "px";
+  playClickSfx(true);
+}
+function closeIconMenu() {
+  const menu = $("deskIconMenu");
+  if (menu && !menu.hidden) menu.hidden = true;
+  iconMenuTarget = null;
+}
+/* ----- 한 손 선택 모드(여러 개 묶기) ----- */
+function pruneBulkSelection() {
+  const root = $("desktopIcons");
+  Array.from(bulkSelection).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || !root || el.parentElement !== root || el.classList.contains("folder-icon")) {
+      bulkSelection.delete(id);
+      if (el) {
+        el.classList.remove("bulk-selected");
+        const c = el.querySelector(".bulk-check"); if (c) c.remove();
+      }
+    }
+  });
+}
+function setBulkSelected(iconEl, on) {
+  if (!iconEl || iconEl.classList.contains("folder-icon")) return;
+  if (on) {
+    bulkSelection.add(iconEl.id);
+    iconEl.classList.add("bulk-selected");
+    if (!iconEl.querySelector(".bulk-check")) {
+      const c = document.createElement("span");
+      c.className = "bulk-check";
+      c.setAttribute("aria-hidden", "true");
+      c.textContent = "✓";
+      iconEl.appendChild(c);
+    }
+  } else {
+    bulkSelection.delete(iconEl.id);
+    iconEl.classList.remove("bulk-selected");
+    const c = iconEl.querySelector(".bulk-check"); if (c) c.remove();
+  }
+}
+function toggleBulkSelection(iconEl) {
+  if (!iconEl) return;
+  if (iconEl.classList.contains("folder-icon")) {
+    showDesktopToast("폴더는 선택할 수 없어요! 폴더에 넣을 아이콘을 골라 주세요.");
+    return;
+  }
+  const on = !bulkSelection.has(iconEl.id);
+  setBulkSelected(iconEl, on);
+  playClickSfx(true);
+  try { if (typeof navigator.vibrate === "function") navigator.vibrate(8); } catch {}
+  renderBulkBar();
+}
+function renderBulkBar() {
+  pruneBulkSelection();
+  const bar = $("bulkBar");
+  if (bar) bar.hidden = !bulkSelectMode;
+  const txt = $("bulkBarText");
+  if (txt) txt.textContent = bulkSelection.size + "개 선택됨";
+  const put = $("bulkBarPutBtn");
+  if (put) put.disabled = bulkSelection.size === 0;
+  document.body.classList.toggle("bulk-mode", bulkSelectMode);
+}
+function enterBulkSelectMode(seedId) {
+  closeIconMenu();
+  closeStartAll();
+  bulkSelectMode = true;
+  bulkSelection.clear();
+  document.querySelectorAll("#desktopIcons > .desk-icon.bulk-selected").forEach((el) => {
+    el.classList.remove("bulk-selected");
+    const c = el.querySelector(".bulk-check"); if (c) c.remove();
+  });
+  if (seedId) {
+    const seed = document.getElementById(seedId);
+    if (seed && seed.parentElement === $("desktopIcons") && !seed.classList.contains("folder-icon")) setBulkSelected(seed, true);
+  }
+  renderBulkBar();
+  playClickSfx(true);
+  showDesktopToast("여러 개 묶기 — 아이콘을 탭해서 고르세요!");
+}
+function exitBulkSelectMode() {
+  const was = bulkSelectMode;
+  bulkSelectMode = false;
+  bulkSelection.clear();
+  document.querySelectorAll("#desktopIcons > .desk-icon.bulk-selected").forEach((el) => el.classList.remove("bulk-selected"));
+  document.querySelectorAll("#desktopIcons .bulk-check").forEach((el) => el.remove());
+  closeBulkPicker();
+  renderBulkBar();
+  if (was) playClickSfx(true);
+}
+function openBulkFolderPicker() {
+  pruneBulkSelection();
+  renderBulkBar();
+  if (!bulkSelection.size) { showDesktopToast("먼저 담을 아이콘을 골라 주세요!"); return; }
+  const ov = $("bulkPickerOverlay"), list = $("bulkPickerList"), sub = $("bulkPickerSub");
+  if (!ov || !list) return;
+  closeIconMenu();
+  const names = Array.from(bulkSelection).map((id) => (DESK_ICON_INFO[id] && DESK_ICON_INFO[id].label) || id);
+  if (sub) {
+    const preview = names.slice(0, 3).join("·") + (names.length > 3 ? " 등" : "");
+    sub.textContent = `선택한 ${names.length}개 (${preview})를 어느 폴더에 넣을까요?`;
+  }
+  list.innerHTML = "";
+  if (!folderState.folders.length) {
+    const empty = document.createElement("div");
+    empty.className = "bulk-picker-empty";
+    empty.textContent = "아직 폴더가 없어요! 아래 [🐦 새 폴더 만들어 담기]로 바로 만들 수 있어요.";
+    list.appendChild(empty);
+  } else {
+    folderState.folders.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "bulk-folder-btn"; btn.dataset.folderId = f.id;
+      const img = document.createElement("img"); img.className = "icon"; img.src = "/icons/folder.png"; img.width = 32; img.height = 32; img.alt = "";
+      const nm = document.createElement("span"); nm.className = "bulk-folder-name"; nm.textContent = f.name;
+      const cnt = document.createElement("span"); cnt.className = "bulk-folder-count"; cnt.textContent = f.items.length + "개";
+      btn.appendChild(img); btn.appendChild(nm); btn.appendChild(cnt);
+      btn.addEventListener("click", () => { bulkMoveSelectedToFolder(f.id); });
+      list.appendChild(btn);
+    });
+  }
+  ov.classList.add("open");
+  ov.setAttribute("aria-hidden", "false");
+  playClickSfx(true);
+}
+function closeBulkPicker() {
+  const ov = $("bulkPickerOverlay");
+  if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+}
+function bulkMoveSelectedToFolder(folderId) {
+  pruneBulkSelection();
+  const ids = Array.from(bulkSelection);
+  if (!ids.length) { showDesktopToast("먼저 담을 아이콘을 골라 주세요!"); return 0; }
+  const n = moveIconsToFolder(ids, folderId);
+  if (n > 0) { closeBulkPicker(); exitBulkSelectMode(); }
+  return n;
+}
+(function initIconBulkOps() {
+  const root = $("desktopIcons");
+  if (!root) return;
+  /* 우클릭(마우스) → 아이콘 메뉴 */
+  root.addEventListener("contextmenu", (e) => {
+    const ic = e.target.closest(".desk-icon");
+    if (!ic || ic.parentElement !== root) return;
+    e.preventDefault();
+    if (bulkSelectMode || ic.classList.contains("folder-icon")) return;
+    openIconMenu(ic, e.clientX, e.clientY);
+  });
+  /* 길게 누르기 대기 중 다른 손가락·취소·뗌 → 정리 / 메뉴 바깥을 누르면 닫기 */
+  document.addEventListener("pointerdown", (e) => {
+    if (iconLp && e.pointerId !== iconLp.pointerId) cancelIconLongPress();
+    const menu = $("deskIconMenu");
+    if (menu && !menu.hidden && !(e.target.closest && e.target.closest("#deskIconMenu"))) closeIconMenu();
+  }, { capture: true, passive: true });
+  document.addEventListener("pointercancel", (e) => {
+    if (iconLp && e.pointerId === iconLp.pointerId) cancelIconLongPress();
+  }, { capture: true, passive: true });
+  ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (iconLp && e.pointerId === iconLp.pointerId) cancelIconLongPress();
+    if (iconMenuGuard && (iconMenuGuard.pointerId == null || e.pointerId === iconMenuGuard.pointerId)) {
+      iconMenuGuard = null;
+      suppressClicksBriefly(450);
+      lastEmptyTapUp = null;
+    }
+  }, { capture: true, passive: true }));
+
+  const menuBulk = $("deskIconMenuBulk");
+  if (menuBulk) menuBulk.addEventListener("click", () => {
+    const ic = iconMenuTarget;
+    closeIconMenu();
+    if (ic) enterBulkSelectMode(ic.id);
+  });
+  const putBtn = $("bulkBarPutBtn");
+  if (putBtn) putBtn.addEventListener("click", () => openBulkFolderPicker());
+  const cancelBtn = $("bulkBarCancelBtn");
+  if (cancelBtn) cancelBtn.addEventListener("click", () => exitBulkSelectMode());
+  const pkClose = $("bulkPickerCloseBtn");
+  if (pkClose) pkClose.addEventListener("click", () => { closeBulkPicker(); playClickSfx(true); });
+  const pkCancel = $("bulkPickerCancelBtn");
+  if (pkCancel) pkCancel.addEventListener("click", () => { closeBulkPicker(); playClickSfx(true); });
+  const pkNew = $("bulkPickerNewBtn");
+  if (pkNew) pkNew.addEventListener("click", () => {
+    pruneBulkSelection();
+    if (!bulkSelection.size) { showDesktopToast("먼저 담을 아이콘을 골라 주세요!"); return; }
+    const f = createBirdFolder({ source: "bulk-select" });
+    if (f) bulkMoveSelectedToFolder(f.id);
+  });
+  const pkOv = $("bulkPickerOverlay");
+  if (pkOv) pkOv.addEventListener("click", (e) => { if (e.target === pkOv) closeBulkPicker(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" && e.key !== "Esc") return;
+    const ov = $("bulkPickerOverlay");
+    if (ov && ov.classList.contains("open")) { closeBulkPicker(); return; }
+    const menu = $("deskIconMenu");
+    if (menu && !menu.hidden) { closeIconMenu(); return; }
+    if (bulkSelectMode) exitBulkSelectMode();
+  });
+  /* 검증용 API */
+  window.Win98IconBulk = {
+    active: () => bulkSelectMode,
+    selected: () => Array.from(bulkSelection),
+    enter: enterBulkSelectMode,
+    exit: exitBulkSelectMode,
+    toggle: (id) => { const el = document.getElementById(id); if (el) toggleBulkSelection(el); return Array.from(bulkSelection); },
+    moveTo: (folderId) => bulkMoveSelectedToFolder(folderId),
+    folders: () => folderState.folders.map((f) => ({ id: f.id, name: f.name, items: f.items.slice() })),
+    openPicker: openBulkFolderPicker,
+    openMenu: (id) => { const el = document.getElementById(id); if (el) openIconMenu(el, 200, 200); },
+    menuOpen: () => { const m = $("deskIconMenu"); return !!(m && !m.hidden); }
+  };
+})();
 
 /* ---------- window open/close helpers ---------- */
 function openIeWindow() {
@@ -2998,15 +3416,19 @@ document.addEventListener("dblclick", (e) => {
   e.preventDefault();
   createBirdFolderFromEmptyDesktop(e.clientX, e.clientY);
 }, true);
-/* 빈 바탕화면 한 번 탭: 시작 메뉴 닫기(기존 closeStartAll) + 아이콘 선택 해제 */
+/* 빈 바탕화면 한 번 탭: 시작 메뉴 닫기(기존 closeStartAll) + 아이콘 선택 해제 (v12.5: 여러 개 묶기 중이면 종료) */
 document.addEventListener("click", (e) => {
-  if (isEmptyDesktopTarget(e.target)) clearIconSelection();
+  if (isEmptyDesktopTarget(e.target)) {
+    clearIconSelection();
+    if (bulkSelectMode) exitBulkSelectMode();
+  }
 }, true);
 
 const EMPTY_LONGPRESS_MS = 550;
 let lpTimer = null, lpStart = null, lastEmptyTapUp = null;
 document.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  if (bulkSelectMode) return;   /* v12.5 — 여러 개 묶기 중에는 빈 바탕화면 길게 누르기(디스플레이 창) 잠금 */
   if (!isEmptyDesktopTarget(e.target)) return;
   lpStart = { x: e.clientX, y: e.clientY };
   clearTimeout(lpTimer);
@@ -3021,6 +3443,7 @@ document.addEventListener("pointermove", (e) => {
 const EMPTY_DBL_TAP_MS = 350, EMPTY_DBL_TAP_DIST = 30;
 document.addEventListener("pointerup", (e) => {
   if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  if (bulkSelectMode) { lastEmptyTapUp = null; return; }   /* v12.5 — 여러 개 묶기 중에는 빈 바탕화면 두 번 탭(새 폴더) 잠금 */
   if (iconDrag) { lastEmptyTapUp = null; return; }
   if (clickSuppressed()) { lastEmptyTapUp = null; return; }
   if (!isEmptyDesktopTarget(e.target)) { lastEmptyTapUp = null; return; }
@@ -3060,6 +3483,7 @@ function firstHeldFinger() {
 
 document.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+  if (bulkSelectMode) return;   /* v12.5 — 여러 개 묶기 중에는 아이콘 정렬 두 손가락 제스처 잠금 */
   const now = performance.now();
   const onEmpty = isEmptyDesktopTarget(e.target);
   if (desktopHoldFingers.size > 0) {

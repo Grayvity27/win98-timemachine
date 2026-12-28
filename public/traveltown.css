@@ -3785,3 +3785,8 @@ body.tt-window-open .office-helper { display: none !important; }
   .tt-wt-landjet, .tt-wt-landshadow { animation-duration: .4s; }
   .tt-wt-shock, .tt-wt-twinkle { display: none !important; }
 }
+
+/* ---------- v12.5 🔧 건물 수리 복구권 자동 발동: 타일 복구 펄스 + 🔧✨ 버스트 (🛡️ 보호막 연출 틀 재사용) ---------- */
+.tt-repair-burst i { filter: drop-shadow(0 0 8px rgba(150,255,180,1)) drop-shadow(0 2px 3px rgba(10,60,30,.55)) !important; }
+.tt-repair-burst b { text-shadow: 0 0 6px #b6ffcc; }
+.tt-tile.tt-repair-pulse { outline: 2px solid #7dffa6; outline-offset: -2px; }

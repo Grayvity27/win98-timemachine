@@ -1,4 +1,5 @@
-/* ===== 🌍 트래블타운 v12.4 — ⚡ 발열 최적화 + ✈️ 세계여행 '스르르 → 사뿐히' 착륙 =====
+/* ===== 🌍 트래블타운 v12.5 — 🔧 건물 수리 복구권 + 🧩 바탕화면 아이콘 묶기 =====
+   - v12.5: 🔧 찬스카드 「건물 수리!」(b10)가 순수 연출(꽝) → 실제 효과로! 뽑으면 「🔧 복구권」 ×1 획득 → 상대의 🚀 미사일 폭파·☄️ 메테오·🌀 대지진으로 내 도시가 파괴/레벨 하락될 때 🛡️ 배리어(patriot) → 🛡️ 황금 보호막(shield) 다음 순위로 자동 발동해 피해 무효·자동 복구(복구권 1회 소모 · 타일 복구 연출 🔧✨ · 로그/팝업/내 카드 상태 알약 「🔧 복구권 ×N」 · G.repairFx seq 동기화) · 카드 설명(desc)·획득 로그·발동 로그에 실제 효과 표시 · 기존 50장 카드 동작 100% 유지 · ?v=125 · TravelTown.version 12.5 · update note v12.5(105)
    - v12.4: 사용자 아이폰 실기기 피드백("열받으면 뜨거워지고 느려 · 주사위 애니메이션도 그렇고" / "세계여행 비행기 안착할 땐 스르르 안보였다가 사뿐히 내려앉는 느낌") 반영
      ① 발열·버벅임 최적화: backdrop-filter blur 15곳 제거(보드 중앙 배너·메시지·주사위 합계·손 버튼·소유 타일 헤더·컷인 비네트·스킵 버튼·타이틀 소리 배지·열린 방/닉네임 카드) · 무한 box-shadow/filter/left 애니메이션을 GPU 합성(transform·opacity) 또는 정적 글로우로 전환(LV3·독점 글로우, 피버 보드, 굴리기 버튼 펄스·광택, 손 버튼 라벨 글로우, ×3 배지, 필살기 MAX/버튼, 시작 버튼 광택) · will-change 상주 정리(토큰·금액·건물·손 스프라이트) + 주사위 레이어 승격은 굴림 중에만(.tt-dice-stage.rolling) · SpriteAnim 60fps 캔버스 재도색을 "보이는 캔버스 + 프레임/크로스페이드 알파가 실제로 바뀐 순간"으로 게이트(발열 주범) · 컷인 영상 닫힐 때 pause + src 해제(디코더 반환) · EmotionAnim·SpriteAnim 탭 숨김 시 정지
      ② 세계여행 착륙: 비행 마지막 16%(2.6s 중 ~2.18s→2.6s)에서 wt-jet-fly·비행운·아바타 알약·그림자가 스르르 페이드아웃 → 200ms 숨 고르기 → wt-jet-land 가 목표 칸 위쪽에서 서서히 나타나 cubic-bezier(.22,1,.36,1)로 사뿐히 감속 착륙(1.3s, 스쿼시·섬광·흙먼지·불꽃·카메라 셰이크 제거) + 부드러운 원형 착륙 그림자 + 가벼운 잔파문 링 2겹 + 작은 반짝임 6 + 부드러운 착륙음 wtLand(쾅 저역 제거) · FLIGHT_LAND_MS 520→1000 · v10.8 world-travel-cutin.mp4 컷신·v11.4 10초 타임리미트 모달 100% 유지 · ?v=124 · TravelTown.version 12.4 · update note v12.4(104)
@@ -68,7 +69,7 @@
   const $ = (id) => document.getElementById(id);
   const app = $("ttApp");
   const taskBtn = $("taskTraveltownBtn");
-  const VERSION = "12.4";
+  const VERSION = "12.5";
 
   /* ============================================================
      상수 · 캐릭터 · 보드 · 규칙
@@ -3452,8 +3453,9 @@
       run: async (p) => { p.restTurns += 1; pushLog(`🔒 ${p.name}, 이동 금지! 다음 턴 한 번 쉽니다.`); setEmotion(p, "sad"); fx("disappoint"); } },
     { id: "b9", pack: "basic", kind: "찬스카드", icon: "🎁", title: "행운의 선물!", desc: "게임머니 100,000G 획득!", fx: "chance",
       run: async (p) => { give(p, 100000); } },
-    { id: "b10", pack: "basic", kind: "찬스카드", icon: "🔧", title: "건물 수리!", desc: "모든 건물의 수리비 무료! 반짝반짝 정비 완료!", fx: "chance",
-      run: async (p) => { pushLog(`🔧 ${p.name}의 모든 건물을 무료로 정비했습니다!`); setEmotion(p, "joy"); fx("build", { level: 1 }); } },
+    /* v12.5 — 🔧 건물 수리!: 뽑으면 복구권 ×1 획득 → 미사일·메테오·대지진으로 내 도시가 파괴/하락될 때 배리어·보호막 다음 순위로 자동 발동(피해 무효·자동 복구) */
+    { id: "b10", pack: "basic", kind: "찬스카드", icon: "🔧", title: "건물 수리!", desc: "메테오·미사일·대지진으로 무너지거나 내려갈 내 도시 1곳을 자동으로 1회 복구하는 🔧 복구권을 얻습니다! (배리어·보호막 다음 순위)", fx: "chance",
+      run: async (p) => { p.repair = (p.repair || 0) + 1; pushLog(`🔧 ${p.name}, 건물 수리 복구권 ×${p.repair} 획득! 메테오·미사일·대지진 1회 자동 복구!`); setEmotion(p, "joy"); fx("build", { level: 1 }); emitPop(p, "joy2", "🔧 건물 수리 복구권!", { defer: true }); } },
     { id: "b11", pack: "basic", kind: "찬스카드", icon: "🔄", title: "도시 교환!", desc: "다른 플레이어와 도시 1곳을 교환합니다!", fx: "chance",
       run: async (p) => { await doExchange(p); } },
     { id: "b12", pack: "basic", kind: "찬스카드", icon: "❓", title: "랜덤 찬스!", desc: "좋은 일? 나쁜 일? 카드를 열어 확인!", fx: "chance",
@@ -4569,6 +4571,20 @@
       await sleep(120);
       return true;
     }
+    /* v12.5 — 🔧 건물 수리 복구권 자동 발동(배리어 → 보호막 다음 순위): 미사일로 날아갈 도시를 그대로 복구 · 복구권 1회 소모 */
+    if (victim && !victim.bankrupt && (victim.repair || 0) > 0) {
+      victim.repair -= 1;
+      if (G.missile && G.missile.seq === seq) G.missile = Object.assign({}, G.missile, { boom: true, boomAt: Date.now() });
+      G.repairFx = { seq: (G.repairFxSeq = (G.repairFxSeq || 0) + 1), tile: idx, pid: victim.id, at: Date.now() };
+      pushLog(`🔧 건물 수리! ${victim.name}의 ${tile.name} 자동 복구 — ${p.name}의 미사일 피해를 복구권으로 막았습니다! (남은 복구권 ×${victim.repair})`);
+      setEmotion(victim, "joy"); setEmotion(p, "anger");
+      emitPop(victim, "joy2", "🔧 건물 수리 복구 성공!", { defer: true });
+      publish();
+      await sleep(boomHold + 200);
+      if (G && G.missile && G.missile.seq === seq) { G.missile = null; publish(); }
+      await sleep(120);
+      return true;
+    }
     if (G.missile && G.missile.seq === seq) G.missile = Object.assign({}, G.missile, { boom: true, boomAt: Date.now() });
     if (victim) setEmotion(victim, "panic");
     /* 빈 땅(LV0 미보유)으로 초기화 — 담보·축제·배수 모두 해제 */
@@ -4637,7 +4653,7 @@
     if (G.missile && G.missile.seq === seq) G.missile = Object.assign({}, G.missile, { boom: true, boomAt: Date.now() });
     G.nukeFx = { seq: (G.nukeFxSeq = (G.nukeFxSeq || 0) + 1), tile: idx, blast: blast.slice(), at: Date.now() };
     publish();
-    const destroyed = [], blocked = [];
+    const destroyed = [], blocked = [], repaired = [];
     for (const i of blast) {
       const st = G.tiles[i]; if (!st || !st.owner) continue;
       const owner = G.players[st.owner]; if (!owner || owner.bankrupt) continue;
@@ -4649,15 +4665,23 @@
         setFace(owner, "joy2"); emitPop(owner, "joy2", "🛡️ 황금 보호막 방어!", { defer: true });
         continue;
       }
+      /* v12.5 — 🔧 건물 수리 복구권 자동 발동(보호막 다음 순위): 초토화될 도시를 그대로 복구 · 복구권 1회 소모 */
+      if ((owner.repair || 0) > 0) {
+        owner.repair -= 1; repaired.push(i);
+        G.repairFx = { seq: (G.repairFxSeq = (G.repairFxSeq || 0) + 1), tile: i, pid: owner.id, at: Date.now() };
+        pushLog(`🔧 건물 수리! ${owner.name}의 ${TILES[i].name} 자동 복구 — ${p.name}의 메테오 초토화에서 복구권으로 지켜냈습니다! (남은 복구권 ×${owner.repair})`);
+        setEmotion(owner, "joy"); emitPop(owner, "joy2", "🔧 건물 수리 복구 성공!", { defer: true });
+        continue;
+      }
       destroyed.push({ i: i, owner: owner.id, name: TILES[i].name, lv: st.level });
       st.owner = null; st.level = 0; st.tollMult = 1; st.festivalMult = 1; st.festivalTurns = 0; st.collateral = null;
       if (owner.id !== p.id) setEmotion(owner, "sad");
     }
     if (destroyed.length) pushLog(`☄️ 메테오 충돌 결과 — ${destroyed.map((d) => d.name).join("·")} 초토화! 빈 땅(LV0 미보유)이 되었습니다!`);
-    else if (!blocked.length && !protectedTiles.length) pushLog("☄️ 메테오! 하지만 초토화할 도시가 없었습니다.");
-    if (destroyed.some((d) => d.owner === p.id)) setEmotion(p, "sad"); else if (destroyed.length || blocked.length) setEmotion(p, "joy");
+    else if (!blocked.length && !protectedTiles.length && !repaired.length) pushLog("☄️ 메테오! 하지만 초토화할 도시가 없었습니다.");
+    if (destroyed.some((d) => d.owner === p.id)) setEmotion(p, "sad"); else if (destroyed.length || blocked.length || repaired.length) setEmotion(p, "joy");
     if (fullIntercept) emitPop(p, "anger", "☄️ 메테오 요격당함!", { defer: true });
-    else emitPop(p, "joy3", `☄️ 메테오! ${destroyed.length ? destroyed.length + "칸 초토화 성공!" : "전부 방어됨!"}`, { defer: true });
+    else emitPop(p, "joy3", `☄️ 메테오! ${destroyed.length ? destroyed.length + "칸 초토화 성공!" : (repaired.length ? "복구권으로 막힘!" : "전부 방어됨!")}`, { defer: true });
     publish();
     await sleep(boomHold);
     if (G && G.missile && G.missile.seq === seq) { G.missile = null; publish(); }
@@ -4705,7 +4729,7 @@
     publish();
     await sleep(window.__ttFast ? 50 : 420);
     if (!G || G.phase !== "playing") return;
-    const down = [], blocked = [];
+    const down = [], blocked = [], repaired = [];
     for (const i of line.ids) {
       const st = G.tiles[i]; if (!st || !st.owner || st.level <= 0) continue;
       const owner = G.players[st.owner]; if (!owner || owner.bankrupt) continue;
@@ -4716,13 +4740,21 @@
         setFace(owner, "joy2"); emitPop(owner, "joy2", "🛡️ 황금 보호막 방어!", { defer: true });
         continue;
       }
+      /* v12.5 — 🔧 건물 수리 복구권 자동 발동(보호막 다음 순위): 내려갈 건물을 그대로 지켜냄 · 복구권 1회 소모 */
+      if ((owner.repair || 0) > 0) {
+        owner.repair -= 1; repaired.push(i);
+        G.repairFx = { seq: (G.repairFxSeq = (G.repairFxSeq || 0) + 1), tile: i, pid: owner.id, at: Date.now() };
+        pushLog(`🔧 건물 수리! ${owner.name}의 ${TILES[i].name} LV${st.level} 자동 복구 — 대지진에서 복구권으로 지켜냈습니다! (남은 복구권 ×${owner.repair})`);
+        setEmotion(owner, "joy"); emitPop(owner, "joy2", "🔧 건물 수리 복구 성공!", { defer: true });
+        continue;
+      }
       const fromLv = st.level; st.level -= 1;
       down.push({ i: i, owner: owner.id, name: TILES[i].name, fromLv: fromLv, toLv: st.level });
       if (owner.id !== p.id) setEmotion(owner, "sad");
     }
     if (down.length) pushLog(`🌀 대지진 결과 — ${down.map((d) => `${d.name} LV${d.fromLv}→LV${d.toLv}`).join(", ")}`);
-    else if (!blocked.length) pushLog("🌀 대지진! 하지만 무너질 건물이 없었습니다.");
-    if (down.some((d) => d.owner === p.id)) setEmotion(p, "sad"); else if (down.length || blocked.length) setEmotion(p, "joy");
+    else if (!blocked.length && !repaired.length) pushLog("🌀 대지진! 하지만 무너질 건물이 없었습니다.");
+    if (down.some((d) => d.owner === p.id)) setEmotion(p, "sad"); else if (down.length || blocked.length || repaired.length) setEmotion(p, "joy");
     publish();
     await sleep(window.__ttFast ? 60 : 560);
   }
@@ -5667,6 +5699,7 @@
         pos: 0, bankrupt: false, restTurns: 0, taxFree: false, buildDiscount50: false, noBuildTurns: 0,
         /* v9.8 — 🛡️ 보호막 · 🛡️ 통행료면제 · 🎯 주사위 숫자지정 · 🤝 우정 동맹 */
         shield: 0, tollFree: 0, dicePick: 0, ally: null, patriot: 0,   /* v11.2 — 🛡️ 배리어(황금 돔) 요격 */
+        repair: 0,   /* v12.5 — 🔧 건물 수리 복구권(미사일·메테오·대지진 1회 자동 복구) */
         ultCharge: 0, ultTurnFree: false, _ultLapTurn: -1,   /* v10.3 — ⚡ 3바퀴 필살기 게이지 */
         emotion: "", emotionSeq: 0, emotionAt: 0, face: "", faceSeq: 0, faceAt: 0,
       };
@@ -5684,6 +5717,8 @@
       reaction: null, reactionSeq: 0, pop: null, popSeq: 0, levelup: null, levelupSeq: 0,
       /* v9.8 — 미사일 비행·폭발 · 대지진 셰이크 · 보호막 방어 FX 동기화 상태 */
       missile: null, missileSeq: 0, shake: null, shakeSeq: 0, shieldFx: null, shieldFxSeq: 0,
+      /* v12.5 — 🔧 복구권 자동 발동 FX 동기화 상태 */
+      repairFx: null, repairFxSeq: 0,
       /* v10.3 — ⚡ 필살기 컷인·게이지 충전 FX 공유 상태 */
       ult: null, ultSeq: 0, turnSeq: 0, ultChargeFx: null, ultChargeFxSeq: 0,
     };
@@ -6906,7 +6941,7 @@
     lastDiceSeq = 0; stopDiceRollAnim();
     clearTimeout(pressClickTimer); clearTimeout(pressRollTimer); clearTimeout(pressEndTimer); pressAnim = null;
     lastRankMap = {};
-    lastMissileSeq = 0; lastMissileBoomSeq = 0; lastShakeSeq = 0; lastShieldFxSeq = 0; lastLoanHtml = ""; dicePickSel = { d1: 0, d2: 0, key: "" };
+    lastMissileSeq = 0; lastMissileBoomSeq = 0; lastShakeSeq = 0; lastShieldFxSeq = 0; lastRepairFxSeq = 0; lastLoanHtml = ""; dicePickSel = { d1: 0, d2: 0, key: "" };
     lastHudHtml = ""; lastOwnedHtml = ""; ogScrollTops = {};
     Object.keys(statusSeen).forEach((k) => delete statusSeen[k]);
     Object.keys(statusGone).forEach((k) => delete statusGone[k]);
@@ -7979,6 +8014,7 @@
     if (pid === myId) {
       if (p.patriot > 0) add("patriot", "buff", "🛡️", "배리어 ×" + p.patriot);
       if (p.shield > 0) add("shield", "buff", "🛡️", "보호막 ×" + p.shield);
+      if (p.repair > 0) add("repair", "buff", "🔧", "복구권 ×" + p.repair);   /* v12.5 — 🔧 건물 수리 복구권 */
       if (p.tollFree > 0) add("tollfree", "buff", "🛡️", "통행료면제 ×" + p.tollFree);
       if (p.dicePick > 0) add("dicepick", "buff", "🎯", "숫자지정 ×" + p.dicePick);
     }
@@ -8139,7 +8175,7 @@
   /* ============================================================
      v9.8 — 🚀 미사일·🌀 대지진 셰이크·🛡️ 보호막 방어 FX · 🏦 담보 대출 모달 · 🎯 주사위 지정권 선택기
   ============================================================ */
-  let lastMissileSeq = 0, lastMissileBoomSeq = 0, lastShakeSeq = 0, lastShieldFxSeq = 0;
+  let lastMissileSeq = 0, lastMissileBoomSeq = 0, lastShakeSeq = 0, lastShieldFxSeq = 0, lastRepairFxSeq = 0;
   /* v10.3 — ⚡ 필살기 컷인 컨트롤러 상태 */
   let lastUltSeq = 0, lastUltChargeSeq = 0, ultQuakeTimer = null, ultSkipTimer = null, ultHideTimer = null;
   const ultCutinLog = [], ultVibrateLog = [], nukeVibrateLog = [];
@@ -8491,7 +8527,7 @@
       return vib;
     } catch (e) { return false; }
   }
-  let quakeShakeTimer = null, shieldBlockTimer = null;
+  let quakeShakeTimer = null, shieldBlockTimer = null, repairBlockTimer = null;
   let loanOpen = false, lastLoanHtml = "";
   let dicePickSel = { d1: 0, d2: 0, key: "" };
   function triggerQuakeShake() {
@@ -8510,6 +8546,24 @@
       clearTimeout(nukeQuakeTimer);
       nukeQuakeTimer = setTimeout(() => { try { app.classList.remove("tt-quake", "tt-ult-shake"); } catch (e) {} }, 950);
     } catch (e) {}
+  }
+  /* v12.5 — 🔧 건물 수리 복구권 자동 발동 연출: 타일에 반짝 복구 펄스 + 🔧✨ 버스트 */
+  function playRepairFx(idx) {
+    const layer = $("ttFxLayer"), tileEl = document.querySelector(`.tt-tile[data-i="${idx}"]`);
+    if (tileEl) {
+      tileEl.classList.remove("tt-shield-block", "tt-repair-pulse"); void tileEl.offsetWidth; tileEl.classList.add("tt-shield-block", "tt-repair-pulse");
+      clearTimeout(repairBlockTimer);
+      repairBlockTimer = setTimeout(() => { try { tileEl.classList.remove("tt-shield-block", "tt-repair-pulse"); } catch (e) {} }, 1080);
+    }
+    if (!layer || !tileEl) return;
+    const lr = layer.getBoundingClientRect(), r = tileEl.getBoundingClientRect();
+    const s = document.createElement("div"); s.className = "tt-shield-burst tt-repair-burst";
+    s.style.left = (r.left - lr.left + r.width / 2).toFixed(1) + "px";
+    s.style.top = (r.top - lr.top + r.height / 2).toFixed(1) + "px";
+    s.style.setProperty("--ss", Math.max(34, r.width * 1.5).toFixed(1) + "px");
+    s.innerHTML = `<i>🔧</i><b>✨</b>`;
+    layer.appendChild(s);
+    setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 1120);
   }
   function playShieldBlock(idx) {
     const layer = $("ttFxLayer"), tileEl = document.querySelector(`.tt-tile[data-i="${idx}"]`);
@@ -8667,6 +8721,11 @@
     if (G.shieldFx && G.shieldFx.seq && G.shieldFx.seq !== lastShieldFxSeq) {
       lastShieldFxSeq = G.shieldFx.seq;
       playShieldBlock(G.shieldFx.tile);
+    }
+    /* v12.5 — 🔧 건물 수리 복구권 자동 발동 FX (로컬·원격 같은 순간) */
+    if (G.repairFx && G.repairFx.seq && G.repairFx.seq !== lastRepairFxSeq) {
+      lastRepairFxSeq = G.repairFx.seq;
+      playRepairFx(G.repairFx.tile);
     }
     /* v10.3 — ⚡ 필살기: 게이지 충전음 · 시네마틱 컷인(전원 동기화) */
     if (G.ultChargeFx && G.ultChargeFx.seq && G.ultChargeFx.seq !== lastUltChargeSeq) {
