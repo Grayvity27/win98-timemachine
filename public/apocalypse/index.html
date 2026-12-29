@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>종말 D-1 : 세 가지 루트</title>
+<style>
+  :root {
+    --bg: #0c0d10;
+    --surface: #15171c;
+    --surface-2: #1d2027;
+    --border: rgba(255,255,255,0.09);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,0.14);
+    --green: #10b981;
+    --green-soft: rgba(16,185,129,0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239,68,68,0.14);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6,182,212,0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--amber);
+    letter-spacing: 0.04em;
+  }
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn:active { transform: scale(0.97); }
+  .hero {
+    background: linear-gradient(145deg, #16181e, #101116);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 18px;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245,158,11,0.3);
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11.5px;
+    color: #fcd34d;
+    font-weight: 700;
+  }
+  .route-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .route-card {
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px 16px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .route-card:active { transform: scale(0.985); border-color: var(--amber); }
+  .route-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .route-title {
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .route-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--amber);
+  }
+  .route-desc {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .route-stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11.5px;
+    color: #d1d5db;
+  }
+  .stat-pill {
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+  /* 게임 HUD */
+  .hud {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .day-tag { color: var(--amber); }
+  .bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .bar-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #272a33;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.28s ease;
+  }
+  .inv-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .inv-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--cyan-soft);
+    border: 1px solid rgba(6,182,212,0.35);
+    color: #67e8f9;
+  }
+  .scene-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: fadeUp 0.22s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .scene-place {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    font-weight: 800;
+  }
+  .scene-media {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: #000;
+  }
+  .scene-media img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .scene-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.3;
+  }
+  .scene-text {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: #e5e7eb;
+    white-space: pre-line;
+  }
+  .log-result {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border-left: 3px solid var(--amber);
+    font-size: 13px;
+    line-height: 1.5;
+    color: #fde68a;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    min-height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .choice-btn:active { transform: scale(0.985); border-color: var(--amber); }
+  .choice-btn.req-met {
+    border-color: rgba(6,182,212,0.55);
+    background: rgba(6,182,212,0.10);
+  }
+  .choice-hint {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .end-badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .end-good { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .end-bad { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .end-hidden { background: var(--cyan-soft); color: #67e8f9; border: 1px solid rgba(6,182,212,0.45); }
+  .dex-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .dex-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    background: var(--surface-2);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .dex-item.locked { opacity: 0.42; }
+  .primary-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 14px;
+    background: var(--amber);
+    color: #111;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .primary-btn:active { transform: scale(0.985); }
+  .secondary-btn {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="brand">☣️ APOCALYPSE : 3 ROUTES</span>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="chip-btn" id="soundBtn" aria-label="사운드">🔊</button>
+      <button type="button" class="chip-btn" id="dexBtn">도감 <span id="dexCount">0/6</span></button>
+      <button type="button" class="chip-btn" id="homeBtn" style="display:none;">처음으로</button>
+    </div>
+  </div>
+  <div id="app"></div>
+</div>
+<audio id="sirenAudio" src="siren.mp3" preload="auto" loop></audio>
+
+<script>
+(() => {
+  const DEX_KEY = 'apoc_endings_v1';
+
+  const ENDINGS = {
+    store_fortress: {
+      code: 'END 01',
+      cls: 'end-good',
+      title: '야간 점장님, 살아남다',
+      desc: '편의점 유리문을 완벽히 막고 온장고 캔커피로 생존자들과 거래망을 열었다. 5일 뒤 구조대가 도착했을 때 동네 유일한 거점의 주인이 되어 있었다.'
+    },
+    home_survivor: {
+      code: 'END 02',
+      cls: 'end-good',
+      title: '고립의 달인',
+      desc: '텅 빈 냉장고에서 시작해 발품을 팔아 버텼다. 침대와 조용한 밤을 지켜낸 덕분에 체력도 멘탈도 멀쩡한 채로 구조 방송을 들었다.'
+    },
+    company_roof: {
+      code: 'END 03',
+      cls: 'end-good',
+      title: '옥상 비상 탈출',
+      desc: '분전반과 비상발전기를 살려 옥상 조명을 켰다. 헬기가 어둠 속에서 유일하게 빛나는 당신의 빌딩을 정확히 발견했다.'
+    },
+    company_crew: {
+      code: 'END 04',
+      cls: 'end-good',
+      title: '최후의 회식',
+      desc: '눈치싸움을 이겨내고 살아남은 동료들과 탕비실 믹스커피로 건배했다. 혼자였으면 절대 못 넘겼을 5일이었다.'
+    },
+    hidden_signal: {
+      code: 'END 05 · HIDDEN',
+      cls: 'end-hidden',
+      title: '세 루트의 교차점',
+      desc: '보조배터리·무전기 신호를 따라가자 다른 생존자 둘이 나타났다. 한 명은 편의점 앞치마를, 한 명은 회사 사원증을 목에 걸고 있었다. "…우리 같은 날 망했네요?"'
+    },
+    dead: {
+      code: 'END 06',
+      cls: 'end-bad',
+      title: '아, 이게 아닌데…',
+      desc: '버틸 힘이 다 떨어졌다. 다음 판엔 아이템을 먼저 챙기거나, 무리한 선택을 한 번만 줄여 보자.'
+    }
+  };
+
+  const ROUTES = {
+    store: {
+      name: '편의점 야간 알바 중',
+      badge: '식량 S · 보안 D',
+      desc: '새벽 3시 20분. 온장고·삼김·생수는 넘치는데 앞은 통유리 자동문이고 셔터는 없다.',
+      stats: { hp: 85, food: 90, safe: 35, mental: 55 },
+      items: ['커터칼', '온장고 캔커피'],
+      nodes: [
+        {
+          place: 'DAY 1 · 03:20 · 편의점 카운터',
+          title: '재난문자 직후, 자동문이 열렸다',
+          media: 'store-day1.gif',
+          siren: true,
+          text: '폰이 미친 듯이 울린다. [긴급재난문자] "원인 불명 감염자 급증. 실내 대피." 멀리서 사이렌이 찢어질 듯 울리고, 파란 불빛 너머 비틀거리는 남자가 통유리를 긁으며 문 앞에 멈췄다.',
+          choices: [
+            { label: '🔒 자동문 안쪽 잠금장치부터 잠근다', hint: '안전 ↑↑ · 멘탈 ↑ · 빠른 판단', delta: { safe: +24, mental: +5 }, msg: '딸깍! 아슬아슬하게 잠금장치를 걸었다. 밖에서 쿵, 유리가 한 번 흔들렸지만 문은 열리지 않는다!' },
+            { label: '⚡ 자동문 전원부터 내린다', hint: '안전 ↑ · 시간 소모', delta: { safe: +20, mental: -5 }, msg: '카운터 아래 차단기를 탁 내렸다. 문이 잠겼다! 유리를 긁는 소리가 소름 끼치지만 일단 안은 막았다.' },
+            { label: '🧊 진열대 음료 박스로 문 앞을 막는다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +28, hp: -12 }, addItem: '보조배터리', msg: '땀 뻘뻘 흘리며 박스를 쌓았다. 계산대 밑 굴러다니던 보조배터리도 챙겼다!' },
+            { label: '👋 "손님 영업 끝났어요!" 말 걸어 본다', hint: '멘탈 ↓ · 체력 ↓', delta: { hp: -22, mental: -15 }, msg: '말이 통할 상태가 아니었다! 급하게 문 닫느라 손목을 긁혔다.' }
+          ]
+        },
+        {
+          place: 'DAY 2 · 01:40 · 편의점 내부',
+          title: '갑자기 정전, 온장고가 식어 간다',
+          text: '街 가로등이 한 번에 나갔다. 암흑 속, 온장고의 빨간 숫자도 꺼졌다. 밖에서 발소리가 들리는데, 아까보다 훨씬 많다.',
+          choices: [
+            { label: '🔦 창고로 물품 옮기고 숨 죽인다', hint: '식량 -10 · 안전 ↑↑', delta: { food: -10, safe: +18, mental: -5 }, msg: '창고 문틈으로 숨을 죽였다. 지나가는 그림자들이 안을 못 보고 그냥 갔다.' },
+            { label: '☕ 아직 따뜻한 캔커피 마시며 버틴다', hint: '멘탈 ↑↑ · 식량 -5', delta: { food: -5, mental: +22 }, msg: '어둠 속에서 마시는 따뜻한 캔커피가 이렇게 좋을 줄이야. 심장이 좀 가라앉는다.' },
+            { label: '📡 비상등 키고 계산대 무전기 주파수를 돌린다', hint: '히든 단서 · 안전 ↓', delta: { safe: -10, mental: +8 }, addItem: '무전기', msg: '지지직… "…옥상… 발전기…" 누군가의 짧은 신호가 잡혔다! 무전기를 주웠다.' }
+          ]
+        },
+        {
+          place: 'DAY 3 · 18:10 · 통유리 앞',
+          title: '철물점 사장님이 셔터를 끌고 왔다',
+          text: '숨이 턱까지 찬 생존자 둘이 유리를 두드린다. "물 3병이랑 라면만 주면, 철물점 임시 판자랑 못 빌려줄게!"',
+          choices: [
+            { label: '🤝 거래한다 (물·라면 내주고 판자 획득)', hint: '식량 -25 · 안전 ↑↑↑', delta: { food: -25, safe: +28, mental: +10 }, msg: '통유리 절반이 판자로 단단히 막혔다! 동네에서 제일 튼튼한 요새가 됐다.' },
+            { label: '🗡️ 커터칼 들고 경계하며 거절', hint: '멘탈 ↓ · 식량 유지', delta: { mental: -12, safe: -5 }, msg: '그들은 욕하며 돌아갔다. 식량은 지켰지만 유리문은 여전히 불안하다.' },
+            { label: '☕ 캔커피 2개 먼저 건네며 정보만 교환', hint: '아이템 활용 · 히든 루트 가능', req: '온장고 캔커피', delta: { food: -10, safe: +12, mental: +15 }, addItem: '무전기', msg: '따뜻한 캔커피에 경계가 풀렸다. 그들이 구조대 주파수가 적힌 무전기를 주고 갔다!' }
+          ]
+        },
+        {
+          place: 'DAY 4 · 04:00 · 창고',
+          title: '새벽의 노크, 마지막 밤',
+          text: '내일이면 재난 5일째. 지쳐 쓰러지기 직전인데, 창고 밖에서 누군가 조용히 3번 두드린다.',
+          choices: [
+            { label: '🔇 절대 열지 않고 문 앞만 지킨다', hint: '안전 ↑ · 체력 -10', delta: { safe: +15, hp: -10 }, msg: '긴 밤이었다. 새벽이 밝자 노크 소리는 사라져 있었다.' },
+            { label: '📻 무전기로 먼저 확인한다', hint: '무전기 필수 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '잡음 너머 익숙한 목소리. "거기 편의점이죠? 바로 앞에 있어요!"' },
+            { label: '🍜 남은 라면 먹고 체력 채워 대비', hint: '식량 -15 · 체력 ↑↑', delta: { food: -15, hp: +20, mental: +10 }, msg: '마지막 한 끼가 몸에 퍼진다. 내일 버틸 힘은 충분하다.' }
+          ]
+        }
+      ],
+      defaultEnd: 'store_fortress'
+    },
+
+    home: {
+      name: '집에서 쉬던 중',
+      badge: '보안 S · 식량 D',
+      desc: '편안한 침대와 잠긴 현관문. 딱 하나 문제라면 냉장고에 생수 반 병이랑 계란 1알뿐이다.',
+      stats: { hp: 90, food: 25, safe: 85, mental: 80 },
+      items: ['여분 멀티탭', '보조배터리'],
+      nodes: [
+        {
+          place: 'DAY 1 · 15:00 · 거실',
+          title: '단톡방이 폭주한다, 수돗물은 아직 나온다',
+          text: '창밖에서 사이렌이 겹쳐 들린다. 아직 전기와 물은 나온다. 냉장고를 열어 보니 참… 조촐하다.',
+          choices: [
+            { label: '🛁 욕조·페트병에 물부터 가득 받는다', hint: '식량 ↑↑ · 시간 소모', delta: { food: +25, mental: +5 }, msg: '역시 생존의 기본은 물! 당장 5일은 버틸 수 있게 됐다.' },
+            { label: '🎒 가방 싸서 복도 옆집 상황을 살핀다', hint: '식량 ↑↑↑ · 안전 ↓', delta: { food: +30, safe: -18, hp: -8 }, addItem: '라면 묶음', msg: '빈 옆집 현관이 열려 있어 라면 한 묶음을 조용히 챙겨 나왔다!' },
+            { label: '📱 이불 덮고 뉴스만 새로고침한다', hint: '멘탈 ↓ · 변화 없음', delta: { mental: -18, food: -10 }, msg: '볼수록 불안만 커졌다. 어느새 해가 졌다.' }
+          ]
+        },
+        {
+          place: 'DAY 2 · 20:30 · 현관문 앞',
+          title: '문 너머, 숨 가쁜 두드림',
+          text: '인터폰 화면이 지직거리다 겨우 켜졌다. 옆 동 주민 같다. "제발 5분만… 밖에 너무 많아요."',
+          choices: [
+            { label: '🔑 문 열어주고 들이기', hint: '안전 ↓↓ · 히든 단서 획득', delta: { safe: -18, mental: +15, food: -5 }, addItem: '무전기', msg: '살아있는 사람 목소리만 들어도 힘이 난다. 그는 감사하다며 무전기를 내밀었다!' },
+            { label: '📦 문 안 열고 현관 틈으로 물만 밀어주기', hint: '안전 유지 · 멘탈 ↑', delta: { food: -8, mental: +10, safe: +5 }, msg: '안전도 지키고 인간성도 지켰다. 밖에서 "고마워요!" 소리가 멀어진다.' },
+            { label: '🤫 불 끄고 없는 척 버틴다', hint: '안전 ↑ · 멘탈 ↓↓', delta: { safe: +12, mental: -20 }, msg: '10분 뒤 조용해졌다. 안전하지만 속이 영 찝찝하다.' }
+          ]
+        },
+        {
+          place: 'DAY 3 · 09:15 · 베란다',
+          title: '마지막 식량, 그리고 1층의 무인 택배함',
+          text: '배가 너무 고프다. 베란다 아래 1층 무인 택배함에 뜯기지 않은 박스 4개가 보인다.',
+          choices: [
+            { label: '🏃 조용히 내려가 2분 만에 털어 온다', hint: '식량 ↑↑↑ · 체력 ↓', delta: { food: +35, hp: -14, safe: -8 }, msg: '햇반과 통조림 박스를 건졌다! 뛰느라 숨이 턱까지 찼다.' },
+            { label: '🪢 이불 묶어 내려 보낼까… 아니 너무 위험해', hint: '멘탈 ↓ · 안전 유지', delta: { food: -10, mental: -5, safe: +5 }, msg: '침착하게 포기했다. 다치면 끝이다.' },
+            { label: '📻 무전기로 1층 안전한지 먼저 확인', hint: '무전기 필수 · 히든 엔딩!', req: '무전기', delta: { food: +25, safe: +15, mental: +15 }, forceEnd: 'hidden_signal', msg: '"거기 402호죠? 1층 깨끗해요, 같이 이동해요!" 세 루트가 만났다.' }
+          ]
+        },
+        {
+          place: 'DAY 4 · 22:00 · 침실',
+          title: '정적 속, 멀리서 들리는 구조 방송',
+          text: '확성기 소리가 멀리서 메아리친다. 체력과 식량만 버티면 내일 아침엔 끝날지도 모른다.',
+          choices: [
+            { label: '🥫 남은 통조림 아껴 먹고 푹 잔다', hint: '체력 ↑↑ · 식량 -10', delta: { food: -10, hp: +18, mental: +12 }, msg: '가장 편안한 침대에서 마지막 밤을 버텼다.' },
+            { label: '🔦 창가에 구조 신호 불빛을 켠다', hint: '안전 -5 · 멘탈 ↑↑', delta: { safe: -5, mental: +18 }, msg: '불빛이 밤하늘을 갈랐다. 멀리서 탐조등이 한 번 깜빡였다!' }
+          ]
+        }
+      ],
+      defaultEnd: 'home_survivor'
+    },
+
+    company: {
+      name: '회사 휴게실',
+      badge: '인프라 S · 눈치 D',
+      desc: '비상발전기·분전반·옥상·탕비실이 다 있다. 단, 팀장님이 아직도 "일단 대기"를 외친다.',
+      stats: { hp: 80, food: 45, safe: 65, mental: 40 },
+      items: ['분전반 마스터키', '믹스커피 10포'],
+      nodes: [
+        {
+          place: 'DAY 1 · 19:40 · 사무실',
+          title: '"일단 재난문자 무시하고 배포부터…"',
+          text: '사이렌이 울리는데 팀장님이 눈을 동그랗게 뜨고 쳐다본다. 옆자리 대리님은 이미 가방을 싸고 있다.',
+          choices: [
+            { label: '⚡ 분전반 마스터키로 복도 비상등부터 확보', hint: '안전 ↑↑ · 주도권 확보', delta: { safe: +22, mental: +10 }, msg: '분전반을 딱 잡으니 모두가 당신을 다시 본다. 비상계단 제어권을 얻었다!' },
+            { label: '☕ 탕비실 믹스커피·과자 싹 쓸어 가방에 넣기', hint: '식량 ↑↑↑ · 동료 시선 ↓', delta: { food: +28, mental: -8 }, msg: '누가 뭐라든 배가 고프면 끝이다. 믹스커피와 초코바를 가득 챙겼다.' },
+            { label: '🤝 대리님과 손잡고 조용히 옥상 루트 답사', hint: '히든 단서 · 체력 ↓', delta: { safe: +12, hp: -8, mental: +12 }, addItem: '무전기', msg: '옥상 경비함에 멀쩡한 무전기가 있었다! 헬기 착륙 공간도 확인 완료.' }
+          ]
+        },
+        {
+          place: 'DAY 2 · 02:10 · 지하 기계실',
+          title: '비상발전기 연료가 12시간밖에 안 남았다',
+          text: '전기가 나가면 출입카드 리더기가 먹통이 돼 갇힌다. 팀장은 무섭다며 내려가기를 거절한다.',
+          choices: [
+            { label: '🔧 혼자 내려가 절전 모드로 돌려 버티기', hint: '안전 ↑↑↑ · 체력 ↓', delta: { safe: +25, hp: -15, mental: +10 }, msg: '손에 기름 다 묻혔지만 성공! 꼭대기 층과 옥상 조명 전력만 남겼다.' },
+            { label: '🗣️ "팀장님도 같이 가시죠" 끌고 내려가기', hint: '멘탈 ↑ · 체력 -5', delta: { mental: +18, hp: -5, safe: +10 }, msg: '막상 같이 내려가니 팀장님이 손전등은 잘 비춰 줬다. 의외로 든든했다.' },
+            { label: '🚪 아예 엘리베이터 버리고 계단 문만 잠그기', hint: '안전 ↑ · 식량 -10', delta: { safe: +15, food: -10 }, msg: '전기는 곧 꺼졌지만 계단문은 확실히 막았다.' }
+          ]
+        },
+        {
+          place: 'DAY 3 · 14:30 · 탕비실',
+          title: '식량 분배 갈등, 눈치싸움 폭발',
+          text: '남은 컵라면이 딱 4개, 사람은 5명. 분위기가 싸늘해졌다.',
+          choices: [
+            { label: '☕ 내 믹스커피 풀고 공평하게 쪼개 나눈다', hint: '멘탈 ↑↑ · 동료 신뢰', delta: { food: -10, mental: +25, safe: +10 }, msg: '"아 역시…" 모두가 고개를 숙였다. 최악의 밤에도 등을 맡길 수 있게 됐다.', forceEndHint: 'company_crew' },
+            { label: '📻 무전기로 먼저 옥상 구조 신호 쏜다', hint: '무전기 필수 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '응답이 왔다! "편의점 쪽 생존자도 이동 중입니다. 옥상에서 합류하세요!"' },
+            { label: '🏃 조용히 내 몫만 챙겨 옥상 창고로 독립', hint: '식량 ↑ · 멘탈 ↓', delta: { food: +15, mental: -18, safe: +5 }, msg: '혼자라 편하지만 밤바람이 차다.' }
+          ]
+        },
+        {
+          place: 'DAY 4 · 23:00 · 빌딩 옥상',
+          title: '하늘 위, 헬기 프로펠러 소리!',
+          text: '마지막 밤. 멀리서 묵직한 헬기 소리가 다가온다. 하지만 도시 전체가 암흑이다.',
+          choices: [
+            { label: '💡 비상발전기 마지막 전력으로 옥상 등 풀가동!', hint: '옥상 탈출 엔딩', delta: { safe: +10, mental: +20 }, msg: '옥상이 환하게 터졌다! 헬기 서치라이트가 정확히 우리를 비춘다!' },
+            { label: '🤝 동료들과 마지막 믹스커피 건배하며 신호', hint: '최후의 회식 엔딩', delta: { mental: +25 }, forceEnd: 'company_crew', msg: '"살아서 퇴근합시다!" 다 같이 웃는 순간 헬기가 내려앉았다.' }
+          ]
+        }
+      ],
+      defaultEnd: 'company_roof'
+    }
+  };
+
+  let state = null;
+  let soundOn = true;
+  const appEl = document.getElementById('app');
+  const homeBtn = document.getElementById('homeBtn');
+  const dexCountEl = document.getElementById('dexCount');
+  const soundBtn = document.getElementById('soundBtn');
+  const sirenAudio = document.getElementById('sirenAudio');
+  sirenAudio.volume = 0.65;
+
+  function stopSiren() {
+    try { sirenAudio.pause(); sirenAudio.currentTime = 0; } catch (e) {}
+  }
+
+  function startSirenLoop() {
+    if (!soundOn) { stopSiren(); return; }
+    try {
+      sirenAudio.currentTime = 0;
+      const p = sirenAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    if (!soundOn) stopSiren();
+    else if (state && ROUTES[state.key].nodes[state.step]?.siren) startSirenLoop();
+  });
+
+  function getDex() {
+    try { return JSON.parse(localStorage.getItem(DEX_KEY) || '[]'); }
+    catch { return []; }
+  }
+  function unlockEnd(id) {
+    const dex = getDex();
+    if (!dex.includes(id)) {
+      dex.push(id);
+      localStorage.setItem(DEX_KEY, JSON.stringify(dex));
+    }
+    updateDexBadge();
+  }
+  function updateDexBadge() {
+    dexCountEl.textContent = `${getDex().length}/${Object.keys(ENDINGS).length}`;
+  }
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+  function renderHome() {
+    stopSiren();
+    state = null;
+    homeBtn.style.display = 'none';
+    updateDexBadge();
+    appEl.innerHTML = `
+      <div class="alert-banner">⚠️ [긴급재난문자] 원인 불명 감염자 급증. 현재 위치에서 살아남으세요.</div>
+      <div class="hero">
+        <h1>오늘, 어디에서<br>세상이 망했나요?</h1>
+        <p>당신의 평범한 일상이 그대로 생존 조건이 됩니다. 3가지 출발 루트 중 하나를 고르세요. (멀티 엔딩 6종)</p>
+      </div>
+      <div class="route-list">
+        ${Object.entries(ROUTES).map(([key, r]) => `
+          <button type="button" class="route-card" data-route="${key}">
+            <div class="route-head">
+              <span class="route-title">${key==='store'?'🏪':key==='home'?'🏠':'🏢'} ${r.name}</span>
+              <span class="route-badge">${r.badge}</span>
+            </div>
+            <div class="route-desc">${r.desc}</div>
+            <div class="route-stats">
+              <span class="stat-pill">❤️ ${r.stats.hp}</span>
+              <span class="stat-pill">🍙 ${r.stats.food}</span>
+              <span class="stat-pill">🛡️ ${r.stats.safe}</span>
+              <span class="stat-pill">🧠 ${r.stats.mental}</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    appEl.querySelectorAll('.route-card').forEach(btn => {
+      btn.addEventListener('click', () => startRoute(btn.dataset.route));
+    });
+  }
+
+  function renderDex() {
+    homeBtn.style.display = 'inline-block';
+    const got = getDex();
+    appEl.innerHTML = `
+      <div class="scene-card">
+        <span class="scene-place">COLLECTION · ${got.length}/${Object.keys(ENDINGS).length}</span>
+        <h2 class="scene-title">엔딩 도감</h2>
+        <div class="dex-grid">
+          ${Object.entries(ENDINGS).map(([id, e]) => {
+            const ok = got.includes(id);
+            return `<div class="dex-item ${ok?'':'locked'}">
+              <div style="font-size:10px;font-weight:800;color:${ok?'var(--amber)':'var(--muted)'}">${e.code}</div>
+              <div style="font-weight:900;margin:3px 0;">${ok ? e.title : '???'}</div>
+              <div style="color:var(--muted);font-size:11px;">${ok ? e.desc : '아직 도달하지 못한 결말'}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <button type="button" class="primary-btn" id="backHomeBtn">루트 선택으로 돌아가기</button>
+      </div>
+    `;
+    document.getElementById('backHomeBtn').addEventListener('click', renderHome);
+  }
+
+  function startRoute(key) {
+    const r = ROUTES[key];
+    state = {
+      key,
+      step: 0,
+      stats: { ...r.stats },
+      items: [...r.items],
+      lastMsg: ''
+    };
+    homeBtn.style.display = 'inline-block';
+    renderStep();
+  }
+
+  function renderHud() {
+    const s = state.stats;
+    const bar = (icon, label, val, color) => `
+      <div class="bar-box">
+        <div class="bar-label"><span>${icon}${label}</span><span>${val}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${val}%;background:${color};"></div></div>
+      </div>`;
+    return `
+      <div class="hud">
+        <div class="hud-top">
+          <span class="day-tag">DAY ${state.step + 1} / 4</span>
+          <span>${ROUTES[state.key].name}</span>
+        </div>
+        <div class="bars">
+          ${bar('❤️','체력',s.hp,'#ef4444')}
+          ${bar('🍙','식량',s.food,'#f59e0b')}
+          ${bar('🛡️','안전',s.safe,'#10b981')}
+          ${bar('🧠','멘탈',s.mental,'#06b6d4')}
+        </div>
+        <div class="inv-row">
+          ${state.items.map(it => `<span class="inv-chip">🎒 ${it}</span>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEnding(endId, lastMsg) {
+    stopSiren();
+    unlockEnd(endId);
+    const e = ENDINGS[endId] || ENDINGS.dead;
+    appEl.innerHTML = `
+      ${renderHud()}
+      <div class="scene-card">
+        <span class="end-badge ${e.cls}">${e.code}</span>
+        <h2 class="scene-title">${e.title}</h2>
+        ${lastMsg ? `<div class="log-result">${lastMsg}</div>` : ''}
+        <p class="scene-text">${e.desc}</p>
+        <button type="button" class="primary-btn" id="retryBtn">같은 루트 다시 해보기</button>
+        <button type="button" class="secondary-btn" id="otherRouteBtn">다른 출발 루트 고르기</button>
+      </div>
+    `;
+    document.getElementById('retryBtn').addEventListener('click', () => startRoute(state.key));
+    document.getElementById('otherRouteBtn').addEventListener('click', renderHome);
+  }
+
+  function renderStep() {
+    const r = ROUTES[state.key];
+    const node = r.nodes[state.step];
+    if (node.siren) startSirenLoop();
+    else stopSiren();
+    appEl.innerHTML = `
+      ${renderHud()}
+      <div class="scene-card">
+        <span class="scene-place">${node.place}</span>
+        ${node.media ? `<div class="scene-media"><img src="${node.media}" alt="${node.title}"></div>` : ''}
+        <h2 class="scene-title">${node.title}</h2>
+        ${state.lastMsg ? `<div class="log-result">${state.lastMsg}</div>` : ''}
+        <p class="scene-text">${node.text}</p>
+        <div class="choices">
+          ${node.choices.map((c, idx) => {
+            const needItem = c.req && !state.items.includes(c.req);
+            const hasReq = c.req && state.items.includes(c.req);
+            return `<button type="button" class="choice-btn ${hasReq?'req-met':''}" data-idx="${idx}" ${needItem?'disabled style="opacity:0.45;"':''}>
+              <span>${c.label}</span>
+              <span class="choice-hint">${needItem ? `🔒 필요 아이템: ${c.req}` : c.hint}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    appEl.querySelectorAll('.choice-btn').forEach(btn => {
+      if (btn.disabled) return;
+      btn.addEventListener('click', () => pickChoice(parseInt(btn.dataset.idx, 10)));
+    });
+  }
+
+  function pickChoice(idx) {
+    const r = ROUTES[state.key];
+    const c = r.nodes[state.step].choices[idx];
+    if (c.delta) {
+      for (const [k, v] of Object.entries(c.delta)) {
+        state.stats[k] = clamp(state.stats[k] + v);
+      }
+    }
+    if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
+    state.lastMsg = c.msg;
+
+    if (c.forceEnd) return renderEnding(c.forceEnd, c.msg);
+    if (state.stats.hp <= 0 || state.stats.food <= 0 || state.stats.mental <= 0) {
+      return renderEnding('dead', c.msg);
+    }
+    state.step += 1;
+    if (state.step >= r.nodes.length) {
+      return renderEnding(r.defaultEnd, c.msg);
+    }
+    renderStep();
+  }
+
+  homeBtn.addEventListener('click', renderHome);
+  document.getElementById('dexBtn').addEventListener('click', renderDex);
+  renderHome();
+})();
+</script>
+</body>
+</html>

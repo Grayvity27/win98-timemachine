@@ -417,7 +417,7 @@ document.addEventListener("click", (e) => {
     if (bulkIc) { e.preventDefault(); e.stopPropagation(); toggleBulkSelection(bulkIc); return; }
     if (e.target.closest("#bulkBar, #bulkPickerOverlay, #deskIconMenu")) return;
   }
-  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #pichonkunWindow, #ttWindow, #wallpaperAlbumBtn")) return;
+  if (e.target.closest("input, select, textarea, iframe, #mineWindow, #fcWindow, #podoWindow, #mpWindow, #realWindow, #gostopWindow, #archeryWindow, #pichonkunWindow, #apocalypseWindow, #ttWindow, #wallpaperAlbumBtn")) return;
   const el = e.target.closest("button, a, .tree-row, .desk-icon");
   if (!el) return;
   e.preventDefault();
@@ -1894,6 +1894,61 @@ window.Pichonkun = {
   isOpen: () => { const w = $("pichonkunWindow"); return !!(w && w.classList.contains("open")); },
   isMounted: () => { const f = $("pichonkunFrame"); return !!(f && f.dataset.loaded === "1"); },
 };
+/* ---------- ☣️ 종말 D-1 : 세 가지 루트: 바탕화면 내장 Win98 창 (iframe) ----------
+   - 최소화(_)는 창만 숨기고 iframe은 그대로 둔다 → 게임 상태·사이렌 소리 유지
+   - 닫기(✕)·시스템 종료는 iframe을 about:blank로 비워 소리를 바로 끊는다 */
+const APOCALYPSE_EMBED_SRC = "/apocalypse/index.html";
+function mountApocalypseFrame() {
+  const f = $("apocalypseFrame"); if (!f) return;
+  if (f.dataset.loaded === "1" && f.getAttribute("src") === APOCALYPSE_EMBED_SRC) return;
+  f.dataset.loaded = "1";
+  f.src = APOCALYPSE_EMBED_SRC;
+}
+function unmountApocalypseFrame() {
+  const f = $("apocalypseFrame"); if (!f) return;
+  delete f.dataset.loaded;
+  try { f.src = "about:blank"; } catch {}
+}
+function openApocalypse() {
+  const w = $("apocalypseWindow"); if (!w) return;
+  mountApocalypseFrame();
+  w.classList.add("open");
+  w.classList.remove("hidden-win", "minimized");
+  document.body.classList.add("apocalypse-window-open");
+  const tb = $("taskApocalypseBtn");
+  if (tb) { tb.classList.remove("hidden"); tb.classList.add("pressed"); }
+  bringToFront(w);
+}
+function minimizeApocalypseWindow() {
+  const w = $("apocalypseWindow"); if (!w) return;
+  w.classList.remove("open");
+  w.classList.add("minimized");
+  document.body.classList.remove("apocalypse-window-open");
+  try { const f = $("apocalypseFrame"); if (f && f.contentWindow) f.contentWindow.blur(); } catch {}
+  const tb = $("taskApocalypseBtn"); if (tb) tb.classList.remove("pressed");
+}
+function toggleMaximizeApocalypseWindow() {
+  const w = $("apocalypseWindow"); if (!w) return;
+  w.classList.toggle("maximized");
+  bringToFront(w);
+}
+function closeApocalypseWindow() {
+  const w = $("apocalypseWindow"); if (!w) return;
+  w.classList.remove("open", "maximized", "minimized");
+  document.body.classList.remove("apocalypse-window-open");
+  const tb = $("taskApocalypseBtn");
+  if (tb) { tb.classList.add("hidden"); tb.classList.remove("pressed"); }
+  unmountApocalypseFrame();
+}
+window.openApocalypse = openApocalypse;
+window.Apocalypse = {
+  open: openApocalypse,
+  close: closeApocalypseWindow,
+  minimize: minimizeApocalypseWindow,
+  toggleMaximize: toggleMaximizeApocalypseWindow,
+  isOpen: () => { const w = $("apocalypseWindow"); return !!(w && w.classList.contains("open")); },
+  isMounted: () => { const f = $("apocalypseFrame"); return !!(f && f.dataset.loaded === "1"); },
+};
 function openMyPcWindow() {
   const w = $("myPcWindow"); if (!w) return;
   w.classList.add("open"); w.classList.remove("hidden-win");
@@ -1920,6 +1975,7 @@ function handleOpen(name) {
   else if (name === "traveltown") { if (window.TravelTown) window.TravelTown.open(); }
   else if (name === "archery") { if (window.Archery) window.Archery.open(); }
   else if (name === "pichonkun") openPichonkun();
+  else if (name === "apocalypse") openApocalypse();
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
   else if (name === "trash") { openRecycleWindow(); }
   else if (name === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
@@ -2604,6 +2660,7 @@ function resetDesktopForShutdown() {
   if ($("myPcWindow")) closeMyPcWindow();
   try { closeSaimaeulWindow(); } catch {}
   try { closePichonkunWindow(); } catch {}
+  try { closeApocalypseWindow(); } catch {}
   try { closeRecycleWindow(); } catch {}
   try { closeNotepadWindow(); } catch {}
   try { closeDisplayWindow(); } catch {}
@@ -4117,6 +4174,18 @@ if ($("pichonkunWindow")) {
   };
   $("pichonkunTitleBar").addEventListener("dblclick", toggleMaximizePichonkunWindow);
   makeDraggable($("pichonkunWindow"), $("pichonkunTitleBar"));
+}
+/* ☣️ 종말 D-1 내장 창 controls */
+if ($("apocalypseWindow")) {
+  $("apocalypseMinBtn").onclick = minimizeApocalypseWindow;
+  $("apocalypseMaxBtn").onclick = toggleMaximizeApocalypseWindow;
+  $("apocalypseCloseBtn").onclick = closeApocalypseWindow;
+  $("taskApocalypseBtn").onclick = () => {
+    if ($("apocalypseWindow").classList.contains("open")) minimizeApocalypseWindow();
+    else openApocalypse();
+  };
+  $("apocalypseTitleBar").addEventListener("dblclick", toggleMaximizeApocalypseWindow);
+  makeDraggable($("apocalypseWindow"), $("apocalypseTitleBar"));
 }
 window.addEventListener("message", (e) => {
   if (e.origin !== window.location.origin) return;

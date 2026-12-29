@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/dongnae.css?v=60">
 <link rel="stylesheet" href="/nsn.css?v=1">
 <link rel="stylesheet" href="/podoshop.css">
-<link rel="stylesheet" href="/traveltown.css?v=125">
+<link rel="stylesheet" href="/traveltown.css?v=126">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -95,6 +95,7 @@
     <button type="button" class="desk-icon" id="iconGostop" data-open="gostop"><span class="icon-wrap"><img class="icon hi-res" src="/icons/gostop.png" width="32" height="32" alt=""></span><span class="desk-label">맞고</span></button>
     <button type="button" class="desk-icon" id="iconArchery" data-open="archery"><span class="icon-wrap"><img class="icon hi-res" src="/icons/archery.png" width="32" height="32" alt=""></span><span class="desk-label">활쏘기</span></button>
     <button type="button" class="desk-icon" id="iconPichonkun" data-open="pichonkun"><span class="icon-wrap"><img class="icon hi-res" src="/icons/pichonkun.png" width="32" height="32" alt=""></span><span class="desk-label">피촌쿤 액션</span></button>
+    <button type="button" class="desk-icon" id="iconApocalypse" data-open="apocalypse"><span class="icon-wrap"><img class="icon hi-res" src="/icons/apocalypse.png?v=126" width="32" height="32" alt=""></span><span class="desk-label">종말 D-1</span></button>
     <button type="button" class="desk-icon" id="iconRandom" data-open="random"><span class="icon-wrap"><img class="icon hi-res" src="/icons/random.png" width="32" height="32" alt=""></span><span class="desk-label">타임워프</span></button>
     <button type="button" class="desk-icon" id="iconNsn" data-open="nsn"><span class="icon-wrap"><img class="icon hi-res" src="/icons/nsn.png" width="32" height="32" alt=""></span><span class="desk-label">NSN</span></button>
     <button type="button" class="desk-icon" id="iconTraveltown" data-open="traveltown"><span class="icon-wrap"><img class="icon hi-res" src="/icons/traveltown.png?v=101" width="32" height="32" alt=""></span><span class="desk-label">트래블타운</span></button>
@@ -198,6 +199,7 @@
   <button type="button" class="start-item" data-open="gostop"><span class="start-label"><img class="icon" src="/icons/gostop-16.png" width="16" height="16" alt="">맞고 (고스톱)</span></button>
   <button type="button" class="start-item" data-open="archery"><span class="start-label"><img class="icon" src="/icons/archery-16.png" width="16" height="16" alt="">활쏘기</span></button>
   <button type="button" class="start-item" data-open="pichonkun"><span class="start-label"><img class="icon" src="/icons/pichonkun-16.png" width="16" height="16" alt="">피촌쿤 액션 (도트 횡스크롤)</span></button>
+  <button type="button" class="start-item" data-open="apocalypse"><span class="start-label"><img class="icon" src="/icons/apocalypse-16.png?v=126" width="16" height="16" alt="">종말 D-1 (오컬트 아포칼립스 로그라이크)</span></button>
   <div class="flyout-section">사진</div>
   <button type="button" class="start-item" data-open="podoshop"><span class="start-label"><img class="icon hi-res" src="/icons/podoshop-16.png" width="16" height="16" alt="">포도샵 (사진 편집기)</span></button>
   <div class="flyout-section">옛날 사이트</div>
@@ -489,6 +491,21 @@
     <iframe id="pichonkunFrame" class="pichonkun-frame" src="about:blank" data-src="/games/pichonkun/index.html" title="피촌쿤 액션" allow="autoplay; fullscreen"></iframe>
   </div>
   <div class="pichonkun-credit"><span>Pichonkun and the Clean Air Adventure</span><span>MIT © iiogurt</span></div>
+</div>
+
+<!-- ☣️ 종말 D-1 : 세 가지 루트 (텍스트 로그라이크 — 오컬트 아포칼립스) window -->
+<div class="win-window apocalypse-window" id="apocalypseWindow" role="dialog" aria-label="종말 D-1 : 세 가지 루트">
+  <div class="title-bar" id="apocalypseTitleBar">
+    <span class="title-text"><img class="icon" src="/icons/apocalypse-16.png?v=126" width="16" height="16" alt="">종말 D-1 : 세 가지 루트</span>
+    <div class="title-btns">
+      <button type="button" class="win-btn win-ctrl-btn" id="apocalypseMinBtn" title="최소화">_</button>
+      <button type="button" class="win-btn win-ctrl-btn max-btn" id="apocalypseMaxBtn" title="최대화">□</button>
+      <button type="button" class="win-btn win-ctrl-btn" id="apocalypseCloseBtn" title="닫기">✕</button>
+    </div>
+  </div>
+  <div class="apocalypse-frame-wrap">
+    <iframe id="apocalypseFrame" class="apocalypse-frame" src="about:blank" data-src="/apocalypse/index.html" title="종말 D-1 : 세 가지 루트" allow="autoplay; fullscreen"></iframe>
+  </div>
 </div>
 
 <!-- Recycle Bin window (Time Machine update archive) -->
@@ -1247,6 +1264,7 @@
   <button type="button" class="win-btn task-btn hidden" id="taskTraveltownBtn"><img class="icon hi-res" src="/icons/traveltown-16.png?v=101" width="16" height="16" alt="">트래블타운</button>
   <button type="button" class="win-btn task-btn hidden" id="taskArcheryBtn"><img class="icon" src="/icons/archery-16.png" width="16" height="16" alt="">활쏘기</button>
   <button type="button" class="win-btn task-btn hidden" id="taskPichonkunBtn"><img class="icon" src="/icons/pichonkun-16.png" width="16" height="16" alt="">피촌쿤 액션</button>
+  <button type="button" class="win-btn task-btn hidden" id="taskApocalypseBtn"><img class="icon" src="/icons/apocalypse-16.png?v=126" width="16" height="16" alt="">종말 D-1</button>
   <button type="button" class="win-btn task-btn hidden" id="taskPodoBtn"><img class="icon hi-res" src="/icons/podoshop-16.png" width="16" height="16" alt="">포도샵</button>
   <button type="button" class="win-btn task-btn hidden" id="taskRecycleBtn"><img class="icon hi-res" src="/icons/recycle-bin-16.png" width="16" height="16" alt="">휴지통</button>
   <button type="button" class="win-btn task-btn hidden" id="taskNotepadBtn"><img class="icon" src="/icons/notepad-16.png" width="16" height="16" alt=""><span id="taskNotepadLabel">메모장</span></button>
@@ -1315,7 +1333,7 @@
 <script src="/podoshop.js"></script>
 <script src="/nsn.js?v=1"></script>
 <script src="/realtime.js?v=70"></script>
-<script src="/traveltown.js?v=125"></script>
+<script src="/traveltown.js?v=126"></script>
 <script src="/helper.js?v=65"></script>
 </body>
 </html>
