@@ -76,31 +76,36 @@
     .chip-btn { padding: 5px 9px; font-size: 11px; }
   }
 
-  /* ===== 타이틀 오프닝 (풀화면 배경 루프 영상) ===== */
+  /* ===== 타이틀 오프닝 (16:9 영상 원본 구도 그대로 — 순검정 레터박스) ===== */
   .title-screen {
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: #05060a url('store-day1.gif?v=127') center/cover no-repeat;
+    background: #000;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
-  .title-video {
-    position: absolute;
-    inset: 0;
+  .title-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 50%;
-    background: #05060a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
   }
-  .title-shade {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(180deg, rgba(4,6,12,.78) 0%, rgba(4,6,12,.18) 28%, rgba(4,6,12,.02) 52%, rgba(4,6,12,.55) 76%, rgba(4,6,12,.93) 100%);
+  .title-video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: 50% 50%;
+    background: #000;
   }
   .title-top {
     position: relative;
@@ -110,6 +115,7 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
+    background: #000;
   }
   .title-brand {
     font-size: 21px;
@@ -131,10 +137,11 @@
   .title-bottom {
     position: relative;
     z-index: 2;
-    padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+    padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     gap: 10px;
+    background: #000;
   }
   .title-start {
     width: 100%;
@@ -598,6 +605,142 @@
     font-weight: 600;
   }
   .loadout-item.picked .loadout-desc { color: #a5f3fc; }
+
+  /* ===== 📷 매장 AR 스캔 (편의점 Loadout · 글로우 시안 블루 #00e5ff) ===== */
+  .ar-media { position: relative; background: #02060a; }
+  .ar-frame-corner {
+    position: absolute; width: 15px; height: 15px;
+    border: 2px solid #00e5ff;
+    filter: drop-shadow(0 0 4px rgba(0,229,255,.9));
+    pointer-events: none; z-index: 4;
+  }
+  .ar-frame-corner.tl { top: 5px; left: 5px; border-right: 0; border-bottom: 0; border-top-left-radius: 5px; }
+  .ar-frame-corner.tr { top: 5px; right: 5px; border-left: 0; border-bottom: 0; border-top-right-radius: 5px; }
+  .ar-frame-corner.bl { bottom: 5px; left: 5px; border-right: 0; border-top: 0; border-bottom-left-radius: 5px; }
+  .ar-frame-corner.br { bottom: 5px; right: 5px; border-left: 0; border-top: 0; border-bottom-right-radius: 5px; }
+  .ar-laser {
+    position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 5;
+    background: linear-gradient(90deg, rgba(0,229,255,0), #00e5ff 22%, #bae6fd 50%, #00e5ff 78%, rgba(0,229,255,0));
+    box-shadow: 0 0 16px 4px rgba(0,229,255,.85), 0 -14px 26px rgba(0,229,255,.28);
+    opacity: 0; pointer-events: none;
+  }
+  .ar-media.scanning .ar-laser { opacity: 1; animation: arSweep .95s cubic-bezier(.3,.72,.2,1) 1; }
+  @keyframes arSweep {
+    0% { top: 0; opacity: .95; }
+    88% { top: 97%; opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+  .ar-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 3; overflow: visible;
+  }
+  .ar-rect {
+    fill: rgba(0,229,255,0.07);
+    stroke: #00e5ff; stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px rgba(0,229,255,.9));
+    stroke-dasharray: 100; stroke-dashoffset: 100;
+    animation: arDraw .55s ease-out forwards;
+    animation-delay: calc(var(--d, 0) * 1ms);
+    transition: fill .15s;
+  }
+  .ar-leader {
+    fill: none; stroke: #00e5ff; stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px rgba(0,229,255,.9));
+    stroke-dasharray: 100; stroke-dashoffset: 100;
+    animation: arDraw .4s ease-out forwards;
+    animation-delay: calc(var(--d, 0) * 1ms + 200ms);
+  }
+  .ar-dot { fill: #bae6fd; filter: drop-shadow(0 0 3px rgba(0,229,255,1)); }
+  @keyframes arDraw { to { stroke-dashoffset: 0; } }
+  .ar-g.picked .ar-rect {
+    fill: rgba(251,191,36,.16);
+    stroke: #fbbf24; stroke-width: 1.7;
+    filter: drop-shadow(0 0 5px rgba(251,191,36,.95));
+    stroke-dashoffset: 0; animation: none;
+  }
+  .ar-g.picked .ar-leader {
+    stroke: #fbbf24;
+    filter: drop-shadow(0 0 4px rgba(251,191,36,.9));
+    stroke-dashoffset: 0; animation: none;
+  }
+  .ar-g.picked .ar-dot { fill: #4ade80; filter: drop-shadow(0 0 4px rgba(74,222,128,1)); }
+  .ar-hotspot {
+    position: absolute; z-index: 6; padding: 0; border: 0;
+    background: transparent; cursor: pointer; border-radius: 5px;
+    touch-action: manipulation;
+  }
+  .ar-hotspot::before {
+    content: ''; position: absolute; inset: 0; border-radius: 5px;
+    background: rgba(0,229,255,.04);
+    transition: background .15s;
+  }
+  .ar-hotspot.picked::before { background: rgba(251,191,36,.13); }
+  .ar-hotspot:active::before { background: rgba(0,229,255,.16); }
+  .ar-br {
+    position: absolute; width: 8px; height: 8px;
+    border: 2px solid #00e5ff;
+    filter: drop-shadow(0 0 3px rgba(0,229,255,.95));
+    pointer-events: none;
+  }
+  .ar-br.tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
+  .ar-br.tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; border-top-right-radius: 4px; }
+  .ar-br.bl { bottom: -1px; left: -1px; border-right: 0; border-top: 0; border-bottom-left-radius: 4px; }
+  .ar-br.br { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
+  .ar-hotspot.picked .ar-br { border-color: #fbbf24; filter: drop-shadow(0 0 4px rgba(251,191,36,.95)); }
+  .ar-hotspot.limit { animation: shake .32s; }
+  .ar-picked-chip {
+    display: none; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    align-items: center; justify-content: center;
+    padding: 1px 5px; border-radius: 999px;
+    background: rgba(34,197,94,.95); color: #04210f;
+    font-size: 8.5px; font-weight: 900; letter-spacing: -0.02em;
+    white-space: nowrap; line-height: 1.35;
+    box-shadow: 0 0 10px rgba(34,197,94,.7);
+    pointer-events: none;
+  }
+  .ar-hotspot.picked .ar-picked-chip { display: inline-flex; }
+  .ar-tag {
+    position: absolute; z-index: 7; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 1px 5px; border-radius: 6px;
+    border: 1px solid rgba(0,229,255,.78);
+    background: rgba(2,14,26,.86);
+    color: #e0f2fe;
+    font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em;
+    line-height: 1.35; white-space: nowrap;
+    box-shadow: 0 0 10px rgba(0,229,255,.35), inset 0 0 6px rgba(0,229,255,.12);
+    pointer-events: none;
+    transition: border-color .15s, color .15s, background .15s, box-shadow .15s;
+  }
+  .ar-tag-ico { font-size: 8.5px; line-height: 1; }
+  .ar-tag.picked {
+    border-color: #fbbf24; color: #fef3c7;
+    background: rgba(28,17,2,.9);
+    box-shadow: 0 0 12px rgba(251,191,36,.55), inset 0 0 6px rgba(251,191,36,.18);
+  }
+  .ar-hud {
+    position: absolute; left: 24px; top: 5px; z-index: 8;
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 5px; border-radius: 999px;
+    background: rgba(2,14,26,.8);
+    border: 1px solid rgba(0,229,255,.55);
+    color: #7dd3fc;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 7.5px; font-weight: 800; letter-spacing: .04em;
+    pointer-events: none;
+    box-shadow: 0 0 10px rgba(0,229,255,.25);
+  }
+  .ar-hud-dot {
+    width: 5px; height: 5px; border-radius: 999px; background: #00e5ff;
+    box-shadow: 0 0 6px #00e5ff;
+    animation: arBlink 1s ease-in-out infinite alternate;
+  }
+  @keyframes arBlink { from { opacity: .35; } to { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -668,14 +811,16 @@
       desc: '새벽 3시 20분. 온장고·삼김·생수는 넘치는데 앞은 통유리 자동문이고 셔터는 없다.',
       space: 'store-day1.gif?v=127',
       spaceAlt: '새벽 편의점 통유리문 앞에 모인 그림자들',
+      loadoutSpace: 'store-wide.jpg?v=128',
+      loadoutSpaceAlt: '새벽 편의점 매장 전체 — 계산대·음료 냉장고·라면 매대·전자레인지·온수 구역',
       stats: { hp: 85, food: 90, safe: 35, mental: 55 },
       loadout: [
-        { icon: '🗡️', name: '커터칼', desc: '좀비가 문틈으로 손을 뻗을 때 베어 낸다' },
-        { icon: '☕', name: '온장고 캔커피', desc: '몸을 녹이고 경계를 풀어 거래에 쓴다' },
-        { icon: '🍜', name: '마늘라면', desc: '흡혈귀가 싫어하는 진한 마늘 향' },
-        { icon: '🔦', name: '손전등', desc: '흡혈귀의 얼굴을 비추면 물러난다' },
-        { icon: '🩹', name: '청테이프', desc: '유리문·판자 틈새를 빈틈없이 봉한다' },
-        { icon: '🔋', name: '보조배터리', desc: '꺼진 폰·무전기에 불을 넣어 구조 신호를 잡는다' }
+        { icon: '🗡️', name: '커터칼', desc: '좀비가 문틈으로 손을 뻗을 때 베어 낸다', box: { x: 62, y: 37, w: 20, h: 18 }, anchor: [62, 37], tag: { x: 40, y: 31 } },
+        { icon: '☕', name: '온장고 캔커피', desc: '몸을 녹이고 경계를 풀어 거래에 쓴다', box: { x: 82, y: 23, w: 21, h: 20 }, anchor: [92, 23], tag: { x: 50, y: 11 } },
+        { icon: '🍜', name: '마늘라면', desc: '흡혈귀가 싫어하는 진한 마늘 향', box: { x: 103, y: 44, w: 26, h: 29 }, anchor: [103, 44], tag: { x: 130, y: 34 } },
+        { icon: '🔦', name: '손전등', desc: '흡혈귀의 얼굴을 비추면 물러난다', box: { x: 138, y: 38, w: 22, h: 20 }, anchor: [138, 38], tag: { x: 110, y: 24 } },
+        { icon: '🩹', name: '청테이프', desc: '유리문·판자 틈새를 빈틈없이 봉한다', box: { x: 28, y: 55, w: 24, h: 27 }, anchor: [52, 55], tag: { x: 84, y: 67 } },
+        { icon: '🔋', name: '보조배터리', desc: '꺼진 폰·무전기에 불을 넣어 구조 신호를 잡는다', box: { x: 107, y: 74, w: 37, h: 15 }, anchor: [107, 74], tag: { x: 140, y: 66 } }
       ],
       nodes: [
         {
@@ -866,8 +1011,8 @@
   const soundBtn = document.getElementById('soundBtn');
   const sirenAudio = document.getElementById('sirenAudio');
   const bgmAudio = document.getElementById('bgmAudio');
-  sirenAudio.volume = 0.65;
-  bgmAudio.volume = 0.42;
+  sirenAudio.volume = 0.85;
+  bgmAudio.volume = 0.16;
 
   /* ===== ⏱ 타임리미트 타이머 (스테이지 15초 · 물품 선택 20초) ===== */
   const timer = { id: null, deadline: 0, remain: 0, total: TIMER_SEC, running: false, paused: false, onTimeout: null };
@@ -978,16 +1123,17 @@
     updateDexBadge();
     appEl.innerHTML = `
       <div class="title-screen" id="titleScreen">
-        <video id="titleVideo" class="title-video" autoplay muted loop playsinline preload="auto" poster="store-day1.gif?v=127">
-          <source src="title-ibangin.mp4?v=127" type="video/mp4">
-        </video>
-        <div class="title-shade"></div>
         <div class="title-top">
           <div>
             <div class="title-brand">🧛 이방인</div>
             <div class="title-sub">오컬트 아포칼립스 · 3가지 루트</div>
           </div>
           <button type="button" class="chip-btn" id="titleDex">📖 도감</button>
+        </div>
+        <div class="title-stage">
+          <video id="titleVideo" class="title-video" autoplay muted loop playsinline preload="auto" poster="store-day1.gif?v=127">
+            <source src="title-ibangin.mp4?v=127" type="video/mp4">
+          </video>
         </div>
         <div class="title-bottom">
           <button type="button" class="title-start" id="titleStart">▶ 게임 시작</button>
@@ -1062,6 +1208,28 @@
     playBgm();
   }
 
+  /* AR 물품 스캔 "삐릭!" 효과음 (사운드 ON일 때만 · gain 0.18) */
+  function playArBeep(up) {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      const tone = (freq, start, dur, gain) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, now + start);
+        g.gain.setValueAtTime(gain, now + start);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + start + dur);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + start); o.stop(now + start + dur + 0.02);
+      };
+      if (up) { tone(1480, 0, 0.07, 0.18); tone(1975, 0.08, 0.12, 0.18); }
+      else { tone(1100, 0, 0.06, 0.13); tone(740, 0.05, 0.09, 0.11); }
+      setTimeout(() => { try { ctx.close(); } catch (e) {} }, 520);
+    } catch (e) {}
+  }
+
   /* ===== 🎒 출발 물품 3개 선택 (Loadout Pick) ===== */
   let loadoutSel = [];
   function renderLoadout(key) {
@@ -1071,12 +1239,41 @@
     topbar.style.display = 'flex';
     updateDexBadge();
     const r = ROUTES[key];
+    const arScan = !!(r.loadoutSpace && r.loadout.every(it => it.box && it.tag));
+    const mediaHtml = arScan ? `
+        <div class="scene-media ar-media scanning" id="arScan">
+          <img src="${r.loadoutSpace}" alt="${r.loadoutSpaceAlt || r.spaceAlt}">
+          <span class="ar-frame-corner tl"></span><span class="ar-frame-corner tr"></span>
+          <span class="ar-frame-corner bl"></span><span class="ar-frame-corner br"></span>
+          <div class="ar-laser"></div>
+          <div class="ar-hud"><span class="ar-hud-dot"></span>AR SCAN</div>
+          <svg class="ar-svg" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
+            ${r.loadout.map((it, i) => `
+              <g class="ar-g" data-idx="${i}" style="--d:${i * 110}">
+                <rect class="ar-rect" data-idx="${i}" x="${it.box.x}" y="${it.box.y}" width="${it.box.w}" height="${it.box.h}" rx="1.4" pathLength="100"></rect>
+                <polyline class="ar-leader" data-idx="${i}" pathLength="100" points=""></polyline>
+                <circle class="ar-dot" data-idx="${i}" r="1.1"></circle>
+              </g>`).join('')}
+          </svg>
+          ${r.loadout.map((it, i) => `
+            <button type="button" class="ar-hotspot" data-idx="${i}" aria-pressed="false" aria-label="${it.name} 선택" style="left:${it.box.x / 160 * 100}%;top:${it.box.y / 90 * 100}%;width:${it.box.w / 160 * 100}%;height:${it.box.h / 90 * 100}%;">
+              <span class="ar-br tl"></span><span class="ar-br tr"></span><span class="ar-br bl"></span><span class="ar-br br"></span>
+              <span class="ar-picked-chip">✓ 선택됨</span>
+            </button>`).join('')}
+          ${r.loadout.map((it, i) => `
+            <div class="ar-tag" data-idx="${i}" style="left:${it.tag.x / 160 * 100}%;top:${it.tag.y / 90 * 100}%;">
+              <span class="ar-tag-ico">${it.icon}</span><span>${it.name}</span>
+            </div>`).join('')}
+        </div>` : `
+        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>`;
     appEl.innerHTML = `
       <div class="scene-card">
         <span class="scene-place">출발 준비 · ${r.icon} ${r.name}</span>
-        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>
+        ${mediaHtml}
         <h2 class="scene-title">가방에 넣을 물건 <span style="color:var(--amber)">딱 3개</span></h2>
-        <p class="scene-text" style="font-size:13px;color:var(--muted);">6개 중 정확히 3개만 골라요. 고른 물건이 DAY 1~4의 숨은 선택지(🔓)를 열어 주고, 히든 엔딩 「세 루트의 교차점」으로 이어집니다.</p>
+        <p class="scene-text" style="font-size:13px;color:var(--muted);">${arScan
+          ? '매장 사진 속 <b style="color:#7dd3fc">시안 블루 AR 박스</b>를 직접 탭하거나 아래 카드를 눌러도 돼요. 6개 중 정확히 3개를 고르면 DAY 1~4의 숨은 선택지(🔓)가 열리고, 히든 엔딩 「세 루트의 교차점」으로 이어집니다.'
+          : '6개 중 정확히 3개만 골라요. 고른 물건이 DAY 1~4의 숨은 선택지(🔓)를 열어 주고, 히든 엔딩 「세 루트의 교차점」으로 이어집니다.'}</p>
         <div class="timer-box" id="timerBox">
           <div class="timer-head"><span>⏱ 남은 시간 · 20초 안에 3개 선택</span><span class="timer-num" id="timerNum">${LOADOUT_TIMER_SEC}</span></div>
           <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
@@ -1094,29 +1291,91 @@
       </div>
     `;
     const startBtn = document.getElementById('loadoutStart');
+    const arRoot = document.getElementById('arScan');
+
+    /* AR 리더선(대각선 꺾임 ╱───) — 라벨 실제 폭을 재서 160×90 좌표계로 계산 */
+    function layoutArLeaders() {
+      if (!arRoot) return;
+      const mb = arRoot.getBoundingClientRect();
+      if (!mb.width || !mb.height) return;
+      const kx = 160 / mb.width, ky = 90 / mb.height;
+      r.loadout.forEach((it, i) => {
+        const tag = arRoot.querySelector(`.ar-tag[data-idx="${i}"]`);
+        const g = arRoot.querySelector(`.ar-g[data-idx="${i}"]`);
+        if (!tag || !g || !it.tag) return;
+        const tw = tag.offsetWidth * kx, th = tag.offsetHeight * ky;
+        const halfW = tw / 2 + 1.5;
+        let tx = it.tag.x, ty = it.tag.y;
+        tx = Math.max(halfW, Math.min(160 - halfW, tx));
+        ty = Math.max(th / 2 + 1.5, Math.min(90 - th / 2 - 1.5, ty));
+        tag.style.left = (tx / 160 * 100) + '%';
+        tag.style.top = (ty / 90 * 100) + '%';
+        const b = it.box;
+        const a = it.anchor || [b.x + b.w / 2, b.y];
+        let px, py;
+        if (tx + halfW <= a[0]) { px = tx + halfW; py = ty; }
+        else if (tx - halfW >= a[0]) { px = tx - halfW; py = ty; }
+        else { px = tx; py = ty + (a[1] > ty ? th / 2 : -th / 2); }
+        const dx = px - a[0], dy = py - a[1];
+        const dir = dx >= 0 ? 1 : -1;
+        let ex = a[0] + dir * Math.abs(dy);
+        if (dir > 0) ex = Math.min(ex, px); else ex = Math.max(ex, px);
+        const leader = g.querySelector('.ar-leader');
+        if (leader) leader.setAttribute('points', `${a[0]},${a[1]} ${ex},${py} ${px},${py}`);
+        const dot = g.querySelector('.ar-dot');
+        if (dot) { dot.setAttribute('cx', a[0]); dot.setAttribute('cy', a[1]); }
+      });
+    }
+    if (arRoot) {
+      requestAnimationFrame(layoutArLeaders);
+      setTimeout(layoutArLeaders, 320);
+      setTimeout(() => arRoot.classList.remove('scanning'), 1100);
+    }
+
     function syncLoadout() {
       appEl.querySelectorAll('.loadout-item').forEach(b => {
         b.classList.toggle('picked', loadoutSel.includes(parseInt(b.dataset.idx, 10)));
       });
+      if (arRoot) {
+        arRoot.querySelectorAll('.ar-hotspot').forEach(b => {
+          const on = loadoutSel.includes(parseInt(b.dataset.idx, 10));
+          b.classList.toggle('picked', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        arRoot.querySelectorAll('.ar-g, .ar-tag').forEach(el => {
+          el.classList.toggle('picked', loadoutSel.includes(parseInt(el.dataset.idx, 10)));
+        });
+      }
       const n = loadoutSel.length;
       startBtn.disabled = n !== 3;
       startBtn.textContent = n === 3 ? '▶ DAY 1 시작' : `3개를 골라 주세요 (${n}/3)`;
     }
+    function toggleLoadout(i) {
+      if (loadoutSel.includes(i)) {
+        loadoutSel = loadoutSel.filter(x => x !== i);
+        if (arRoot) playArBeep(false);
+      } else if (loadoutSel.length < 3) {
+        loadoutSel.push(i);
+        if (arRoot) playArBeep(true);
+      } else {
+        ['.loadout-item', '.ar-hotspot'].forEach(sel => {
+          const el = appEl.querySelector(`${sel}[data-idx="${i}"]`);
+          if (!el) return;
+          el.classList.add('limit');
+          setTimeout(() => el.classList.remove('limit'), 340);
+        });
+        return;
+      }
+      syncLoadout();
+    }
     appEl.querySelectorAll('.loadout-item').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const i = parseInt(btn.dataset.idx, 10);
-        if (loadoutSel.includes(i)) {
-          loadoutSel = loadoutSel.filter(x => x !== i);
-        } else if (loadoutSel.length < 3) {
-          loadoutSel.push(i);
-        } else {
-          btn.classList.add('limit');
-          setTimeout(() => btn.classList.remove('limit'), 340);
-          return;
-        }
-        syncLoadout();
-      });
+      btn.addEventListener('click', () => toggleLoadout(parseInt(btn.dataset.idx, 10)));
     });
+    if (arRoot) {
+      arRoot.querySelectorAll('.ar-hotspot').forEach(btn => {
+        btn.addEventListener('click', () => toggleLoadout(parseInt(btn.dataset.idx, 10)));
+      });
+    }
     startBtn.addEventListener('click', () => {
       if (loadoutSel.length !== 3) return;
       stopTimer();
