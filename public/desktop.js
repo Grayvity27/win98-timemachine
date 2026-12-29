@@ -1894,10 +1894,10 @@ window.Pichonkun = {
   isOpen: () => { const w = $("pichonkunWindow"); return !!(w && w.classList.contains("open")); },
   isMounted: () => { const f = $("pichonkunFrame"); return !!(f && f.dataset.loaded === "1"); },
 };
-/* ---------- ☣️ 종말 D-1 : 세 가지 루트: 바탕화면 내장 Win98 창 (iframe) ----------
+/* ---------- 🧛 이방인 (v12.7): 바탕화면 내장 Win98 창 (iframe) ----------
    - 최소화(_)는 창만 숨기고 iframe은 그대로 둔다 → 게임 상태·사이렌 소리 유지
    - 닫기(✕)·시스템 종료는 iframe을 about:blank로 비워 소리를 바로 끊는다 */
-const APOCALYPSE_EMBED_SRC = "/apocalypse/index.html";
+const APOCALYPSE_EMBED_SRC = "/apocalypse/index.html?v=127";
 function mountApocalypseFrame() {
   const f = $("apocalypseFrame"); if (!f) return;
   if (f.dataset.loaded === "1" && f.getAttribute("src") === APOCALYPSE_EMBED_SRC) return;
@@ -4175,7 +4175,7 @@ if ($("pichonkunWindow")) {
   $("pichonkunTitleBar").addEventListener("dblclick", toggleMaximizePichonkunWindow);
   makeDraggable($("pichonkunWindow"), $("pichonkunTitleBar"));
 }
-/* ☣️ 종말 D-1 내장 창 controls */
+/* 🧛 이방인 내장 창 controls */
 if ($("apocalypseWindow")) {
   $("apocalypseMinBtn").onclick = minimizeApocalypseWindow;
   $("apocalypseMaxBtn").onclick = toggleMaximizeApocalypseWindow;

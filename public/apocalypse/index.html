@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>종말 D-1 : 세 가지 루트</title>
+<title>이방인 — 오컬트 아포칼립스 · 3가지 루트</title>
 <style>
   :root {
     --bg: #0c0d10;
@@ -42,41 +42,143 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
   }
   .brand {
     font-family: 'JetBrains Mono', Pretendard, monospace;
     font-size: 13px;
     font-weight: 800;
     color: var(--amber);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
   }
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .chip-btn {
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
     border-radius: 999px;
-    padding: 6px 12px;
+    padding: 6px 11px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    line-height: 1.25;
   }
   .chip-btn:active { transform: scale(0.97); }
+  #homeBtn { white-space: nowrap; flex-shrink: 0; }
+  @media (max-width: 400px) {
+    .brand { font-size: 12px; }
+    .chip-btn { padding: 5px 9px; font-size: 11px; }
+  }
+
+  /* ===== 타이틀 오프닝 (풀화면 배경 루프 영상) ===== */
+  .title-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: #05060a url('store-day1.gif?v=127') center/cover no-repeat;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .title-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    background: #05060a;
+  }
+  .title-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(4,6,12,.78) 0%, rgba(4,6,12,.18) 28%, rgba(4,6,12,.02) 52%, rgba(4,6,12,.55) 76%, rgba(4,6,12,.93) 100%);
+  }
+  .title-top {
+    position: relative;
+    z-index: 2;
+    padding: calc(16px + env(safe-area-inset-top)) 16px 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .title-brand {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: #fef3c7;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8);
+    line-height: 1.15;
+  }
+  .title-sub {
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #fcd34d;
+    text-shadow: 0 1px 6px rgba(0,0,0,.9);
+  }
+  .title-bottom {
+    position: relative;
+    z-index: 2;
+    padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .title-start {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fbbf24, #f59e0b);
+    color: #17110a;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 6px 22px rgba(245,158,11,.35);
+  }
+  .title-start:active { transform: scale(0.985); }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .title-rule {
+    font-size: 11px;
+    font-weight: 700;
+    color: #d1d5db;
+    text-shadow: 0 1px 4px rgba(0,0,0,.9);
+    line-height: 1.35;
+  }
+
   .hero {
     background: linear-gradient(145deg, #16181e, #101116);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 20px 18px;
+    padding: 18px 16px;
   }
   .hero h1 {
     margin: 0 0 8px;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 900;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   .hero p {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.55;
     color: var(--muted);
   }
@@ -93,6 +195,25 @@
     color: #fcd34d;
     font-weight: 700;
   }
+  .rule-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: #101218;
+    border: 1px solid rgba(139,92,246,0.32);
+  }
+  .rule-row {
+    display: flex;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+  .rule-ico { font-size: 15px; line-height: 1.3; flex-shrink: 0; }
+  .rule-row b { color: #f3f4f6; font-weight: 800; }
+  .rule-row em { font-style: normal; color: #fcd34d; font-weight: 700; }
   .route-list {
     display: flex;
     flex-direction: column;
@@ -129,6 +250,7 @@
     border-radius: 999px;
     background: var(--surface-2);
     color: var(--amber);
+    white-space: nowrap;
   }
   .route-desc {
     font-size: 13px;
@@ -157,6 +279,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    margin-bottom: 14px;
   }
   .hud-top {
     display: flex;
@@ -165,8 +288,10 @@
     font-family: 'JetBrains Mono', Pretendard, monospace;
     font-size: 12px;
     font-weight: 800;
+    gap: 8px;
   }
-  .day-tag { color: var(--amber); }
+  .day-tag { color: var(--amber); white-space: nowrap; }
+  .hud-route { color: var(--muted); font-weight: 700; font-size: 11px; text-align: right; }
   .bars {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -213,7 +338,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 18px 16px;
+    padding: 16px 14px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -231,6 +356,7 @@
   }
   .scene-media {
     width: 100%;
+    aspect-ratio: 16 / 9;
     border-radius: 12px;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,0.12);
@@ -238,6 +364,7 @@
   }
   .scene-media img {
     width: 100%;
+    height: 100%;
     display: block;
     object-fit: cover;
   }
@@ -249,7 +376,7 @@
   }
   .scene-text {
     margin: 0;
-    font-size: 14.5px;
+    font-size: 14px;
     line-height: 1.65;
     color: #e5e7eb;
     white-space: pre-line;
@@ -262,6 +389,62 @@
     font-size: 13px;
     line-height: 1.5;
     color: #fde68a;
+  }
+  /* ⏱ 15초 선택 타이머 */
+  .timer-box {
+    background: #1a1d24;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .timer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .timer-num {
+    display: inline-block;
+    font-size: 19px;
+    font-weight: 900;
+    color: #fcd34d;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #2a2e39;
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  }
+  .timer-box.urgent {
+    border-color: rgba(239,68,68,0.65);
+    background: rgba(127,29,29,0.22);
+  }
+  .timer-box.urgent .timer-num {
+    color: #f87171;
+    animation: pulseNum 0.45s infinite alternate;
+  }
+  .timer-box.urgent .timer-fill {
+    background: linear-gradient(90deg, #ef4444, #f97316);
+  }
+  .timer-box.urgent .timer-head span:first-child { color: #fca5a5; }
+  @keyframes pulseNum {
+    from { transform: scale(1); opacity: 1; }
+    to { transform: scale(1.2); opacity: 0.68; }
   }
   .choices {
     display: flex;
@@ -290,11 +473,17 @@
     border-color: rgba(6,182,212,0.55);
     background: rgba(6,182,212,0.10);
   }
+  .choice-btn.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .choice-btn.locked:active { transform: none; border-color: var(--border); }
   .choice-hint {
     font-size: 11px;
     color: var(--muted);
     font-weight: 600;
   }
+  .choice-btn.req-met .choice-hint { color: #67e8f9; }
   .end-badge {
     display: inline-block;
     align-self: flex-start;
@@ -332,6 +521,7 @@
     font-weight: 900;
     cursor: pointer;
   }
+  .primary-btn:disabled { opacity: 0.42; cursor: not-allowed; }
   .primary-btn:active { transform: scale(0.985); }
   .secondary-btn {
     width: 100%;
@@ -344,38 +534,105 @@
     font-weight: 700;
     cursor: pointer;
   }
+  /* 🎒 출발 물품 3개 선택 (Loadout Pick) */
+  .loadout-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .loadout-item {
+    position: relative;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 10px;
+    min-height: 92px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .loadout-item:active { transform: scale(0.98); }
+  .loadout-item.picked {
+    border-color: var(--cyan);
+    background: rgba(6,182,212,0.14);
+    box-shadow: 0 0 0 1px rgba(6,182,212,0.45) inset;
+  }
+  .loadout-item.limit { border-color: var(--red); animation: shake 0.32s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .loadout-ico { font-size: 19px; line-height: 1.1; }
+  .loadout-name {
+    font-size: 13px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    line-height: 1.25;
+  }
+  .loadout-check {
+    display: none;
+    width: 17px;
+    height: 17px;
+    border-radius: 999px;
+    background: var(--cyan);
+    color: #05202a;
+    font-size: 11px;
+    font-weight: 900;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .loadout-item.picked .loadout-check { display: inline-flex; }
+  .loadout-desc {
+    font-size: 10.5px;
+    line-height: 1.38;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .loadout-item.picked .loadout-desc { color: #a5f3fc; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar">
-    <span class="brand">☣️ APOCALYPSE : 3 ROUTES</span>
-    <div style="display:flex;gap:6px;">
+  <div class="topbar" id="topbar">
+    <span class="brand">🧛 이방인</span>
+    <div class="top-actions">
       <button type="button" class="chip-btn" id="soundBtn" aria-label="사운드">🔊</button>
       <button type="button" class="chip-btn" id="dexBtn">도감 <span id="dexCount">0/6</span></button>
-      <button type="button" class="chip-btn" id="homeBtn" style="display:none;">처음으로</button>
+      <button type="button" class="chip-btn" id="homeBtn">처음으로</button>
     </div>
   </div>
   <div id="app"></div>
 </div>
 <audio id="sirenAudio" src="siren.mp3" preload="auto" loop></audio>
+<audio id="bgmAudio" src="bgm.mp3?v=127" preload="auto" loop></audio>
 
 <script>
 (() => {
   const DEX_KEY = 'apoc_endings_v1';
+  const TIMER_SEC = 15;
+  const LOADOUT_TIMER_SEC = 20;
 
   const ENDINGS = {
     store_fortress: {
       code: 'END 01',
       cls: 'end-good',
       title: '야간 점장님, 살아남다',
-      desc: '편의점 유리문을 완벽히 막고 온장고 캔커피로 생존자들과 거래망을 열었다. 5일 뒤 구조대가 도착했을 때 동네 유일한 거점의 주인이 되어 있었다.'
+      desc: '편의점 유리문을 판자와 테이프로 완벽히 막고, 온장고 캔커피로 생존자들과 거래망을 열었다. 5일 뒤 구조대가 도착했을 때 동네 유일한 거점의 주인이 되어 있었다.'
     },
     home_survivor: {
       code: 'END 02',
       cls: 'end-good',
       title: '고립의 달인',
-      desc: '텅 빈 냉장고에서 시작해 발품을 팔아 버텼다. 침대와 조용한 밤을 지켜낸 덕분에 체력도 멘탈도 멀쩡한 채로 구조 방송을 들었다.'
+      desc: '텅 빈 냉장고에서 시작해 발품을 팔아 버텼다. 초대하지 않고, 문을 열지 않았고, 빛과 마늘로 문밖의 것을 물리쳤다. 체력도 멘탈도 멀쩡한 채로 구조 방송을 들었다.'
     },
     company_roof: {
       code: 'END 03',
@@ -393,65 +650,76 @@
       code: 'END 05 · HIDDEN',
       cls: 'end-hidden',
       title: '세 루트의 교차점',
-      desc: '보조배터리·무전기 신호를 따라가자 다른 생존자 둘이 나타났다. 한 명은 편의점 앞치마를, 한 명은 회사 사원증을 목에 걸고 있었다. "…우리 같은 날 망했네요?"'
+      desc: '구조 신호를 따라가자 다른 생존자 둘이 나타났다. 한 명은 편의점 앞치마를, 한 명은 회사 사원증을 목에 걸고 있었다. "…우리 같은 날 망했네요?" 세 가지 출발점이 하나의 불빛 아래 모였다.'
     },
     dead: {
       code: 'END 06',
       cls: 'end-bad',
       title: '아, 이게 아닌데…',
-      desc: '버틸 힘이 다 떨어졌다. 다음 판엔 아이템을 먼저 챙기거나, 무리한 선택을 한 번만 줄여 보자.'
+      desc: '버틸 힘이 다 떨어졌다. 다음 판엔 물건 3개를 잘 챙기거나, 망설임과 초대를 한 번만 줄여 보자.'
     }
   };
 
   const ROUTES = {
     store: {
+      icon: '🏪',
       name: '편의점 야간 알바 중',
       badge: '식량 S · 보안 D',
       desc: '새벽 3시 20분. 온장고·삼김·생수는 넘치는데 앞은 통유리 자동문이고 셔터는 없다.',
+      space: 'store-day1.gif?v=127',
+      spaceAlt: '새벽 편의점 통유리문 앞에 모인 그림자들',
       stats: { hp: 85, food: 90, safe: 35, mental: 55 },
-      items: ['커터칼', '온장고 캔커피'],
+      loadout: [
+        { icon: '🗡️', name: '커터칼', desc: '좀비가 문틈으로 손을 뻗을 때 베어 낸다' },
+        { icon: '☕', name: '온장고 캔커피', desc: '몸을 녹이고 경계를 풀어 거래에 쓴다' },
+        { icon: '🍜', name: '마늘라면', desc: '흡혈귀가 싫어하는 진한 마늘 향' },
+        { icon: '🔦', name: '손전등', desc: '흡혈귀의 얼굴을 비추면 물러난다' },
+        { icon: '🩹', name: '청테이프', desc: '유리문·판자 틈새를 빈틈없이 봉한다' },
+        { icon: '🔋', name: '보조배터리', desc: '꺼진 폰·무전기에 불을 넣어 구조 신호를 잡는다' }
+      ],
       nodes: [
         {
           place: 'DAY 1 · 03:20 · 편의점 카운터',
-          title: '재난문자 직후, 자동문이 열렸다',
-          media: 'store-day1.gif',
+          title: '재난문자 직후, 유리문 앞의 두 그림자',
           siren: true,
-          text: '폰이 미친 듯이 울린다. [긴급재난문자] "원인 불명 감염자 급증. 실내 대피." 멀리서 사이렌이 찢어질 듯 울리고, 파란 불빛 너머 비틀거리는 남자가 통유리를 긁으며 문 앞에 멈췄다.',
+          text: '폰이 미친 듯이 울린다. [긴급재난문자] "원인 불명 감염자 급증. 실내 대피." 파란 사이렌 너머 비틀거리는 남자가 통유리에 이마를 박은 채 문을 쾅쾅 두드린다 — 좀비다.\n그런데 그 뒤, 검은 우산을 든 여자가 눈도 깜빡이지 않고 안쪽을 들여다본다. 문도 두드리지 않는다. 자동문 위 「어서 오세요」 안내판만 깜빡인다.',
           choices: [
-            { label: '🔒 자동문 안쪽 잠금장치부터 잠근다', hint: '안전 ↑↑ · 멘탈 ↑ · 빠른 판단', delta: { safe: +24, mental: +5 }, msg: '딸깍! 아슬아슬하게 잠금장치를 걸었다. 밖에서 쿵, 유리가 한 번 흔들렸지만 문은 열리지 않는다!' },
-            { label: '⚡ 자동문 전원부터 내린다', hint: '안전 ↑ · 시간 소모', delta: { safe: +20, mental: -5 }, msg: '카운터 아래 차단기를 탁 내렸다. 문이 잠겼다! 유리를 긁는 소리가 소름 끼치지만 일단 안은 막았다.' },
-            { label: '🧊 진열대 음료 박스로 문 앞을 막는다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +28, hp: -12 }, addItem: '보조배터리', msg: '땀 뻘뻘 흘리며 박스를 쌓았다. 계산대 밑 굴러다니던 보조배터리도 챙겼다!' },
-            { label: '👋 "손님 영업 끝났어요!" 말 걸어 본다', hint: '멘탈 ↓ · 체력 ↓', delta: { hp: -22, mental: -15 }, msg: '말이 통할 상태가 아니었다! 급하게 문 닫느라 손목을 긁혔다.' }
+            { label: '🔒 자동문 안쪽 잠금장치부터 잠근다', hint: '안전 ↑↑ · 빠른 판단', delta: { safe: +22, mental: +4 }, msg: '딸깍! 아슬아슬하게 잠금장치를 걸었다. 좀비가 유리를 쾅 쳤지만 문은 열리지 않는다. 우산 여자는 여전히 조용히 서 있다. 말을 걸지 마라.' },
+            { label: '🧊 진열대 음료 박스로 문 앞을 바리케이드한다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +26, hp: -10 }, msg: '땀 뻘뻘 흘리며 박스를 쌓았다. 유리를 미는 좀비의 손톱이 박스에 걸렸다. 이제 한동안은 버틴다!' },
+            { label: '👋 "어서 오세요!" 문을 열어 맞이한다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -18, safe: -20 }, msg: '문이 열리자 우산 여자가 눈을 번뜩이며 웃었다. "…초대해 주셔서 감사합니다." 차가운 손이 목덜미를 스쳤다! 간신히 문을 닫았다.' },
+            { label: '🔦 손전등으로 우산 여자의 얼굴을 비춘다', hint: '흡혈귀 식별 · 빛으로 격퇴', req: '손전등', delta: { safe: +12, mental: +8 }, msg: '빛줄기가 여자의 얼굴을 때리자 그녀는 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자 — 역시 흡혈귀다. 빛이 그녀를 쫓아낸다.' }
           ]
         },
         {
           place: 'DAY 2 · 01:40 · 편의점 내부',
-          title: '갑자기 정전, 온장고가 식어 간다',
-          text: '街 가로등이 한 번에 나갔다. 암흑 속, 온장고의 빨간 숫자도 꺼졌다. 밖에서 발소리가 들리는데, 아까보다 훨씬 많다.',
+          title: '갑자기 정전, 어둠 속의 정중한 목소리',
+          text: '가로등이 한 번에 나갔다. 온장고 불빛도 꺼지고, 유리문 너머에서 손톱이 유리를 긁는 소리와 함께 낮은 목소리가 들린다.\n"…비를 피하게 문 좀 열어 주시겠어요?"\n목소리는 또렷하고 공손하다. 좀비는 말을 못 한다. 저건 사람일까, 아니면 —',
           choices: [
-            { label: '🔦 창고로 물품 옮기고 숨 죽인다', hint: '식량 -10 · 안전 ↑↑', delta: { food: -10, safe: +18, mental: -5 }, msg: '창고 문틈으로 숨을 죽였다. 지나가는 그림자들이 안을 못 보고 그냥 갔다.' },
-            { label: '☕ 아직 따뜻한 캔커피 마시며 버틴다', hint: '멘탈 ↑↑ · 식량 -5', delta: { food: -5, mental: +22 }, msg: '어둠 속에서 마시는 따뜻한 캔커피가 이렇게 좋을 줄이야. 심장이 좀 가라앉는다.' },
-            { label: '📡 비상등 키고 계산대 무전기 주파수를 돌린다', hint: '히든 단서 · 안전 ↓', delta: { safe: -10, mental: +8 }, addItem: '무전기', msg: '지지직… "…옥상… 발전기…" 누군가의 짧은 신호가 잡혔다! 무전기를 주웠다.' }
+            { label: '🔦 비상등을 켜고 문밖을 비춘다', hint: '안전 ↑ · 흡혈귀 식별', delta: { safe: +15, mental: +4 }, msg: '하얀 빛을 받은 여자가 인사하듯 고개를 숙였다. 창백한 얼굴과 입술 끝의 붉은 기운이 보인다. 흡혈귀다. 문을 두드리지도 않고, 그냥 서서 기다린다.' },
+            { label: '🍜 문틈으로 마늘라면 국물을 뿌린다', hint: '마늘로 흡혈귀 격퇴', req: '마늘라면', delta: { safe: +18, mental: +10 }, msg: '진한 마늘 향이 퍼지자 문밖의 그림자가 얼굴을 찡그리며 물러났다. "…역겨운 냄새." 한 마디를 남기고 사라졌다!' },
+            { label: '📦 창고 깊숙이 숨어 숨을 죽인다', hint: '식량 -10 · 안전 ↑↑', delta: { food: -10, safe: +14, mental: -5 }, msg: '창고 문틈으로 숨을 죽였다. 발소리가 유리문 앞에서 한참을 머물다가 사라졌다.' },
+            { label: '🗣️ "들어오세요" 하고 문을 열어 준다', hint: '초대 금지! · 즉각 위험', delta: { hp: -32, mental: -16 }, msg: '"초대 감사합니다." 문틈으로 검은 우산이 쏙 들어왔다… 간신히 문을 걸어 잠그고 뒤로 물러났다.' }
           ]
         },
         {
           place: 'DAY 3 · 18:10 · 통유리 앞',
-          title: '철물점 사장님이 셔터를 끌고 왔다',
-          text: '숨이 턱까지 찬 생존자 둘이 유리를 두드린다. "물 3병이랑 라면만 주면, 철물점 임시 판자랑 못 빌려줄게!"',
+          title: '철물점 사장님, 그리고 골목의 검은 우산',
+          text: '비가 그친 저녁. 철물점 사장님이 판자와 못을 들고 왔다. "물 3병이랑 라면만 주면, 유리문을 판자로 막아 줄게!"\n그런데 그 뒤편 골목, 검은 우산이 보인다. 멀리서 좀비 떼가 몰려오는 발소리도 점점 가까워진다.',
           choices: [
-            { label: '🤝 거래한다 (물·라면 내주고 판자 획득)', hint: '식량 -25 · 안전 ↑↑↑', delta: { food: -25, safe: +28, mental: +10 }, msg: '통유리 절반이 판자로 단단히 막혔다! 동네에서 제일 튼튼한 요새가 됐다.' },
-            { label: '🗡️ 커터칼 들고 경계하며 거절', hint: '멘탈 ↓ · 식량 유지', delta: { mental: -12, safe: -5 }, msg: '그들은 욕하며 돌아갔다. 식량은 지켰지만 유리문은 여전히 불안하다.' },
-            { label: '☕ 캔커피 2개 먼저 건네며 정보만 교환', hint: '아이템 활용 · 히든 루트 가능', req: '온장고 캔커피', delta: { food: -10, safe: +12, mental: +15 }, addItem: '무전기', msg: '따뜻한 캔커피에 경계가 풀렸다. 그들이 구조대 주파수가 적힌 무전기를 주고 갔다!' }
+            { label: '🤝 거래한다 (물·라면 내주고 판자 획득)', hint: '식량 -25 · 안전 ↑↑↑', delta: { food: -25, safe: +26, mental: +10 }, msg: '통유리 절반이 판자로 단단히 막혔다! 동네에서 제일 튼튼한 요새가 됐다. 우산 여자는 판자 틈만 빼꼼히 들여다본다.' },
+            { label: '🩹 판자 틈새를 청테이프로 빈틈없이 봉한다', hint: '안전 ↑↑↑ · 좀비·흡혈귀 모두 차단', req: '청테이프', delta: { safe: +22, food: -12, mental: +6 }, msg: '판자와 유리 가장자리를 청테이프로 칭칭 감았다. 좀비가 아무리 밀어도 문은 끄떡없다! 이제 틈새로 손가락 하나 못 들어온다.' },
+            { label: '🗡️ 문틈으로 들어오는 좀비 손가락을 커터칼로 베어 낸다', hint: '좀비 격퇴 · 안전 ↑↑', req: '커터칼', delta: { safe: +16, mental: -6 }, msg: '철컥! 커터칼이 문틈에 걸린 좀비의 손을 베었다. 비명도 못 지르고 손을 움켜쥐며 물러난다. 틈새는 단단히 잠겼다.' },
+            { label: '☕ 캔커피를 건네며 사장님과 정보만 교환한다', hint: '식량 -10 · 무전기 획득', req: '온장고 캔커피', delta: { food: -10, safe: +12, mental: +15 }, addItem: '무전기', msg: '따뜻한 캔커피에 사장님의 경계가 풀렸다. 그가 구조대 주파수가 잡히는 무전기를 쥐여 주고 갔다!' }
           ]
         },
         {
           place: 'DAY 4 · 04:00 · 창고',
           title: '새벽의 노크, 마지막 밤',
-          text: '내일이면 재난 5일째. 지쳐 쓰러지기 직전인데, 창고 밖에서 누군가 조용히 3번 두드린다.',
+          text: '내일이면 재난 5일째. 지쳐 쓰러지기 직전인데, 창고 밖에서 누군가 조용히 세 번 두드린다. "…안에 계시죠? 문 좀 열어 주세요."\n동시에 유리문 쪽에서 좀비가 판자를 쾅쾅 밀어대는 소리가 들린다.',
           choices: [
-            { label: '🔇 절대 열지 않고 문 앞만 지킨다', hint: '안전 ↑ · 체력 -10', delta: { safe: +15, hp: -10 }, msg: '긴 밤이었다. 새벽이 밝자 노크 소리는 사라져 있었다.' },
-            { label: '📻 무전기로 먼저 확인한다', hint: '무전기 필수 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '잡음 너머 익숙한 목소리. "거기 편의점이죠? 바로 앞에 있어요!"' },
-            { label: '🍜 남은 라면 먹고 체력 채워 대비', hint: '식량 -15 · 체력 ↑↑', delta: { food: -15, hp: +20, mental: +10 }, msg: '마지막 한 끼가 몸에 퍼진다. 내일 버틸 힘은 충분하다.' }
+            { label: '🔇 절대 대답하지 않고 문 앞만 지킨다', hint: '안전 ↑ · 체력 -10', delta: { safe: +15, hp: -10 }, msg: '숨을 죽이고 긴 밤을 버텼다. 새벽이 밝자 노크 소리도, 판자를 미는 소리도 사라져 있었다.' },
+            { label: '📡 살려 둔 전원으로 구조 신호를 잡는다', hint: '보조배터리 또는 무전기 보유 · 히든 엔딩!', req: ['보조배터리', '무전기'], delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '지지직… "거기 편의점이죠? 바로 앞이에요!" 잡음 너머 익숙한 목소리. 서로 다른 곳에서 출발한 생존자 셋이 마침내 만난다.' },
+            { label: '🍜 남은 라면을 끓여 체력을 채운다', hint: '식량 -15 · 체력 ↑↑', delta: { food: -15, hp: +20, mental: +10 }, msg: '마지막 한 끼가 몸에 퍼진다. 내일 버틸 힘은 충분하다. 노크 소리는 새벽이 밝기 전에 멈췄다.' }
           ]
         }
       ],
@@ -459,49 +727,64 @@
     },
 
     home: {
+      icon: '🏠',
       name: '집에서 쉬던 중',
       badge: '보안 S · 식량 D',
       desc: '편안한 침대와 잠긴 현관문. 딱 하나 문제라면 냉장고에 생수 반 병이랑 계란 1알뿐이다.',
+      space: 'home-room.jpg?v=127',
+      spaceAlt: '비 오는 밤, 창가와 현관문이 보이는 조용한 원룸 거실',
       stats: { hp: 90, food: 25, safe: 85, mental: 80 },
-      items: ['여분 멀티탭', '보조배터리'],
+      loadout: [
+        { icon: '🪞', name: '휴대용 거울', desc: '비친 흡혈귀는 제 모습을 못 견딘다' },
+        { icon: '🧄', name: '마늘 가루', desc: '문틈에 뿌리면 흡혈귀가 물러난다' },
+        { icon: '🔦', name: '손전등', desc: '어둠 속 흡혈귀를 식별하고 격퇴한다' },
+        { icon: '🔌', name: '여분 멀티탭', desc: '남은 전력을 조명에 몰아 빛으로 쓴다' },
+        { icon: '🔋', name: '보조배터리', desc: '정전에도 폰 불빛을 살려 구조 신호를 보낸다' },
+        { icon: '💧', name: '생수통', desc: '식수를 지키고, 굴려서 좀비 시선을 돌린다' }
+      ],
       nodes: [
         {
           place: 'DAY 1 · 15:00 · 거실',
-          title: '단톡방이 폭주한다, 수돗물은 아직 나온다',
-          text: '창밖에서 사이렌이 겹쳐 들린다. 아직 전기와 물은 나온다. 냉장고를 열어 보니 참… 조촐하다.',
+          title: '단톡방이 폭주한다, 현관 인터폰이 울린다',
+          text: '창밖에서 사이렌이 겹쳐 들린다. 아직 전기와 물은 나온다. 냉장고를 열어 보니… 참 조촐하다. 생수 반 병, 계란 한 알.\n그때 현관 인터폰 화면이 지직거리며 켜진다. 낯선 남자가 카메라를 뚫어지게 보며 입을 뗀다. "…문 좀 열어 주세요." 그 뒤 복도에서 쿵, 쿵— 무언가가 문을 밀어대는 소리도 들린다.',
           choices: [
-            { label: '🛁 욕조·페트병에 물부터 가득 받는다', hint: '식량 ↑↑ · 시간 소모', delta: { food: +25, mental: +5 }, msg: '역시 생존의 기본은 물! 당장 5일은 버틸 수 있게 됐다.' },
-            { label: '🎒 가방 싸서 복도 옆집 상황을 살핀다', hint: '식량 ↑↑↑ · 안전 ↓', delta: { food: +30, safe: -18, hp: -8 }, addItem: '라면 묶음', msg: '빈 옆집 현관이 열려 있어 라면 한 묶음을 조용히 챙겨 나왔다!' },
-            { label: '📱 이불 덮고 뉴스만 새로고침한다', hint: '멘탈 ↓ · 변화 없음', delta: { mental: -18, food: -10 }, msg: '볼수록 불안만 커졌다. 어느새 해가 졌다.' }
+            { label: '🛁 욕조·페트병에 물부터 가득 받는다', hint: '식량 ↑↑ · 시간 소모', delta: { food: +25, mental: +5 }, msg: '역시 생존의 기본은 물! 당장 5일은 버틸 수 있게 됐다. 쿵, 쿵— 현관문이 흔들리지만 잠금장치는 멀쩡하다.' },
+            { label: '🪞 인터폰·문틈에 휴대용 거울을 비춘다', hint: '흡혈귀 식별 · 거울로 격퇴', req: '휴대용 거울', delta: { safe: +12, mental: +6 }, msg: '거울에 비친 남자의 얼굴 — 창백하고 눈동자가 붉다. 흡혈귀다! 그가 제 모습을 못 견디고 고개를 돌리자 인터폰 화면이 뚝 꺼졌다.' },
+            { label: '🚪 인터폰 너머 "들어오세요" 하고 잠금을 푼다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -18, safe: -22 }, msg: '문이 열리자마자 남자가 눈을 번뜩이며 들어왔다. "…초대 감사합니다." 간신히 문을 닫고 등으로 문을 막았다! 복도에선 좀비가 계속 문을 밀어댄다.' },
+            { label: '📦 신발장을 문 안쪽에 밀어 두고 숨죽인다', hint: '안전 ↑ · 변화 없음', delta: { safe: +8, mental: -4 }, msg: '신발장을 현관문에 바짝 붙였다. 쿵, 쿵— 문이 울리지만 버틴다. 인터폰 너머 남자는 한참을 서 있다가 사라졌다.' }
           ]
         },
         {
           place: 'DAY 2 · 20:30 · 현관문 앞',
           title: '문 너머, 숨 가쁜 두드림',
-          text: '인터폰 화면이 지직거리다 겨우 켜졌다. 옆 동 주민 같다. "제발 5분만… 밖에 너무 많아요."',
+          text: '해가 지고 곧 정전이 왔다. 인터폰 화면에 옆 동 주민 같은 여자가 울먹이며 비친다. "제발 5분만… 밖에 너무 많아요."\n그런데 유리창에 비친 그녀의 등 뒤로, 우산 쓴 그림자가 하나 더 서 있다. 좀비인지, 흡혈귀인지 — 문밖은 어둡다.',
           choices: [
-            { label: '🔑 문 열어주고 들이기', hint: '안전 ↓↓ · 히든 단서 획득', delta: { safe: -18, mental: +15, food: -5 }, addItem: '무전기', msg: '살아있는 사람 목소리만 들어도 힘이 난다. 그는 감사하다며 무전기를 내밀었다!' },
-            { label: '📦 문 안 열고 현관 틈으로 물만 밀어주기', hint: '안전 유지 · 멘탈 ↑', delta: { food: -8, mental: +10, safe: +5 }, msg: '안전도 지키고 인간성도 지켰다. 밖에서 "고마워요!" 소리가 멀어진다.' },
-            { label: '🤫 불 끄고 없는 척 버틴다', hint: '안전 ↑ · 멘탈 ↓↓', delta: { safe: +12, mental: -20 }, msg: '10분 뒤 조용해졌다. 안전하지만 속이 영 찝찝하다.' }
+            { label: '📦 문은 안 열고 현관 틈으로 물만 밀어준다', hint: '식량 -8 · 안전 유지 · 멘탈 ↑', delta: { food: -8, mental: +10, safe: +5 }, msg: '안전도 지키고 인간성도 지켰다. "고마워요!" 여자가 물병을 챙겨 계단으로 뛰어내려갔다. 우산 그림자도 따라 사라졌다.' },
+            { label: '🧄 문틈으로 마늘 가루를 뿌린다', hint: '마늘로 흡혈귀 격퇴', req: '마늘 가루', delta: { safe: +16, mental: +8 }, msg: '현관 틈새로 고운 마늘 가루가 흩날리자, 우산 그림자가 기침하듯 물러났다. "…치사한 냄새." 여자는 무사히 도망쳤다.' },
+            { label: '🔌 여분 멀티탭으로 현관 조명을 환하게 켠다', hint: '멀티탭 보유 · 빛으로 흡혈귀 격퇴', req: '여분 멀티탭', delta: { safe: +14, mental: +10 }, msg: '현관 형광등이 낮처럼 환해지자 우산 그림자가 얼굴을 가리며 계단으로 물러났다! 빛은 최고의 방어다.' },
+            { label: '🤫 불 끄고 없는 척 버틴다', hint: '안전 ↑ · 멘탈 ↓↓', delta: { safe: +12, mental: -18 }, msg: '10분 뒤 두드림이 멈췄다. 대신 현관문이 누군가에 의해 계속 쿵, 쿵 울린다. 좀비가 문을 부수려 드는 소리다.' },
+            { label: '🚪 "어서 오세요!" 문을 열어 들인다', hint: '초대 금지! · 즉각 위험', delta: { hp: -34, mental: -15 }, msg: '문이 열리자 우산 그림자가 먼저 안으로 들어왔다. "초대 감사합니다." 계단 쪽에선 좀비들이 몰려오는 발소리… 간신히 문을 닫았다.' }
           ]
         },
         {
           place: 'DAY 3 · 09:15 · 베란다',
-          title: '마지막 식량, 그리고 1층의 무인 택배함',
-          text: '배가 너무 고프다. 베란다 아래 1층 무인 택배함에 뜯기지 않은 박스 4개가 보인다.',
+          title: '마지막 식량, 그리고 1층 무인 택배함',
+          text: '배가 너무 고프다. 베란다 아래 1층 무인 택배함에 뜯기지 않은 박스 4개가 보인다.\n그런데 텅 빈 1층 로비 중앙에, 검은 우산을 든 사람이 우뚝 서서 이쪽 위를 올려다보고 있다. 문이 아니라 당신을 기다리는 눈빛이다.',
           choices: [
-            { label: '🏃 조용히 내려가 2분 만에 털어 온다', hint: '식량 ↑↑↑ · 체력 ↓', delta: { food: +35, hp: -14, safe: -8 }, msg: '햇반과 통조림 박스를 건졌다! 뛰느라 숨이 턱까지 찼다.' },
-            { label: '🪢 이불 묶어 내려 보낼까… 아니 너무 위험해', hint: '멘탈 ↓ · 안전 유지', delta: { food: -10, mental: -5, safe: +5 }, msg: '침착하게 포기했다. 다치면 끝이다.' },
-            { label: '📻 무전기로 1층 안전한지 먼저 확인', hint: '무전기 필수 · 히든 엔딩!', req: '무전기', delta: { food: +25, safe: +15, mental: +15 }, forceEnd: 'hidden_signal', msg: '"거기 402호죠? 1층 깨끗해요, 같이 이동해요!" 세 루트가 만났다.' }
+            { label: '🏃 조용히 내려가 2분 만에 털어 온다', hint: '식량 ↑↑↑ · 체력 ↓ · 안전 ↓', delta: { food: +33, hp: -12, safe: -10 }, msg: '햇반과 통조림 박스를 건졌다! 뛰느라 숨이 턱까지 찼다. 로비의 우산은 이미 사라지고 없었다.' },
+            { label: '🔦 베란다에서 로비를 향해 손전등을 비춘다', hint: '손전등 보유 · 흡혈귀 격퇴 · 식량 ↑', req: '손전등', delta: { safe: +14, mental: +10, food: +8 }, msg: '빛줄기가 로비에 떨어지자 우산 남자가 팔로 얼굴을 가리며 비명을 질렀다. 그 틈에 택배함 하나를 아예 끌어올렸다! 통조림을 득템했다.' },
+            { label: '💧 생수통을 1층으로 굴려 좀비들의 시선을 돌린다', hint: '생수통 보유 · 식량 ↑↑ · 안전 ↑', req: '생수통', delta: { food: +20, safe: +8, mental: +6 }, msg: '쿵그르르— 생수통이 계단을 굴러 로비에 떨어지자 좀비들이 그 소리 쪽으로 몰려갔다. 그 틈에 택배함 두 개를 낚아챘다!' },
+            { label: '🪢 이불 묶어 내려 보낼까… 아니 너무 위험해', hint: '멘탈 ↓ · 안전 유지', delta: { food: -10, mental: -5, safe: +5 }, msg: '침착하게 포기했다. 다치면 끝이다. 로비의 우산 남자는 해가 질 때까지 그 자리에 서 있었다.' }
           ]
         },
         {
           place: 'DAY 4 · 22:00 · 침실',
           title: '정적 속, 멀리서 들리는 구조 방송',
-          text: '확성기 소리가 멀리서 메아리친다. 체력과 식량만 버티면 내일 아침엔 끝날지도 모른다.',
+          text: '확성기 소리가 멀리서 메아리친다. "생존자는 가까운 밝은 곳으로 모이십시오." 체력과 식량만 버티면 내일 아침엔 끝날지도 모른다.\n그런데 침실 문 밖에서, 조용히 세 번 노크가 들린다.',
           choices: [
-            { label: '🥫 남은 통조림 아껴 먹고 푹 잔다', hint: '체력 ↑↑ · 식량 -10', delta: { food: -10, hp: +18, mental: +12 }, msg: '가장 편안한 침대에서 마지막 밤을 버텼다.' },
-            { label: '🔦 창가에 구조 신호 불빛을 켠다', hint: '안전 -5 · 멘탈 ↑↑', delta: { safe: -5, mental: +18 }, msg: '불빛이 밤하늘을 갈랐다. 멀리서 탐조등이 한 번 깜빡였다!' }
+            { label: '🥫 남은 통조림 아껴 먹고 푹 잔다', hint: '체력 ↑↑ · 식량 -10', delta: { food: -10, hp: +18, mental: +12 }, msg: '가장 편안한 침대에서 마지막 밤을 버텼다. 노크는 새벽이 밝기 전에 사라졌다.' },
+            { label: '📱 보조배터리로 살린 폰 불빛으로 합류 신호를 보낸다', hint: '보조배터리 보유 · 히든 엔딩!', req: '보조배터리', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '깜빡, 깜빡— 창밖으로 신호를 보내자 아래 골목에서 불빛이 응답했다. "거기 402호죠? 같이 가요!" 서로 다른 곳에서 출발한 생존자 셋이 만났다.' },
+            { label: '🔇 노크에 절대 대답하지 않고 문을 잠근다', hint: '안전 ↑ · 멘탈 -5', delta: { safe: +10, mental: -5 }, msg: '문을 두 번 잠그고 침대에 누웠다. 노크는 세 번, 그리고 다시 없었다.' }
           ]
         }
       ],
@@ -509,49 +792,64 @@
     },
 
     company: {
+      icon: '🏢',
       name: '회사 휴게실',
       badge: '인프라 S · 눈치 D',
       desc: '비상발전기·분전반·옥상·탕비실이 다 있다. 단, 팀장님이 아직도 "일단 대기"를 외친다.',
+      space: 'company-office.jpg?v=127',
+      spaceAlt: '비 오는 저녁, 유리 회의실 너머로 정장 차림의 남자가 서 있는 사무실',
       stats: { hp: 80, food: 45, safe: 65, mental: 40 },
-      items: ['분전반 마스터키', '믹스커피 10포'],
+      loadout: [
+        { icon: '🔑', name: '분전반 마스터키', desc: '건물 형광등·비상등 전원을 쥐고 있다' },
+        { icon: '☕', name: '믹스커피 10포', desc: '동료의 경계를 풀고 눈치싸움을 넘긴다' },
+        { icon: '🔴', name: '레이저 포인터', desc: '가는 빛줄기로 흡혈귀의 눈을 찌른다' },
+        { icon: '📻', name: '무전기', desc: '구조 신호를 잡아 히든 엔딩으로 잇는다' },
+        { icon: '🔦', name: '비상 손전등', desc: '정전된 복도에서 흡혈귀를 비추고 식별한다' },
+        { icon: '🩹', name: '테이프', desc: '유리문·계단 틈새를 봉해 좀비를 막는다' }
+      ],
       nodes: [
         {
           place: 'DAY 1 · 19:40 · 사무실',
           title: '"일단 재난문자 무시하고 배포부터…"',
-          text: '사이렌이 울리는데 팀장님이 눈을 동그랗게 뜨고 쳐다본다. 옆자리 대리님은 이미 가방을 싸고 있다.',
+          text: '사이렌이 울리는데 팀장님이 눈을 동그랗게 뜨고 쳐다본다. 옆자리 대리님은 이미 가방을 싸고 있다.\n그때 사무실 유리문 너머, 젖은 정장 차림의 남자가 우뚝 서서 안을 본다. 문을 두드리지도 않는다. 그런데 복도 반대편에선 누군가 문을 쾅쾅 밀어대는 소리가 들린다.',
           choices: [
-            { label: '⚡ 분전반 마스터키로 복도 비상등부터 확보', hint: '안전 ↑↑ · 주도권 확보', delta: { safe: +22, mental: +10 }, msg: '분전반을 딱 잡으니 모두가 당신을 다시 본다. 비상계단 제어권을 얻었다!' },
-            { label: '☕ 탕비실 믹스커피·과자 싹 쓸어 가방에 넣기', hint: '식량 ↑↑↑ · 동료 시선 ↓', delta: { food: +28, mental: -8 }, msg: '누가 뭐라든 배가 고프면 끝이다. 믹스커피와 초코바를 가득 챙겼다.' },
-            { label: '🤝 대리님과 손잡고 조용히 옥상 루트 답사', hint: '히든 단서 · 체력 ↓', delta: { safe: +12, hp: -8, mental: +12 }, addItem: '무전기', msg: '옥상 경비함에 멀쩡한 무전기가 있었다! 헬기 착륙 공간도 확인 완료.' }
+            { label: '⚡ 분전반 마스터키로 복도 비상등부터 확보한다', hint: '분전반 마스터키 보유 · 안전 ↑↑ · 주도권', req: '분전반 마스터키', delta: { safe: +20, mental: +10 }, msg: '형광등이 탁 켜지자 유리문 밖 정장 남자가 눈을 가리며 뒤로 물러섰다! 분전반을 잡으니 모두가 당신을 다시 본다.' },
+            { label: '☕ 탕비실 믹스커피·과자 싹 쓸어 가방에 넣는다', hint: '식량 ↑↑↑ · 동료 시선 ↓', delta: { food: +26, mental: -6 }, msg: '누가 뭐라든 배가 고프면 끝이다. 믹스커피와 초코바를 가득 챙겼다. 복도 문은 여전히 쿵, 쿵 울린다.' },
+            { label: '🔦 비상 손전등으로 유리문 밖 남자의 얼굴을 비춘다', hint: '비상 손전등 보유 · 흡혈귀 식별', req: '비상 손전등', delta: { safe: +12, mental: +8 }, msg: '빛을 받은 정장 남자가 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자. 흡혈귀다. 복도 쪽 좀비와 달리 저자는 조용히 기다린다.' },
+            { label: '🗣️ "어서 오세요, 들어오세요" 하고 유리문을 연다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -16, safe: -18 }, msg: '"초대 감사합니다." 정장 남자가 미소 지으며 들어왔다. 찬 손이 어깨를 잡는 순간 간신히 밀쳐내고 문을 닫았다!' }
           ]
         },
         {
           place: 'DAY 2 · 02:10 · 지하 기계실',
           title: '비상발전기 연료가 12시간밖에 안 남았다',
-          text: '전기가 나가면 출입카드 리더기가 먹통이 돼 갇힌다. 팀장은 무섭다며 내려가기를 거절한다.',
+          text: '전기가 나가면 출입카드 리더기가 먹통이 돼 갇힌다. 팀장은 무섭다며 내려가기를 거절한다.\n계단 통 유리 너머로, 정장 입은 남자가 계단을 한 칸씩 내려오고 있다. 발소리가 전혀 나지 않는다.',
           choices: [
-            { label: '🔧 혼자 내려가 절전 모드로 돌려 버티기', hint: '안전 ↑↑↑ · 체력 ↓', delta: { safe: +25, hp: -15, mental: +10 }, msg: '손에 기름 다 묻혔지만 성공! 꼭대기 층과 옥상 조명 전력만 남겼다.' },
-            { label: '🗣️ "팀장님도 같이 가시죠" 끌고 내려가기', hint: '멘탈 ↑ · 체력 -5', delta: { mental: +18, hp: -5, safe: +10 }, msg: '막상 같이 내려가니 팀장님이 손전등은 잘 비춰 줬다. 의외로 든든했다.' },
-            { label: '🚪 아예 엘리베이터 버리고 계단 문만 잠그기', hint: '안전 ↑ · 식량 -10', delta: { safe: +15, food: -10 }, msg: '전기는 곧 꺼졌지만 계단문은 확실히 막았다.' }
+            { label: '🔧 혼자 내려가 발전기를 절전 모드로 돌린다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +22, hp: -14, mental: +8 }, msg: '손에 기름 다 묻혔지만 성공! 꼭대기 층과 옥상 조명 전력만 남겼다. 계단 유리 너머 정장 남자는 형광등 불빛에 얼굴을 가리며 멈췄다.' },
+            { label: '🔴 레이저 포인터로 계단 유리 너머 남자의 눈을 찌른다', hint: '레이저 포인터 보유 · 흡혈귀 격퇴', req: '레이저 포인터', delta: { safe: +16, mental: +10 }, msg: '붉은 빛줄기가 남자의 눈에 정확히 꽂혔다! 그는 비명을 삼키고 계단 난간을 움켜쥔 채 뒤로 물러났다.' },
+            { label: '🩹 계단 유리문 틈새를 테이프로 봉한다', hint: '테이프 보유 · 좀비·흡혈귀 차단', req: '테이프', delta: { safe: +18, food: -8 }, msg: '테이프로 유리문 사방을 빈틈없이 봉했다. 계단 쪽 좀비의 손톱도, 정장 남자의 손도 틈새로 못 들어온다.' },
+            { label: '🗣️ "팀장님도 같이 가시죠" 끌고 내려간다', hint: '멘탈 ↑ · 체력 -5', delta: { mental: +16, hp: -5, safe: +10 }, msg: '막상 같이 내려가니 팀장님이 손전등은 잘 비춰 줬다. 의외로 든든했다.' }
           ]
         },
         {
           place: 'DAY 3 · 14:30 · 탕비실',
           title: '식량 분배 갈등, 눈치싸움 폭발',
-          text: '남은 컵라면이 딱 4개, 사람은 5명. 분위기가 싸늘해졌다.',
+          text: '남은 컵라면이 딱 4개, 사람은 5명. 분위기가 싸늘해졌다.\n그때 탕비실 유리문 너머로, 웃는 얼굴의 정장 남자가 손가락으로 문을 가리키며 입 모양을 만든다. 읽힌다 — "열어 주세요."',
           choices: [
-            { label: '☕ 내 믹스커피 풀고 공평하게 쪼개 나눈다', hint: '멘탈 ↑↑ · 동료 신뢰', delta: { food: -10, mental: +25, safe: +10 }, msg: '"아 역시…" 모두가 고개를 숙였다. 최악의 밤에도 등을 맡길 수 있게 됐다.', forceEndHint: 'company_crew' },
-            { label: '📻 무전기로 먼저 옥상 구조 신호 쏜다', hint: '무전기 필수 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '응답이 왔다! "편의점 쪽 생존자도 이동 중입니다. 옥상에서 합류하세요!"' },
-            { label: '🏃 조용히 내 몫만 챙겨 옥상 창고로 독립', hint: '식량 ↑ · 멘탈 ↓', delta: { food: +15, mental: -18, safe: +5 }, msg: '혼자라 편하지만 밤바람이 차다.' }
+            { label: '☕ 내 믹스커피를 풀어 공평하게 쪼개 나눈다', hint: '믹스커피 10포 보유 · 멘탈 ↑↑ · 동료 신뢰', req: '믹스커피 10포', delta: { food: -10, mental: +22, safe: +10 }, msg: '"아 역시…" 모두가 고개를 숙였다. 최악의 밤에도 등을 맡길 수 있게 됐다.' },
+            { label: '📻 무전기로 먼저 옥상 구조 신호를 쏜다', hint: '무전기 보유 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '응답이 왔다! "편의점 쪽 생존자도 이동 중입니다. 옥상에서 합류하세요!"' },
+            { label: '🏃 조용히 내 몫만 챙겨 옥상 창고로 독립한다', hint: '식량 ↑ · 멘탈 ↓', delta: { food: +15, mental: -16, safe: +5 }, msg: '혼자라 편하지만 밤바람이 차다. 탕비실 문밖에선 누군가 조용히 기다리는 기척이 느껴진다.' },
+            { label: '🗣️ "들어오세요" 하며 탕비실 문을 열어준다', hint: '초대 금지! · 즉각 위험', delta: { hp: -32, mental: -14 }, msg: '"감사합니다." 정장 남자가 문틈으로 들어오려는 순간, 대리님이 의자를 내던져 문을 다시 닫았다!' }
           ]
         },
         {
           place: 'DAY 4 · 23:00 · 빌딩 옥상',
           title: '하늘 위, 헬기 프로펠러 소리!',
-          text: '마지막 밤. 멀리서 묵직한 헬기 소리가 다가온다. 하지만 도시 전체가 암흑이다.',
+          text: '마지막 밤. 멀리서 묵직한 헬기 소리가 다가온다. 하지만 도시 전체가 암흑이다.\n옥상 계단 문 너머에선 좀비들이 문을 쾅쾅 밀고 있고, 그 소리 틈에 누군가 조용히 문을 두드린다.',
           choices: [
-            { label: '💡 비상발전기 마지막 전력으로 옥상 등 풀가동!', hint: '옥상 탈출 엔딩', delta: { safe: +10, mental: +20 }, msg: '옥상이 환하게 터졌다! 헬기 서치라이트가 정확히 우리를 비춘다!' },
-            { label: '🤝 동료들과 마지막 믹스커피 건배하며 신호', hint: '최후의 회식 엔딩', delta: { mental: +25 }, forceEnd: 'company_crew', msg: '"살아서 퇴근합시다!" 다 같이 웃는 순간 헬기가 내려앉았다.' }
+            { label: '💡 비상발전기 마지막 전력으로 옥상 등 풀가동!', hint: '옥상 탈출 엔딩', delta: { safe: +10, mental: +20 }, msg: '옥상이 환하게 터졌다! 헬기 서치라이트가 정확히 우리를 비춘다! 문틈의 그림자도 강한 빛에 물러났다.' },
+            { label: '🤝 동료들과 마지막 믹스커피 건배하며 신호', hint: '최후의 회식 엔딩', delta: { mental: +25 }, forceEnd: 'company_crew', msg: '"살아서 퇴근합시다!" 다 같이 웃는 순간 헬기가 내려앉았다.' },
+            { label: '📡 무전기로 헬기와 교신한다', hint: '무전기 보유 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '지지직… "옥상 신호 확인! 편의점·아파트 생존자도 같은 주파수로 잡힙니다." 세 루트가 하나로 이어졌다.' },
+            { label: '🔇 문을 잠그고 헬기 불빛만 기다린다', hint: '안전 ↑ · 체력 -8', delta: { safe: +8, hp: -8 }, msg: '문을 두 번 잠그고 하늘만 올려다봤다. 헬기 소리가 점점 가까워진다.' }
           ]
         }
       ],
@@ -562,16 +860,64 @@
   let state = null;
   let soundOn = true;
   const appEl = document.getElementById('app');
+  const topbar = document.getElementById('topbar');
   const homeBtn = document.getElementById('homeBtn');
   const dexCountEl = document.getElementById('dexCount');
   const soundBtn = document.getElementById('soundBtn');
   const sirenAudio = document.getElementById('sirenAudio');
+  const bgmAudio = document.getElementById('bgmAudio');
   sirenAudio.volume = 0.65;
+  bgmAudio.volume = 0.42;
+
+  /* ===== ⏱ 타임리미트 타이머 (스테이지 15초 · 물품 선택 20초) ===== */
+  const timer = { id: null, deadline: 0, remain: 0, total: TIMER_SEC, running: false, paused: false, onTimeout: null };
+  function stopTimer() {
+    if (timer.id) { clearInterval(timer.id); timer.id = null; }
+    timer.running = false; timer.paused = false; timer.onTimeout = null;
+  }
+  function paintTimer() {
+    const box = document.getElementById('timerBox');
+    if (!box) return;
+    const num = document.getElementById('timerNum');
+    const fill = document.getElementById('timerFill');
+    const secs = Math.max(0, Math.ceil(timer.remain / 1000));
+    if (num) num.textContent = secs;
+    if (fill) fill.style.width = Math.max(0, Math.min(100, (timer.remain / (timer.total * 1000)) * 100)) + '%';
+    box.classList.toggle('urgent', timer.remain <= 5000);
+  }
+  function tickTimer() {
+    if (!timer.running || timer.paused) return;
+    timer.remain = Math.max(0, timer.deadline - Date.now());
+    paintTimer();
+    if (timer.remain <= 0) {
+      const cb = timer.onTimeout;
+      stopTimer();
+      if (cb) cb();
+    }
+  }
+  function startTimer(seconds, onTimeout) {
+    stopTimer();
+    timer.total = seconds;
+    timer.remain = seconds * 1000;
+    timer.deadline = Date.now() + timer.remain;
+    timer.running = true; timer.paused = false; timer.onTimeout = onTimeout;
+    paintTimer();
+    timer.id = setInterval(tickTimer, 60);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!timer.running) return;
+    if (document.hidden) {
+      timer.remain = Math.max(0, timer.deadline - Date.now());
+      timer.paused = true;
+    } else if (timer.paused) {
+      timer.deadline = Date.now() + timer.remain;
+      timer.paused = false;
+    }
+  });
 
   function stopSiren() {
     try { sirenAudio.pause(); sirenAudio.currentTime = 0; } catch (e) {}
   }
-
   function startSirenLoop() {
     if (!soundOn) { stopSiren(); return; }
     try {
@@ -580,12 +926,31 @@
       if (p && p.catch) p.catch(() => {});
     } catch (e) {}
   }
+  /* BGM: 루트 선택 → 물품 선택 → 플레이 → 엔딩 내내 은은하게 루프 (타이틀에서는 영상 소리와 겹치지 않게 정지) */
+  function playBgm() {
+    if (!soundOn) return;
+    if (state && state.screen === 'title') return;
+    if (bgmAudio && bgmAudio.paused) {
+      try { const p = bgmAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+  }
+  function pauseBgm() {
+    try { bgmAudio.pause(); } catch (e) {}
+  }
+  window.addEventListener('pagehide', () => { pauseBgm(); stopSiren(); });
+  window.addEventListener('beforeunload', () => { pauseBgm(); stopSiren(); });
+  document.addEventListener('pointerdown', () => {
+    if (soundOn && state && state.screen && state.screen !== 'title') playBgm();
+  }, { passive: true });
 
   soundBtn.addEventListener('click', () => {
     soundOn = !soundOn;
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
-    if (!soundOn) stopSiren();
-    else if (state && ROUTES[state.key].nodes[state.step]?.siren) startSirenLoop();
+    if (!soundOn) { stopSiren(); pauseBgm(); }
+    else {
+      playBgm();
+      if (state && state.screen === 'play' && state.key && ROUTES[state.key].nodes[state.step]?.siren) startSirenLoop();
+    }
   });
 
   function getDex() {
@@ -605,22 +970,79 @@
   }
   function clamp(v) { return Math.max(0, Math.min(100, v)); }
 
+  /* ===== 타이틀 화면 (풀화면 배경 루프 영상) ===== */
+  function renderTitle() {
+    stopTimer(); stopSiren(); pauseBgm(); state = null;
+    state = { screen: 'title', key: null };
+    topbar.style.display = 'none';
+    updateDexBadge();
+    appEl.innerHTML = `
+      <div class="title-screen" id="titleScreen">
+        <video id="titleVideo" class="title-video" autoplay muted loop playsinline preload="auto" poster="store-day1.gif?v=127">
+          <source src="title-ibangin.mp4?v=127" type="video/mp4">
+        </video>
+        <div class="title-shade"></div>
+        <div class="title-top">
+          <div>
+            <div class="title-brand">🧛 이방인</div>
+            <div class="title-sub">오컬트 아포칼립스 · 3가지 루트</div>
+          </div>
+          <button type="button" class="chip-btn" id="titleDex">📖 도감</button>
+        </div>
+        <div class="title-bottom">
+          <button type="button" class="title-start" id="titleStart">▶ 게임 시작</button>
+          <div class="title-row">
+            <button type="button" class="chip-btn" id="titleSound">🔊 소리 켜기</button>
+            <span class="title-rule">좀비는 문을 부순다 · 흡혈귀는 초대를 기다린다</span>
+          </div>
+        </div>
+      </div>`;
+    const v = document.getElementById('titleVideo');
+    const soundToggle = document.getElementById('titleSound');
+    if (v) { v.muted = true; try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    soundToggle.addEventListener('click', () => {
+      if (!v) return;
+      v.muted = !v.muted;
+      soundToggle.textContent = v.muted ? '🔊 소리 켜기' : '🔇 소리 끄기';
+      if (!v.muted) {
+        soundOn = true;
+        soundBtn.textContent = '🔊';
+        try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      }
+    });
+    document.getElementById('titleStart').addEventListener('click', () => {
+      try { v && v.pause(); } catch (e) {}
+      renderHome();
+    });
+    document.getElementById('titleDex').addEventListener('click', () => {
+      try { v && v.pause(); } catch (e) {}
+      renderDex();
+    });
+    playBgm();
+  }
+
+  /* ===== 루트 선택 ===== */
   function renderHome() {
-    stopSiren();
-    state = null;
-    homeBtn.style.display = 'none';
+    stopTimer(); stopSiren(); state = null;
+    state = { screen: 'home', key: null };
+    topbar.style.display = 'flex';
     updateDexBadge();
     appEl.innerHTML = `
       <div class="alert-banner">⚠️ [긴급재난문자] 원인 불명 감염자 급증. 현재 위치에서 살아남으세요.</div>
       <div class="hero">
         <h1>오늘, 어디에서<br>세상이 망했나요?</h1>
-        <p>당신의 평범한 일상이 그대로 생존 조건이 됩니다. 3가지 출발 루트 중 하나를 고르세요. (멀티 엔딩 6종)</p>
+        <p>당신의 평범한 일상이 그대로 생존 조건이 됩니다. 출발 루트를 고르고, 가방에 넣을 물건 3개를 고르세요. (멀티 엔딩 6종)</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-row"><span class="rule-ico">🧟</span><div><b>좀비</b> — 문을 물리적으로 부수려 든다. <em>문 잠그기 · 바리케이드 · 커터칼</em>로 방어.</div></div>
+        <div class="rule-row"><span class="rule-ico">🧛</span><div><b>흡혈귀</b> — 조용히 문 밖에 서서 <em>"어서 오세요 / 들어오세요"</em> 초대를 기다린다. 말 걸거나 초대하면 즉각 위험! <em>빛(형광등·손전등) · 거울 · 마늘</em>로 식별·격퇴.</div></div>
+        <div class="rule-row"><span class="rule-ico">⏱</span><div><b>15초 선택</b> — 망설이면 <em>'망설임'</em> 페널티(안전 -10 · 멘탈 -10).</div></div>
       </div>
       <div class="route-list">
         ${Object.entries(ROUTES).map(([key, r]) => `
           <button type="button" class="route-card" data-route="${key}">
             <div class="route-head">
-              <span class="route-title">${key==='store'?'🏪':key==='home'?'🏠':'🏢'} ${r.name}</span>
+              <span class="route-title">${r.icon} ${r.name}</span>
               <span class="route-badge">${r.badge}</span>
             </div>
             <div class="route-desc">${r.desc}</div>
@@ -635,12 +1057,100 @@
       </div>
     `;
     appEl.querySelectorAll('.route-card').forEach(btn => {
-      btn.addEventListener('click', () => startRoute(btn.dataset.route));
+      btn.addEventListener('click', () => renderLoadout(btn.dataset.route));
     });
+    playBgm();
+  }
+
+  /* ===== 🎒 출발 물품 3개 선택 (Loadout Pick) ===== */
+  let loadoutSel = [];
+  function renderLoadout(key) {
+    stopTimer(); stopSiren();
+    state = { screen: 'loadout', key };
+    loadoutSel = [];
+    topbar.style.display = 'flex';
+    updateDexBadge();
+    const r = ROUTES[key];
+    appEl.innerHTML = `
+      <div class="scene-card">
+        <span class="scene-place">출발 준비 · ${r.icon} ${r.name}</span>
+        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>
+        <h2 class="scene-title">가방에 넣을 물건 <span style="color:var(--amber)">딱 3개</span></h2>
+        <p class="scene-text" style="font-size:13px;color:var(--muted);">6개 중 정확히 3개만 골라요. 고른 물건이 DAY 1~4의 숨은 선택지(🔓)를 열어 주고, 히든 엔딩 「세 루트의 교차점」으로 이어집니다.</p>
+        <div class="timer-box" id="timerBox">
+          <div class="timer-head"><span>⏱ 남은 시간 · 20초 안에 3개 선택</span><span class="timer-num" id="timerNum">${LOADOUT_TIMER_SEC}</span></div>
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        </div>
+        <div class="loadout-grid">
+          ${r.loadout.map((it, i) => `
+            <button type="button" class="loadout-item" data-idx="${i}">
+              <span class="loadout-ico">${it.icon}</span>
+              <span class="loadout-name">${it.name}<span class="loadout-check">✓</span></span>
+              <span class="loadout-desc">${it.desc}</span>
+            </button>`).join('')}
+        </div>
+        <button type="button" class="primary-btn" id="loadoutStart" disabled>3개를 골라 주세요 (0/3)</button>
+        <button type="button" class="secondary-btn" id="loadoutBack">← 다른 루트 고르기</button>
+      </div>
+    `;
+    const startBtn = document.getElementById('loadoutStart');
+    function syncLoadout() {
+      appEl.querySelectorAll('.loadout-item').forEach(b => {
+        b.classList.toggle('picked', loadoutSel.includes(parseInt(b.dataset.idx, 10)));
+      });
+      const n = loadoutSel.length;
+      startBtn.disabled = n !== 3;
+      startBtn.textContent = n === 3 ? '▶ DAY 1 시작' : `3개를 골라 주세요 (${n}/3)`;
+    }
+    appEl.querySelectorAll('.loadout-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = parseInt(btn.dataset.idx, 10);
+        if (loadoutSel.includes(i)) {
+          loadoutSel = loadoutSel.filter(x => x !== i);
+        } else if (loadoutSel.length < 3) {
+          loadoutSel.push(i);
+        } else {
+          btn.classList.add('limit');
+          setTimeout(() => btn.classList.remove('limit'), 340);
+          return;
+        }
+        syncLoadout();
+      });
+    });
+    startBtn.addEventListener('click', () => {
+      if (loadoutSel.length !== 3) return;
+      stopTimer();
+      const picked = loadoutSel.map(i => r.loadout[i].name);
+      startRoute(key, picked, '');
+    });
+    document.getElementById('loadoutBack').addEventListener('click', renderHome);
+    syncLoadout();
+    playBgm();
+    startTimer(LOADOUT_TIMER_SEC, handleLoadoutTimeout);
+  }
+
+  /* 20초 안에 3개를 못 골랐으면 남은 슬롯을 무작위로 급히 채워 DAY 1 자동 시작 */
+  function handleLoadoutTimeout() {
+    if (!state || state.screen !== 'loadout') return;
+    const key = state.key;
+    const r = ROUTES[key];
+    if (loadoutSel.length < 3) {
+      const pool = r.loadout.map((_, i) => i).filter(i => !loadoutSel.includes(i));
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      while (loadoutSel.length < 3 && pool.length) loadoutSel.push(pool.shift());
+    }
+    const picked = loadoutSel.map(i => r.loadout[i].name);
+    startRoute(key, picked, '⏳ 시간 초과! 급하게 챙겨서 출발!');
   }
 
   function renderDex() {
-    homeBtn.style.display = 'inline-block';
+    stopTimer(); stopSiren();
+    state = { screen: 'dex', key: null };
+    topbar.style.display = 'flex';
+    updateDexBadge();
     const got = getDex();
     appEl.innerHTML = `
       <div class="scene-card">
@@ -660,18 +1170,20 @@
       </div>
     `;
     document.getElementById('backHomeBtn').addEventListener('click', renderHome);
+    playBgm();
   }
 
-  function startRoute(key) {
+  function startRoute(key, pickedItems, initialMsg) {
     const r = ROUTES[key];
     state = {
+      screen: 'play',
       key,
       step: 0,
       stats: { ...r.stats },
-      items: [...r.items],
-      lastMsg: ''
+      items: [...pickedItems],
+      lastMsg: initialMsg || ''
     };
-    homeBtn.style.display = 'inline-block';
+    topbar.style.display = 'flex';
     renderStep();
   }
 
@@ -686,7 +1198,7 @@
       <div class="hud">
         <div class="hud-top">
           <span class="day-tag">DAY ${state.step + 1} / 4</span>
-          <span>${ROUTES[state.key].name}</span>
+          <span class="hud-route">${ROUTES[state.key].icon} ${ROUTES[state.key].name}</span>
         </div>
         <div class="bars">
           ${bar('❤️','체력',s.hp,'#ef4444')}
@@ -702,7 +1214,8 @@
   }
 
   function renderEnding(endId, lastMsg) {
-    stopSiren();
+    stopTimer(); stopSiren();
+    state.screen = 'ending'; state.lastMsg = lastMsg || '';
     unlockEnd(endId);
     const e = ENDINGS[endId] || ENDINGS.dead;
     appEl.innerHTML = `
@@ -716,30 +1229,43 @@
         <button type="button" class="secondary-btn" id="otherRouteBtn">다른 출발 루트 고르기</button>
       </div>
     `;
-    document.getElementById('retryBtn').addEventListener('click', () => startRoute(state.key));
+    document.getElementById('retryBtn').addEventListener('click', () => renderLoadout(state.key));
     document.getElementById('otherRouteBtn').addEventListener('click', renderHome);
+    playBgm();
+  }
+
+  function reqListOf(c) {
+    if (!c.req) return [];
+    return Array.isArray(c.req) ? c.req : [c.req];
   }
 
   function renderStep() {
     const r = ROUTES[state.key];
     const node = r.nodes[state.step];
+    state.screen = 'play';
     if (node.siren) startSirenLoop();
     else stopSiren();
     appEl.innerHTML = `
       ${renderHud()}
       <div class="scene-card">
         <span class="scene-place">${node.place}</span>
-        ${node.media ? `<div class="scene-media"><img src="${node.media}" alt="${node.title}"></div>` : ''}
+        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>
         <h2 class="scene-title">${node.title}</h2>
         ${state.lastMsg ? `<div class="log-result">${state.lastMsg}</div>` : ''}
         <p class="scene-text">${node.text}</p>
+        <div class="timer-box" id="timerBox">
+          <div class="timer-head"><span>⏱ 남은 시간 · 15초 안에 선택</span><span class="timer-num" id="timerNum">${TIMER_SEC}</span></div>
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        </div>
         <div class="choices">
           ${node.choices.map((c, idx) => {
-            const needItem = c.req && !state.items.includes(c.req);
-            const hasReq = c.req && state.items.includes(c.req);
-            return `<button type="button" class="choice-btn ${hasReq?'req-met':''}" data-idx="${idx}" ${needItem?'disabled style="opacity:0.45;"':''}>
+            const reqs = reqListOf(c);
+            const hasReq = reqs.length > 0 && reqs.some(x => state.items.includes(x));
+            const locked = reqs.length > 0 && !hasReq;
+            const hint = locked ? `🔒 필요 아이템: ${reqs.join(' 또는 ')}` : `${hasReq ? '🔓 ' : ''}${c.hint}`;
+            return `<button type="button" class="choice-btn ${hasReq ? 'req-met' : ''} ${locked ? 'locked' : ''}" data-idx="${idx}" ${locked ? 'disabled' : ''}>
               <span>${c.label}</span>
-              <span class="choice-hint">${needItem ? `🔒 필요 아이템: ${c.req}` : c.hint}</span>
+              <span class="choice-hint">${hint}</span>
             </button>`;
           }).join('')}
         </div>
@@ -749,23 +1275,31 @@
       if (btn.disabled) return;
       btn.addEventListener('click', () => pickChoice(parseInt(btn.dataset.idx, 10)));
     });
+    playBgm();
+    startTimer(TIMER_SEC, handleTimeout);
+  }
+
+  function applyDelta(delta) {
+    if (!delta) return;
+    for (const [k, v] of Object.entries(delta)) {
+      state.stats[k] = clamp(state.stats[k] + v);
+    }
+  }
+  function isDead() {
+    return state.stats.hp <= 0 || state.stats.food <= 0 || state.stats.mental <= 0;
   }
 
   function pickChoice(idx) {
+    if (!state || state.screen !== 'play') return;
+    stopTimer();
     const r = ROUTES[state.key];
     const c = r.nodes[state.step].choices[idx];
-    if (c.delta) {
-      for (const [k, v] of Object.entries(c.delta)) {
-        state.stats[k] = clamp(state.stats[k] + v);
-      }
-    }
+    applyDelta(c.delta);
     if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
     state.lastMsg = c.msg;
 
     if (c.forceEnd) return renderEnding(c.forceEnd, c.msg);
-    if (state.stats.hp <= 0 || state.stats.food <= 0 || state.stats.mental <= 0) {
-      return renderEnding('dead', c.msg);
-    }
+    if (isDead()) return renderEnding('dead', c.msg);
     state.step += 1;
     if (state.step >= r.nodes.length) {
       return renderEnding(r.defaultEnd, c.msg);
@@ -773,9 +1307,23 @@
     renderStep();
   }
 
-  homeBtn.addEventListener('click', renderHome);
+  /* 0초 도달 → 자동 '망설임' 페널티 (안전 -10 · 멘탈 -10) */
+  function handleTimeout() {
+    if (!state || state.screen !== 'play') return;
+    const r = ROUTES[state.key];
+    applyDelta({ safe: -10, mental: -10 });
+    state.lastMsg = '⏳ 망설임! 망설이는 사이 유리문이 한 번 더 쿵 울렸다… (안전 -10 · 멘탈 -10)';
+    if (isDead()) return renderEnding('dead', state.lastMsg);
+    state.step += 1;
+    if (state.step >= r.nodes.length) {
+      return renderEnding(r.defaultEnd, state.lastMsg);
+    }
+    renderStep();
+  }
+
+  homeBtn.addEventListener('click', renderTitle);
   document.getElementById('dexBtn').addEventListener('click', renderDex);
-  renderHome();
+  renderTitle();
 })();
 </script>
 </body>
