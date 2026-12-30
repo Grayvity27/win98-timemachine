@@ -765,6 +765,49 @@
     animation: arBlink 1s ease-in-out infinite alternate;
   }
   @keyframes arBlink { from { opacity: .35; } to { opacity: 1; } }
+
+  /* ===== 🎬 풀화면 컷신 오버레이 (v13.0) — 9:16 세로 영상 · 순검정 배경 · object-fit: contain ===== */
+  .cutscene-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  .cutscene-overlay.show { display: flex; }
+  .cutscene-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100vw;
+    max-height: 100vh;
+    max-height: 100dvh;
+    object-fit: contain;
+    object-position: 50% 50%;
+    background: #000;
+  }
+  .cutscene-skip {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    z-index: 2;
+    border: 1px solid rgba(255,255,255,.32);
+    background: rgba(0,0,0,.55);
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .cutscene-skip:active { transform: scale(.96); }
 </style>
 </head>
 <body>
@@ -781,6 +824,12 @@
 </div>
 <audio id="sirenAudio" src="siren.mp3" preload="auto" loop></audio>
 <audio id="bgmAudio" src="bgm.mp3?v=127" preload="auto" loop></audio>
+
+<!-- 🎬 v13.0 풀화면 컷신 레이어 — 선택지의 cutscene 프로퍼티로 재생 (순검정 + 9:16 영상 contain + 우상단 건너뛰기) -->
+<div class="cutscene-overlay" id="cutsceneOverlay" aria-hidden="true" role="dialog" aria-label="컷신">
+  <video id="cutsceneVideo" class="cutscene-video" src="cutscene-lock-door.mp4?v=130" playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
+  <button type="button" class="cutscene-skip" id="cutsceneSkip" aria-label="컷신 건너뛰기">건너뛰기 ▸</button>
+</div>
 
 <script>
 (() => {
@@ -828,7 +877,7 @@
   };
 
   /* 🎨 v12.9 실사 물품 아이콘 (편의점 6종 · 256×256 JPEG q86) — 집·회사 루트는 기존 이모지 유지 */
-  const ITEM_ICON_V = '129';
+  const ITEM_ICON_V = '130';
   const itemIconSrc = (p) => `${p}?v=${ITEM_ICON_V}`;
   const STORE_ITEM_IMG = {
     '커터칼': 'icons/cutter.jpg',
@@ -855,7 +904,7 @@
       desc: '새벽 3시 20분. 온장고·삼김·생수는 넘치는데 앞은 통유리 자동문이고 셔터는 없다.',
       space: 'store-day1.gif?v=127',
       spaceAlt: '새벽 편의점 통유리문 앞에 모인 그림자들',
-      loadoutSpace: 'store-wide.jpg?v=129',
+      loadoutSpace: 'store-wide.jpg?v=130',
       loadoutSpaceAlt: '새벽 편의점 매장 전체 — 계산대·음료 냉장고·라면 매대·전자레인지·온수 구역',
       stats: { hp: 85, food: 90, safe: 35, mental: 55 },
       loadout: [
@@ -869,11 +918,11 @@
       nodes: [
         {
           place: 'DAY 1 · 03:20 · 편의점 카운터',
-          title: '재난문자 직후, 유리문 앞의 두 그림자',
+          title: '재난문자 직후, 텅 빈 유리문 밖',
           siren: true,
-          text: '폰이 미친 듯이 울린다. [긴급재난문자] "원인 불명 감염자 급증. 실내 대피." 파란 사이렌 너머 비틀거리는 남자가 통유리에 이마를 박은 채 문을 쾅쾅 두드린다 — 좀비다.\n그런데 그 뒤, 검은 우산을 든 여자가 눈도 깜빡이지 않고 안쪽을 들여다본다. 문도 두드리지 않는다. 자동문 위 「어서 오세요」 안내판만 깜빡인다.',
+          text: '폰이 미친 듯이 울린다. [긴급재난문자] \"원인 불명 감염자 급증. 실내 대피.\" 파란 사이렌만 깜빡일 뿐, 문밖 골목은 섬뜩할 만큼 조용하다. 아무도 없는 것 같다. 일단 자동문 안쪽 잠금장치를 내려야 하는데—',
           choices: [
-            { label: '🔒 자동문 안쪽 잠금장치부터 잠근다', hint: '안전 ↑↑ · 빠른 판단', delta: { safe: +22, mental: +4 }, msg: '딸깍! 아슬아슬하게 잠금장치를 걸었다. 좀비가 유리를 쾅 쳤지만 문은 열리지 않는다. 우산 여자는 여전히 조용히 서 있다. 말을 걸지 마라.' },
+            { label: '🔒 자동문 안쪽 잠금장치부터 잠근다', hint: '안전 ↑↑ · 빠른 판단', cutscene: 'cutscene-lock-door.mp4?v=130', delta: { safe: +22, mental: +4 }, msg: '딸깍! 아슬아슬하게 잠금장치를 걸었다. 좀비가 유리를 쾅 쳤지만 문은 열리지 않는다. 우산 여자는 여전히 조용히 서 있다. 말을 걸지 마라.' },
             { label: '🧊 진열대 음료 박스로 문 앞을 바리케이드한다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +26, hp: -10 }, msg: '땀 뻘뻘 흘리며 박스를 쌓았다. 유리를 미는 좀비의 손톱이 박스에 걸렸다. 이제 한동안은 버틴다!' },
             { label: '👋 "어서 오세요!" 문을 열어 맞이한다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -18, safe: -20 }, msg: '문이 열리자 우산 여자가 눈을 번뜩이며 웃었다. "…초대해 주셔서 감사합니다." 차가운 손이 목덜미를 스쳤다! 간신히 문을 닫았다.' },
             { label: '🔦 손전등으로 우산 여자의 얼굴을 비춘다', hint: '흡혈귀 식별 · 빛으로 격퇴', req: '손전등', delta: { safe: +12, mental: +8 }, msg: '빛줄기가 여자의 얼굴을 때리자 그녀는 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자 — 역시 흡혈귀다. 빛이 그녀를 쫓아낸다.' }
@@ -1129,7 +1178,7 @@
   window.addEventListener('pagehide', () => { pauseBgm(); stopSiren(); });
   window.addEventListener('beforeunload', () => { pauseBgm(); stopSiren(); });
   document.addEventListener('pointerdown', () => {
-    if (soundOn && state && state.screen && state.screen !== 'title') playBgm();
+    if (soundOn && state && state.screen && state.screen !== 'title' && state.screen !== 'cutscene') playBgm();
   }, { passive: true });
 
   soundBtn.addEventListener('click', () => {
@@ -1141,6 +1190,69 @@
       if (state && state.screen === 'play' && state.key && ROUTES[state.key].nodes[state.step]?.siren) startSirenLoop();
     }
   });
+
+  /* ===== 🎬 풀화면 컷신 오버레이 (v13.0) =====
+     선택지 객체에 cutscene: '파일.mp4?v=130' 프로퍼티만 달면 끝 — 클릭 즉시 풀화면으로 재생된다.
+     · 시작: 타이머 정지 + 사이렌 정지 + BGM 일시정지 → 컷신 자체 오디오만 100% 선명하게 (soundOn이면 음소거 해제)
+     · 종료: ended · 우상단 「건너뛰기 ▸」 · 안전 타임아웃 8초 → 오버레이 닫고 BGM 재개 → 원래 선택지 결과 적용 */
+  const CUTSCENE_TIMEOUT_MS = 8000;
+  const cutsceneOverlay = document.getElementById('cutsceneOverlay');
+  const cutsceneVideo = document.getElementById('cutsceneVideo');
+  const cutsceneSkipBtn = document.getElementById('cutsceneSkip');
+  const cutscene = { active: false, timer: null, onDone: null };
+
+  function closeCutscene(proceed) {
+    if (!cutscene.active) return;
+    cutscene.active = false;
+    if (cutscene.timer) { clearTimeout(cutscene.timer); cutscene.timer = null; }
+    const cb = cutscene.onDone; cutscene.onDone = null;
+    try { cutsceneVideo.pause(); } catch (e) {}
+    cutsceneOverlay.classList.remove('show');
+    cutsceneOverlay.setAttribute('aria-hidden', 'true');
+    if (proceed && soundOn && state && state.screen && state.screen !== 'title') playBgm();
+    if (cb) cb(!!proceed);
+  }
+
+  function playCutscene(src, onDone) {
+    if (cutscene.active) return;
+    cutscene.active = true;
+    cutscene.onDone = (proceed) => { if (typeof onDone === 'function') onDone(proceed); };
+
+    stopSiren();
+    pauseBgm();
+
+    const v = cutsceneVideo;
+    if (v.getAttribute('src') !== src) {
+      v.setAttribute('src', src);
+      try { v.load(); } catch (e) {}
+    } else {
+      try { v.currentTime = 0; } catch (e) {}
+    }
+    v.muted = !soundOn;
+    v.volume = 1;
+    cutsceneOverlay.classList.add('show');
+    cutsceneOverlay.setAttribute('aria-hidden', 'false');
+
+    const token = cutscene.onDone;
+    try {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {
+        /* 소리 있는 자동재생이 막히면 음소거로라도 재생 */
+        if (!cutscene.active || cutscene.onDone !== token) return;
+        v.muted = true;
+        try { const p2 = v.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e) {}
+      });
+    } catch (e) {}
+
+    cutscene.timer = setTimeout(() => closeCutscene(true), CUTSCENE_TIMEOUT_MS);
+  }
+
+  cutsceneVideo.addEventListener('ended', () => closeCutscene(true));
+  cutsceneVideo.addEventListener('error', () => {
+    /* 컷신 로드 실패 시에도 게임이 멈추지 않게 결과로 넘어간다 */
+    if (cutsceneVideo.error && cutscene.active) closeCutscene(true);
+  });
+  cutsceneSkipBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeCutscene(true); });
 
   function getDex() {
     try { return JSON.parse(localStorage.getItem(DEX_KEY) || '[]'); }
@@ -1161,7 +1273,7 @@
 
   /* ===== 타이틀 화면 (풀화면 배경 루프 영상) ===== */
   function renderTitle() {
-    stopTimer(); stopSiren(); pauseBgm(); state = null;
+    closeCutscene(false); stopTimer(); stopSiren(); pauseBgm(); state = null;
     state = { screen: 'title', key: null };
     topbar.style.display = 'none';
     updateDexBadge();
@@ -1213,7 +1325,7 @@
 
   /* ===== 루트 선택 ===== */
   function renderHome() {
-    stopTimer(); stopSiren(); state = null;
+    closeCutscene(false); stopTimer(); stopSiren(); state = null;
     state = { screen: 'home', key: null };
     topbar.style.display = 'flex';
     updateDexBadge();
@@ -1277,7 +1389,7 @@
   /* ===== 🎒 출발 물품 3개 선택 (Loadout Pick) ===== */
   let loadoutSel = [];
   function renderLoadout(key) {
-    stopTimer(); stopSiren();
+    closeCutscene(false); stopTimer(); stopSiren();
     state = { screen: 'loadout', key };
     loadoutSel = [];
     topbar.style.display = 'flex';
@@ -1450,7 +1562,7 @@
   }
 
   function renderDex() {
-    stopTimer(); stopSiren();
+    closeCutscene(false); stopTimer(); stopSiren();
     state = { screen: 'dex', key: null };
     topbar.style.display = 'flex';
     updateDexBadge();
@@ -1608,17 +1720,30 @@
     stopTimer();
     const r = ROUTES[state.key];
     const c = r.nodes[state.step].choices[idx];
-    applyDelta(c.delta);
-    if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
-    state.lastMsg = c.msg;
+    const applyChoice = () => {
+      applyDelta(c.delta);
+      if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
+      state.lastMsg = c.msg;
 
-    if (c.forceEnd) return renderEnding(c.forceEnd, c.msg);
-    if (isDead()) return renderEnding('dead', c.msg);
-    state.step += 1;
-    if (state.step >= r.nodes.length) {
-      return renderEnding(r.defaultEnd, c.msg);
+      if (c.forceEnd) return renderEnding(c.forceEnd, c.msg);
+      if (isDead()) return renderEnding('dead', c.msg);
+      state.step += 1;
+      if (state.step >= r.nodes.length) {
+        return renderEnding(r.defaultEnd, c.msg);
+      }
+      renderStep();
+    };
+    /* 🎬 cutscene 프로퍼티가 있으면 컷신이 끝난 뒤(또는 건너뛰기·타임아웃) 결과를 적용한다 */
+    if (c.cutscene) {
+      state.screen = 'cutscene';
+      playCutscene(c.cutscene, (proceed) => {
+        if (!proceed || !state || state.screen !== 'cutscene') return;
+        state.screen = 'play';
+        applyChoice();
+      });
+      return;
     }
-    renderStep();
+    applyChoice();
   }
 
   /* 0초 도달 → 자동 '망설임' 페널티 (안전 -10 · 멘탈 -10) */
