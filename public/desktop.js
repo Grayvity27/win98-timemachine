@@ -1897,7 +1897,7 @@ window.Pichonkun = {
 /* ---------- 🧛 이방인 (v12.8): 바탕화면 내장 Win98 창 (iframe) ----------
    - 최소화(_)는 창만 숨기고 iframe은 그대로 둔다 → 게임 상태·사이렌 소리 유지
    - 닫기(✕)·시스템 종료는 iframe을 about:blank로 비워 소리를 바로 끊는다 */
-const APOCALYPSE_EMBED_SRC = "/apocalypse/index.html?v=128";
+const APOCALYPSE_EMBED_SRC = "/apocalypse/index.html?v=129";
 function mountApocalypseFrame() {
   const f = $("apocalypseFrame"); if (!f) return;
   if (f.dataset.loaded === "1" && f.getAttribute("src") === APOCALYPSE_EMBED_SRC) return;
