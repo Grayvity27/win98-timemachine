@@ -1976,6 +1976,7 @@ function handleOpen(name) {
   else if (name === "archery") { if (window.Archery) window.Archery.open(); }
   else if (name === "pichonkun") openPichonkun();
   else if (name === "apocalypse") openApocalypse();
+  else if (name === "foodmap") { window.location.href = "/foodmap/?v=3"; }
   else if (name === "random") { openIeWindow(); if (PRESETS.length) openPreset(PRESETS[Math.floor(Math.random() * PRESETS.length)]); }
   else if (name === "trash") { openRecycleWindow(); }
   else if (name === "podoshop") { if (window.PodoShop) window.PodoShop.open(); }
