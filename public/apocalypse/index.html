@@ -808,6 +808,124 @@
     backdrop-filter: blur(4px);
   }
   .cutscene-skip:active { transform: scale(.96); }
+
+  /* ===== 🎲 v13.1 확률/성공률 배지 (스포일러 힌트 제거) ===== */
+  .choice-btn { gap: 6px; }
+  .choice-badge {
+    display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.01em;
+    padding: 3px 9px; border-radius: 999px; line-height: 1.35;
+    white-space: nowrap;
+  }
+  .choice-badge.b-good   { color: #6ee7b7; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.38); }
+  .choice-badge.b-mid    { color: #fcd34d; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.38); }
+  .choice-badge.b-bad    { color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.42); }
+  .choice-badge.b-req    { color: #67e8f9; background: rgba(6,182,212,0.16); border: 1px solid rgba(6,182,212,0.5); }
+  .choice-badge.b-locked { color: var(--muted); background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
+  .choice-badge.b-danger {
+    color: #fecdd3;
+    background: linear-gradient(90deg, rgba(127,29,29,0.42), rgba(88,28,135,0.42));
+    border: 1px solid rgba(244,63,94,0.5);
+    box-shadow: 0 0 12px rgba(244,63,94,0.14);
+  }
+
+  /* ===== 🎲 v13.1 주사위·확률 판정 오버레이 (#rollOverlay · 0.65초 굴림 → 결과) ===== */
+  .roll-overlay {
+    position: fixed; inset: 0; z-index: 130;
+    display: none; align-items: center; justify-content: center;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    background: rgba(4,5,8,0.80);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    touch-action: manipulation;
+  }
+  .roll-overlay.show { display: flex; }
+  .roll-card {
+    width: 100%; max-width: 340px;
+    border-radius: 22px; padding: 22px 20px 18px;
+    background: linear-gradient(160deg, #1a1d26, #0d0f14);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.03);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    animation: rollPop .22s cubic-bezier(.2,.9,.3,1.2);
+    text-align: center;
+  }
+  @keyframes rollPop { from { transform: scale(.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .roll-kicker {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--amber);
+  }
+  .roll-dice {
+    width: 96px; height: 96px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: #10131a;
+    border: 2px solid rgba(245,158,11,0.55);
+    box-shadow: 0 0 26px rgba(245,158,11,0.2), inset 0 0 18px rgba(245,158,11,0.08);
+    flex-shrink: 0;
+  }
+  .roll-dice-num {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 42px; font-weight: 900; line-height: 1;
+    color: #fef3c7; font-variant-numeric: tabular-nums;
+  }
+  .roll-dice.tick { animation: rollShake .07s linear; }
+  @keyframes rollShake {
+    0% { transform: rotate(-5deg) scale(1.04); }
+    50% { transform: rotate(4deg) scale(.97); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+  .roll-verdict {
+    font-size: 23px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.25;
+    color: #fcd34d;
+  }
+  .roll-card.reveal .roll-verdict { animation: verdictPop .26s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes verdictPop { from { transform: scale(.7); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+  .roll-card.crit .roll-verdict { color: #fde68a; text-shadow: 0 0 18px rgba(251,191,36,0.75); }
+  .roll-card.crit .roll-dice { border-color: #fbbf24; box-shadow: 0 0 36px rgba(251,191,36,0.6); }
+  .roll-card.crit .roll-dice-num { color: #fef08a; }
+  .roll-card.ok .roll-verdict { color: #6ee7b7; }
+  .roll-card.ok .roll-dice { border-color: rgba(16,185,129,0.65); box-shadow: 0 0 28px rgba(16,185,129,0.32); }
+  .roll-card.ok .roll-dice-num { color: #a7f3d0; }
+  .roll-card.fail .roll-verdict { color: #f87171; }
+  .roll-card.fail .roll-dice { border-color: rgba(239,68,68,0.75); box-shadow: 0 0 30px rgba(239,68,68,0.42); }
+  .roll-card.fail .roll-dice-num { color: #fca5a5; }
+  .roll-card.trap .roll-kicker { color: #fda4af; }
+  .roll-card.trap .roll-dice { border-color: rgba(244,63,94,0.72); box-shadow: 0 0 30px rgba(244,63,94,0.45); }
+  .roll-card.trap .roll-verdict { color: #fb7185; text-shadow: 0 0 16px rgba(244,63,94,0.55); }
+  .roll-bar {
+    position: relative; width: 100%; height: 8px; border-radius: 999px;
+    background: #262a35; margin: 2px 0 2px;
+  }
+  .roll-bar-fill {
+    height: 100%; width: 0%; border-radius: 999px; background: #94a3b8;
+    transition: width .07s linear;
+  }
+  .roll-bar-fill.ok { background: linear-gradient(90deg, #059669, #34d399); }
+  .roll-bar-fill.crit { background: linear-gradient(90deg, #f59e0b, #fde047); }
+  .roll-bar-fill.fail { background: linear-gradient(90deg, #991b1b, #f87171); }
+  .roll-bar-mark {
+    position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px;
+    background: #f8fafc; opacity: 0.82; border-radius: 2px;
+  }
+  .roll-msg {
+    font-size: 13px; line-height: 1.6; color: #e5e7eb; text-align: left;
+    width: 100%; white-space: pre-line;
+  }
+  .roll-msg:empty { display: none; }
+  .roll-delta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .roll-delta:empty { display: none; }
+  .roll-chip {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+  }
+  .roll-chip.plus { color: #6ee7b7; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.42); }
+  .roll-chip.minus { color: #fca5a5; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.48); }
+  .roll-continue {
+    width: 100%; margin-top: 4px; padding: 12px; border: none; border-radius: 14px;
+    background: linear-gradient(180deg, #fbbf24, #f59e0b);
+    color: #17110a; font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+  .roll-continue:active { transform: scale(0.98); }
 </style>
 </head>
 <body>
@@ -827,8 +945,21 @@
 
 <!-- 🎬 v13.0 풀화면 컷신 레이어 — 선택지의 cutscene 프로퍼티로 재생 (순검정 + 9:16 영상 contain + 우상단 건너뛰기) -->
 <div class="cutscene-overlay" id="cutsceneOverlay" aria-hidden="true" role="dialog" aria-label="컷신">
-  <video id="cutsceneVideo" class="cutscene-video" src="cutscene-lock-door.mp4?v=130" playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
+  <video id="cutsceneVideo" class="cutscene-video" src="cutscene-lock-door.mp4?v=131" playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>
   <button type="button" class="cutscene-skip" id="cutsceneSkip" aria-label="컷신 건너뛰기">건너뛰기 ▸</button>
+</div>
+
+<!-- 🎲 v13.1 주사위·확률 판정 오버레이 — 선택 직후(컷신이 있으면 컷신 끝난 뒤) 0.65초 굴림 → ✨대성공 / ✅성공 / 💀실패 / 초대 트랩 -->
+<div class="roll-overlay" id="rollOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="주사위 판정">
+  <div class="roll-card" id="rollCard">
+    <div class="roll-kicker" id="rollKicker">🎲 운명의 주사위</div>
+    <div class="roll-dice" id="rollDice"><span class="roll-dice-num" id="rollDiceNum">--</span></div>
+    <div class="roll-verdict" id="rollVerdict">주사위가 굴러간다…</div>
+    <div class="roll-bar"><div class="roll-bar-fill" id="rollBarFill"></div><div class="roll-bar-mark" id="rollBarMark"></div></div>
+    <div class="roll-msg" id="rollMsg"></div>
+    <div class="roll-delta" id="rollDelta"></div>
+    <button type="button" class="roll-continue" id="rollContinue">계속하기 ▸</button>
+  </div>
 </div>
 
 <script>
@@ -838,29 +969,29 @@
   const LOADOUT_TIMER_SEC = 20;
 
   const ENDINGS = {
-    store_fortress: {
+    death_hp: {
       code: 'END 01',
-      cls: 'end-good',
-      title: '야간 점장님, 살아남다',
-      desc: '편의점 유리문을 판자와 테이프로 완벽히 막고, 온장고 캔커피로 생존자들과 거래망을 열었다. 5일 뒤 구조대가 도착했을 때 동네 유일한 거점의 주인이 되어 있었다.'
+      cls: 'end-bad',
+      title: '몸이 먼저 무너졌다',
+      desc: '체력이 0이 됐다. 굶거나 다치거나, 버틸 힘이 완전히 떨어졌다. 다음 판엔 실패가 겹치지 않게 가방 물품과 안전한 선택을 챙겨 보자.'
     },
-    home_survivor: {
+    death_safe: {
       code: 'END 02',
-      cls: 'end-good',
-      title: '고립의 달인',
-      desc: '텅 빈 냉장고에서 시작해 발품을 팔아 버텼다. 초대하지 않고, 문을 열지 않았고, 빛과 마늘로 문밖의 것을 물리쳤다. 체력도 멘탈도 멀쩡한 채로 구조 방송을 들었다.'
+      cls: 'end-bad',
+      title: '문이 열렸다',
+      desc: '안전이 0이 됐다. 문이 뚫렸고, 밖의 것들이 안으로 들어왔다. 잠금·바리케이드·빛으로 문을 먼저 지켰어야 했다.'
     },
-    company_roof: {
+    death_mental: {
       code: 'END 03',
-      cls: 'end-good',
-      title: '옥상 비상 탈출',
-      desc: '분전반과 비상발전기를 살려 옥상 조명을 켰다. 헬기가 어둠 속에서 유일하게 빛나는 당신의 빌딩을 정확히 발견했다.'
+      cls: 'end-bad',
+      title: '이성이 놓았다',
+      desc: '멘탈이 바닥났다. 두려움에 손이 떨리고 발이 떨어지지 않았다. 결국 그 자리에서 주저앉고 말았다.'
     },
-    company_crew: {
+    invite_trap: {
       code: 'END 04',
-      cls: 'end-good',
-      title: '최후의 회식',
-      desc: '눈치싸움을 이겨내고 살아남은 동료들과 탕비실 믹스커피로 건배했다. 혼자였으면 절대 못 넘겼을 5일이었다.'
+      cls: 'end-bad',
+      title: '초대의 가가',
+      desc: '"…초대해 주셔서 감사합니다." 초대는 흡혈귀에게 건네는 출입증이었다. 문이 열린 순간, 당신은 더 이상 문 안쪽에 없었다.'
     },
     hidden_signal: {
       code: 'END 05 · HIDDEN',
@@ -868,16 +999,34 @@
       title: '세 루트의 교차점',
       desc: '구조 신호를 따라가자 다른 생존자 둘이 나타났다. 한 명은 편의점 앞치마를, 한 명은 회사 사원증을 목에 걸고 있었다. "…우리 같은 날 망했네요?" 세 가지 출발점이 하나의 불빛 아래 모였다.'
     },
-    dead: {
+    store_fortress: {
       code: 'END 06',
-      cls: 'end-bad',
-      title: '아, 이게 아닌데…',
-      desc: '버틸 힘이 다 떨어졌다. 다음 판엔 물건 3개를 잘 챙기거나, 망설임과 초대를 한 번만 줄여 보자.'
+      cls: 'end-good',
+      title: '야간 점장님, 살아남다',
+      desc: '편의점 유리문을 판자와 테이프로 완벽히 막고, 온장고 캔커피로 생존자들과 거래망을 열었다. 5일 뒤 구조대가 도착했을 때 동네 유일한 거점의 주인이 되어 있었다.'
+    },
+    home_survivor: {
+      code: 'END 07',
+      cls: 'end-good',
+      title: '고립의 달인',
+      desc: '텅 빈 냉장고에서 시작해 발품을 팔아 버텼다. 초대하지 않고, 문을 열지 않았고, 빛과 마늘로 문밖의 것을 물리쳤다. 체력도 멘탈도 멀쩡한 채로 구조 방송을 들었다.'
+    },
+    company_roof: {
+      code: 'END 08',
+      cls: 'end-good',
+      title: '옥상 비상 탈출',
+      desc: '분전반과 비상발전기를 살려 옥상 조명을 켰다. 헬기가 어둠 속에서 유일하게 빛나는 당신의 빌딩을 정확히 발견했다.'
+    },
+    company_crew: {
+      code: 'END 09',
+      cls: 'end-good',
+      title: '최후의 회식',
+      desc: '눈치싸움을 이겨내고 살아남은 동료들과 탕비실 믹스커피로 건배했다. 혼자였으면 절대 못 넘겼을 5일이었다.'
     }
   };
 
   /* 🎨 v12.9 실사 물품 아이콘 (편의점 6종 · 256×256 JPEG q86) — 집·회사 루트는 기존 이모지 유지 */
-  const ITEM_ICON_V = '130';
+  const ITEM_ICON_V = '131';
   const itemIconSrc = (p) => `${p}?v=${ITEM_ICON_V}`;
   const STORE_ITEM_IMG = {
     '커터칼': 'icons/cutter.jpg',
@@ -904,7 +1053,7 @@
       desc: '새벽 3시 20분. 온장고·삼김·생수는 넘치는데 앞은 통유리 자동문이고 셔터는 없다.',
       space: 'store-day1.gif?v=127',
       spaceAlt: '새벽 편의점 통유리문 앞에 모인 그림자들',
-      loadoutSpace: 'store-wide.jpg?v=130',
+      loadoutSpace: 'store-wide.jpg?v=131',
       loadoutSpaceAlt: '새벽 편의점 매장 전체 — 계산대·음료 냉장고·라면 매대·전자레인지·온수 구역',
       stats: { hp: 85, food: 90, safe: 35, mental: 55 },
       loadout: [
@@ -922,10 +1071,10 @@
           siren: true,
           text: '폰이 미친 듯이 울린다. [긴급재난문자] \"원인 불명 감염자 급증. 실내 대피.\" 파란 사이렌만 깜빡일 뿐, 문밖 골목은 섬뜩할 만큼 조용하다. 아무도 없는 것 같다. 일단 자동문 안쪽 잠금장치를 내려야 하는데—',
           choices: [
-            { label: '🔒 자동문 안쪽 잠금장치부터 잠근다', hint: '안전 ↑↑ · 빠른 판단', cutscene: 'cutscene-lock-door.mp4?v=130', delta: { safe: +22, mental: +4 }, msg: '딸깍! 아슬아슬하게 잠금장치를 걸었다. 좀비가 유리를 쾅 쳤지만 문은 열리지 않는다. 우산 여자는 여전히 조용히 서 있다. 말을 걸지 마라.' },
-            { label: '🧊 진열대 음료 박스로 문 앞을 바리케이드한다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +26, hp: -10 }, msg: '땀 뻘뻘 흘리며 박스를 쌓았다. 유리를 미는 좀비의 손톱이 박스에 걸렸다. 이제 한동안은 버틴다!' },
-            { label: '👋 "어서 오세요!" 문을 열어 맞이한다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -18, safe: -20 }, msg: '문이 열리자 우산 여자가 눈을 번뜩이며 웃었다. "…초대해 주셔서 감사합니다." 차가운 손이 목덜미를 스쳤다! 간신히 문을 닫았다.' },
-            { label: '🔦 손전등으로 우산 여자의 얼굴을 비춘다', hint: '흡혈귀 식별 · 빛으로 격퇴', req: '손전등', delta: { safe: +12, mental: +8 }, msg: '빛줄기가 여자의 얼굴을 때리자 그녀는 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자 — 역시 흡혈귀다. 빛이 그녀를 쫓아낸다.' }
+            { label: "🔒 자동문 안쪽 잠금장치부터 잠근다", p: 80, cutscene: "cutscene-lock-door.mp4?v=131", delta: { safe: +22, mental: +4 }, failDelta: { safe: -24, mental: -8 }, msg: "딸깍! 아슬아슬하게 잠금장치를 걸었다. 좀비가 유리를 쾅 쳤지만 문은 열리지 않는다. 우산 여자는 여전히 조용히 서 있다. 말을 걸지 마라.", failMsg: "딸깍— 걸린 줄 알았던 잠금장치가 헐겁게 흔들렸다! 유리문이 삐걱거리며 안쪽으로 밀려 들어온다. (안전 -24 · 멘탈 -8)", crit: "완벽한 잠금! 자동문이 강철처럼 버텼다. 문밖 그림자가 유리를 톡톡 치다가 혀를 차고 물러난다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🧊 진열대 음료 박스로 문 앞을 바리케이드한다", p: 80, delta: { safe: +26, hp: -10 }, failDelta: { safe: -22, hp: -10 }, msg: "땀 뻘뻘 흘리며 박스를 쌓았다. 유리를 미는 좀비의 손톱이 박스에 걸렸다. 이제 한동안은 버틴다!", failMsg: "박스를 쌓다 무너뜨렸다! 캔이 와르르 쏟아지고, 문틈으로 마른 손가락이 파고들었다. (안전 -22 · 체력 -10)", crit: "박스를 성벽처럼 쌓아 올렸다! 유리문 앞에 작은 요새가 섰다.", critDelta: { safe: +10, hp: +4 } },
+            { label: "👋 \"어서 오세요!\" 문을 열어 맞이한다", trap: true, msg: "\"…초대해 주셔서 감사합니다.\" 문을 열자 우산 여자가 눈을 번뜩이며 들어왔다. 차가운 손이 목덜미를 감쌌고— 천장 조명이 새까맣게 꺼졌다." },
+            { label: "🔦 손전등으로 어둠 속 유리문 너머를 비춘다", p: 90, req: "손전등", delta: { safe: +12, mental: +8 }, failDelta: { mental: -18, safe: -10 }, msg: "빛줄기가 여자의 얼굴을 때리자 그녀는 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자 — 역시 흡혈귀다. 빛이 그녀를 쫓아낸다.", failMsg: "손전등이 깜빡이다 꺼졌다. 어둠 속에서 젖은 우산 끝이 유리를 톡, 두드린다. (멘탈 -18 · 안전 -10)", crit: "빛줄기가 어둠을 찢자 유리문 너머 검은 우산이 부러질 듯 비틀리며 물러났다!", critDelta: { safe: +8, mental: +6 } },
           ]
         },
         {
@@ -933,10 +1082,10 @@
           title: '갑자기 정전, 어둠 속의 정중한 목소리',
           text: '가로등이 한 번에 나갔다. 온장고 불빛도 꺼지고, 유리문 너머에서 손톱이 유리를 긁는 소리와 함께 낮은 목소리가 들린다.\n"…비를 피하게 문 좀 열어 주시겠어요?"\n목소리는 또렷하고 공손하다. 좀비는 말을 못 한다. 저건 사람일까, 아니면 —',
           choices: [
-            { label: '🔦 비상등을 켜고 문밖을 비춘다', hint: '안전 ↑ · 흡혈귀 식별', delta: { safe: +15, mental: +4 }, msg: '하얀 빛을 받은 여자가 인사하듯 고개를 숙였다. 창백한 얼굴과 입술 끝의 붉은 기운이 보인다. 흡혈귀다. 문을 두드리지도 않고, 그냥 서서 기다린다.' },
-            { label: '🍜 문틈으로 마늘라면 국물을 뿌린다', hint: '마늘로 흡혈귀 격퇴', req: '마늘라면', delta: { safe: +18, mental: +10 }, msg: '진한 마늘 향이 퍼지자 문밖의 그림자가 얼굴을 찡그리며 물러났다. "…역겨운 냄새." 한 마디를 남기고 사라졌다!' },
-            { label: '📦 창고 깊숙이 숨어 숨을 죽인다', hint: '식량 -10 · 안전 ↑↑', delta: { food: -10, safe: +14, mental: -5 }, msg: '창고 문틈으로 숨을 죽였다. 발소리가 유리문 앞에서 한참을 머물다가 사라졌다.' },
-            { label: '🗣️ "들어오세요" 하고 문을 열어 준다', hint: '초대 금지! · 즉각 위험', delta: { hp: -32, mental: -16 }, msg: '"초대 감사합니다." 문틈으로 검은 우산이 쏙 들어왔다… 간신히 문을 걸어 잠그고 뒤로 물러났다.' }
+            { label: "🔦 비상등을 켜고 문밖을 비춘다", p: 65, delta: { safe: +15, mental: +4 }, failDelta: { safe: -20, mental: -12 }, msg: "하얀 빛을 받은 여자가 인사하듯 고개를 숙였다. 창백한 얼굴과 입술 끝의 붉은 기운이 보인다. 흡혈귀다. 문을 두드리지도 않고, 그냥 서서 기다린다.", failMsg: "비상등 스위치가 뻑뻑하게 걸려 켜지지 않았다! 어둠 속에서 목소리가 한 뼘 가까워진다. (안전 -20 · 멘탈 -12)", crit: "비상등이 번쩍이며 어둠을 갈랐다! 문밖의 창백한 얼굴이 고개를 숙이며 물러났다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🍜 문틈으로 마늘라면 국물을 뿌린다", p: 90, req: "마늘라면", delta: { safe: +18, mental: +10 }, failDelta: { mental: -18, safe: -10 }, msg: "진한 마늘 향이 퍼지자 문밖의 그림자가 얼굴을 찡그리며 물러났다. \"…역겨운 냄새.\" 한 마디를 남기고 사라졌다!", failMsg: "국물이 문틈이 아니라 내 신발에 쏟아졌다! 매운 김에 눈이 막힌 사이, 문밖에서 낮은 웃음소리. (멘탈 -18 · 안전 -10)", crit: "진한 마늘 김이 문틈을 파고들었다! \"…커억.\" 숨 막히는 소리와 함께 발소리가 멀어졌다!", critDelta: { safe: +8, mental: +8 } },
+            { label: "📦 창고 깊숙이 숨어 숨을 죽인다", p: 75, delta: { food: -10, safe: +14, mental: -5 }, failDelta: { safe: -22, mental: -12 }, msg: "창고 문틈으로 숨을 죽였다. 발소리가 유리문 앞에서 한참을 머물다가 사라졌다.", failMsg: "창고 문이 삐걱— 소리를 냈다. 발소리가 뚝 멈추고, 문틈으로 시선이 들어온다. (안전 -22 · 멘탈 -12)", crit: "숨을 완벽히 지웠다. 발소리가 문 앞에 닿았다가, 아쉬운 듯 돌아섰다.", critDelta: { safe: +10, mental: +6 } },
+            { label: "🗣️ \"들어오세요\" 하고 문을 열어 준다", trap: true, msg: "\"초대 감사합니다.\" 문틈으로 검은 우산이 쏙 들어왔고, 어둠 속에서 붉은 눈이 번쩍였다. \"…따뜻한 피 냄새가 나네요.\"" },
           ]
         },
         {
@@ -944,10 +1093,10 @@
           title: '철물점 사장님, 그리고 골목의 검은 우산',
           text: '비가 그친 저녁. 철물점 사장님이 판자와 못을 들고 왔다. "물 3병이랑 라면만 주면, 유리문을 판자로 막아 줄게!"\n그런데 그 뒤편 골목, 검은 우산이 보인다. 멀리서 좀비 떼가 몰려오는 발소리도 점점 가까워진다.',
           choices: [
-            { label: '🤝 거래한다 (물·라면 내주고 판자 획득)', hint: '식량 -25 · 안전 ↑↑↑', delta: { food: -25, safe: +26, mental: +10 }, msg: '통유리 절반이 판자로 단단히 막혔다! 동네에서 제일 튼튼한 요새가 됐다. 우산 여자는 판자 틈만 빼꼼히 들여다본다.' },
-            { label: '🩹 판자 틈새를 청테이프로 빈틈없이 봉한다', hint: '안전 ↑↑↑ · 좀비·흡혈귀 모두 차단', req: '청테이프', delta: { safe: +22, food: -12, mental: +6 }, msg: '판자와 유리 가장자리를 청테이프로 칭칭 감았다. 좀비가 아무리 밀어도 문은 끄떡없다! 이제 틈새로 손가락 하나 못 들어온다.' },
-            { label: '🗡️ 문틈으로 들어오는 좀비 손가락을 커터칼로 베어 낸다', hint: '좀비 격퇴 · 안전 ↑↑', req: '커터칼', delta: { safe: +16, mental: -6 }, msg: '철컥! 커터칼이 문틈에 걸린 좀비의 손을 베었다. 비명도 못 지르고 손을 움켜쥐며 물러난다. 틈새는 단단히 잠겼다.' },
-            { label: '☕ 캔커피를 건네며 사장님과 정보만 교환한다', hint: '식량 -10 · 무전기 획득', req: '온장고 캔커피', delta: { food: -10, safe: +12, mental: +15 }, addItem: '무전기', msg: '따뜻한 캔커피에 사장님의 경계가 풀렸다. 그가 구조대 주파수가 잡히는 무전기를 쥐여 주고 갔다!' }
+            { label: "🤝 거래한다 (물·라면 내주고 판자 획득)", p: 70, delta: { food: -25, safe: +26, mental: +10 }, failDelta: { safe: -24, mental: -12 }, msg: "통유리 절반이 판자로 단단히 막혔다! 동네에서 제일 튼튼한 요새가 됐다. 우산 여자는 판자 틈만 빼꼼히 들여다본다.", failMsg: "사장님과 언쟁이 붙는 사이 좀비 떼가 유리문을 들이받았다! 판자는커녕 문틈이 벌어졌다. (안전 -24 · 멘탈 -12)", crit: "사장님이 판자를 두 장이나 얹어 줬다! 유리문 절반이 통째로 막혔다.", critDelta: { safe: +10, mental: +6 } },
+            { label: "🩹 판자 틈새를 청테이프로 빈틈없이 봉한다", p: 90, req: "청테이프", delta: { safe: +22, food: -12, mental: +6 }, failDelta: { safe: -22, mental: -10 }, msg: "판자와 유리 가장자리를 청테이프로 칭칭 감았다. 좀비가 아무리 밀어도 문은 끄떡없다! 이제 틈새로 손가락 하나 못 들어온다.", failMsg: "테이프가 젖은 판자에 붙지 않아 자꾸 떨어졌다. 그 틈으로 손톱이 파고든다! (안전 -22 · 멘탈 -10)", crit: "청테이프를 사선으로 X자까지 감았다! 틈새 제로— 손가락 하나 못 들어온다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🗡️ 문틈으로 들어오는 좀비 손가락을 커터칼로 베어 낸다", p: 90, req: "커터칼", delta: { safe: +16, mental: -6 }, failDelta: { hp: -22, safe: -12 }, msg: "철컥! 커터칼이 문틈에 걸린 좀비의 손을 베었다. 비명도 못 지르고 손을 움켜쥐며 물러난다. 틈새는 단단히 잠겼다.", failMsg: "커터칼 날이 접히며 내 손등을 그었다! 좀비의 손이 문고리까지 닿는다. (체력 -22 · 안전 -12)", crit: "철컥! 정확히 손목을 베어 냈다. 좀비 무리가 비명에 흩어졌다.", critDelta: { safe: +8, mental: +4 } },
+            { label: "☕ 캔커피를 건네며 사장님과 정보만 교환한다", p: 90, req: "온장고 캔커피", addItem: "무전기", delta: { food: -10, safe: +12, mental: +15 }, failDelta: { mental: -18, safe: -6 }, msg: "따뜻한 캔커피에 사장님의 경계가 풀렸다. 그가 구조대 주파수가 잡히는 무전기를 쥐여 주고 갔다!", failMsg: "사장님은 캔커피를 쳐다보지도 않았다. \"…이런 때는 정보도 못 믿지.\" 그냥 돌아가 버렸다. (멘탈 -18 · 안전 -6)", crit: "사장님이 캔커피를 받고 안도했다. 무전기까지 쥐여 주며 \"살아남으세요\" 하고 떠났다.", critDelta: { mental: +8, safe: +6 } },
           ]
         },
         {
@@ -955,9 +1104,9 @@
           title: '새벽의 노크, 마지막 밤',
           text: '내일이면 재난 5일째. 지쳐 쓰러지기 직전인데, 창고 밖에서 누군가 조용히 세 번 두드린다. "…안에 계시죠? 문 좀 열어 주세요."\n동시에 유리문 쪽에서 좀비가 판자를 쾅쾅 밀어대는 소리가 들린다.',
           choices: [
-            { label: '🔇 절대 대답하지 않고 문 앞만 지킨다', hint: '안전 ↑ · 체력 -10', delta: { safe: +15, hp: -10 }, msg: '숨을 죽이고 긴 밤을 버텼다. 새벽이 밝자 노크 소리도, 판자를 미는 소리도 사라져 있었다.' },
-            { label: '📡 살려 둔 전원으로 구조 신호를 잡는다', hint: '보조배터리 또는 무전기 보유 · 히든 엔딩!', req: ['보조배터리', '무전기'], delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '지지직… "거기 편의점이죠? 바로 앞이에요!" 잡음 너머 익숙한 목소리. 서로 다른 곳에서 출발한 생존자 셋이 마침내 만난다.' },
-            { label: '🍜 남은 라면을 끓여 체력을 채운다', hint: '식량 -15 · 체력 ↑↑', delta: { food: -15, hp: +20, mental: +10 }, msg: '마지막 한 끼가 몸에 퍼진다. 내일 버틸 힘은 충분하다. 노크 소리는 새벽이 밝기 전에 멈췄다.' }
+            { label: "🔇 절대 대답하지 않고 문 앞만 지킨다", p: 70, delta: { safe: +15, hp: -10 }, failDelta: { hp: -22, safe: -18 }, msg: "숨을 죽이고 긴 밤을 버텼다. 새벽이 밝자 노크 소리도, 판자를 미는 소리도 사라져 있었다.", failMsg: "한 시간을 버티다 판자가 삐걱— 문틈으로 차가운 손이 파고들었다! 온 힘으로 판자를 밀어붙여 겨우 새벽을 맞았다. (체력 -22 · 안전 -18)", crit: "숨을 고르고 문을 꽉 붙잡았다. 노크는 새벽 전에 지쳐 사라졌다.", critDelta: { hp: +6, safe: +8 } },
+            { label: "📡 살려 둔 전원으로 구조 신호를 잡는다", p: 100, req: ['보조배터리', '무전기'], forceEnd: "hidden_signal", delta: { mental: +20, safe: +15 }, msg: "지지직… \"거기 편의점이죠? 바로 앞이에요!\" 잡음 너머 익숙한 목소리. 서로 다른 곳에서 출발한 생존자 셋이 마침내 만난다.", crit: "전파가 도시의 세 지점을 한 번에 이었다! \"다들 들려요?\" 세 목소리가 겹쳤다.", critDelta: { mental: +6, safe: +5 } },
+            { label: "🍜 남은 라면을 끓여 체력을 채운다", p: 80, delta: { food: -15, hp: +20, mental: +10 }, failDelta: { hp: -20, mental: -10 }, msg: "마지막 한 끼가 몸에 퍼진다. 내일 버틸 힘은 충분하다. 노크 소리는 새벽이 밝기 전에 멈췄다.", failMsg: "뜨거운 물을 쏟아 손등을 델였다. 끓인 라면도 엎어졌다— 겨우 남은 한 숟갈로 밤을 버텼다. (체력 -20 · 멘탈 -10)", crit: "라면 한 사발이 온몸을 덥혔다! 지친 몸에 열기가 가득 차오른다.", critDelta: { hp: +10, mental: +6 } },
           ]
         }
       ],
@@ -986,10 +1135,10 @@
           title: '단톡방이 폭주한다, 현관 인터폰이 울린다',
           text: '창밖에서 사이렌이 겹쳐 들린다. 아직 전기와 물은 나온다. 냉장고를 열어 보니… 참 조촐하다. 생수 반 병, 계란 한 알.\n그때 현관 인터폰 화면이 지직거리며 켜진다. 낯선 남자가 카메라를 뚫어지게 보며 입을 뗀다. "…문 좀 열어 주세요." 그 뒤 복도에서 쿵, 쿵— 무언가가 문을 밀어대는 소리도 들린다.',
           choices: [
-            { label: '🛁 욕조·페트병에 물부터 가득 받는다', hint: '식량 ↑↑ · 시간 소모', delta: { food: +25, mental: +5 }, msg: '역시 생존의 기본은 물! 당장 5일은 버틸 수 있게 됐다. 쿵, 쿵— 현관문이 흔들리지만 잠금장치는 멀쩡하다.' },
-            { label: '🪞 인터폰·문틈에 휴대용 거울을 비춘다', hint: '흡혈귀 식별 · 거울로 격퇴', req: '휴대용 거울', delta: { safe: +12, mental: +6 }, msg: '거울에 비친 남자의 얼굴 — 창백하고 눈동자가 붉다. 흡혈귀다! 그가 제 모습을 못 견디고 고개를 돌리자 인터폰 화면이 뚝 꺼졌다.' },
-            { label: '🚪 인터폰 너머 "들어오세요" 하고 잠금을 푼다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -18, safe: -22 }, msg: '문이 열리자마자 남자가 눈을 번뜩이며 들어왔다. "…초대 감사합니다." 간신히 문을 닫고 등으로 문을 막았다! 복도에선 좀비가 계속 문을 밀어댄다.' },
-            { label: '📦 신발장을 문 안쪽에 밀어 두고 숨죽인다', hint: '안전 ↑ · 변화 없음', delta: { safe: +8, mental: -4 }, msg: '신발장을 현관문에 바짝 붙였다. 쿵, 쿵— 문이 울리지만 버틴다. 인터폰 너머 남자는 한참을 서 있다가 사라졌다.' }
+            { label: "🛁 욕조·페트병에 물부터 가득 받는다", p: 80, delta: { food: +25, mental: +5 }, failDelta: { mental: -18, food: -8 }, msg: "역시 생존의 기본은 물! 당장 5일은 버틸 수 있게 됐다. 쿵, 쿵— 현관문이 흔들리지만 잠금장치는 멀쩡하다.", failMsg: "수압이 뚝 떨어지며 흙탕물만 흘러나왔다. 곧 단수다— 냄비에 겨우 한 웅큼. (멘탈 -18 · 식량 -8)", crit: "냄비·욕조·페트병까지 물이 흘러넘쳤다! 5일은 든든하다.", critDelta: { food: +8, mental: +6 } },
+            { label: "🪞 인터폰·문틈에 휴대용 거울을 비춘다", p: 90, req: "휴대용 거울", delta: { safe: +12, mental: +6 }, failDelta: { mental: -20, safe: -10 }, msg: "거울에 비친 남자의 얼굴 — 창백하고 눈동자가 붉다. 흡혈귀다! 그가 제 모습을 못 견디고 고개를 돌리자 인터폰 화면이 뚝 꺼졌다.", failMsg: "거울이 손에서 미끄러져 깨졌다! 화면 속 남자가 입꼬리를 찢으며 웃는다. (멘탈 -20 · 안전 -10)", crit: "거울 속 남자가 제 얼굴을 보고 질겁했다! 인터폰이 연기처럼 꺼졌다.", critDelta: { safe: +8, mental: +6 } },
+            { label: "🚪 인터폰 너머 \"들어오세요\" 하고 잠금을 푼다", trap: true, msg: "\"…초대 감사합니다.\" 문이 열리자 남자가 눈을 번뜩이며 들어왔다. 등으로 문을 밀어 닫으려 했지만— 문은 이미 활짝 열려 있었다." },
+            { label: "📦 신발장을 문 안쪽에 밀어 두고 숨죽인다", p: 70, delta: { safe: +8, mental: -4 }, failDelta: { safe: -20, mental: -10 }, msg: "신발장을 현관문에 바짝 붙였다. 쿵, 쿵— 문이 울리지만 버틴다. 인터폰 너머 남자는 한참을 서 있다가 사라졌다.", failMsg: "신발장이 기울며 그대로 문을 쾅 받았다! 안쪽 잠금쇠가 흔들린다. (안전 -20 · 멘탈 -10)", crit: "신발장을 벽에 맞대어 완벽히 고정했다. 문은 꿈쩍도 안 한다.", critDelta: { safe: +8, mental: +4 } },
           ]
         },
         {
@@ -997,11 +1146,11 @@
           title: '문 너머, 숨 가쁜 두드림',
           text: '해가 지고 곧 정전이 왔다. 인터폰 화면에 옆 동 주민 같은 여자가 울먹이며 비친다. "제발 5분만… 밖에 너무 많아요."\n그런데 유리창에 비친 그녀의 등 뒤로, 우산 쓴 그림자가 하나 더 서 있다. 좀비인지, 흡혈귀인지 — 문밖은 어둡다.',
           choices: [
-            { label: '📦 문은 안 열고 현관 틈으로 물만 밀어준다', hint: '식량 -8 · 안전 유지 · 멘탈 ↑', delta: { food: -8, mental: +10, safe: +5 }, msg: '안전도 지키고 인간성도 지켰다. "고마워요!" 여자가 물병을 챙겨 계단으로 뛰어내려갔다. 우산 그림자도 따라 사라졌다.' },
-            { label: '🧄 문틈으로 마늘 가루를 뿌린다', hint: '마늘로 흡혈귀 격퇴', req: '마늘 가루', delta: { safe: +16, mental: +8 }, msg: '현관 틈새로 고운 마늘 가루가 흩날리자, 우산 그림자가 기침하듯 물러났다. "…치사한 냄새." 여자는 무사히 도망쳤다.' },
-            { label: '🔌 여분 멀티탭으로 현관 조명을 환하게 켠다', hint: '멀티탭 보유 · 빛으로 흡혈귀 격퇴', req: '여분 멀티탭', delta: { safe: +14, mental: +10 }, msg: '현관 형광등이 낮처럼 환해지자 우산 그림자가 얼굴을 가리며 계단으로 물러났다! 빛은 최고의 방어다.' },
-            { label: '🤫 불 끄고 없는 척 버틴다', hint: '안전 ↑ · 멘탈 ↓↓', delta: { safe: +12, mental: -18 }, msg: '10분 뒤 두드림이 멈췄다. 대신 현관문이 누군가에 의해 계속 쿵, 쿵 울린다. 좀비가 문을 부수려 드는 소리다.' },
-            { label: '🚪 "어서 오세요!" 문을 열어 들인다', hint: '초대 금지! · 즉각 위험', delta: { hp: -34, mental: -15 }, msg: '문이 열리자 우산 그림자가 먼저 안으로 들어왔다. "초대 감사합니다." 계단 쪽에선 좀비들이 몰려오는 발소리… 간신히 문을 닫았다.' }
+            { label: "📦 문은 안 열고 현관 틈으로 물만 밀어준다", p: 65, delta: { food: -8, mental: +10, safe: +5 }, failDelta: { hp: -20, mental: -12 }, msg: "안전도 지키고 인간성도 지켰다. \"고마워요!\" 여자가 물병을 챙겨 계단으로 뛰어내려갔다. 우산 그림자도 따라 사라졌다.", failMsg: "물병을 밀어 넣는 순간 문틈으로 차가운 손이 내 손목을 낚아챘다! 필사적으로 빼냈다. (체력 -20 · 멘탈 -12)", crit: "물병을 밀어 넣자 작은 손이 공손히 받아 갔다. \"고마워요…\" 그림자가 사라졌다.", critDelta: { mental: +8, safe: +4 } },
+            { label: "🧄 문틈으로 마늘 가루를 뿌린다", p: 90, req: "마늘 가루", delta: { safe: +16, mental: +8 }, failDelta: { mental: -18, safe: -10 }, msg: "현관 틈새로 고운 마늘 가루가 흩날리자, 우산 그림자가 기침하듯 물러났다. \"…치사한 냄새.\" 여자는 무사히 도망쳤다.", failMsg: "마늘 가루 봉지가 찢어져 얼굴에 쏟아졌다! 눈이 따가워 아무것도 안 보인다. (멘탈 -18 · 안전 -10)", crit: "마늘 가루가 폭포처럼 쏟아졌다! 우산 그림자가 비틀거리며 계단으로 굴러갔다.", critDelta: { safe: +8, mental: +8 } },
+            { label: "🔌 여분 멀티탭으로 현관 조명을 환하게 켠다", p: 90, req: "여분 멀티탭", delta: { safe: +14, mental: +10 }, failDelta: { mental: -20, safe: -10 }, msg: "현관 형광등이 낮처럼 환해지자 우산 그림자가 얼굴을 가리며 계단으로 물러났다! 빛은 최고의 방어다.", failMsg: "조명이 퍽— 하고 나가며 차단기가 내려갔다. 집 전체가 깜깜해졌다! (멘탈 -20 · 안전 -10)", crit: "현관이 대낮처럼 환해졌다! 우산 그림자가 비명을 삼키며 달아났다.", critDelta: { safe: +8, mental: +8 } },
+            { label: "🤫 불 끄고 없는 척 버틴다", p: 60, delta: { safe: +12, mental: -18 }, failDelta: { safe: -22, mental: -14 }, msg: "10분 뒤 두드림이 멈췄다. 대신 현관문이 누군가에 의해 계속 쿵, 쿵 울린다. 좀비가 문을 부수려 드는 소리다.", failMsg: "숨을 참던 사이 누군가 현관문을 발로 걷어찼다! 경첩이 비명을 질렀다. (안전 -22 · 멘탈 -14)", crit: "숨을 완벽히 지웠다. 두드림은 서너 번, 그리고 완전히 멎었다.", critDelta: { safe: +10, mental: +8 } },
+            { label: "🚪 \"어서 오세요!\" 문을 열어 들인다", trap: true, msg: "\"초대 감사합니다.\" 우산 그림자가 먼저 안으로 들어왔다. 좀비 발소리보다 더 가까운 곳에서, 차가운 숨이 목덜미에 닿았다." },
           ]
         },
         {
@@ -1009,10 +1158,10 @@
           title: '마지막 식량, 그리고 1층 무인 택배함',
           text: '배가 너무 고프다. 베란다 아래 1층 무인 택배함에 뜯기지 않은 박스 4개가 보인다.\n그런데 텅 빈 1층 로비 중앙에, 검은 우산을 든 사람이 우뚝 서서 이쪽 위를 올려다보고 있다. 문이 아니라 당신을 기다리는 눈빛이다.',
           choices: [
-            { label: '🏃 조용히 내려가 2분 만에 털어 온다', hint: '식량 ↑↑↑ · 체력 ↓ · 안전 ↓', delta: { food: +33, hp: -12, safe: -10 }, msg: '햇반과 통조림 박스를 건졌다! 뛰느라 숨이 턱까지 찼다. 로비의 우산은 이미 사라지고 없었다.' },
-            { label: '🔦 베란다에서 로비를 향해 손전등을 비춘다', hint: '손전등 보유 · 흡혈귀 격퇴 · 식량 ↑', req: '손전등', delta: { safe: +14, mental: +10, food: +8 }, msg: '빛줄기가 로비에 떨어지자 우산 남자가 팔로 얼굴을 가리며 비명을 질렀다. 그 틈에 택배함 하나를 아예 끌어올렸다! 통조림을 득템했다.' },
-            { label: '💧 생수통을 1층으로 굴려 좀비들의 시선을 돌린다', hint: '생수통 보유 · 식량 ↑↑ · 안전 ↑', req: '생수통', delta: { food: +20, safe: +8, mental: +6 }, msg: '쿵그르르— 생수통이 계단을 굴러 로비에 떨어지자 좀비들이 그 소리 쪽으로 몰려갔다. 그 틈에 택배함 두 개를 낚아챘다!' },
-            { label: '🪢 이불 묶어 내려 보낼까… 아니 너무 위험해', hint: '멘탈 ↓ · 안전 유지', delta: { food: -10, mental: -5, safe: +5 }, msg: '침착하게 포기했다. 다치면 끝이다. 로비의 우산 남자는 해가 질 때까지 그 자리에 서 있었다.' }
+            { label: "🏃 조용히 내려가 2분 만에 털어 온다", p: 45, delta: { food: +33, hp: -12, safe: -10 }, failDelta: { hp: -24, safe: -14 }, msg: "햇반과 통조림 박스를 건졌다! 뛰느라 숨이 턱까지 찼다. 로비의 우산은 이미 사라지고 없었다.", failMsg: "계단 중간에서 우산 남자가 한 계단 위에 서 있었다! 넘어져 구르며 필사적으로 올라왔다. (체력 -24 · 안전 -14)", crit: "박스 두 개를 한 번에 끌어올렸다! 통조림이 넘친다— 로비는 아직 조용하다.", critDelta: { food: +10, safe: +6 } },
+            { label: "🔦 베란다에서 로비를 향해 손전등을 비춘다", p: 90, req: "손전등", delta: { safe: +14, mental: +10, food: +8 }, failDelta: { mental: -18, safe: -10 }, msg: "빛줄기가 로비에 떨어지자 우산 남자가 팔로 얼굴을 가리며 비명을 질렀다. 그 틈에 택배함 하나를 아예 끌어올렸다! 통조림을 득템했다.", failMsg: "빛줄기가 닿기 전에 손전등이 꺼졌다. 로비의 남자가 고개를 갸웃하며 계단을 향해 걸어온다. (멘탈 -18 · 안전 -10)", crit: "빛줄기가 로비 남자의 얼굴을 꿰뚫었다! 그는 비명을 지르며 계단 아래로 사라졌다.", critDelta: { safe: +8, mental: +6 } },
+            { label: "💧 생수통을 1층으로 굴려 좀비들의 시선을 돌린다", p: 90, req: "생수통", delta: { food: +20, safe: +8, mental: +6 }, failDelta: { safe: -20, mental: -8 }, msg: "쿵그르르— 생수통이 계단을 굴러 로비에 떨어지자 좀비들이 그 소리 쪽으로 몰려갔다. 그 틈에 택배함 두 개를 낚아챘다!", failMsg: "생수통이 계단에서 튕겨 3층 계단참에 멈췄다. 좀비들이 이쪽 위를 올려다본다! (안전 -20 · 멘탈 -8)", crit: "생수통이 완벽한 미끼가 됐다! 좀비들이 우르르 몰린 틈에 택배함 석 잔을 털었다.", critDelta: { food: +8, safe: +6 } },
+            { label: "🪢 이불 묶어 내려 보낼까… 아니 너무 위험해", p: 75, delta: { food: -10, mental: -5, safe: +5 }, failDelta: { hp: -20, mental: -12 }, msg: "침착하게 포기했다. 다치면 끝이다. 로비의 우산 남자는 해가 질 때까지 그 자리에 서 있었다.", failMsg: "이불 밧줄을 욕심내다 베란다 난간에 매달렸다! 그대로 떨어질 뻔했다— 심장이 튀어나올 것 같다. (체력 -20 · 멘탈 -12)", crit: "욕심을 놓으니 머리가 맑아졌다. 로비의 남자는 해 질 녘에 스스로 사라졌다.", critDelta: { mental: +8, safe: +6 } },
           ]
         },
         {
@@ -1020,9 +1169,9 @@
           title: '정적 속, 멀리서 들리는 구조 방송',
           text: '확성기 소리가 멀리서 메아리친다. "생존자는 가까운 밝은 곳으로 모이십시오." 체력과 식량만 버티면 내일 아침엔 끝날지도 모른다.\n그런데 침실 문 밖에서, 조용히 세 번 노크가 들린다.',
           choices: [
-            { label: '🥫 남은 통조림 아껴 먹고 푹 잔다', hint: '체력 ↑↑ · 식량 -10', delta: { food: -10, hp: +18, mental: +12 }, msg: '가장 편안한 침대에서 마지막 밤을 버텼다. 노크는 새벽이 밝기 전에 사라졌다.' },
-            { label: '📱 보조배터리로 살린 폰 불빛으로 합류 신호를 보낸다', hint: '보조배터리 보유 · 히든 엔딩!', req: '보조배터리', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '깜빡, 깜빡— 창밖으로 신호를 보내자 아래 골목에서 불빛이 응답했다. "거기 402호죠? 같이 가요!" 서로 다른 곳에서 출발한 생존자 셋이 만났다.' },
-            { label: '🔇 노크에 절대 대답하지 않고 문을 잠근다', hint: '안전 ↑ · 멘탈 -5', delta: { safe: +10, mental: -5 }, msg: '문을 두 번 잠그고 침대에 누웠다. 노크는 세 번, 그리고 다시 없었다.' }
+            { label: "🥫 남은 통조림 아껴 먹고 푹 잔다", p: 80, delta: { food: -10, hp: +18, mental: +12 }, failDelta: { hp: -20, mental: -8 }, msg: "가장 편안한 침대에서 마지막 밤을 버텼다. 노크는 새벽이 밝기 전에 사라졌다.", failMsg: "통조림 뚜껑에 손을 크게 베었다! 잠은커녕 밤새 손을 움켜쥐고 버텼다. (체력 -20 · 멘탈 -8)", crit: "든든히 먹고 깊이 잤다! 체력이 솟는다— 새벽까지 노크 소리조차 없었다.", critDelta: { hp: +10, mental: +6 } },
+            { label: "📱 보조배터리로 살린 폰 불빛으로 합류 신호를 보낸다", p: 100, req: "보조배터리", forceEnd: "hidden_signal", delta: { mental: +20, safe: +15 }, msg: "깜빡, 깜빡— 창밖으로 신호를 보내자 아래 골목에서 불빛이 응답했다. \"거기 402호죠? 같이 가요!\" 서로 다른 곳에서 출발한 생존자 셋이 만났다.", crit: "불빛이 세 번 깜빡이자 골목에서 두 개의 불빛이 응답했다!", critDelta: { mental: +6, safe: +5 } },
+            { label: "🔇 노크에 절대 대답하지 않고 문을 잠근다", p: 75, delta: { safe: +10, mental: -5 }, failDelta: { safe: -18, mental: -12 }, msg: "문을 두 번 잠그고 침대에 누웠다. 노크는 세 번, 그리고 다시 없었다.", failMsg: "문을 잠그는 손이 떨려 열쇠를 바닥에 떨어뜨렸다. 노크 소리가 뚝— 멈췄다. 왠지 문 앞에 누가 서 있다. (안전 -18 · 멘탈 -12)", crit: "문을 두 번 잠그고 이불을 뒤집어썼다. 노크는 다시 없었다— 편안한 밤이다.", critDelta: { safe: +8, mental: +6 } },
           ]
         }
       ],
@@ -1051,10 +1200,10 @@
           title: '"일단 재난문자 무시하고 배포부터…"',
           text: '사이렌이 울리는데 팀장님이 눈을 동그랗게 뜨고 쳐다본다. 옆자리 대리님은 이미 가방을 싸고 있다.\n그때 사무실 유리문 너머, 젖은 정장 차림의 남자가 우뚝 서서 안을 본다. 문을 두드리지도 않는다. 그런데 복도 반대편에선 누군가 문을 쾅쾅 밀어대는 소리가 들린다.',
           choices: [
-            { label: '⚡ 분전반 마스터키로 복도 비상등부터 확보한다', hint: '분전반 마스터키 보유 · 안전 ↑↑ · 주도권', req: '분전반 마스터키', delta: { safe: +20, mental: +10 }, msg: '형광등이 탁 켜지자 유리문 밖 정장 남자가 눈을 가리며 뒤로 물러섰다! 분전반을 잡으니 모두가 당신을 다시 본다.' },
-            { label: '☕ 탕비실 믹스커피·과자 싹 쓸어 가방에 넣는다', hint: '식량 ↑↑↑ · 동료 시선 ↓', delta: { food: +26, mental: -6 }, msg: '누가 뭐라든 배가 고프면 끝이다. 믹스커피와 초코바를 가득 챙겼다. 복도 문은 여전히 쿵, 쿵 울린다.' },
-            { label: '🔦 비상 손전등으로 유리문 밖 남자의 얼굴을 비춘다', hint: '비상 손전등 보유 · 흡혈귀 식별', req: '비상 손전등', delta: { safe: +12, mental: +8 }, msg: '빛을 받은 정장 남자가 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자. 흡혈귀다. 복도 쪽 좀비와 달리 저자는 조용히 기다린다.' },
-            { label: '🗣️ "어서 오세요, 들어오세요" 하고 유리문을 연다', hint: '초대 금지! · 즉각 위험', delta: { hp: -30, mental: -16, safe: -18 }, msg: '"초대 감사합니다." 정장 남자가 미소 지으며 들어왔다. 찬 손이 어깨를 잡는 순간 간신히 밀쳐내고 문을 닫았다!' }
+            { label: "⚡ 분전반 마스터키로 복도 비상등부터 확보한다", p: 90, req: "분전반 마스터키", delta: { safe: +20, mental: +10 }, failDelta: { mental: -20, safe: -12 }, msg: "형광등이 탁 켜지자 유리문 밖 정장 남자가 눈을 가리며 뒤로 물러섰다! 분전반을 잡으니 모두가 당신을 다시 본다.", failMsg: "분전반 차단기가 요란한 소리를 내며 튕겼다! 사무실까지 깜깜해졌다. (멘탈 -20 · 안전 -12)", crit: "형광등이 일제히 켜졌다! 정장 남자가 팔로 얼굴을 가리고 뒤로 물러난다.", critDelta: { safe: +10, mental: +6 } },
+            { label: "☕ 탕비실 믹스커피·과자 싹 쓸어 가방에 넣는다", p: 75, delta: { food: +26, mental: -6 }, failDelta: { mental: -20, safe: -10 }, msg: "누가 뭐라든 배가 고프면 끝이다. 믹스커피와 초코바를 가득 챙겼다. 복도 문은 여전히 쿵, 쿵 울린다.", failMsg: "과자 봉지가 터져 요란한 소리를 냈다! 유리문 밖 정장 남자가 고개를 천천히 돌렸다. (멘탈 -20 · 안전 -10)", crit: "가방이 먹거리로 불룩하다! 아무도 눈치채지 못했다.", critDelta: { food: +8, mental: +4 } },
+            { label: "🔦 비상 손전등으로 유리문 밖 남자의 얼굴을 비춘다", p: 90, req: "비상 손전등", delta: { safe: +12, mental: +8 }, failDelta: { mental: -20, safe: -10 }, msg: "빛을 받은 정장 남자가 얼굴을 찡그리며 한 걸음 물러섰다. 창백한 얼굴, 붉은 눈동자. 흡혈귀다. 복도 쪽 좀비와 달리 저자는 조용히 기다린다.", failMsg: "손전등 스위치가 꽉 꺼져 있었다. 남자가 미소 지으며 한 뼘 다가선다. (멘탈 -20 · 안전 -10)", crit: "빛이 남자의 얼굴을 정통으로 때리자 그가 이빨을 드러내며 물러났다!", critDelta: { safe: +8, mental: +6 } },
+            { label: "🗣️ \"어서 오세요, 들어오세요\" 하고 유리문을 연다", trap: true, msg: "\"초대 감사합니다.\" 정장 남자가 미소 지으며 들어왔다. 차가운 손이 어깨를 잡았고, 사무실 불빛이 싸늘하게 흔들렸다." },
           ]
         },
         {
@@ -1062,10 +1211,10 @@
           title: '비상발전기 연료가 12시간밖에 안 남았다',
           text: '전기가 나가면 출입카드 리더기가 먹통이 돼 갇힌다. 팀장은 무섭다며 내려가기를 거절한다.\n계단 통 유리 너머로, 정장 입은 남자가 계단을 한 칸씩 내려오고 있다. 발소리가 전혀 나지 않는다.',
           choices: [
-            { label: '🔧 혼자 내려가 발전기를 절전 모드로 돌린다', hint: '안전 ↑↑ · 체력 ↓', delta: { safe: +22, hp: -14, mental: +8 }, msg: '손에 기름 다 묻혔지만 성공! 꼭대기 층과 옥상 조명 전력만 남겼다. 계단 유리 너머 정장 남자는 형광등 불빛에 얼굴을 가리며 멈췄다.' },
-            { label: '🔴 레이저 포인터로 계단 유리 너머 남자의 눈을 찌른다', hint: '레이저 포인터 보유 · 흡혈귀 격퇴', req: '레이저 포인터', delta: { safe: +16, mental: +10 }, msg: '붉은 빛줄기가 남자의 눈에 정확히 꽂혔다! 그는 비명을 삼키고 계단 난간을 움켜쥔 채 뒤로 물러났다.' },
-            { label: '🩹 계단 유리문 틈새를 테이프로 봉한다', hint: '테이프 보유 · 좀비·흡혈귀 차단', req: '테이프', delta: { safe: +18, food: -8 }, msg: '테이프로 유리문 사방을 빈틈없이 봉했다. 계단 쪽 좀비의 손톱도, 정장 남자의 손도 틈새로 못 들어온다.' },
-            { label: '🗣️ "팀장님도 같이 가시죠" 끌고 내려간다', hint: '멘탈 ↑ · 체력 -5', delta: { mental: +16, hp: -5, safe: +10 }, msg: '막상 같이 내려가니 팀장님이 손전등은 잘 비춰 줬다. 의외로 든든했다.' }
+            { label: "🔧 혼자 내려가 발전기를 절전 모드로 돌린다", p: 55, delta: { safe: +22, hp: -14, mental: +8 }, failDelta: { hp: -22, safe: -14 }, msg: "손에 기름 다 묻혔지만 성공! 꼭대기 층과 옥상 조명 전력만 남겼다. 계단 유리 너머 정장 남자는 형광등 불빛에 얼굴을 가리며 멈췄다.", failMsg: "기름 투성이 배전함에서 불꽃이 튀었다! 손등이 타고 경보음이 건물을 울렸다. (체력 -22 · 안전 -14)", crit: "발전기가 낮게 포효했다! 옥상과 비상등 전력이 완벽히 살아났다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🔴 레이저 포인터로 계단 유리 너머 남자의 눈을 찌른다", p: 90, req: "레이저 포인터", delta: { safe: +16, mental: +10 }, failDelta: { mental: -20, safe: -10 }, msg: "붉은 빛줄기가 남자의 눈에 정확히 꽂혔다! 그는 비명을 삼키고 계단 난간을 움켜쥔 채 뒤로 물러났다.", failMsg: "레이저 빛이 빗나가 벽만 붉게 물들였다. 남자가 그 빛을 따라 고개를 기울인다. (멘탈 -20 · 안전 -10)", crit: "붉은 점이 정확히 눈동자에 꽂혔다! 남자가 계단 난간을 부여잡고 주저앉았다.", critDelta: { safe: +8, mental: +8 } },
+            { label: "🩹 계단 유리문 틈새를 테이프로 봉한다", p: 90, req: "테이프", delta: { safe: +18, food: -8 }, failDelta: { safe: -20, mental: -10 }, msg: "테이프로 유리문 사방을 빈틈없이 봉했다. 계단 쪽 좀비의 손톱도, 정장 남자의 손도 틈새로 못 들어온다.", failMsg: "테이프가 유리면에 미끄러져 계단으로 데굴데굴 굴러 떨어졌다! 남자의 발소리가 가까워진다. (안전 -20 · 멘탈 -10)", crit: "문틈이 실리콘처럼 밀봉됐다! 계단 쪽 소음이 한결 멀어졌다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🗣️ \"팀장님도 같이 가시죠\" 끌고 내려간다", p: 65, delta: { mental: +16, hp: -5, safe: +10 }, failDelta: { hp: -22, mental: -12 }, msg: "막상 같이 내려가니 팀장님이 손전등은 잘 비춰 줬다. 의외로 든든했다.", failMsg: "팀장님이 계단에서 버둥거리다 함께 굴렀다! 둘 다 계단참에 나뒹굴었다. (체력 -22 · 멘탈 -12)", crit: "팀장님이 손전등을 높이 들고 앞장섰다! \"내가 앞 볼게.\" 의외로 든든하다.", critDelta: { mental: +8, safe: +6 } },
           ]
         },
         {
@@ -1073,10 +1222,10 @@
           title: '식량 분배 갈등, 눈치싸움 폭발',
           text: '남은 컵라면이 딱 4개, 사람은 5명. 분위기가 싸늘해졌다.\n그때 탕비실 유리문 너머로, 웃는 얼굴의 정장 남자가 손가락으로 문을 가리키며 입 모양을 만든다. 읽힌다 — "열어 주세요."',
           choices: [
-            { label: '☕ 내 믹스커피를 풀어 공평하게 쪼개 나눈다', hint: '믹스커피 10포 보유 · 멘탈 ↑↑ · 동료 신뢰', req: '믹스커피 10포', delta: { food: -10, mental: +22, safe: +10 }, msg: '"아 역시…" 모두가 고개를 숙였다. 최악의 밤에도 등을 맡길 수 있게 됐다.' },
-            { label: '📻 무전기로 먼저 옥상 구조 신호를 쏜다', hint: '무전기 보유 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '응답이 왔다! "편의점 쪽 생존자도 이동 중입니다. 옥상에서 합류하세요!"' },
-            { label: '🏃 조용히 내 몫만 챙겨 옥상 창고로 독립한다', hint: '식량 ↑ · 멘탈 ↓', delta: { food: +15, mental: -16, safe: +5 }, msg: '혼자라 편하지만 밤바람이 차다. 탕비실 문밖에선 누군가 조용히 기다리는 기척이 느껴진다.' },
-            { label: '🗣️ "들어오세요" 하며 탕비실 문을 열어준다', hint: '초대 금지! · 즉각 위험', delta: { hp: -32, mental: -14 }, msg: '"감사합니다." 정장 남자가 문틈으로 들어오려는 순간, 대리님이 의자를 내던져 문을 다시 닫았다!' }
+            { label: "☕ 내 믹스커피를 풀어 공평하게 쪼개 나눈다", p: 90, req: "믹스커피 10포", delta: { food: -10, mental: +22, safe: +10 }, failDelta: { hp: -18, mental: -12 }, msg: "\"아 역시…\" 모두가 고개를 숙였다. 최악의 밤에도 등을 맡길 수 있게 됐다.", failMsg: "컵라면 국물을 쏟아 맨손을 델였다! \"이게 뭐야.\" 분위기가 더 싸늘해졌다. (체력 -18 · 멘탈 -12)", crit: "컵라면 다섯 개가 공평하게 나뉘었다. 동료들의 눈빛이 달라졌다!", critDelta: { mental: +8, safe: +6 } },
+            { label: "📻 무전기로 먼저 옥상 구조 신호를 쏜다", p: 100, req: "무전기", forceEnd: "hidden_signal", delta: { mental: +20, safe: +15 }, msg: "응답이 왔다! \"편의점 쪽 생존자도 이동 중입니다. 옥상에서 합류하세요!\"", crit: "무전기에서 맑은 목소리가! \"옥상으로! 세 사람이 모입니다!\"", critDelta: { mental: +6, safe: +5 } },
+            { label: "🏃 조용히 내 몫만 챙겨 옥상 창고로 독립한다", p: 65, delta: { food: +15, mental: -16, safe: +5 }, failDelta: { mental: -20, hp: -16 }, msg: "혼자라 편하지만 밤바람이 차다. 탕비실 문밖에선 누군가 조용히 기다리는 기척이 느껴진다.", failMsg: "창고 계단에서 발이 꼬여 컵라면을 와르르 쏟았다! 소리에 동료들이 문을 열고 쳐다본다. (멘탈 -20 · 체력 -16)", crit: "아무도 눈치채지 못한 채 몫을 챙겼다. 창고는 조용하고 안전하다.", critDelta: { food: +6, safe: +6 } },
+            { label: "🗣️ \"들어오세요\" 하며 탕비실 문을 열어준다", trap: true, msg: "\"감사합니다.\" 정장 남자가 문틈으로 들어왔다. 대리님이 내던진 의자도 그를 멈추지 못했다. 그가 고개를 갸웃하며 미소 지었다." },
           ]
         },
         {
@@ -1084,10 +1233,10 @@
           title: '하늘 위, 헬기 프로펠러 소리!',
           text: '마지막 밤. 멀리서 묵직한 헬기 소리가 다가온다. 하지만 도시 전체가 암흑이다.\n옥상 계단 문 너머에선 좀비들이 문을 쾅쾅 밀고 있고, 그 소리 틈에 누군가 조용히 문을 두드린다.',
           choices: [
-            { label: '💡 비상발전기 마지막 전력으로 옥상 등 풀가동!', hint: '옥상 탈출 엔딩', delta: { safe: +10, mental: +20 }, msg: '옥상이 환하게 터졌다! 헬기 서치라이트가 정확히 우리를 비춘다! 문틈의 그림자도 강한 빛에 물러났다.' },
-            { label: '🤝 동료들과 마지막 믹스커피 건배하며 신호', hint: '최후의 회식 엔딩', delta: { mental: +25 }, forceEnd: 'company_crew', msg: '"살아서 퇴근합시다!" 다 같이 웃는 순간 헬기가 내려앉았다.' },
-            { label: '📡 무전기로 헬기와 교신한다', hint: '무전기 보유 · 히든 엔딩!', req: '무전기', delta: { mental: +20, safe: +15 }, forceEnd: 'hidden_signal', msg: '지지직… "옥상 신호 확인! 편의점·아파트 생존자도 같은 주파수로 잡힙니다." 세 루트가 하나로 이어졌다.' },
-            { label: '🔇 문을 잠그고 헬기 불빛만 기다린다', hint: '안전 ↑ · 체력 -8', delta: { safe: +8, hp: -8 }, msg: '문을 두 번 잠그고 하늘만 올려다봤다. 헬기 소리가 점점 가까워진다.' }
+            { label: "💡 비상발전기 마지막 전력으로 옥상 등 풀가동!", p: 65, delta: { safe: +10, mental: +20 }, failDelta: { safe: -20, mental: -20 }, msg: "옥상이 환하게 터졌다! 헬기 서치라이트가 정확히 우리를 비춘다! 문틈의 그림자도 강한 빛에 물러났다.", failMsg: "기계가 털컹— 거세게 흔들리더니 전원이 죽었다. 암흑 속에서 헬기 소리만 멀어지는 듯했다… 이를 악물고 버틴 끝에 새벽이 왔다. (안전 -20 · 멘탈 -20)", crit: "옥상이 환하게 터졌다! 헬기 서치라이트가 곧장 우리에게 꽂힌다!", critDelta: { safe: +8, mental: +10 } },
+            { label: "🤝 동료들과 마지막 믹스커피 건배하며 신호", p: 60, forceEnd: "company_crew", delta: { mental: +25 }, failDelta: { mental: -20, safe: -10 }, msg: "\"살아서 퇴근합시다!\" 다 같이 웃는 순간 헬기가 내려앉았다.", failMsg: "컵이 손에서 미끄러져 깨졌다! 웃음은 얼어붙었지만— 서로의 어깨를 붙잡고 다시 일어섰다. 헬기 소리가 바로 위에서 들린다. (멘탈 -20 · 안전 -10)", crit: "\"살아서 퇴근합시다!\" 웃음이 터졌다. 헬기가 바로 위에서 내려앉는다!", critDelta: { mental: +8, safe: +6 } },
+            { label: "📡 무전기로 헬기와 교신한다", p: 100, req: "무전기", forceEnd: "hidden_signal", delta: { mental: +20, safe: +15 }, msg: "지지직… \"옥상 신호 확인! 편의점·아파트 생존자도 같은 주파수로 잡힙니다.\" 세 루트가 하나로 이어졌다.", crit: "\"옥상 신호 확인! 세 루트 생존자 모두 한 주파수로 잡힙니다!\"", critDelta: { mental: +6, safe: +5 } },
+            { label: "🔇 문을 잠그고 헬기 불빛만 기다린다", p: 70, delta: { safe: +8, hp: -8 }, failDelta: { safe: -22, hp: -18 }, msg: "문을 두 번 잠그고 하늘만 올려다봤다. 헬기 소리가 점점 가까워진다.", failMsg: "문고리를 잠그는 순간 문이 안쪽으로 쾅! 밀려 들어왔다. 등으로 막고 버텨내고 겨우 하늘을 올려다봤다. (안전 -22 · 체력 -18)", crit: "문을 두 번 잠그고 하늘만 올려다봤다. 헬기 불빛이 점점 커진다— 곧 닿는다.", critDelta: { safe: +8, hp: +6 } },
           ]
         }
       ],
@@ -1192,7 +1341,7 @@
   });
 
   /* ===== 🎬 풀화면 컷신 오버레이 (v13.0) =====
-     선택지 객체에 cutscene: '파일.mp4?v=130' 프로퍼티만 달면 끝 — 클릭 즉시 풀화면으로 재생된다.
+     선택지 객체에 cutscene: '파일.mp4?v=131' 프로퍼티만 달면 끝 — 클릭 즉시 풀화면으로 재생된다.
      · 시작: 타이머 정지 + 사이렌 정지 + BGM 일시정지 → 컷신 자체 오디오만 100% 선명하게 (soundOn이면 음소거 해제)
      · 종료: ended · 우상단 「건너뛰기 ▸」 · 안전 타임아웃 8초 → 오버레이 닫고 BGM 재개 → 원래 선택지 결과 적용 */
   const CUTSCENE_TIMEOUT_MS = 8000;
@@ -1267,13 +1416,13 @@
     updateDexBadge();
   }
   function updateDexBadge() {
-    dexCountEl.textContent = `${getDex().length}/${Object.keys(ENDINGS).length}`;
+    dexCountEl.textContent = `${getDex().filter(id => ENDINGS[id]).length}/${Object.keys(ENDINGS).length}`;
   }
   function clamp(v) { return Math.max(0, Math.min(100, v)); }
 
   /* ===== 타이틀 화면 (풀화면 배경 루프 영상) ===== */
   function renderTitle() {
-    closeCutscene(false); stopTimer(); stopSiren(); pauseBgm(); state = null;
+    closeCutscene(false); closeRoll(false); stopTimer(); stopSiren(); pauseBgm(); state = null;
     state = { screen: 'title', key: null };
     topbar.style.display = 'none';
     updateDexBadge();
@@ -1325,7 +1474,7 @@
 
   /* ===== 루트 선택 ===== */
   function renderHome() {
-    closeCutscene(false); stopTimer(); stopSiren(); state = null;
+    closeCutscene(false); closeRoll(false); stopTimer(); stopSiren(); state = null;
     state = { screen: 'home', key: null };
     topbar.style.display = 'flex';
     updateDexBadge();
@@ -1333,11 +1482,12 @@
       <div class="alert-banner">⚠️ [긴급재난문자] 원인 불명 감염자 급증. 현재 위치에서 살아남으세요.</div>
       <div class="hero">
         <h1>오늘, 어디에서<br>세상이 망했나요?</h1>
-        <p>당신의 평범한 일상이 그대로 생존 조건이 됩니다. 출발 루트를 고르고, 가방에 넣을 물건 3개를 고르세요. (멀티 엔딩 6종)</p>
+        <p>당신의 평범한 일상이 그대로 생존 조건이 됩니다. 출발 루트를 고르고, 가방에 넣을 물건 3개를 고르세요. (멀티 엔딩 9종 · 사망 엔딩 4종)</p>
       </div>
       <div class="rule-card">
         <div class="rule-row"><span class="rule-ico">🧟</span><div><b>좀비</b> — 문을 물리적으로 부수려 든다. <em>문 잠그기 · 바리케이드 · 커터칼</em>로 방어.</div></div>
         <div class="rule-row"><span class="rule-ico">🧛</span><div><b>흡혈귀</b> — 조용히 문 밖에 서서 <em>"어서 오세요 / 들어오세요"</em> 초대를 기다린다. 말 걸거나 초대하면 즉각 위험! <em>빛(형광등·손전등) · 거울 · 마늘</em>로 식별·격퇴.</div></div>
+        <div class="rule-row"><span class="rule-ico">🎲</span><div><b>주사위 판정</b> — 선택마다 <em>성공 확률</em>이 다르다. 실패하면 <em>체력·안전·멘탈</em>이 크게 깎이고, 하나라도 <em>0</em>이 되면 즉시 사망 엔딩. 가방 물품(<em>🔒</em>)은 성공률을 90~100%로 끌어올린다.</div></div>
         <div class="rule-row"><span class="rule-ico">⏱</span><div><b>15초 선택</b> — 망설이면 <em>'망설임'</em> 페널티(안전 -10 · 멘탈 -10).</div></div>
       </div>
       <div class="route-list">
@@ -1389,7 +1539,7 @@
   /* ===== 🎒 출발 물품 3개 선택 (Loadout Pick) ===== */
   let loadoutSel = [];
   function renderLoadout(key) {
-    closeCutscene(false); stopTimer(); stopSiren();
+    closeCutscene(false); closeRoll(false); stopTimer(); stopSiren();
     state = { screen: 'loadout', key };
     loadoutSel = [];
     topbar.style.display = 'flex';
@@ -1562,7 +1712,7 @@
   }
 
   function renderDex() {
-    closeCutscene(false); stopTimer(); stopSiren();
+    closeCutscene(false); closeRoll(false); stopTimer(); stopSiren();
     state = { screen: 'dex', key: null };
     topbar.style.display = 'flex';
     updateDexBadge();
@@ -1634,10 +1784,10 @@
   }
 
   function renderEnding(endId, lastMsg) {
-    stopTimer(); stopSiren();
+    closeRoll(false); stopTimer(); stopSiren();
     state.screen = 'ending'; state.lastMsg = lastMsg || '';
     unlockEnd(endId);
-    const e = ENDINGS[endId] || ENDINGS.dead;
+    const e = ENDINGS[endId] || ENDINGS.death_hp;
     appEl.innerHTML = `
       ${renderHud()}
       <div class="scene-card">
@@ -1657,6 +1807,22 @@
   function reqListOf(c) {
     if (!c.req) return [];
     return Array.isArray(c.req) ? c.req : [c.req];
+  }
+
+  /* 🎲 v13.1 선택지 확률/성격 배지 — 스포일러 힌트 제거, 색상으로 직관 구분 */
+  function choiceBadge(c, hasReq, locked) {
+    if (c.trap) return { text: '⚠️ 위험 · 확인되지 않은 선택', cls: 'b-danger' };
+    const reqs = reqListOf(c);
+    if (reqs.length) {
+      if (!hasReq) return { text: `🔒 필요 아이템: ${reqs.join(' 또는 ')}`, cls: 'b-locked' };
+      return c.p >= 100
+        ? { text: '🔒 확정 생존 100%', cls: 'b-req' }
+        : { text: `🔒 물품 보정 · ${c.p}%`, cls: 'b-req' };
+    }
+    const p = c.p == null ? 100 : c.p;
+    if (p >= 75) return { text: `🎲 안정 ${p}%`, cls: 'b-good' };
+    if (p >= 50) return { text: `🎲 성공률 ${p}%`, cls: 'b-mid' };
+    return { text: `🎲 도박 ${p}%`, cls: 'b-bad' };
   }
 
   function renderStep() {
@@ -1682,7 +1848,7 @@
             const reqs = reqListOf(c);
             const hasReq = reqs.length > 0 && reqs.some(x => state.items.includes(x));
             const locked = reqs.length > 0 && !hasReq;
-            const hint = locked ? `🔒 필요 아이템: ${reqs.join(' 또는 ')}` : `${hasReq ? '🔓 ' : ''}${c.hint}`;
+            const badge = choiceBadge(c, hasReq, locked);
             const spIdx = c.label.indexOf(' ');
             const leadEmoji = spIdx > 0 ? c.label.slice(0, spIdx) : '';
             const leadImg = state.key === 'store' ? STORE_EMOJI_IMG[leadEmoji] : null;
@@ -1691,7 +1857,7 @@
               : c.label;
             return `<button type="button" class="choice-btn ${hasReq ? 'req-met' : ''} ${locked ? 'locked' : ''}" data-idx="${idx}" ${locked ? 'disabled' : ''}>
               <span>${labelHtml}</span>
-              <span class="choice-hint">${hint}</span>
+              <span class="choice-badge ${badge.cls}">${badge.text}</span>
             </button>`;
           }).join('')}
         </div>
@@ -1711,8 +1877,253 @@
       state.stats[k] = clamp(state.stats[k] + v);
     }
   }
-  function isDead() {
-    return state.stats.hp <= 0 || state.stats.food <= 0 || state.stats.mental <= 0;
+  /* 체력·식량·안전·멘탈 중 하나라도 0 → 즉시 사망 엔딩 (END 01~03) */
+  function deathEndId() {
+    const st = state.stats;
+    if (st.hp <= 0 || st.food <= 0) return 'death_hp';
+    if (st.safe <= 0) return 'death_safe';
+    if (st.mental <= 0) return 'death_mental';
+    return null;
+  }
+  function isDead() { return !!deathEndId(); }
+
+  /* ===== 🎲 v13.1 주사위·확률 판정 (roll overlay · Web Audio 틱/결과음) ===== */
+  const ROLL_SPIN_MS = 650;
+  const ROLL_AUTO_MS = 2200;
+  const CRIT_MAX = 15;
+  const CRIT_BONUS = { hp: +5, safe: +5, mental: +5 };
+  const TRAP_DELTA = { hp: -40, safe: -40, mental: -30 };
+  const STAT_ICON = { hp: '❤️', food: '🍙', safe: '🛡️', mental: '🧠' };
+  const rollOverlay = document.getElementById('rollOverlay');
+  const rollCard = document.getElementById('rollCard');
+  const rollKicker = document.getElementById('rollKicker');
+  const rollDice = document.getElementById('rollDice');
+  const rollDiceNum = document.getElementById('rollDiceNum');
+  const rollVerdict = document.getElementById('rollVerdict');
+  const rollBarFill = document.getElementById('rollBarFill');
+  const rollBarMark = document.getElementById('rollBarMark');
+  const rollMsgEl = document.getElementById('rollMsg');
+  const rollDeltaEl = document.getElementById('rollDelta');
+  const rollContinueBtn = document.getElementById('rollContinue');
+  let rollSession = null;
+
+  let sfxCtx = null;
+  function getSfxCtx() {
+    if (!soundOn) return null;
+    try {
+      if (!sfxCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        sfxCtx = new AC();
+      }
+      if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+      return sfxCtx;
+    } catch (e) { return null; }
+  }
+  /* 주사위 굴림 틱 — 짧은 사각파 클릭 (음정이 계속 흔들림) */
+  function playDiceTick(i) {
+    const ctx = getSfxCtx(); if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'square';
+      const base = 320 + ((i * 137) % 300);
+      o.frequency.setValueAtTime(base, now);
+      o.frequency.exponentialRampToValueAtTime(Math.max(80, base * 0.6), now + 0.03);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.12, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.06);
+    } catch (e) {}
+  }
+  /* 결과음 — 대성공(반짝이는 상승 차임) · 성공(맑은 두 음) · 실패(둔탁한 저음) · 초대 트랩(불협 저음) */
+  function playRollResult(kind) {
+    const ctx = getSfxCtx(); if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const tone = (type, f0, f1, t0, dur, gain) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, now + t0);
+        if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, now + t0 + dur);
+        g.gain.setValueAtTime(0.0001, now + t0);
+        g.gain.exponentialRampToValueAtTime(gain, now + t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + t0); o.stop(now + t0 + dur + 0.03);
+      };
+      if (kind === 'crit') {
+        tone('triangle', 784, 784, 0.00, 0.16, 0.2);
+        tone('triangle', 988, 988, 0.09, 0.16, 0.2);
+        tone('triangle', 1319, 1319, 0.18, 0.32, 0.22);
+        tone('sine', 2637, 2637, 0.26, 0.36, 0.09);
+      } else if (kind === 'success') {
+        tone('sine', 523, 523, 0.00, 0.14, 0.2);
+        tone('sine', 784, 784, 0.11, 0.28, 0.2);
+      } else if (kind === 'fail') {
+        tone('sawtooth', 130, 44, 0.00, 0.52, 0.22);
+        tone('square', 70, 38, 0.00, 0.38, 0.14);
+        tone('triangle', 1900, 900, 0.02, 0.1, 0.05);
+      } else {
+        tone('sawtooth', 98, 80, 0.00, 1.0, 0.24);
+        tone('sawtooth', 103.8, 85, 0.00, 1.0, 0.22);
+        tone('square', 55, 40, 0.05, 0.45, 0.16);
+        tone('square', 48, 36, 0.52, 0.5, 0.16);
+      }
+    } catch (e) {}
+  }
+
+  function openRollOverlay() {
+    rollOverlay.classList.add('show');
+    rollOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function hideRollOverlay() {
+    rollOverlay.classList.remove('show');
+    rollOverlay.setAttribute('aria-hidden', 'true');
+  }
+  function closeRoll(commit) {
+    const rs = rollSession;
+    if (!rs) return;
+    if (rs.spinTimer) { clearInterval(rs.spinTimer); rs.spinTimer = null; }
+    if (rs.revealTimer) { clearTimeout(rs.revealTimer); rs.revealTimer = null; }
+    if (rs.autoTimer) { clearTimeout(rs.autoTimer); rs.autoTimer = null; }
+    rollSession = null;
+    hideRollOverlay();
+    if (commit && !rs.done) {
+      rs.done = true;
+      if (typeof rs.onFinish === 'function') rs.onFinish(rs);
+    }
+  }
+  function finishRoll() {
+    if (!rollSession || rollSession.phase !== 'result') return;
+    closeRoll(true);
+  }
+
+  /* 판정 결과를 실제 스탯에 반영 (대성공 추가 보너스 · 실패는 failDelta · 초대 트랩은 확률 무시 대참사) */
+  function resolveChoiceOutcome(c, kind) {
+    const before = { ...state.stats };
+    let msg = c.msg;
+    if (kind === 'trap') {
+      applyDelta(TRAP_DELTA);
+      msg = c.msg;
+    } else if (kind === 'fail') {
+      applyDelta(c.failDelta || { hp: -15, mental: -15 });
+      msg = c.failMsg || '…순간의 방심이 화를 불렀다. (체력 -15 · 멘탈 -15)';
+    } else {
+      applyDelta(c.delta);
+      if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
+      if (kind === 'crit') {
+        applyDelta(c.critDelta || CRIT_BONUS);
+        msg = c.crit || c.msg;
+      }
+    }
+    const diff = {};
+    ['hp', 'food', 'safe', 'mental'].forEach(k => {
+      const d = state.stats[k] - (before[k] == null ? 0 : before[k]);
+      if (d) diff[k] = d;
+    });
+    return { msg, diff };
+  }
+
+  function runChoiceRoll(c, onFinish) {
+    if (rollSession) closeRoll(false);
+    const rs = {
+      c, onFinish, done: false, phase: 'spin', trap: !!c.trap, kind: null, rnd: 0,
+      p: c.trap ? 0 : (c.p == null ? 100 : c.p),
+      spinTimer: null, revealTimer: null, autoTimer: null, resolved: null
+    };
+    rollSession = rs;
+    openRollOverlay();
+    rollCard.className = 'roll-card' + (rs.trap ? ' trap' : '');
+    rollKicker.textContent = rs.trap ? '⚠️ 확인되지 않은 선택' : '🎲 운명의 주사위';
+    rollVerdict.textContent = rs.trap ? '문이 열린다…' : '주사위가 굴러간다…';
+    rollMsgEl.textContent = '';
+    rollDeltaEl.innerHTML = '';
+    rollContinueBtn.style.visibility = 'hidden';
+    rollBarMark.style.left = (rs.trap ? 0 : rs.p) + '%';
+    rollBarFill.className = 'roll-bar-fill';
+    rollBarFill.style.width = '0%';
+
+    if (rs.trap) {
+      rs.kind = 'trap';
+      const frames = ['🚪', '👁', '🩸', '🚪'];
+      let fi = 0;
+      rollDiceNum.textContent = frames[0];
+      rs.spinTimer = setInterval(() => {
+        fi++;
+        rollDiceNum.textContent = frames[fi % frames.length];
+        rollDice.classList.remove('tick'); void rollDice.offsetWidth; rollDice.classList.add('tick');
+        playDiceTick(fi * 3);
+      }, 80);
+      rs.revealTimer = setTimeout(() => revealRoll(rs), ROLL_SPIN_MS);
+      return;
+    }
+
+    const rnd = Math.floor(Math.random() * 100) + 1;
+    rs.rnd = rnd;
+    rs.kind = rnd <= rs.p ? (rnd <= CRIT_MAX ? 'crit' : 'success') : 'fail';
+    let tick = 0;
+    rollDiceNum.textContent = '00';
+    rs.spinTimer = setInterval(() => {
+      const v = Math.floor(Math.random() * 100) + 1;
+      rollDiceNum.textContent = String(v).padStart(2, '0');
+      rollDice.classList.remove('tick'); void rollDice.offsetWidth; rollDice.classList.add('tick');
+      rollBarFill.style.width = v + '%';
+      playDiceTick(tick++);
+    }, 55);
+    rs.revealTimer = setTimeout(() => revealRoll(rs), ROLL_SPIN_MS);
+  }
+
+  function revealRoll(rs) {
+    if (!rs || rollSession !== rs || rs.phase !== 'spin') return;
+    rs.phase = 'result';
+    if (rs.spinTimer) { clearInterval(rs.spinTimer); rs.spinTimer = null; }
+    if (rs.revealTimer) { clearTimeout(rs.revealTimer); rs.revealTimer = null; }
+    const resolved = resolveChoiceOutcome(rs.c, rs.kind);
+    rs.resolved = resolved;
+    rollDice.classList.remove('tick');
+    if (rs.kind === 'trap') {
+      rollCard.className = 'roll-card reveal trap';
+      rollDiceNum.textContent = '💀';
+      rollVerdict.textContent = '💀 초대의 가가';
+      rollBarFill.className = 'roll-bar-fill fail';
+      rollBarFill.style.width = '100%';
+    } else {
+      rollCard.className = 'roll-card reveal ' + (rs.kind === 'crit' ? 'crit' : rs.kind === 'success' ? 'ok' : 'fail');
+      rollDiceNum.textContent = String(rs.rnd).padStart(2, '0');
+      rollBarFill.style.width = rs.rnd + '%';
+      if (rs.kind === 'crit') { rollVerdict.textContent = '✨ 대성공!'; rollBarFill.className = 'roll-bar-fill crit'; }
+      else if (rs.kind === 'success') { rollVerdict.textContent = '✅ 성공!'; rollBarFill.className = 'roll-bar-fill ok'; }
+      else { rollVerdict.textContent = '💀 실패!'; rollBarFill.className = 'roll-bar-fill fail'; }
+    }
+    rollMsgEl.textContent = resolved.msg;
+    rollDeltaEl.innerHTML = Object.entries(resolved.diff).map(([k, v]) =>
+      `<span class="roll-chip ${v > 0 ? 'plus' : 'minus'}">${STAT_ICON[k] || k} ${v > 0 ? '+' : ''}${v}</span>`).join('');
+    rollContinueBtn.style.visibility = 'visible';
+    playRollResult(rs.kind);
+    rs.autoTimer = setTimeout(() => finishRoll(), ROLL_AUTO_MS);
+  }
+
+  rollOverlay.addEventListener('click', () => { if (rollSession && rollSession.phase === 'result') finishRoll(); });
+  rollContinueBtn.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (rollSession && rollSession.phase === 'result') finishRoll();
+  });
+
+  function concludeChoice(c, rs) {
+    if (!state || state.key == null) return;
+    const r = ROUTES[state.key];
+    const resolved = rs.resolved || { msg: c.msg };
+    state.screen = 'play';
+    state.lastMsg = resolved.msg;
+    const death = deathEndId();
+    if (death) return renderEnding(death, resolved.msg);
+    if (rs.kind === 'trap') return renderEnding('invite_trap', resolved.msg);
+    if (rs.kind !== 'fail' && c.forceEnd) return renderEnding(c.forceEnd, resolved.msg);
+    state.step += 1;
+    if (state.step >= r.nodes.length) return renderEnding(r.defaultEnd, resolved.msg);
+    renderStep();
   }
 
   function pickChoice(idx) {
@@ -1720,30 +2131,21 @@
     stopTimer();
     const r = ROUTES[state.key];
     const c = r.nodes[state.step].choices[idx];
-    const applyChoice = () => {
-      applyDelta(c.delta);
-      if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
-      state.lastMsg = c.msg;
-
-      if (c.forceEnd) return renderEnding(c.forceEnd, c.msg);
-      if (isDead()) return renderEnding('dead', c.msg);
-      state.step += 1;
-      if (state.step >= r.nodes.length) {
-        return renderEnding(r.defaultEnd, c.msg);
-      }
-      renderStep();
+    const beginRoll = () => {
+      if (!state || state.key == null) return;
+      state.screen = 'roll';
+      runChoiceRoll(c, (rs) => { if (state && state.screen === 'roll') concludeChoice(c, rs); });
     };
-    /* 🎬 cutscene 프로퍼티가 있으면 컷신이 끝난 뒤(또는 건너뛰기·타임아웃) 결과를 적용한다 */
+    /* 🎬 cutscene 프로퍼티가 있으면 컷신이 끝난 뒤(또는 건너뛰기·타임아웃) 주사위 판정으로 넘어간다 */
     if (c.cutscene) {
       state.screen = 'cutscene';
       playCutscene(c.cutscene, (proceed) => {
         if (!proceed || !state || state.screen !== 'cutscene') return;
-        state.screen = 'play';
-        applyChoice();
+        beginRoll();
       });
       return;
     }
-    applyChoice();
+    beginRoll();
   }
 
   /* 0초 도달 → 자동 '망설임' 페널티 (안전 -10 · 멘탈 -10) */
@@ -1752,7 +2154,8 @@
     const r = ROUTES[state.key];
     applyDelta({ safe: -10, mental: -10 });
     state.lastMsg = '⏳ 망설임! 망설이는 사이 유리문이 한 번 더 쿵 울렸다… (안전 -10 · 멘탈 -10)';
-    if (isDead()) return renderEnding('dead', state.lastMsg);
+    const deathId = deathEndId();
+    if (deathId) return renderEnding(deathId, state.lastMsg);
     state.step += 1;
     if (state.step >= r.nodes.length) {
       return renderEnding(r.defaultEnd, state.lastMsg);
