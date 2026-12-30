@@ -1057,22 +1057,22 @@ function enterDraw(s) {
   const elbow = elbowPoint(ex, dst, s.n % 2 === 0 ? 1 : -1);
   const pts = [ex, elbow, dst];
 
-  // cyan start circle on nearest subway exit
-  L.circle(ex, {
-    radius: 70, color: "#00e5ff", weight: 3, opacity: 0.95,
-    fillColor: "#00e5ff", fillOpacity: 0.10, className: "circle-start"
+  // cyan start circle on nearest subway exit (fixed pixel size — clean at any zoom)
+  L.circleMarker(ex, {
+    radius: 16, color: "#00e5ff", weight: 3, opacity: 0.95,
+    fillColor: "#00e5ff", fillOpacity: 0.14, className: "circle-start"
   }).addTo(drawLayer);
-  // pink destination circle on the restaurant
-  L.circle(dst, {
-    radius: 95, color: "#ff40b4", weight: 4, opacity: 1,
-    fillColor: "#ff40b4", fillOpacity: 0.14, className: "circle-dest"
+  // pink destination circle on the restaurant (fixed pixel size — clean at any zoom)
+  L.circleMarker(dst, {
+    radius: 22, color: "#ff40b4", weight: 3.5, opacity: 1,
+    fillColor: "#ff40b4", fillOpacity: 0.16, className: "circle-dest"
   }).addTo(drawLayer);
-  // bold neon pink polyline — #ff40b4 outer stroke + #ffc8eb inner glow
+  // sleek neon pink polyline — #ff40b4 outer stroke + #ffc8eb inner glow
   L.polyline(pts, {
-    color: "#ff40b4", weight: 11, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
+    color: "#ff40b4", weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
   }).addTo(drawLayer);
   L.polyline(pts, {
-    color: "#ffc8eb", weight: 4, opacity: 1, lineCap: "round", lineJoin: "round"
+    color: "#ffc8eb", weight: 2, opacity: 1, lineCap: "round", lineJoin: "round"
   }).addTo(drawLayer);
   // labels
   labelMarker("출발 · " + s.exit.name, ex, "start", "lbl-below").addTo(drawLayer);
@@ -1171,10 +1171,10 @@ function renderSketch() {
       m.addTo(sketchLayer);
     } else if (it.kind === "stroke" && it.pts && it.pts.length > 1) {
       L.polyline(it.pts, {
-        color: "#ff40b4", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
+        color: "#ff40b4", weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
       }).addTo(sketchLayer);
       L.polyline(it.pts, {
-        color: "#ffc8eb", weight: 3.5, opacity: 1, lineCap: "round", lineJoin: "round"
+        color: "#ffc8eb", weight: 2, opacity: 1, lineCap: "round", lineJoin: "round"
       }).addTo(sketchLayer);
     }
   });
@@ -1202,10 +1202,10 @@ function onPenDown(e) {
   const ll = map.mouseEventToLatLng(e);
   pen = { pts: [[ll.lat, ll.lng]], outer: null, inner: null };
   pen.outer = L.polyline(pen.pts, {
-    color: "#ff40b4", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
+    color: "#ff40b4", weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
   }).addTo(sketchLayer);
   pen.inner = L.polyline(pen.pts, {
-    color: "#ffc8eb", weight: 3.5, opacity: 1, lineCap: "round", lineJoin: "round"
+    color: "#ffc8eb", weight: 2, opacity: 1, lineCap: "round", lineJoin: "round"
   }).addTo(sketchLayer);
 }
 function onPenMove(e) {
