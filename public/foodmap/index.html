@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0d141b" />
+<meta name="description" content="맛집여기요 — 아지트 서울 맛집 12곳을 지도에서 고르고, 분홍 약도를 그려 카카오톡으로 공유하세요." />
+<title>맛집여기요</title>
+<link rel="preconnect" href="https://unpkg.com" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=JetBrains+Mono:wght@500;700;800&display=swap" />
+<style>
+  :root {
+    --bg: #0d141b;
+    --panel: #111c27;
+    --panel-2: #16232f;
+    --line: rgba(0, 229, 255, 0.20);
+    --line-strong: rgba(0, 229, 255, 0.42);
+    --cyan: #00e5ff;
+    --cyan-soft: rgba(0, 229, 255, 0.10);
+    --pink: #ff40b4;
+    --pink-soft: #ffc8eb;
+    --pink-line: rgba(255, 64, 180, 0.48);
+    --ink: #e9f4f9;
+    --muted: #8ba3b5;
+    --green: #43e08a;
+    --amber: #ffb547;
+    --mono: "JetBrains Mono", "Pretendard Variable", Pretendard, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
+  body {
+    background:
+      radial-gradient(900px 420px at 50% -120px, rgba(0, 229, 255, 0.13), transparent 70%),
+      radial-gradient(520px 320px at 110% 30%, rgba(255, 64, 180, 0.07), transparent 70%),
+      var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100vh;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  button { font-family: inherit; }
+  a { color: inherit; }
+
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(14px + env(safe-area-inset-top)) 14px 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .radar {
+    position: relative; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px solid var(--cyan); box-shadow: 0 0 16px rgba(0, 229, 255, 0.45), inset 0 0 10px rgba(0, 229, 255, 0.25);
+  }
+  .radar::before, .radar::after { content: ""; position: absolute; background: var(--cyan); opacity: 0.75; }
+  .radar::before { left: 50%; top: 4px; bottom: 4px; width: 1px; }
+  .radar::after { top: 50%; left: 4px; right: 4px; height: 1px; }
+  .radar i {
+    position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%; background: var(--pink); box-shadow: 0 0 10px var(--pink);
+  }
+  h1 {
+    margin: 0; font-family: "Do Hyeon", "Pretendard Variable", sans-serif; font-weight: 400;
+    font-size: 28px; line-height: 1.05; letter-spacing: 0.01em; color: #f6fcff;
+    text-shadow: 0 0 20px rgba(0, 229, 255, 0.45); white-space: nowrap;
+  }
+  h1 span { color: var(--cyan); }
+  .sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); letter-spacing: 0.01em; }
+  .sub b { color: var(--pink-soft); font-family: var(--mono); font-weight: 700; }
+  .hdr-chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+    border-radius: 99px; border: 1px solid var(--line-strong); background: rgba(0, 229, 255, 0.06);
+    font: 700 10.5px var(--mono); letter-spacing: 0.08em; color: var(--cyan);
+  }
+  .hdr-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: blink 2.2s ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  /* ===== 3-step filter ===== */
+  .filters {
+    margin: 0 12px 10px; padding: 9px 10px; border-radius: 15px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(18, 31, 43, 0.95), rgba(11, 19, 26, 0.95));
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.05);
+  }
+  .fstep { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fstep + .fstep { margin-top: 6px; }
+  .flabel {
+    flex: 0 0 auto; width: 46px; font: 700 10px/1.2 var(--mono); color: var(--cyan);
+    letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .flabel b { display: block; font: 800 13px/1.15 var(--mono); color: var(--cyan); }
+  .flabel em { display: block; font-style: normal; font-size: 9.5px; color: #7fb9c6; margin-top: 1px; }
+  .chips { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; min-height: 40px; padding: 0 11px; border-radius: 11px; cursor: pointer;
+    border: 1px solid rgba(0, 229, 255, 0.22); background: rgba(0, 229, 255, 0.05);
+    color: #bfe9f2; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; transition: transform 0.08s, background 0.12s;
+  }
+  .chip .n { font: 700 10px var(--mono); opacity: 0.68; }
+  .chip:active { transform: scale(0.95); }
+  .chip.on {
+    background: var(--cyan); border-color: var(--cyan); color: #04222a;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.38);
+  }
+  .chip.on .n { opacity: 0.75; }
+
+  /* ===== layout ===== */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 12px; }
+  .map-col, .list-col { min-width: 0; }
+
+  .map-shell {
+    position: relative; height: 322px; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 0 26px rgba(0, 229, 255, 0.10), inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    transition: height 0.22s ease;
+  }
+  .map-shell.drawing { height: 408px; }
+  #map { position: absolute; inset: 0; background: #0a1117; z-index: 1; }
+  .map-shell.mode-pen #map, .map-shell.mode-pin #map { cursor: crosshair; }
+  .map-shell.mode-pen #map { touch-action: none; }
+
+  .map-badge {
+    position: absolute; left: 10px; top: 10px; z-index: 600; pointer-events: none;
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+    border-radius: 9px; border: 1px solid rgba(0, 229, 255, 0.45);
+    background: rgba(9, 17, 24, 0.86); backdrop-filter: blur(4px);
+    font: 700 11px var(--mono); color: var(--cyan); letter-spacing: 0.03em;
+  }
+  .map-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .draw-legend {
+    position: absolute; left: 10px; bottom: 24px; z-index: 600; pointer-events: none;
+    display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 11px;
+    background: rgba(9, 17, 24, 0.88); border: 1px solid rgba(255, 64, 180, 0.42);
+    font-size: 11px; font-weight: 700; color: #f1d9e9;
+  }
+  .draw-legend .lg { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .lg .dot-c { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  .lg .dot-p { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--pink); box-shadow: 0 0 6px var(--pink); }
+  .lg .ln-p { width: 18px; height: 4px; border-radius: 99px; background: var(--pink); box-shadow: 0 0 6px var(--pink); }
+  [hidden] { display: none !important; }
+
+  /* ===== draw toolbar ===== */
+  .drawbar {
+    margin-top: 8px; padding: 10px; border-radius: 15px;
+    border: 1px solid var(--pink-line);
+    background: linear-gradient(180deg, rgba(36, 13, 30, 0.94), rgba(17, 10, 20, 0.96));
+    box-shadow: 0 0 22px rgba(255, 64, 180, 0.14);
+  }
+  .draw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .draw-title { font-size: 13.5px; font-weight: 800; color: var(--pink-soft); }
+  .draw-title em { font-style: normal; color: #b98aae; font-weight: 600; font-size: 11px; margin-left: 5px; }
+  .draw-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .draw-row + .draw-row { margin-top: 6px; }
+  .row-cap { font: 700 10px var(--mono); color: #d18ab7; letter-spacing: 0.03em; margin-right: 2px; }
+  .pintype {
+    min-height: 36px; padding: 0 9px; border-radius: 9px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04);
+    color: #e3d6e0; font-size: 12px; font-weight: 700;
+  }
+  .pintype.on { border-color: var(--pink-soft); background: rgba(255, 200, 235, 0.18); color: #fff; }
+  .tool {
+    min-height: 42px; padding: 0 11px; border-radius: 11px; cursor: pointer;
+    border: 1px solid rgba(255, 64, 180, 0.4); background: rgba(255, 64, 180, 0.10);
+    color: #ffd6ef; font-size: 12.5px; font-weight: 800;
+    display: inline-flex; align-items: center; gap: 4px; transition: transform 0.08s;
+  }
+  .tool:active { transform: scale(0.96); }
+  .tool.on { background: var(--pink); border-color: var(--pink); color: #2a0519; box-shadow: 0 0 14px rgba(255, 64, 180, 0.55); }
+  .tool.copy { border-color: rgba(0, 229, 255, 0.42); background: rgba(0, 229, 255, 0.10); color: #c4f3fb; }
+  .tool.close { margin-left: auto; border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.05); color: #c9d7e0; }
+  .draw-hint { margin: 7px 2px 0; font-size: 11px; color: #d9a9cc; line-height: 1.4; }
+
+  /* ===== cards ===== */
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 4px 2px 8px; }
+  .list-count { font: 800 13px var(--mono); color: var(--cyan); }
+  .list-hint { font-size: 11px; color: var(--muted); text-align: right; }
+  .cards { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    position: relative; padding: 12px 12px 11px; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(180deg, #121f2b, #0f1821);
+    border: 1px solid rgba(0, 229, 255, 0.16);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .card.active {
+    border-color: var(--pink);
+    box-shadow: 0 0 0 1px rgba(255, 64, 180, 0.35), 0 0 22px rgba(255, 64, 180, 0.18);
+  }
+  .card.focus {
+    border-color: rgba(0, 229, 255, 0.65);
+    box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.3), 0 0 18px rgba(0, 229, 255, 0.13);
+  }
+  .card-top { display: flex; align-items: flex-start; gap: 9px; }
+  .num {
+    flex: 0 0 auto; width: 28px; height: 28px; border-radius: 9px; margin-top: 1px;
+    background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.42);
+    color: var(--cyan); font: 800 13px var(--mono); display: flex; align-items: center; justify-content: center;
+  }
+  .card.active .num { background: rgba(255, 64, 180, 0.18); border-color: var(--pink); color: var(--pink-soft); }
+  .ct { flex: 1; min-width: 0; }
+  .card h3 { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.25; color: #f5fbff; letter-spacing: -0.01em; }
+  .meta { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--muted); }
+  .meta .cat { color: var(--cyan); font-weight: 800; }
+  .meta .sep { opacity: 0.5; }
+  .badge {
+    flex: 0 0 auto; margin-top: 2px; font-size: 11px; font-weight: 800; padding: 4px 8px;
+    border-radius: 99px; border: 1px solid; white-space: nowrap;
+  }
+  .badge.ok { color: #5ef0a2; border-color: rgba(67, 224, 138, 0.5); background: rgba(67, 224, 138, 0.1); }
+  .badge.wait { color: #ffc063; border-color: rgba(255, 181, 71, 0.5); background: rgba(255, 181, 71, 0.1); }
+  .badge.unk { color: #9fb3c2; border-color: rgba(159, 179, 194, 0.4); background: rgba(159, 179, 194, 0.08); }
+  .price { margin-top: 8px; font-size: 13px; font-weight: 800; color: #ffd98a; }
+  .menu { margin: 4px 0 0; font-size: 12.5px; color: #b9cbd8; line-height: 1.45; word-break: keep-all; }
+  .rows { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #c9dae6; }
+  .row { display: flex; gap: 6px; align-items: flex-start; line-height: 1.42; }
+  .row .ico { flex: 0 0 auto; width: 16px; text-align: center; }
+  .row span.txt { flex: 1; min-width: 0; word-break: keep-all; }
+  .row a.tel { color: var(--cyan); font-weight: 800; text-decoration: none; font-family: var(--mono); font-size: 12.5px; }
+  .exit-line { color: #ffb7e1; }
+  .exit-line small { color: #9a7d92; font-size: 11px; margin-left: 3px; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .links a {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 9px;
+    border: 1px solid rgba(0, 229, 255, 0.22); background: rgba(0, 229, 255, 0.06);
+    color: #aee7f3; font-size: 12px; font-weight: 700; text-decoration: none;
+  }
+  .links a:active { transform: scale(0.96); }
+  .links a.res { border-color: rgba(255, 64, 180, 0.42); background: rgba(255, 64, 180, 0.12); color: var(--pink-soft); }
+  .actions { display: flex; gap: 7px; margin-top: 9px; }
+  .btn-primary {
+    flex: 1.25; min-height: 44px; border: none; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(180deg, #ff5cc2, #ff40b4); color: #25031a;
+    font-size: 13.5px; font-weight: 800;
+    box-shadow: 0 0 18px rgba(255, 64, 180, 0.28);
+  }
+  .btn-primary.on { background: linear-gradient(180deg, #ffc8eb, #ff8ad3); }
+  .btn-primary:active, .btn-ghost:active { transform: scale(0.97); }
+  .btn-ghost {
+    flex: 1; min-height: 44px; border-radius: 12px; cursor: pointer;
+    border: 1px solid rgba(0, 229, 255, 0.3); background: rgba(0, 229, 255, 0.07);
+    color: #bdeef7; font-size: 13px; font-weight: 800;
+  }
+
+  /* ===== toast ===== */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 3000;
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 420px); padding: 11px 16px; border-radius: 13px;
+    background: var(--cyan); color: #04222a; font-size: 13px; font-weight: 800;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); transition: opacity 0.18s, transform 0.18s; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== Leaflet skin ===== */
+  .leaflet-container { background: #0a1117; font-family: inherit; }
+  .leaflet-popup-content-wrapper {
+    background: #101c27; color: #eef6fb; border: 1px solid rgba(0, 229, 255, 0.42);
+    border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  .leaflet-popup-tip { background: #101c27; border: 1px solid rgba(0, 229, 255, 0.42); box-shadow: none; }
+  .leaflet-popup-content { margin: 10px 12px; min-width: 190px; }
+  .leaflet-container a.leaflet-popup-close-button { color: #8fb7c4; font-size: 20px; padding: 4px 6px 0 0; }
+  .leaflet-control-zoom a {
+    background: #101c27 !important; color: var(--cyan) !important;
+    border-color: rgba(0, 229, 255, 0.28) !important; width: 34px !important; height: 34px !important; line-height: 32px !important;
+  }
+  .leaflet-control-zoom a:hover { background: #162a39 !important; }
+  .leaflet-control-attribution {
+    background: rgba(9, 15, 21, 0.78) !important; color: #6f8696 !important; font-size: 9px !important;
+  }
+  .leaflet-control-attribution a { color: #8fb0c0 !important; }
+  .leaflet-bar a.leaflet-disabled { color: #3b515f !important; }
+
+  .pop .pop-k { font: 700 10.5px var(--mono); color: var(--cyan); letter-spacing: 0.02em; }
+  .pop .pop-t { margin-top: 3px; font-size: 15px; font-weight: 800; color: #f5fbff; line-height: 1.25; }
+  .pop .pop-meta { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11.5px; color: #ffb7e1; }
+  .pop .pop-meta .badge { margin-top: 0; }
+  .pop-btns { display: flex; gap: 6px; margin-top: 8px; }
+  .pop-draw {
+    flex: 1.35; min-height: 38px; border: none; border-radius: 10px; background: var(--pink);
+    color: #26041a; font-weight: 800; font-size: 12.5px; cursor: pointer;
+  }
+  .pop-copy {
+    flex: 1; min-height: 38px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, 0.4);
+    background: rgba(0, 229, 255, 0.08); color: #bdf1fa; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+
+  /* map markers */
+  .map-pin { background: transparent; border: none; }
+  .pin {
+    width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    background: #0b1620; border: 2px solid var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.55);
+  }
+  .pin b { transform: rotate(45deg); font: 800 12px var(--mono); color: var(--cyan); }
+  .map-pin.active .pin {
+    border-color: var(--pink); background: #2a0f22;
+    box-shadow: 0 0 16px rgba(255, 64, 180, 0.9);
+  }
+  .map-pin.active .pin b { color: var(--pink-soft); }
+
+  .map-lblwrap { background: transparent; border: none; width: 0 !important; height: 0 !important; }
+  .map-lbl {
+    position: absolute; left: 0; top: 0; padding: 3px 7px; border-radius: 8px;
+    background: rgba(9, 17, 24, 0.92); border: 1px solid rgba(0, 229, 255, 0.5);
+    color: #bff3ff; font-size: 11px; font-weight: 800; white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); pointer-events: none;
+  }
+  .map-lbl.dest { border-color: rgba(255, 64, 180, 0.7); color: #ffd1ee; }
+  .map-lbl.lbl-above { transform: translate(-50%, calc(-100% - 20px)); }
+  .map-lbl.lbl-below { transform: translate(-50%, 20px); }
+
+  .cp-mk { background: transparent; border: none; }
+  .cp {
+    position: relative; width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(15, 24, 34, 0.95); border: 2px solid var(--pink-soft);
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    box-shadow: 0 0 12px rgba(255, 64, 180, 0.65);
+  }
+  .cp-tag {
+    position: absolute; top: 36px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; font-weight: 800; color: #ffd1ee; background: rgba(9, 17, 24, 0.92);
+    border: 1px solid rgba(255, 64, 180, 0.5); border-radius: 6px; padding: 1px 5px; white-space: nowrap;
+  }
+
+  path.rt-outer { filter: drop-shadow(0 0 6px rgba(255, 64, 180, 0.95)); }
+  path.circle-dest { filter: drop-shadow(0 0 6px rgba(255, 64, 180, 0.85)); }
+  path.circle-start { filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.8)); }
+
+  @media (min-width: 900px) {
+    .top { padding: 18px 22px 12px; }
+    .filters { margin: 0 22px 12px; }
+    .layout { grid-template-columns: minmax(0, 1.12fr) minmax(380px, 0.88fr); gap: 14px; padding: 0 22px; align-items: start; }
+    .map-col { position: sticky; top: 12px; }
+    .map-shell { height: calc(100vh - 300px); min-height: 420px; }
+    .map-shell.drawing { height: calc(100vh - 420px); min-height: 440px; }
+    .list-col { max-height: calc(100vh - 24px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+    .list-col::-webkit-scrollbar { width: 6px; }
+    .list-col::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.25); border-radius: 99px; }
+    .cards { padding-bottom: 24px; }
+    h1 { font-size: 32px; }
+  }
+  @media (max-width: 370px) {
+    h1 { font-size: 24px; }
+    .flabel { width: 40px; }
+    .chip { font-size: 12px; padding: 0 9px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="radar" aria-hidden="true"><i></i></div>
+    <div>
+      <h1>맛집<span>여기요</span></h1>
+      <p class="sub">아지트 서울 맛집 지도 · <b id="subCount">12</b>곳</p>
+    </div>
+  </div>
+  <div class="hdr-chip" aria-hidden="true"><i></i>SEOUL</div>
+</header>
+
+<section class="filters" aria-label="3단계 필터">
+  <div class="fstep">
+    <span class="flabel"><b>1</b><em>지역</em></span>
+    <div class="chips" id="fRegion"></div>
+  </div>
+  <div class="fstep">
+    <span class="flabel"><b>2</b><em>구·동네</em></span>
+    <div class="chips" id="fDistrict"></div>
+  </div>
+  <div class="fstep" id="areaStep" hidden>
+    <span class="flabel"><b>2</b><em>동네</em></span>
+    <div class="chips" id="fArea"></div>
+  </div>
+  <div class="fstep">
+    <span class="flabel"><b>3</b><em>음식 종류</em></span>
+    <div class="chips" id="fCategory"></div>
+  </div>
+</section>
+
+<main class="layout">
+  <section class="map-col">
+    <div class="map-shell" id="mapShell">
+      <div id="map" aria-label="서울 맛집 지도"></div>
+      <div class="map-badge" id="mapBadge"><i></i>서울 12곳</div>
+      <div class="draw-legend" id="drawLegend" hidden>
+        <div class="lg"><span class="dot-c"></span>출발 · 지하철 출구</div>
+        <div class="lg"><span class="dot-p"></span>도착 · 맛집</div>
+        <div class="lg"><span class="ln-p"></span>분홍 약도 경로</div>
+      </div>
+    </div>
+
+    <div class="drawbar" id="drawbar" hidden>
+      <div class="draw-head">
+        <div class="draw-title" id="drawTitle">분홍 약도</div>
+        <div class="draw-title"><em id="drawSub"></em></div>
+      </div>
+      <div class="draw-row" id="pinTypeRow">
+        <span class="row-cap">핀 종류</span>
+        <!-- pin type buttons injected -->
+      </div>
+      <div class="draw-row">
+        <button type="button" class="tool" id="pinBtn">📌 핀 찍기</button>
+        <button type="button" class="tool" id="penBtn">✏️ 펜 그리기</button>
+        <button type="button" class="tool" id="undoBtn">↩ 되돌리기</button>
+        <button type="button" class="tool" id="clearBtn">🧹 지우기</button>
+        <button type="button" class="tool copy" id="drawCopyBtn">💬 약속 문구 복사</button>
+        <button type="button" class="tool close" id="closeDrawBtn">✕ 약도 닫기</button>
+      </div>
+      <div class="draw-hint" id="drawHint">핀 종류를 고르고 「핀 찍기」 또는 「펜」을 누른 뒤 지도를 터치하세요.</div>
+    </div>
+  </section>
+
+  <section class="list-col">
+    <div class="list-head">
+      <span class="list-count" id="listCount">12곳</span>
+      <span class="list-hint">카드의 「분홍 약도 그리기」를 누르면 지도에 약도가 그려져요</span>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============================================================
+   지도 설정 — 카카오맵 JS 키 슬롯 (선택)
+   기본값 "" 이면 API 키 없이 Leaflet + CartoDB Dark Matter 타일로 동작합니다.
+   카카오맵으로 바꿀 때: 아래에 JavaScript 키를 넣고
+   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=KEY&autoload=false"><\/script>
+   로더를 추가한 뒤 지도 어댑터만 교체하면 됩니다. (현재 UI·약도 로직은 Leaflet 기준)
+   ============================================================ */
+const KAKAO_MAP_JS_KEY = "";
+
+/* ============================================================
+   배경 지도 타일 (API 키 없이 동작)
+   - 기본 "esri-dark": Esri World Dark Gray Canvas — 키 없이 내려오는 다크 타일(한글 도로명 포함)
+   - "carto-dark": 브리프에 적힌 CartoDB Dark Matter 주소. 단, 2025년 말 현재 키 없이 부르면
+     'API KEY REQUIRED' 워터마크 타일이 내려와 기본값에선 뻐졌다. CARTO 키를 넣게 되면 이 값으로 바꾸면 된다.
+   - "osm-dark": OpenStreetMap 표준 타일을 CSS로 어둡게 반전한 변형
+   ============================================================ */
+const TILE_LAYER = "esri-dark";
+const TILE_PROVIDERS = {
+  "esri-dark": {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    options: {
+      maxNativeZoom: 16, maxZoom: 19,
+      attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
+    },
+    paneFilter: "brightness(0.72) saturate(0.85) contrast(1.08)"
+  },
+  "carto-dark": {
+    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    options: {
+      subdomains: "abcd", maxZoom: 20,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    },
+    paneFilter: ""
+  },
+  "osm-dark": {
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    options: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' },
+    paneFilter: "invert(1) hue-rotate(185deg) brightness(0.72) contrast(1.05) saturate(0.55)"
+  }
+};
+
+/* ---------- 12곳 맛집 데이터 (미니앱 saved values + maps places 좌표/출구 실측) ---------- */
+const SPOTS = [
+  {
+    id: "benvenuto-seongsin", title: "BENVENUTO (벤베누토)",
+    district: "성북구", area: "동선동·성신여대", category: "양식", reservable: "예약 가능",
+    price: "라자냐 28,000원 · 관찰레 까르보나라 30,000원",
+    menu: "서울 라자냐 맛집 1위 · 관찰레 까르보나라·라자냐·피자·와인",
+    hours: "11:30-22:00 (브레이크 16:00-17:00)",
+    address: "서울 성북구 동소문로20나길 39 DH네상스 관광호텔 2층", dirNote: "",
+    phone: "010-3357-1963",
+    reserveUrl: "https://app.catchtable.co.kr/ct/shop/benvenutoseoul",
+    mapUrl: "https://maps.google.com/?cid=1762744245861104186",
+    lat: 37.5926818, lon: 127.0186064,
+    exit: { name: "성신여대입구역 1번 출구", line: "4호선", lat: 37.5927645, lon: 127.0170298, dist: 139, note: "도보 약 2분" }
+  },
+  {
+    id: "gangbyeon-seojae", title: "강변서재",
+    district: "영등포구", area: "여의도동", category: "카페·디저트", reservable: "예약 불가(현장)",
+    price: "",
+    menu: "국회가 직접 운영하는 한강뷰 루프탑 북카페 · 1회 이용 2시간 제한 · 예약 없이 선착순",
+    hours: "08:30-19:00 · 토 11:00-19:00 (일 정기휴무)",
+    address: "서울 영등포구 의사당대로 1 국회 사랑재 옆 건물 2층", dirNote: "국회 5·6문으로 입장",
+    phone: "02-6788-3331", reserveUrl: "",
+    mapUrl: "https://maps.google.com/?cid=2750189165607025633",
+    lat: 37.5329267, lon: 126.9165053,
+    exit: { name: "국회의사당역 1번 출구", line: "9호선", lat: 37.5291717, lon: 126.9176387, dist: 429, note: "국회 5·6문으로 입장" }
+  },
+  {
+    id: "chamjoeun-kong", title: "참조은, 콩",
+    district: "동대문구", area: "경동시장·제기동", category: "술집·안주", reservable: "미확인",
+    price: "2인 오리(반마리)+술 1병 12,000원",
+    menu: "담백한 훈제오리 + 쫄깃 바삭한 껍데기 · 1인 오리+술 1병 10,000원",
+    hours: "매일 11:00부터 (종료 시간 미확인)",
+    address: "서울 동대문구 왕산로33길 16 1층", dirNote: "",
+    phone: "0507-1355-1968", reserveUrl: "",
+    mapUrl: "https://place.map.kakao.com/1064818758",
+    lat: 37.5801645, lon: 127.0421021,
+    exit: { name: "청량리역 1번 출구", line: "1호선", lat: 37.5796395, lon: 127.0430198, dist: 100, note: "메모: 제기동역 2번 출구" }
+  },
+  {
+    id: "gohyangjip-cheongnyangni", title: "고향집 (청량리 고향집)",
+    district: "동대문구", area: "경동시장·청량리", category: "한식", reservable: "예약 불가(현장)",
+    price: "순대정식 2인 26,000원",
+    menu: "아바이 피순대·머릿고기·내장 구성에 참기름 · 사골국물과 밥",
+    hours: "09:30-21:30 (일 휴무 · 브레이크 15:00-15:30)",
+    address: "서울 동대문구 왕산로37길 7 1층", dirNote: "",
+    phone: "02-964-8844", reserveUrl: "",
+    mapUrl: "https://map.naver.com/p/entry/place/1579581476",
+    lat: 37.5803, lon: 127.0438925,
+    exit: { name: "청량리역 1번 출구", line: "1호선", lat: 37.5796395, lon: 127.0430198, dist: 106, note: "도보 약 2분" }
+  },
+  {
+    id: "yeonseone-tteokgalbi", title: "연서네 떡갈비",
+    district: "동대문구", area: "경동시장·제기동", category: "혼밥", reservable: "미확인",
+    price: "수제 떡갈비 햄버거 3,500원",
+    menu: "떡갈비 3개 7,000원 · 빵+떡갈비+치즈+피클",
+    hours: "10:00-20:00 (월 휴무)",
+    address: "서울 동대문구 왕산로35길 21 1층 (경동시장)", dirNote: "",
+    phone: "0507-1335-2664", reserveUrl: "",
+    mapUrl: "https://maps.google.com/?cid=15237264465982841846",
+    lat: 37.5805891, lon: 127.0429091,
+    exit: { name: "청량리역 1번 출구", line: "1호선", lat: 37.5796395, lon: 127.0430198, dist: 106, note: "도보 약 2분" }
+  },
+  {
+    id: "gng-chicken-gyeongdong", title: "지앤지치킨",
+    district: "동대문구", area: "경동시장·청량리", category: "술집·안주", reservable: "미확인",
+    price: "반반치킨 14,000원",
+    menu: "옛날 치킨 그대로의 바삭한 튀김옷 · 경동시장 골목 속 복고풍 치킨호프",
+    hours: "영업 ~21:00 (휴무 미확인)",
+    address: "서울 동대문구 약령시로17길 62 (청량리동 538)", dirNote: "",
+    phone: "02-966-9586", reserveUrl: "",
+    mapUrl: "https://place.map.kakao.com/9247391",
+    lat: 37.5858392, lon: 127.0426849,
+    exit: { name: "청량리역 1번 출구", line: "1호선", lat: 37.5796395, lon: 127.0430198, dist: 690, note: "메모: 경동시장 2번 출구 도보 10~20분" }
+  },
+  {
+    id: "cheonho-dakgombap", title: "천호닭곰탕",
+    district: "강동구", area: "천호동", category: "한식", reservable: "예약 불가(현장)",
+    price: "닭껍질 9,000원",
+    menu: "닭껍질(껍질+고기) · 밥 리필 가능",
+    hours: "월~금 24시간 · 토 00:00-22:00 · 일 10:00-24:00",
+    address: "서울 강동구 천중로 58 1층", dirNote: "",
+    phone: "02-475-2347", reserveUrl: "",
+    mapUrl: "https://map.naver.com/p/entry/place/33586075",
+    lat: 37.5449344, lon: 127.1283093,
+    exit: { name: "천호역 3번 출구", line: "5호선", lat: 37.5390917, lon: 127.1237167, dist: 766, note: "도보 약 11분" }
+  },
+  {
+    id: "mexicago-taco23-sangsu", title: "멕시카고 타코23 상수점",
+    district: "마포구", area: "상수동", category: "양식", reservable: "예약 가능",
+    price: "캘리포니아 피쉬타코 5,900원~",
+    menu: "멕시코·남미 음식 · 타코·퀘사디아·하이볼",
+    hours: "11:30-22:00 (브레이크 15:00-17:00 · 라스트오더 21:00)",
+    address: "서울 마포구 독막로15길 3-14 2층 (상수동 313-2)", dirNote: "",
+    phone: "02-6958-8581",
+    reserveUrl: "https://www.catchtable.net/landing/u/shop/mexicagotaco23",
+    mapUrl: "https://map.naver.com/p/entry/place/1065357931",
+    lat: 37.5485952, lon: 126.9213836,
+    exit: { name: "상수역 1번 출구", line: "6호선", lat: 37.5478709, lon: 126.9226991, dist: 141, note: "단체 예약 가능" }
+  },
+  {
+    id: "cinema-chicken", title: "시네마치킨",
+    district: "서대문구", area: "연희동", category: "술집·안주", reservable: "미확인",
+    price: "",
+    menu: "생닭 치킨(바삭+촉촉+담백 3단 콤보)과 얼큰 수제비 · 연희동 로컬 치킨호프",
+    hours: "14:00-24:00",
+    address: "서울 서대문구 홍연8길 3", dirNote: "",
+    phone: "02-336-8906", reserveUrl: "",
+    mapUrl: "https://maps.google.com/?cid=11537574461929328637",
+    lat: 37.5766111, lon: 126.9313461,
+    exit: { name: "가좌역 1번 출구", line: "경의중앙선", lat: 37.5683632, lon: 126.9148789, dist: 1717, note: "도보 약 25분" }
+  },
+  {
+    id: "hongtak-mokpojip", title: "홍탁목포집",
+    district: "중구", area: "신당동", category: "한식", reservable: "미확인",
+    price: "콩국수 9,000원",
+    menu: "서울 3대 콩국수 · 열무비빔국수 9,000원 · 홍어/돼지고기 접시 · 신당동 30년 노포",
+    hours: "11:00-16:00 (일 휴무 · 재료 소진 시 조기 마감)",
+    address: "서울 중구 청구로 86-1", dirNote: "",
+    phone: "010-7921-4799", reserveUrl: "",
+    mapUrl: "https://maps.google.com/?cid=9717227488081593130",
+    lat: 37.5606782, lon: 127.0127929,
+    exit: { name: "청구역 1번 출구", line: "6호선", lat: 37.5605004, lon: 127.0135930, dist: 73, note: "도보 약 1분" }
+  },
+  {
+    id: "mongsilne", title: "몽실네",
+    district: "중구", area: "신당동", category: "한식", reservable: "미확인",
+    price: "",
+    menu: "동대문 시장 상인들이 아는 컨테이너 백반집 · 매일 반찬이 조금씩 바뀌고 한정수량 조기 품절",
+    hours: "영업시간 미확인",
+    address: "서울 중구 마장로1가길 23 (신당동 213-2)", dirNote: "",
+    phone: "", reserveUrl: "",
+    mapUrl: "https://maps.google.com/?cid=4806490454941765333",
+    lat: 37.5690451, lon: 127.0136582,
+    exit: { name: "동대문역 4번 출구", line: "1호선", lat: 37.5719071, lon: 127.0122820, dist: 341, note: "도보 약 5분" }
+  },
+  {
+    id: "ijo-gamasot-seolleongtang", title: "이조가마솥설렁탕",
+    district: "은평구", area: "역촌동", category: "한식", reservable: "예약 불가(현장)",
+    price: "설렁탕 11,000~13,000원",
+    menu: "한우사골 설렁탕·얼큰설렁탕·갈비탕·수육 · 갓 지은 솥밥과 석박지 무료, 첨가물 없는 한우 육수",
+    hours: "06:00-21:00 (화 휴무 · 평일 브레이크 15:00-17:00 · 라스트오더 20:30)",
+    address: "서울 은평구 연서로 58 1층", dirNote: "",
+    phone: "02-382-0272", reserveUrl: "",
+    mapUrl: "https://place.map.kakao.com/14550001",
+    lat: 37.6042221, lon: 126.9159171,
+    exit: { name: "역촌역 1번 출구", line: "6호선", lat: 37.6059669, lon: 126.9225145, dist: 613, note: "도보 약 9분" }
+  }
+];
+SPOTS.forEach((s, i) => { s.n = i + 1; });
+
+const PIN_TYPES = {
+  store:  { emoji: "🏪", label: "편의점" },
+  police: { emoji: "🚓", label: "파출소" },
+  bus:    { emoji: "🚌", label: "정류장" },
+  cafe:   { emoji: "☕", label: "카페" },
+  etc:    { emoji: "📍", label: "여기!" }
+};
+
+/* ---------- helpers ---------- */
+const $ = (sel) => document.querySelector(sel);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDist = (m) => (m < 1000 ? m + "m" : (m / 1000).toFixed(1) + "km");
+const shortTitle = (s) => s.title.replace(/\s*\(.*?\)\s*/g, "").trim() || s.title;
+
+function mapLinks(s) {
+  const q = encodeURIComponent(shortTitle(s));
+  const kakao = (s.mapUrl || "").includes("kakao")
+    ? s.mapUrl
+    : "https://map.kakao.com/link/to/" + q + "," + s.lat + "," + s.lon;
+  const naver = (s.mapUrl || "").includes("naver")
+    ? s.mapUrl
+    : "https://map.naver.com/p/search/" + encodeURIComponent(s.title);
+  const google = (s.mapUrl || "").includes("google")
+    ? s.mapUrl
+    : "https://www.google.com/maps/search/?api=1&query=" + s.lat + "," + s.lon;
+  return { kakao, naver, google };
+}
+
+function badgeClass(r) {
+  if (r === "예약 가능") return "ok";
+  if (r === "예약 불가(현장)") return "wait";
+  return "unk";
+}
+
+function shareText(s) {
+  const L = mapLinks(s);
+  const lines = [
+    "🍽 맛집여기요 · " + s.title,
+    "📍 " + s.address,
+    "🚉 " + s.exit.name + "(" + s.exit.line + ") 출발 → " + fmtDist(s.exit.dist)
+  ];
+  if (s.hours && s.hours !== "영업시간 미확인") lines.push("🕒 " + s.hours);
+  if (s.price) lines.push("💰 " + s.price);
+  lines.push("📅 " + s.reservable);
+  if (s.phone) lines.push("📞 " + s.phone);
+  lines.push("🗺 카카오맵 " + L.kakao);
+  lines.push("🗺 네이버지도 " + L.naver);
+  lines.push("🗺 구글지도 " + L.google);
+  if (s.reserveUrl) lines.push("🎟 캐치테이블 예약 " + s.reserveUrl);
+  lines.push("— 맛집여기요 · 아지트 서울 맛집 지도");
+  return lines.join("\n");
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall through */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+/* ---------- state ---------- */
+const state = { region: "서울", district: "전체", area: "전체", category: "전체" };
+let activeSpot = null;        // spot being drawn on the map
+let drawTool = null;          // 'pin' | 'pen' | null
+let pinType = "store";
+let sketch = { items: [] };   // {kind:'pin', type, lat, lng} | {kind:'stroke', pts:[[lat,lng],...]}
+let pen = null;
+
+/* ---------- map ---------- */
+const map = L.map("map", { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
+L.control.zoom({ position: "topright" }).addTo(map);
+const TILE_CFG = TILE_PROVIDERS[TILE_LAYER] || TILE_PROVIDERS["esri-dark"];
+L.tileLayer(TILE_CFG.url, TILE_CFG.options).addTo(map);
+if (TILE_CFG.paneFilter) {
+  const tp = document.querySelector("#map .leaflet-tile-pane");
+  if (tp) tp.style.filter = TILE_CFG.paneFilter;
+}
+map.setView([37.566, 126.99], 11);
+
+const markerLayer = L.layerGroup().addTo(map);   // 12 spot pins (filtered)
+const drawLayer = L.layerGroup();                // route circles/polyline/labels
+const sketchLayer = L.layerGroup();              // user's checkpoint pins & pen strokes
+const markers = new Map();                       // id -> L.Marker
+
+function popupHtml(s) {
+  return '<div class="pop">' +
+    '<div class="pop-k">' + s.n + '번 · ' + esc(s.district) + ' · ' + esc(s.category) + '</div>' +
+    '<div class="pop-t">' + esc(s.title) + '</div>' +
+    '<div class="pop-meta"><span class="badge ' + badgeClass(s.reservable) + '">' + esc(s.reservable) + '</span>' +
+      '<span>🚉 ' + esc(s.exit.name) + ' ' + fmtDist(s.exit.dist) + '</span></div>' +
+    '<div class="pop-btns">' +
+      '<button type="button" class="pop-draw" data-pop="draw">✏️ 분홍 약도 그리기</button>' +
+      '<button type="button" class="pop-copy" data-pop="copy">💬 약속 문구</button>' +
+    '</div></div>';
+}
+
+function createMarkers() {
+  SPOTS.forEach((s) => {
+    const icon = L.divIcon({
+      className: "map-pin",
+      html: '<div class="pin"><b>' + s.n + '</b></div>',
+      iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28]
+    });
+    const m = L.marker([s.lat, s.lon], { icon: icon, riseOnHover: true, title: s.title });
+    m.bindPopup(popupHtml(s), { maxWidth: 270, offset: [0, -8], closeButton: true });
+    m.on("popupopen", (ev) => {
+      const root = ev.popup.getElement();
+      if (root) {
+        root.querySelectorAll("[data-pop]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const act = btn.dataset.pop;
+            if (act === "draw") {
+              map.closePopup();
+              if (!(activeSpot && activeSpot.id === s.id)) enterDraw(s);
+            } else if (act === "copy") {
+              doCopy(s);
+            }
+          });
+        });
+      }
+      document.querySelectorAll(".card.focus").forEach((c) => c.classList.remove("focus"));
+      const card = document.querySelector('.card[data-id="' + s.id + '"]');
+      if (card) card.classList.add("focus");
+    });
+    m.on("popupclose", () => {
+      const card = document.querySelector('.card[data-id="' + s.id + '"]');
+      if (card) card.classList.remove("focus");
+    });
+    markers.set(s.id, m);
+  });
+}
+
+/* ---------- filters ---------- */
+const fRegionEl = $("#fRegion");
+const fDistrictEl = $("#fDistrict");
+const fAreaEl = $("#fArea");
+const fCategoryEl = $("#fCategory");
+const areaStepEl = $("#areaStep");
+const REGIONS = ["서울"];
+
+function visibleSpots() {
+  return SPOTS.filter((s) =>
+    (state.district === "전체" || s.district === state.district) &&
+    (state.area === "전체" || s.area === state.area) &&
+    (state.category === "전체" || s.category === state.category)
+  );
+}
+
+function chipHtml(val, label, count, on) {
+  return '<button type="button" class="chip' + (on ? " on" : "") + '" data-val="' + esc(val) + '">' +
+    esc(label) + '<span class="n">' + count + '</span></button>';
+}
+
+function renderFilters() {
+  // facet base sets
+  const byCategory = SPOTS.filter((s) => state.category === "전체" || s.category === state.category);
+  const districtNames = [...new Set(byCategory.map((s) => s.district))];
+  if (state.district !== "전체" && !districtNames.includes(state.district)) {
+    state.district = "전체"; state.area = "전체";
+  }
+  // 1. region
+  fRegionEl.innerHTML = chipHtml("서울", "서울", SPOTS.length, true);
+  // 2. district
+  let dHtml = chipHtml("전체", "전체", byCategory.length, state.district === "전체");
+  districtNames.forEach((d) => {
+    const c = byCategory.filter((s) => s.district === d).length;
+    dHtml += chipHtml(d, d, c, state.district === d);
+  });
+  fDistrictEl.innerHTML = dHtml;
+  // 2+. area (only when a district with several areas is chosen)
+  const byDistrictAndCat = byCategory.filter((s) => state.district === "전체" || s.district === state.district);
+  const areas = [...new Set(byDistrictAndCat.map((s) => s.area))];
+  if (state.district !== "전체" && areas.length > 1) {
+    if (state.area !== "전체" && !areas.includes(state.area)) state.area = "전체";
+    let aHtml = chipHtml("전체", "동네 전체", byDistrictAndCat.length, state.area === "전체");
+    areas.forEach((a) => {
+      const c = byDistrictAndCat.filter((s) => s.area === a).length;
+      aHtml += chipHtml(a, a, c, state.area === a);
+    });
+    fAreaEl.innerHTML = aHtml;
+    areaStepEl.hidden = false;
+  } else {
+    state.area = "전체";
+    fAreaEl.innerHTML = "";
+    areaStepEl.hidden = true;
+  }
+  // 3. category (facet over district/area)
+  const byGeo = SPOTS.filter((s) =>
+    (state.district === "전체" || s.district === state.district) &&
+    (state.area === "전체" || s.area === state.area));
+  const cats = [...new Set(byGeo.map((s) => s.category))];
+  if (state.category !== "전체" && !cats.includes(state.category)) state.category = "전체";
+  let cHtml = chipHtml("전체", "전체", byGeo.length, state.category === "전체");
+  cats.forEach((c) => {
+    const n = byGeo.filter((s) => s.category === c).length;
+    cHtml += chipHtml(c, c, n, state.category === c);
+  });
+  fCategoryEl.innerHTML = cHtml;
+}
+
+fRegionEl.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.region = b.dataset.val; applyFilter();
+});
+fDistrictEl.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.district = b.dataset.val; state.area = "전체"; applyFilter();
+});
+fAreaEl.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.area = b.dataset.val; applyFilter();
+});
+fCategoryEl.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.category = b.dataset.val; applyFilter();
+});
+
+function applyFilter(refit) {
+  renderFilters();
+  const list = visibleSpots();
+  if (activeSpot && !list.some((s) => s.id === activeSpot.id)) exitDraw();
+  markerLayer.clearLayers();
+  list.forEach((s) => { const m = markers.get(s.id); if (m) m.addTo(markerLayer); });
+  renderCards(list);
+  $("#listCount").textContent = list.length + "곳";
+  $("#mapBadge").innerHTML = "<i></i>서울 " + list.length + "곳";
+  $("#subCount").textContent = SPOTS.length;
+  updateActiveMarker();
+  if (refit !== false) fitVisible();
+}
+
+function fitVisible() {
+  const list = visibleSpots();
+  if (!list.length) return;
+  if (list.length === 1) {
+    map.fitBounds([[list[0].lat, list[0].lon]], { padding: [60, 60], maxZoom: 16 });
+    return;
+  }
+  const b = L.latLngBounds(list.map((s) => [s.lat, s.lon]));
+  map.fitBounds(b, { padding: [42, 42], maxZoom: 14 });
+}
+
+/* ---------- cards ---------- */
+const cardsEl = $("#cards");
+
+function cardHtml(s) {
+  const L = mapLinks(s);
+  const isActive = activeSpot && activeSpot.id === s.id;
+  const exitTxt = "🚇 " + esc(s.exit.name) + " " + fmtDist(s.exit.dist) +
+    (s.exit.note ? ' <small>· ' + esc(s.exit.note) + "</small>" : "");
+  return '<article class="card' + (isActive ? " active" : "") + '" data-id="' + s.id + '">' +
+    '<div class="card-top">' +
+      '<span class="num">' + s.n + '</span>' +
+      '<div class="ct">' +
+        '<h3>' + esc(s.title) + '</h3>' +
+        '<div class="meta"><span>' + esc(s.district) + '</span><span class="sep">·</span><span>' + esc(s.area) + '</span>' +
+          '<span class="sep">·</span><span class="cat">' + esc(s.category) + '</span></div>' +
+      '</div>' +
+      '<span class="badge ' + badgeClass(s.reservable) + '">' + esc(s.reservable) + '</span>' +
+    '</div>' +
+    (s.price ? '<div class="price">' + esc(s.price) + '</div>' : '') +
+    '<p class="menu">' + esc(s.menu) + '</p>' +
+    '<div class="rows">' +
+      '<div class="row"><span class="ico">🕒</span><span class="txt">' + esc(s.hours) + '</span></div>' +
+      '<div class="row"><span class="ico">📍</span><span class="txt">' + esc(s.address) +
+        (s.dirNote ? ' <span class="exit-line"><small>' + esc(s.dirNote) + '</small></span>' : '') + '</span></div>' +
+      '<div class="row"><span class="ico">🚉</span><span class="txt exit-line">' + exitTxt + '</span></div>' +
+      (s.phone ? '<div class="row"><span class="ico">📞</span><a class="tel" href="tel:' + esc(s.phone) + '">' + esc(s.phone) + '</a></div>' : '') +
+    '</div>' +
+    '<div class="links">' +
+      '<a href="' + L.kakao + '" target="_blank" rel="noopener">카카오 지도 ↗</a>' +
+      '<a href="' + L.naver + '" target="_blank" rel="noopener">네이버 지도 ↗</a>' +
+      '<a href="' + L.google + '" target="_blank" rel="noopener">구글 지도 ↗</a>' +
+      (s.reserveUrl ? '<a class="res" href="' + esc(s.reserveUrl) + '" target="_blank" rel="noopener">🎟 캐치테이블 예약</a>' : '') +
+    '</div>' +
+    '<div class="actions">' +
+      '<button type="button" class="btn-primary' + (isActive ? " on" : "") + '" data-action="draw">' +
+        (isActive ? "✕ 약도 닫기" : "✏️ 분홍 약도 그리기") + '</button>' +
+      '<button type="button" class="btn-ghost" data-action="copy">💬 약속 문구 복사</button>' +
+    '</div>' +
+  '</article>';
+}
+
+function renderCards(list) {
+  const arr = list || visibleSpots();
+  cardsEl.innerHTML = arr.map(cardHtml).join("");
+}
+
+cardsEl.addEventListener("click", (e) => {
+  const card = e.target.closest(".card");
+  if (!card) return;
+  const s = SPOTS.find((x) => x.id === card.dataset.id);
+  if (!s) return;
+  const actEl = e.target.closest("[data-action]");
+  if (actEl) {
+    e.stopPropagation();
+    const act = actEl.dataset.action;
+    if (act === "draw") { toggleDraw(s); return; }
+    if (act === "copy") { doCopy(s); return; }
+  }
+  if (e.target.closest("a")) return;
+  // card body tap → focus its pin/popup on the map
+  if (!(activeSpot && activeSpot.id === s.id)) {
+    map.panTo([s.lat, s.lon], { animate: true, duration: 0.4 });
+    const m = markers.get(s.id);
+    if (m && markerLayer.hasLayer(m)) m.openPopup();
+  }
+});
+
+function updateCardStates() {
+  document.querySelectorAll(".card").forEach((card) => {
+    const s = SPOTS.find((x) => x.id === card.dataset.id);
+    if (!s) return;
+    const isActive = !!(activeSpot && activeSpot.id === s.id);
+    card.classList.toggle("active", isActive);
+    const btn = card.querySelector('[data-action="draw"]');
+    if (btn) {
+      btn.classList.toggle("on", isActive);
+      btn.textContent = isActive ? "✕ 약도 닫기" : "✏️ 분홍 약도 그리기";
+    }
+  });
+}
+
+function doCopy(s) {
+  copyText(shareText(s)).then((ok) => {
+    toast(ok ? "약속 문구를 복사했어요 💬 카톡에 붙여넣으세요" : "복사가 막혔어요 — 문구를 길게 눌러 직접 복사해 주세요");
+  });
+}
+
+/* ---------- pink sketch (route) drawing ---------- */
+const mapShell = $("#mapShell");
+const drawbar = $("#drawbar");
+const drawLegend = $("#drawLegend");
+const drawTitle = $("#drawTitle");
+const drawSub = $("#drawSub");
+const drawHint = $("#drawHint");
+const pinTypeRow = $("#pinTypeRow");
+const pinBtn = $("#pinBtn");
+const penBtn = $("#penBtn");
+const undoBtn = $("#undoBtn");
+const clearBtn = $("#clearBtn");
+const drawCopyBtn = $("#drawCopyBtn");
+const closeDrawBtn = $("#closeDrawBtn");
+
+function initPinTypes() {
+  Object.keys(PIN_TYPES).forEach((key) => {
+    const pt = PIN_TYPES[key];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pintype" + (key === pinType ? " on" : "");
+    b.dataset.ptype = key;
+    b.textContent = pt.emoji + " " + pt.label;
+    if (key === pinType) b.classList.add("on");
+    pinTypeRow.appendChild(b);
+  });
+  pinTypeRow.addEventListener("click", (e) => {
+    const b = e.target.closest(".pintype"); if (!b) return;
+    pinType = b.dataset.ptype;
+    pinTypeRow.querySelectorAll(".pintype").forEach((x) => x.classList.toggle("on", x === b));
+    if (drawTool === "pin") setDrawTool("pin");
+  });
+}
+
+function loadSketch(id) {
+  try {
+    const raw = localStorage.getItem("foodmap:sketch:" + id);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && Array.isArray(o.items)) return { items: o.items };
+    }
+  } catch (e) { /* ignore */ }
+  return { items: [] };
+}
+function saveSketch() {
+  if (!activeSpot) return;
+  try { localStorage.setItem("foodmap:sketch:" + activeSpot.id, JSON.stringify(sketch)); } catch (e) { /* ignore */ }
+}
+
+function elbowPoint(a, b, side) {
+  const midLat = (a.lat + b.lat) / 2, midLng = (a.lng + b.lng) / 2;
+  const cos = Math.cos(midLat * Math.PI / 180) || 1;
+  const dx = (b.lng - a.lng) * cos, dy = b.lat - a.lat;
+  const k = 0.17 * side;
+  const ox = -dy * k, oy = dx * k;
+  return L.latLng(midLat + oy, midLng + ox / cos);
+}
+
+function labelMarker(text, latlng, cls, posCls) {
+  return L.marker(latlng, {
+    icon: L.divIcon({
+      className: "map-lblwrap",
+      html: '<div class="map-lbl ' + cls + ' ' + posCls + '">' + esc(text) + "</div>",
+      iconSize: [0, 0], iconAnchor: [0, 0]
+    }),
+    interactive: false, keyboard: false
+  });
+}
+
+function clearRouteLayers() {
+  drawLayer.clearLayers();
+  if (map.hasLayer(drawLayer)) map.removeLayer(drawLayer);
+}
+
+function enterDraw(s) {
+  exitDraw(true);
+  activeSpot = s;
+  sketch = loadSketch(s.id);
+  setDrawTool(null);
+
+  const ex = L.latLng(s.exit.lat, s.exit.lon);
+  const dst = L.latLng(s.lat, s.lon);
+  const elbow = elbowPoint(ex, dst, s.n % 2 === 0 ? 1 : -1);
+  const pts = [ex, elbow, dst];
+
+  // cyan start circle on nearest subway exit
+  L.circle(ex, {
+    radius: 70, color: "#00e5ff", weight: 3, opacity: 0.95,
+    fillColor: "#00e5ff", fillOpacity: 0.10, className: "circle-start"
+  }).addTo(drawLayer);
+  // pink destination circle on the restaurant
+  L.circle(dst, {
+    radius: 95, color: "#ff40b4", weight: 4, opacity: 1,
+    fillColor: "#ff40b4", fillOpacity: 0.14, className: "circle-dest"
+  }).addTo(drawLayer);
+  // bold neon pink polyline — #ff40b4 outer stroke + #ffc8eb inner glow
+  L.polyline(pts, {
+    color: "#ff40b4", weight: 11, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
+  }).addTo(drawLayer);
+  L.polyline(pts, {
+    color: "#ffc8eb", weight: 4, opacity: 1, lineCap: "round", lineJoin: "round"
+  }).addTo(drawLayer);
+  // labels
+  labelMarker("출발 · " + s.exit.name + " (" + s.exit.line + ")", ex, "start", "lbl-below").addTo(drawLayer);
+  labelMarker("도착 · " + shortTitle(s), dst, "dest", "lbl-above").addTo(drawLayer);
+  drawLayer.addTo(map);
+  sketchLayer.addTo(map);
+  renderSketch();
+
+  drawTitle.innerHTML = "분홍 약도 · " + esc(shortTitle(s));
+  drawSub.textContent = s.exit.name + " → " + fmtDist(s.exit.dist);
+  drawbar.hidden = false;
+  drawLegend.hidden = false;
+  mapShell.classList.add("drawing");
+  updateActiveMarker();
+  updateCardStates();
+  document.querySelectorAll(".card.focus").forEach((c) => c.classList.remove("focus"));
+
+  const bounds = L.latLngBounds([ex, dst]);
+  setTimeout(() => {
+    map.invalidateSize();
+    map.fitBounds(bounds, { padding: [56, 56], maxZoom: 16, animate: false });
+  }, 60);
+  setTimeout(() => map.invalidateSize(), 300);
+}
+
+function exitDraw(silent) {
+  if (!activeSpot && drawbar.hidden) return;
+  activeSpot = null;
+  sketch = { items: [] };
+  pen = null;
+  setDrawTool(null);
+  clearRouteLayers();
+  sketchLayer.clearLayers();
+  if (map.hasLayer(sketchLayer)) map.removeLayer(sketchLayer);
+  drawbar.hidden = true;
+  drawLegend.hidden = true;
+  mapShell.classList.remove("drawing");
+  updateActiveMarker();
+  updateCardStates();
+  if (!silent) {
+    map.invalidateSize();
+    fitVisible();
+  }
+}
+
+function toggleDraw(s) {
+  if (activeSpot && activeSpot.id === s.id) exitDraw();
+  else enterDraw(s);
+}
+
+function updateActiveMarker() {
+  markers.forEach((m, id) => {
+    const isActive = !!(activeSpot && activeSpot.id === id);
+    const el = m.getElement();
+    if (el) el.classList.toggle("active", isActive);
+    m.setZIndexOffset(isActive ? 1000 : 0);
+  });
+}
+
+function setDrawTool(tool) {
+  drawTool = tool;
+  penBtn.classList.toggle("on", tool === "pen");
+  pinBtn.classList.toggle("on", tool === "pin");
+  mapShell.classList.toggle("mode-pen", tool === "pen");
+  mapShell.classList.toggle("mode-pin", tool === "pin");
+  if (tool === "pen") {
+    map.dragging.disable();
+    map.doubleClickZoom.disable();
+  } else {
+    map.dragging.enable();
+    map.doubleClickZoom.enable();
+  }
+  if (tool === "pen") {
+    drawHint.textContent = "지도를 손가락(마우스)으로 문질러 분홍 약도를 그려요. 펜 모드에서는 지도 이동이 잠겨요.";
+  } else if (tool === "pin") {
+    drawHint.textContent = "지도를 탭하면 「" + PIN_TYPES[pinType].label + "」 핀이 찍혀요. 편의점·파출소·정류장 위치를 표시해 보세요.";
+  } else {
+    drawHint.textContent = "핀 종류를 고르고 「핀 찍기」 또는 「펜」을 누른 뒤 지도를 터치하세요.";
+  }
+  if (tool !== "pen") { pen = null; }
+}
+
+function renderSketch() {
+  sketchLayer.clearLayers();
+  sketch.items.forEach((it) => {
+    if (it.kind === "pin") {
+      const pt = PIN_TYPES[it.type] || PIN_TYPES.etc;
+      const m = L.marker([it.lat, it.lng], {
+        icon: L.divIcon({
+          className: "cp-mk",
+          html: '<div class="cp"><span>' + pt.emoji + '</span><span class="cp-tag">' + pt.label + "</span></div>",
+          iconSize: [34, 34], iconAnchor: [17, 17]
+        }),
+        keyboard: false
+      });
+      m.addTo(sketchLayer);
+    } else if (it.kind === "stroke" && it.pts && it.pts.length > 1) {
+      L.polyline(it.pts, {
+        color: "#ff40b4", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
+      }).addTo(sketchLayer);
+      L.polyline(it.pts, {
+        color: "#ffc8eb", weight: 3.5, opacity: 1, lineCap: "round", lineJoin: "round"
+      }).addTo(sketchLayer);
+    }
+  });
+}
+
+function addPin(latlng, type) {
+  sketch.items.push({ kind: "pin", type: type, lat: latlng.lat, lng: latlng.lng });
+  renderSketch();
+  saveSketch();
+}
+
+map.on("click", (e) => {
+  if (!activeSpot) return;
+  if (drawTool === "pin") addPin(e.latlng, pinType);
+});
+
+/* pen (freehand) drawing */
+const mapEl = map.getContainer();
+
+function onPenDown(e) {
+  if (drawTool !== "pen" || !activeSpot) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault();
+  try { mapEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  const ll = map.mouseEventToLatLng(e);
+  pen = { pts: [[ll.lat, ll.lng]], outer: null, inner: null };
+  pen.outer = L.polyline(pen.pts, {
+    color: "#ff40b4", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round", className: "rt-outer"
+  }).addTo(sketchLayer);
+  pen.inner = L.polyline(pen.pts, {
+    color: "#ffc8eb", weight: 3.5, opacity: 1, lineCap: "round", lineJoin: "round"
+  }).addTo(sketchLayer);
+}
+function onPenMove(e) {
+  if (!pen) return;
+  e.preventDefault();
+  const ll = map.mouseEventToLatLng(e);
+  const last = pen.pts[pen.pts.length - 1];
+  const d = map.latLngToContainerPoint([last[0], last[1]]).distanceTo(map.latLngToContainerPoint(ll));
+  if (d < 4) return;
+  pen.pts.push([ll.lat, ll.lng]);
+  pen.outer.addLatLng(ll);
+  pen.inner.addLatLng(ll);
+}
+function onPenUp() {
+  if (!pen) return;
+  const p = pen;
+  pen = null;
+  if (p.pts.length > 1) {
+    sketch.items.push({ kind: "stroke", pts: p.pts });
+    saveSketch();
+  } else {
+    sketchLayer.removeLayer(p.outer);
+    sketchLayer.removeLayer(p.inner);
+  }
+}
+mapEl.addEventListener("pointerdown", onPenDown, { passive: false });
+window.addEventListener("pointermove", onPenMove, { passive: false });
+window.addEventListener("pointerup", onPenUp);
+window.addEventListener("pointercancel", onPenUp);
+
+/* toolbar */
+pinBtn.addEventListener("click", () => {
+  if (!activeSpot) return;
+  setDrawTool(drawTool === "pin" ? null : "pin");
+});
+penBtn.addEventListener("click", () => {
+  if (!activeSpot) return;
+  setDrawTool(drawTool === "pen" ? null : "pen");
+});
+undoBtn.addEventListener("click", () => {
+  if (!activeSpot || !sketch.items.length) { toast("되돌릴 핀·선이 없어요"); return; }
+  sketch.items.pop();
+  renderSketch();
+  saveSketch();
+});
+clearBtn.addEventListener("click", () => {
+  if (!activeSpot) return;
+  if (!sketch.items.length) { toast("지울 핀·선이 없어요"); return; }
+  sketch.items = [];
+  renderSketch();
+  saveSketch();
+  toast("약도에 그린 핀·선을 지웠어요");
+});
+drawCopyBtn.addEventListener("click", () => { if (activeSpot) doCopy(activeSpot); });
+closeDrawBtn.addEventListener("click", () => exitDraw());
+
+/* ---------- boot ---------- */
+initPinTypes();
+createMarkers();
+renderFilters();
+applyFilter(false);
+renderCards();
+map.fitBounds(L.latLngBounds(SPOTS.map((s) => [s.lat, s.lon])), { padding: [42, 42], maxZoom: 13, animate: false });
+setTimeout(() => map.invalidateSize(), 200);
+
+/* expose for debugging / sharing tests */
+window.__foodmap = { SPOTS, map, markers, enterDraw, exitDraw, shareText, state };
+</script>
+</body>
+</html>
