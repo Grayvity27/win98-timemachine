@@ -1533,11 +1533,13 @@
   }
   function clamp(v) { return Math.max(0, Math.min(100, v)); }
 
-  /* 🎬 v13.4 DAY 1 파출소 배너 영상 정지 — innerHTML로 화면을 갈아끼우기 전에 소리·재생이 남지 않게 */
+  /* 🎬 v13.5 DAY 1 파출소 배너 영상 정지 — innerHTML로 화면을 갈아끼우기 전에 소리·재생이 남지 않게, BGM은 필요 시 복귀 */
   function stopDay1Video() {
     const v = document.getElementById('day1StationVideo');
     if (!v) return;
+    const wasUnmuted = !v.muted;
     try { v.pause(); v.muted = true; } catch (e) {}
+    if (wasUnmuted && soundOn && state.screen !== 'died') playBgm();
   }
 
   /* ===== 타이틀 화면 (풀화면 배경 루프 영상) ===== */
@@ -1973,8 +1975,8 @@
     const isDay1Station = state.key === 'island' && state.step === 0;
     const mediaHtml = isDay1Station
       ? `<div class="scene-media day1-video" id="day1VideoBox">
-          <video id="day1StationVideo" src="island-day1-station.mp4?v=136" autoplay muted loop playsinline preload="auto" poster="island-wide.jpg?v=133" disablepictureinpicture tabindex="-1"></video>
-          <button type="button" class="day1-audio-btn" id="day1AudioBtn" aria-label="영상 소리 켜기" aria-pressed="false">🔇</button>
+          <video id="day1StationVideo" src="island-day1-station.mp4?v=136" autoplay ${soundOn ? '' : 'muted '}loop playsinline preload="auto" poster="island-wide.jpg?v=133" disablepictureinpicture tabindex="-1"></video>
+          <button type="button" class="day1-audio-btn" id="day1AudioBtn" aria-label="${soundOn ? '영상 소리 끄기' : '영상 소리 켜기'}" aria-pressed="${soundOn ? 'true' : 'false'}">${soundOn ? '🔊' : '🔇'}</button>
         </div>`
       : `<div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>`;
     appEl.innerHTML = `
@@ -2013,34 +2015,54 @@
       if (btn.disabled) return;
       btn.addEventListener('click', () => pickChoice(parseInt(btn.dataset.idx, 10)));
     });
-    /* 🎬 v13.4 DAY 1 파출소 영상: 음소거 자동재생 시작 → 우하단 🔇/🔊 버튼으로만 소리 켜기 */
+    /* 🎬 v13.5 DAY 1 파출소 영상: 선택할 때까지 루프 재생, soundOn이면 BGM 멈추고 영상 소리 ON으로 재생 (자동재생 차단 시에만 음소거 폴백) */
     const day1Video = document.getElementById('day1StationVideo');
     const day1AudioBtn = document.getElementById('day1AudioBtn');
     if (day1Video) {
-      day1Video.muted = true;
-      day1Video.volume = 1;
-      try { const p = day1Video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
       const paintDay1Audio = () => {
         if (!day1AudioBtn) return;
         day1AudioBtn.textContent = day1Video.muted ? '🔇' : '🔊';
         day1AudioBtn.setAttribute('aria-label', day1Video.muted ? '영상 소리 켜기' : '영상 소리 끄기');
         day1AudioBtn.setAttribute('aria-pressed', day1Video.muted ? 'false' : 'true');
       };
+      day1Video.volume = 1;
+      if (soundOn) {
+        pauseBgm();
+        day1Video.muted = false;
+        try {
+          const p = day1Video.play();
+          if (p && p.catch) p.catch(() => {
+            day1Video.muted = true;
+            paintDay1Audio();
+            if (soundOn && state.screen === 'play') playBgm();
+            try { const p2 = day1Video.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e) {}
+          });
+        } catch (e) {
+          day1Video.muted = true;
+          if (soundOn) playBgm();
+        }
+      } else {
+        day1Video.muted = true;
+        try { const p = day1Video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      }
       if (day1AudioBtn) {
         day1AudioBtn.addEventListener('click', () => {
           if (day1Video.muted) {
-            if (!soundOn) { soundOn = true; soundBtn.textContent = '🔊'; playBgm(); }
+            if (!soundOn) { soundOn = true; soundBtn.textContent = '🔊'; }
+            pauseBgm();
             day1Video.muted = false;
             try { const p = day1Video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
           } else {
             day1Video.muted = true;
+            if (soundOn) playBgm();
           }
           paintDay1Audio();
         });
       }
       paintDay1Audio();
+    } else {
+      playBgm();
     }
-    playBgm();
     startTimer(TIMER_SEC, handleTimeout);
   }
 
