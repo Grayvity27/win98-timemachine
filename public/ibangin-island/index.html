@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이방인 : 외딴 섬마을 [DEMO]</title>
+<meta name="description" content="문 밖에서 당신의 이름을 부르는 소리 — 대답하면, 초대가 완성된다. 모바일 생존 로그라이크 데모">
+<meta name="theme-color" content="#0c0d10">
+<!-- 카카오톡 공유 미리보기 (Open Graph) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="이방인 : 외딴 섬마을 [DEMO]">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="이방인 : 외딴 섬마을 [DEMO]">
+<meta property="og:description" content="문 밖에서 당신의 이름을 부르는 소리 — 대답하면, 초대가 완성된다. 모바일 생존 로그라이크 데모">
+<meta property="og:url" content="https://azit-98.vercel.app/ibangin-island/">
+<meta property="og:image" content="https://azit-98.vercel.app/ibangin-island/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="이방인 : 외딴 섬마을 DEMO — 안개 낀 외딴 섬마을 해변">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="이방인 : 외딴 섬마을 [DEMO]">
+<meta name="twitter:description" content="문 밖에서 당신의 이름을 부르는 소리 — 대답하면, 초대가 완성된다. 모바일 생존 로그라이크 데모">
+<meta name="twitter:image" content="https://azit-98.vercel.app/ibangin-island/og-cover.jpg">
+<style>
+  :root {
+    --bg: #0c0d10;
+    --surface: #15171c;
+    --surface-2: #1d2027;
+    --border: rgba(255,255,255,0.09);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,0.14);
+    --green: #10b981;
+    --green-soft: rgba(16,185,129,0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239,68,68,0.14);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6,182,212,0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .brand {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--amber);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .brand-demo {
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #0b0d12;
+    background: #fbbf24;
+    padding: 1px 4px;
+    border-radius: 4px;
+    vertical-align: 1px;
+  }
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    line-height: 1.25;
+  }
+  .chip-btn:active { transform: scale(0.97); }
+  #homeBtn { white-space: nowrap; flex-shrink: 0; }
+  @media (max-width: 400px) {
+    .brand { font-size: 12px; }
+    .chip-btn { padding: 5px 9px; font-size: 11px; }
+  }
+
+  /* ===== 타이틀 화면 (외딴 섬마을 해변 + 타이틀 + 시작하기) ===== */
+  .title-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: #04070b;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .title-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 42%;
+    filter: brightness(0.82) saturate(0.92);
+    animation: titleDrift 20s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes titleDrift {
+    from { transform: scale(1.06); }
+    to { transform: scale(1.16) translate(-1.5%, -1.2%); }
+  }
+  .title-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 70% at 70% 20%, rgba(4,7,11,0) 40%, rgba(4,7,11,0.55) 100%),
+      linear-gradient(180deg, rgba(4,7,11,0.78) 0%, rgba(4,7,11,0.12) 26%, rgba(4,7,11,0.30) 52%, rgba(4,7,11,0.93) 86%, rgba(4,7,11,0.98) 100%);
+  }
+  .title-top {
+    position: relative;
+    z-index: 2;
+    padding: calc(20px + env(safe-area-inset-top)) 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .title-demo-badge {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    color: #0b0d12;
+    background: #fbbf24;
+    padding: 4px 9px 3px 11px;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(251,191,36,0.35);
+  }
+  .title-kicker {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #cbd5e1;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.9);
+  }
+  .title-bottom {
+    position: relative;
+    z-index: 2;
+    padding: 0 20px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .title-brand {
+    margin: 0;
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    color: #f8fafc;
+    text-shadow: 0 4px 28px rgba(0,0,0,0.95), 0 0 1px rgba(0,0,0,0.9);
+  }
+  .title-sub {
+    margin-top: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fcd34d;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.95);
+  }
+  .title-sub .dot { opacity: 0.6; margin: 0 2px; }
+  .title-tag {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.65;
+    font-weight: 600;
+    color: #e5e7eb;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.95);
+  }
+  .title-start {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fbbf24, #f59e0b);
+    color: #17110a;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 8px 26px rgba(245,158,11,0.38);
+  }
+  .title-start:active { transform: scale(0.985); }
+
+  /* ===== 토스트 ===== */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(26px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 14px);
+    z-index: 200;
+    max-width: calc(100vw - 40px);
+    padding: 11px 16px;
+    border-radius: 999px;
+    background: rgba(17,19,24,0.97);
+    border: 1px solid rgba(251,191,36,0.5);
+    color: #fef3c7;
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 12px 34px rgba(0,0,0,0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 게임 HUD */
+  .hud {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    gap: 8px;
+  }
+  .day-tag { color: var(--amber); white-space: nowrap; }
+  .hud-route { color: var(--muted); font-weight: 700; font-size: 11px; text-align: right; }
+  .bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .bar-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #272a33;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.28s ease;
+  }
+  .inv-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .inv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--cyan-soft);
+    border: 1px solid rgba(6,182,212,0.35);
+    color: #67e8f9;
+  }
+  .inv-chip.has-img { padding-left: 5px; }
+  .inv-chip img {
+    width: 16px; height: 16px; border-radius: 4px; object-fit: cover;
+    display: block; flex-shrink: 0; border: 1px solid #11151b; background: #0b0e13;
+  }
+  .scene-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: fadeUp 0.22s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .scene-place {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    font-weight: 800;
+  }
+  .scene-media {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: #000;
+  }
+  .scene-media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .scene-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.3;
+  }
+  .scene-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #e5e7eb;
+    white-space: pre-line;
+  }
+  .log-result {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border-left: 3px solid var(--amber);
+    font-size: 13px;
+    line-height: 1.5;
+    color: #fde68a;
+  }
+  /* ⏱ 15초 선택 타이머 */
+  .timer-box {
+    background: #1a1d24;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .timer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .timer-num {
+    display: inline-block;
+    font-size: 19px;
+    font-weight: 900;
+    color: #fcd34d;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #2a2e39;
+    overflow: hidden;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  }
+  .timer-box.urgent {
+    border-color: rgba(239,68,68,0.65);
+    background: rgba(127,29,29,0.22);
+  }
+  .timer-box.urgent .timer-num {
+    color: #f87171;
+    animation: pulseNum 0.45s infinite alternate;
+  }
+  .timer-box.urgent .timer-fill {
+    background: linear-gradient(90deg, #ef4444, #f97316);
+  }
+  .timer-box.urgent .timer-head span:first-child { color: #fca5a5; }
+  @keyframes pulseNum {
+    from { transform: scale(1); opacity: 1; }
+    to { transform: scale(1.2); opacity: 0.68; }
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    min-height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .choice-btn:active { transform: scale(0.985); border-color: var(--amber); }
+  .choice-btn.req-met {
+    border-color: rgba(6,182,212,0.55);
+    background: rgba(6,182,212,0.10);
+  }
+  .choice-btn.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .choice-btn.locked:active { transform: none; border-color: var(--border); }
+  .choice-hint {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .choice-ico {
+    width: 16px; height: 16px; border-radius: 4px; object-fit: cover;
+    display: inline-block; vertical-align: -3px; margin-right: 5px;
+    border: 1px solid #11151b; background: #0b0e13;
+  }
+  .choice-btn.req-met .choice-hint { color: #67e8f9; }
+  .end-badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .end-good { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .end-bad { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .end-hidden { background: var(--cyan-soft); color: #67e8f9; border: 1px solid rgba(6,182,212,0.45); }
+  .dex-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .dex-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    background: var(--surface-2);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .dex-item.locked { opacity: 0.42; }
+  .primary-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 14px;
+    background: var(--amber);
+    color: #111;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .primary-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .primary-btn:active { transform: scale(0.985); }
+  .secondary-btn {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .secondary-btn:active { transform: scale(0.985); }
+  .share-btn {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid rgba(251,191,36,0.55);
+    border-radius: 14px;
+    background: rgba(251,191,36,0.12);
+    color: #fde68a;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .share-btn:active { transform: scale(0.985); }
+  /* 🎒 출발 물품 3개 선택 (Loadout Pick) */
+  .loadout-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .loadout-item {
+    position: relative;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 10px;
+    min-height: 92px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .loadout-item:active { transform: scale(0.98); }
+  .loadout-item.picked {
+    border-color: var(--cyan);
+    background: rgba(6,182,212,0.14);
+    box-shadow: 0 0 0 1px rgba(6,182,212,0.45) inset;
+  }
+  .loadout-item.limit { border-color: var(--red); animation: shake 0.32s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .loadout-ico { font-size: 19px; line-height: 1.1; }
+  .loadout-ico.has-img { display: block; line-height: 0; }
+  .loadout-ico.has-img img {
+    width: 48px; height: 48px; border-radius: 10px; object-fit: cover;
+    display: block; border: 1px solid #11151b; background: #0b0e13;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+  .loadout-name {
+    font-size: 13px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    line-height: 1.25;
+  }
+  .loadout-check {
+    display: none;
+    width: 17px;
+    height: 17px;
+    border-radius: 999px;
+    background: var(--cyan);
+    color: #05202a;
+    font-size: 11px;
+    font-weight: 900;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .loadout-item.picked .loadout-check { display: inline-flex; }
+  .loadout-desc {
+    font-size: 10.5px;
+    line-height: 1.38;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .loadout-item.picked .loadout-desc { color: #a5f3fc; }
+
+  /* ===== 📷 해변 AR 스캔 (시안 블루 글로우 #00e5ff) ===== */
+  .ar-media { position: relative; background: #02060a; }
+  .ar-frame-corner {
+    position: absolute; width: 15px; height: 15px;
+    border: 2px solid #00e5ff;
+    filter: drop-shadow(0 0 4px rgba(0,229,255,.9));
+    pointer-events: none; z-index: 4;
+  }
+  .ar-frame-corner.tl { top: 5px; left: 5px; border-right: 0; border-bottom: 0; border-top-left-radius: 5px; }
+  .ar-frame-corner.tr { top: 5px; right: 5px; border-left: 0; border-bottom: 0; border-top-right-radius: 5px; }
+  .ar-frame-corner.bl { bottom: 5px; left: 5px; border-right: 0; border-top: 0; border-bottom-left-radius: 5px; }
+  .ar-frame-corner.br { bottom: 5px; right: 5px; border-left: 0; border-top: 0; border-bottom-right-radius: 5px; }
+  .ar-laser {
+    position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 5;
+    background: linear-gradient(90deg, rgba(0,229,255,0), #00e5ff 22%, #bae6fd 50%, #00e5ff 78%, rgba(0,229,255,0));
+    box-shadow: 0 0 16px 4px rgba(0,229,255,.85), 0 -14px 26px rgba(0,229,255,.28);
+    opacity: 0; pointer-events: none;
+  }
+  .ar-media.scanning .ar-laser { opacity: 1; animation: arSweep .95s cubic-bezier(.3,.72,.2,1) 1; }
+  @keyframes arSweep {
+    0% { top: 0; opacity: .95; }
+    88% { top: 97%; opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+  .ar-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 3; overflow: visible;
+  }
+  .ar-rect {
+    fill: rgba(0,229,255,0.07);
+    stroke: #00e5ff; stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px rgba(0,229,255,.9));
+    stroke-dasharray: 100; stroke-dashoffset: 100;
+    animation: arDraw .55s ease-out forwards;
+    animation-delay: calc(var(--d, 0) * 1ms);
+    transition: fill .15s;
+  }
+  .ar-leader {
+    fill: none; stroke: #00e5ff; stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px rgba(0,229,255,.9));
+    stroke-dasharray: 100; stroke-dashoffset: 100;
+    animation: arDraw .4s ease-out forwards;
+    animation-delay: calc(var(--d, 0) * 1ms + 200ms);
+  }
+  .ar-dot { fill: #bae6fd; filter: drop-shadow(0 0 3px rgba(0,229,255,1)); }
+  @keyframes arDraw { to { stroke-dashoffset: 0; } }
+  .ar-g.picked .ar-rect {
+    fill: rgba(251,191,36,.16);
+    stroke: #fbbf24; stroke-width: 1.7;
+    filter: drop-shadow(0 0 5px rgba(251,191,36,.95));
+    stroke-dashoffset: 0; animation: none;
+  }
+  .ar-g.picked .ar-leader {
+    stroke: #fbbf24;
+    filter: drop-shadow(0 0 4px rgba(251,191,36,.9));
+    stroke-dashoffset: 0; animation: none;
+  }
+  .ar-g.picked .ar-dot { fill: #4ade80; filter: drop-shadow(0 0 4px rgba(74,222,128,1)); }
+  .ar-hotspot {
+    position: absolute; z-index: 6; padding: 0; border: 0;
+    background: transparent; cursor: pointer; border-radius: 5px;
+    touch-action: manipulation;
+  }
+  .ar-hotspot::before {
+    content: ''; position: absolute; inset: 0; border-radius: 5px;
+    background: rgba(0,229,255,.04);
+    transition: background .15s;
+  }
+  .ar-hotspot.picked::before { background: rgba(251,191,36,.13); }
+  .ar-hotspot:active::before { background: rgba(0,229,255,.16); }
+  .ar-br {
+    position: absolute; width: 8px; height: 8px;
+    border: 2px solid #00e5ff;
+    filter: drop-shadow(0 0 3px rgba(0,229,255,.95));
+    pointer-events: none;
+  }
+  .ar-br.tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
+  .ar-br.tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; border-top-right-radius: 4px; }
+  .ar-br.bl { bottom: -1px; left: -1px; border-right: 0; border-top: 0; border-bottom-left-radius: 4px; }
+  .ar-br.br { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
+  .ar-hotspot.picked .ar-br { border-color: #fbbf24; filter: drop-shadow(0 0 4px rgba(251,191,36,.95)); }
+  .ar-hotspot.limit { animation: shake .32s; }
+  .ar-picked-chip {
+    display: none; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    align-items: center; justify-content: center;
+    padding: 1px 5px; border-radius: 999px;
+    background: rgba(34,197,94,.95); color: #04210f;
+    font-size: 8.5px; font-weight: 900; letter-spacing: -0.02em;
+    white-space: nowrap; line-height: 1.35;
+    box-shadow: 0 0 10px rgba(34,197,94,.7);
+    pointer-events: none;
+  }
+  .ar-hotspot.picked .ar-picked-chip { display: inline-flex; }
+  .ar-tag {
+    position: absolute; z-index: 7; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 1px 5px; border-radius: 6px;
+    border: 1px solid rgba(0,229,255,.78);
+    background: rgba(2,14,26,.86);
+    color: #e0f2fe;
+    font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em;
+    line-height: 1.35; white-space: nowrap;
+    box-shadow: 0 0 10px rgba(0,229,255,.35), inset 0 0 6px rgba(0,229,255,.12);
+    pointer-events: none;
+    transition: border-color .15s, color .15s, background .15s, box-shadow .15s;
+  }
+  .ar-tag-ico { font-size: 8.5px; line-height: 1; }
+  .ar-tag-ico.has-img { display: inline-flex; line-height: 0; }
+  .ar-tag-ico.has-img img {
+    width: 18px; height: 18px; border-radius: 4px; object-fit: cover;
+    display: block; border: 1px solid #11151b; background: #0b0e13;
+  }
+  .ar-tag.picked {
+    border-color: #fbbf24; color: #fef3c7;
+    background: rgba(28,17,2,.9);
+    box-shadow: 0 0 12px rgba(251,191,36,.55), inset 0 0 6px rgba(251,191,36,.18);
+  }
+  .ar-hud {
+    position: absolute; left: 24px; top: 5px; z-index: 8;
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 5px; border-radius: 999px;
+    background: rgba(2,14,26,.8);
+    border: 1px solid rgba(0,229,255,.55);
+    color: #7dd3fc;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 7.5px; font-weight: 800; letter-spacing: .04em;
+    pointer-events: none;
+    box-shadow: 0 0 10px rgba(0,229,255,.25);
+  }
+  .ar-hud-dot {
+    width: 5px; height: 5px; border-radius: 999px; background: #00e5ff;
+    box-shadow: 0 0 6px #00e5ff;
+    animation: arBlink 1s ease-in-out infinite alternate;
+  }
+  @keyframes arBlink { from { opacity: .35; } to { opacity: 1; } }
+
+  /* ===== 🎬 풀화면 오프닝 오버레이 — 9:16 세로 영상 · 순검정 배경 · object-fit: contain ===== */
+  .cutscene-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  .cutscene-overlay.show { display: flex; }
+  .cutscene-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100vw;
+    max-height: 100vh;
+    max-height: 100dvh;
+    object-fit: contain;
+    object-position: 50% 50%;
+    background: #000;
+  }
+  .cutscene-skip {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    z-index: 2;
+    border: 1px solid rgba(255,255,255,.32);
+    background: rgba(0,0,0,.55);
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .cutscene-skip:active { transform: scale(.96); }
+
+  /* ===== 🎲 확률/성공률 배지 ===== */
+  .choice-badge {
+    display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.01em;
+    padding: 3px 9px; border-radius: 999px; line-height: 1.35;
+    white-space: nowrap;
+  }
+  .choice-badge.b-good   { color: #6ee7b7; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.38); }
+  .choice-badge.b-mid    { color: #fcd34d; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.38); }
+  .choice-badge.b-bad    { color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.42); }
+  .choice-badge.b-req    { color: #67e8f9; background: rgba(6,182,212,0.16); border: 1px solid rgba(6,182,212,0.5); }
+  .choice-badge.b-locked { color: var(--muted); background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
+  .choice-badge.b-danger {
+    color: #fecdd3;
+    background: linear-gradient(90deg, rgba(127,29,29,0.42), rgba(88,28,135,0.42));
+    border: 1px solid rgba(244,63,94,0.5);
+    box-shadow: 0 0 12px rgba(244,63,94,0.14);
+  }
+
+  /* ===== 🎲 주사위·확률 판정 오버레이 (#rollOverlay · 0.65초 굴림 → 결과) ===== */
+  .roll-overlay {
+    position: fixed; inset: 0; z-index: 130;
+    display: none; align-items: center; justify-content: center;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    background: rgba(4,5,8,0.80);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    touch-action: manipulation;
+  }
+  .roll-overlay.show { display: flex; }
+  .roll-card {
+    width: 100%; max-width: 340px;
+    border-radius: 22px; padding: 22px 20px 18px;
+    background: linear-gradient(160deg, #1a1d26, #0d0f14);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.03);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    animation: rollPop .22s cubic-bezier(.2,.9,.3,1.2);
+    text-align: center;
+  }
+  @keyframes rollPop { from { transform: scale(.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .roll-kicker {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--amber);
+  }
+  .roll-dice {
+    width: 96px; height: 96px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: #10131a;
+    border: 2px solid rgba(245,158,11,0.55);
+    box-shadow: 0 0 26px rgba(245,158,11,0.2), inset 0 0 18px rgba(245,158,11,0.08);
+    flex-shrink: 0;
+  }
+  .roll-dice-num {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 42px; font-weight: 900; line-height: 1;
+    color: #fef3c7; font-variant-numeric: tabular-nums;
+  }
+  .roll-dice.tick { animation: rollShake .07s linear; }
+  @keyframes rollShake {
+    0% { transform: rotate(-5deg) scale(1.04); }
+    50% { transform: rotate(4deg) scale(.97); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+  .roll-verdict {
+    font-size: 23px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.25;
+    color: #fcd34d;
+  }
+  .roll-card.reveal .roll-verdict { animation: verdictPop .26s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes verdictPop { from { transform: scale(.7); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+  .roll-card.crit .roll-verdict { color: #fde68a; text-shadow: 0 0 18px rgba(251,191,36,0.75); }
+  .roll-card.crit .roll-dice { border-color: #fbbf24; box-shadow: 0 0 36px rgba(251,191,36,0.6); }
+  .roll-card.crit .roll-dice-num { color: #fef08a; }
+  .roll-card.ok .roll-verdict { color: #6ee7b7; }
+  .roll-card.ok .roll-dice { border-color: rgba(16,185,129,0.65); box-shadow: 0 0 28px rgba(16,185,129,0.32); }
+  .roll-card.ok .roll-dice-num { color: #a7f3d0; }
+  .roll-card.fail .roll-verdict { color: #f87171; }
+  .roll-card.fail .roll-dice { border-color: rgba(239,68,68,0.75); box-shadow: 0 0 30px rgba(239,68,68,0.42); }
+  .roll-card.fail .roll-dice-num { color: #fca5a5; }
+  .roll-card.trap .roll-kicker { color: #fda4af; }
+  .roll-card.trap .roll-dice { border-color: rgba(244,63,94,0.72); box-shadow: 0 0 30px rgba(244,63,94,0.45); }
+  .roll-card.trap .roll-verdict { color: #fb7185; text-shadow: 0 0 16px rgba(244,63,94,0.55); }
+  .roll-bar {
+    position: relative; width: 100%; height: 8px; border-radius: 999px;
+    background: #262a35; margin: 2px 0 2px;
+  }
+  .roll-bar-fill {
+    height: 100%; width: 0%; border-radius: 999px; background: #94a3b8;
+    transition: width .07s linear;
+  }
+  .roll-bar-fill.ok { background: linear-gradient(90deg, #059669, #34d399); }
+  .roll-bar-fill.crit { background: linear-gradient(90deg, #f59e0b, #fde047); }
+  .roll-bar-fill.fail { background: linear-gradient(90deg, #991b1b, #f87171); }
+  .roll-bar-mark {
+    position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px;
+    background: #f8fafc; opacity: 0.82; border-radius: 2px;
+  }
+  .roll-msg {
+    font-size: 13px; line-height: 1.6; color: #e5e7eb; text-align: left;
+    width: 100%; white-space: pre-line;
+  }
+  .roll-msg:empty { display: none; }
+  .roll-delta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .roll-delta:empty { display: none; }
+  .roll-chip {
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+  }
+  .roll-chip.plus { color: #6ee7b7; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.42); }
+  .roll-chip.minus { color: #fca5a5; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.48); }
+  .roll-continue {
+    width: 100%; margin-top: 4px; padding: 12px; border: none; border-radius: 14px;
+    background: linear-gradient(180deg, #fbbf24, #f59e0b);
+    color: #17110a; font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+  .roll-continue:active { transform: scale(0.98); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar" id="topbar">
+    <span class="brand">🧛 이방인 <span class="brand-demo">DEMO</span></span>
+    <div class="top-actions">
+      <button type="button" class="chip-btn" id="soundBtn" aria-label="사운드">🔊</button>
+      <button type="button" class="chip-btn" id="shareBtn">📤 공유</button>
+      <button type="button" class="chip-btn" id="dexBtn">도감 <span id="dexCount">0/6</span></button>
+      <button type="button" class="chip-btn" id="homeBtn">처음으로</button>
+    </div>
+  </div>
+  <div id="app"></div>
+</div>
+<audio id="bgmAudio" src="/apocalypse/bgm.mp3" preload="none" loop></audio>
+
+<!-- 🎬 풀화면 오프닝 레이어 — 20초 섬마을 오프닝 (순검정 + 9:16 영상 contain + 우상단 건너뛰기) -->
+<div class="cutscene-overlay" id="cutsceneOverlay" aria-hidden="true" role="dialog" aria-label="오프닝">
+  <video id="cutsceneVideo" class="cutscene-video" src="/apocalypse/island-opening.mp4" playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
+  <button type="button" class="cutscene-skip" id="cutsceneSkip" aria-label="오프닝 건너뛰기">건너뛰기 ▸</button>
+</div>
+
+<!-- 🎲 주사위·확률 판정 오버레이 — 선택 직후 0.65초 굴림 → ✨대성공 / ✅성공 / 💀실패 / 초대 트랩 -->
+<div class="roll-overlay" id="rollOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="주사위 판정">
+  <div class="roll-card" id="rollCard">
+    <div class="roll-kicker" id="rollKicker">🎲 운명의 주사위</div>
+    <div class="roll-dice" id="rollDice"><span class="roll-dice-num" id="rollDiceNum">--</span></div>
+    <div class="roll-verdict" id="rollVerdict">주사위가 굴러간다…</div>
+    <div class="roll-bar"><div class="roll-bar-fill" id="rollBarFill"></div><div class="roll-bar-mark" id="rollBarMark"></div></div>
+    <div class="roll-msg" id="rollMsg"></div>
+    <div class="roll-delta" id="rollDelta"></div>
+    <button type="button" class="roll-continue" id="rollContinue">계속하기 ▸</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const DEX_KEY = 'ibangin_island_demo_dex_v1';
+  const TIMER_SEC = 15;
+  const LOADOUT_TIMER_SEC = 20;
+  const MEDIA = '/apocalypse/';
+  const SHARE_URL = 'https://azit-98.vercel.app/ibangin-island/';
+  const SHARE_TITLE = '이방인 : 외딴 섬마을 [DEMO]';
+  const SHARE_TEXT = '문 밖에서 당신의 이름을 부르는 소리 — 대답하면, 초대가 완성된다. 모바일 생존 로그라이크 데모';
+
+  const ENDINGS = {
+    death_hp: {
+      code: 'END 01',
+      cls: 'end-bad',
+      title: '몸이 먼저 무너졌다',
+      desc: '체력이 0이 됐다. 굶거나 다치거나, 버틸 힘이 완전히 떨어졌다. 다음 판엔 실패가 겹치지 않게 가방 물품과 안전한 선택을 챙겨 보자.'
+    },
+    death_safe: {
+      code: 'END 02',
+      cls: 'end-bad',
+      title: '문이 열렸다',
+      desc: '안전이 0이 됐다. 파출소의 철창과 문이 뚫렸고, 문 밖의 것이 안으로 들어왔다. 밧줄·불빛·철창으로 먼저 문을 지켰어야 했다.'
+    },
+    death_mental: {
+      code: 'END 03',
+      cls: 'end-bad',
+      title: '이성이 놓았다',
+      desc: '멘탈이 바닥났다. 두려움에 손이 떨리고 발이 떨어지지 않았다. 결국 그 자리에서 주저앉고 말았다.'
+    },
+    invite_trap: {
+      code: 'END 04',
+      cls: 'end-bad',
+      title: '초대의 대가',
+      desc: '\"…대답해 주셔서 감사합니다.\" 안개 낀 섬마을의 흡혈귀는 문 밖에 서서 초대를 기다리며 내 이름을 부른다. 대답하는 순간 초대가 완성되고, 그 한마디가 출입증이 된 순간 안전한 안쪽에 있던 당신의 자리가 텅 비었다.'
+    },
+    island_rescue: {
+      code: 'END 05 · HIDDEN',
+      cls: 'end-hidden',
+      title: '새벽의 구조 신호',
+      desc: '비상 무전기와 신호탄으로 안개를 뚫고 구조 신호를 쐈다. \"여기는 해안 구조대. 좌표 확인, 지금 출항합니다.\" 끊겼던 주파수 너머 목소리가 또렷해지고, 첫 햇살과 함께 구조선의 뱃고동이 바다 위로 울렸다. 이름을 부르는 소리에 한 번도 대답하지 않고, 스스로 빛을 밝혀 살아남은 자의 아침이었다.'
+    },
+    island_survivor: {
+      code: 'END 06',
+      cls: 'end-good',
+      title: '새벽의 귀환자',
+      desc: '안개 낀 섬마을에서 이름을 부르는 소리에 한 번도 대답하지 않았다. 불빛과 잔해, 그리고 챙긴 물건으로 버틴 나흘. 첫 햇살이 바다 위로 번지자 수평선에서 구조선의 뱃고동이 울렸다.'
+    }
+  };
+
+  /* 🎨 실사 물품 아이콘 (섬마을 6종 · /apocalypse/icons/ 절대 경로 재사용) */
+  const itemIconSrc = (p) => `${MEDIA}${p}`;
+  const ISLAND_ITEM_IMG = {
+    '밧줄': 'icons/rope.jpg',
+    '생수통': 'icons/canteen.jpg',
+    '부싯돌': 'icons/flint.jpg',
+    '정글칼': 'icons/machete.jpg',
+    '신호탄': 'icons/flare.jpg',
+    '비상 무전기': 'icons/radio.jpg'
+  };
+  const ISLAND_EMOJI_IMG = {
+    '🪢': 'icons/rope.jpg',
+    '💧': 'icons/canteen.jpg',
+    '🔥': 'icons/flint.jpg',
+    '🔪': 'icons/machete.jpg',
+    '🧨': 'icons/flare.jpg',
+    '📻': 'icons/radio.jpg'
+  };
+  const ROUTE_ITEM_IMG = { island: ISLAND_ITEM_IMG };
+  const ROUTE_EMOJI_IMG = { island: ISLAND_EMOJI_IMG };
+
+  const ROUTES = {
+
+    island: {
+      icon: '🏝️',
+      name: '외딴 섬마을 · 파출소',
+      badge: '🧛 흡혈귀 · 생존 S',
+      desc: '비바람 속 불 꺼진 마을 · 집들은 있는데 사람이 없다. 눈앞에 보이는 건 낡은 파출소 하나뿐— 젖은 유리문을 밀고 뛰어 들어간다. 문 밖에서 누군가 내 이름을 부른다.',
+      space: MEDIA + 'island-wide.jpg',
+      spaceAlt: '비바람 그친 외딴 섬마을 해변 — 언덕 위 돌담집들과 한 채만 켜진 노란 불빛, 젖은 모래 위 배낭과 빨간 신호탄',
+      loadoutSpace: MEDIA + 'island-wide.jpg',
+      loadoutSpaceAlt: '외딴 섬마을 해변 — 왼쪽 바위 위 밧줄, 유목 옆 수통, 오른쪽 철제 박스·검은 배낭·빨간 신호탄',
+      photoLabel: '해변 사진',
+      opening: MEDIA + 'island-opening.mp4',
+      openingTimeout: 24000,
+      stats: { hp: 70, food: 40, safe: 45, mental: 60 },
+      loadout: [
+        { icon: '🪢', img: 'icons/rope.jpg', name: '밧줄', desc: '철창·뒷문을 단단히 묶어 흡혈귀의 침입을 막는다', box: { x: 15, y: 59, w: 21, h: 17 }, anchor: [36, 59], tag: { x: 46, y: 52 } },
+        { icon: '💧', img: 'icons/canteen.jpg', name: '생수통', desc: '고인 빗물을 담아 목을 축이고 체력을 채운다', box: { x: 51, y: 72, w: 11, h: 13 }, anchor: [62, 72], tag: { x: 78, y: 82 } },
+        { icon: '🔥', img: 'icons/flint.jpg', name: '부싯돌', desc: '젖은 장작에 불을 붙여 흡혈귀가 못 견디는 불빛을 밝힌다', box: { x: 116.5, y: 62.5, w: 8, h: 7 }, anchor: [124.5, 62.5], tag: { x: 107, y: 57 } },
+        { icon: '🔪', img: 'icons/machete.jpg', name: '정글칼', desc: '덩굴·가시를 베어 길을 내고 창백한 손님과 거리를 둔다', box: { x: 136, y: 53, w: 14, h: 9 }, anchor: [136, 53], tag: { x: 129, y: 46 } },
+        { icon: '🧨', img: 'icons/flare.jpg', name: '신호탄', desc: '안개를 찢는 붉은 섬광으로 흡혈귀의 눈을 멀게 하고 구조 신호를 쏜다', box: { x: 107, y: 72.5, w: 11, h: 6.5 }, anchor: [107, 72.5], tag: { x: 88, y: 70 } },
+        { icon: '📻', img: 'icons/radio.jpg', name: '비상 무전기', desc: '구조 주파수를 잡아 신호탄과 함께 구조 신호를 보낸다', box: { x: 125, y: 65, w: 22, h: 20 }, anchor: [125, 85], tag: { x: 130, y: 86 } }
+      ],
+      nodes: [
+        {
+          place: 'DAY 1 · 18:40 · 파출소 안',
+          title: '비바람을 피해 뛰어든 낡은 파출소',
+          text: '비바람에 밀려 언덕 아래 낡은 섬마을 파출소로 뛰어 들어갔다. 지직거리는 형광등, 비어 있는 책상, 탁자 위 낡은 무전기에서 치지직— 잡음만 흐른다. 안쪽 철창 문이 반쯤 열려 있고, 뒷문으로 빗물이 새어 든다.\n그때 유리문 너머, 쏟아지는 빗속에서 누군가 문을 톡톡 두드리며 내 이름을 부른다. "…있잖아, 문 좀 열어 줘." 비를 한 방울도 맞지 않은 검은 옷자락— 유리문에 비친 건 빗줄기뿐, 사람의 그림자는 없다.',
+          choices: [
+            { label: "🪢 밧줄로 반쯤 열린 철창 문과 뒷문을 칭칭 묶어 잠근다", p: 90, req: "밧줄", delta: { safe: +20, mental: +8 }, failDelta: { safe: -20, mental: -10 }, msg: "두꺼운 밧줄로 철창 문과 뒷문 손잡이를 칭칭 감았다. 빗물이 새어도 문은 끄떡없다. 이제 유리문 쪽만 지키면 된다.", failMsg: "밧줄이 젖은 손잡이에서 미끄러져 풀려 버렸다! 철창 문이 삐걱— 빗소리 틈으로 젖은 발소리가 가까워진다. (안전 -20 · 멘탈 -10)", crit: "밧줄을 사선으로 X자까지 감았다! 철창도 뒷문도 손가락 하나 들어올 틈이 없다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "💧 생수통에 고인 빗물을 받아 마신다", p: 90, req: "생수통", delta: { food: +18, hp: +12, mental: +6 }, failDelta: { hp: -18, mental: -10 }, msg: "생수통 가득 고인 빗물을 들이켰다. 쩍쩍 갈라지던 목이 시원하게 적셔진다.", failMsg: "수통을 기울이다 손이 미끄러져 빗물을 바닥에 다 쏟았다! 목만 더 타든다. (체력 -18 · 멘탈 -10)", crit: "수통을 가득 채워 한 모금 남기고도 저장했다! 몸에 기운이 돈다.", critDelta: { hp: +8, mental: +4 } },
+            { label: "🔧 반쯤 열린 철창 문을 안에서 걸어 잠근다", p: 75, delta: { safe: +14, hp: -4, mental: +4 }, failDelta: { safe: -20, mental: -10 }, msg: "녹슨 빗장을 힘껏 돌려 걸었다. 팔이 뻐근하지만 철창 문이 단단히 잠겼다.", failMsg: "빗장이 녹슬어 헛돌더니 그대로 빠져 버렸다! 철창 문이 스르르 열리며 차가운 빗바람이 들어온다. (안전 -20 · 멘탈 -10)", crit: "걸쇠까지 완벽히 걸어 잠갔다! 철창 문이 성벽처럼 버틴다.", critDelta: { safe: +8, mental: +4 } },
+            { label: "🚪 빗속에서 내 이름을 부르며 노크하는 소리에 \"네, 지금 열게요\" 하고 대답한다", trap: true, msg: "\"…고맙습니다.\" 문을 여는 순간 빗줄기가 뚝 멎고, 젖은 발자국 두 줄이 파출소 안으로 나란히 들어왔다. 형광등이 싸늘하게 꺼졌다." }
+          ]
+        },
+        {
+          place: 'DAY 2 · 23:10 · 언덕 위 마을 골목',
+          title: '한 채만 불이 켜진 돌담집',
+          text: '자정이 가까워진 언덕 위 골목. 집들은 다 불이 꺼져 있는데, 딱 한 채만 창문에 노란 불빛이 켜져 있다. 돌담 사이로 빗물이 흘러내리고, 그 집 앞에서 누군가 나를 기다리던 듯 손을 흔든다. 창문에 비친 건 노란 불빛뿐— 식구들의 그림자는 어디에도 없다.\n"어서 와… 이쪽이야." 그 목소리는 어디선가 아는 목소리다. 잠시 후, 그 집 문 안쪽에서 내 이름을 낮게 부른다. "…문 좀 열어 줘."',
+          choices: [
+            { label: "🔥 부싯돌로 돌담집 헛간의 마른 장작에 불을 붙인다", p: 90, req: "부싯돌", delta: { safe: +18, mental: +14, hp: +6 }, failDelta: { hp: -16, mental: -12 }, msg: "카칵— 불티가 튀더니 마른 장작에 불이 옮겨 붙었다. 노란 불빛이 골목을 밝히자, 손 흔들던 그림자가 스르르 돌담 뒤로 사라진다.", failMsg: "부싯돌이 젖어 불티 한 점 나지 않았다! 어둠 속에서 목소리가 한 뼘 가까워진다. (체력 -16 · 멘탈 -12)", crit: "장작이 활활 타올랐다! 골목이 대낮처럼 밝아지자 돌담 위 그림자가 비명처럼 흩어졌다.", critDelta: { safe: +8, mental: +8 } },
+            { label: "🔪 정글칼로 돌담에 얽힌 덩굴과 가시를 베어 길을 낸다", p: 90, req: "정글칼", delta: { safe: +20, mental: +8 }, failDelta: { hp: -20, safe: -12 }, msg: "정글칼이 덩굴과 가시를 단번에 베어 냈다. 막힌 골목이 뚫리고, 가시밭에 숨어 있던 그림자가 뒷걸음쳤다.", failMsg: "질긴 덩굴에 칼날이 튕겨 손목이 꺾였다! 가시 사이로 차가운 시선이 스며든다. (체력 -20 · 안전 -12)", crit: "덩굴을 한 번에 쳐내 골목이 환히 트였다! 어디에도 숨을 곳이 없다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🏚️ 불 켜진 집은 지나쳐 어두운 빈집 헛간에 숨는다", p: 55, delta: { safe: +10, food: -8, mental: -4 }, failDelta: { hp: -20, mental: -12 }, msg: "불 켜진 집을 지나 어두운 헛간에 몸을 숨겼다. 짚 냄새와 빗소리뿐— 골목의 손 흔드는 그림자가 한참을 서 있다가 돌아섰다.", failMsg: "헛간 문이 삐걱— 크게 울렸다! 골목의 그림자가 뚝 멈추더니 헛간 앞까지 성큼 다가왔다. (체력 -20 · 멘탈 -12)", crit: "숨을 완벽히 지웠다. 그림자는 헛간 앞을 지나쳐 골목 끝으로 사라졌다.", critDelta: { safe: +8, mental: +6 } },
+            { label: "🗣️ 불 켜진 집 앞에서 내 이름을 부르는 목소리에 \"나 여기 있어요!\" 하고 대답한다", trap: true, msg: "\"…드디어 왔구나.\" 돌담집 문이 스스로 열렸다. 노란 불빛 속에서 식구들처럼 웃는 얼굴들이 나를 맞이했고, 등 뒤로 문이 닫혔다." }
+          ]
+        },
+        {
+          place: 'DAY 3 · 02:45 · 녹슨 선착장',
+          title: '파도가 멈춘 선착장, 다가와 멈춘 불빛',
+          text: '언덕을 내려가자 녹슨 선착장과 낡은 창고가 안개 속에 드러난다. 파도가 뚝 멈췄다. 수평선에서 깜빡이던 불빛— 배의 등불이 코앞까지 다가와 멈춘다.\n그 빛은 등대처럼 돌지 않는다. 꿈쩍도 않고 나만 따라온다. 불빛 아래 서 있는 건 창백한 손님— 물 위에 비친 그림자가 없다. 등 뒤 창고 안에서 누군가 문을 톡톡 두드린다. "…나야. 문 좀 열어 줘."',
+          choices: [
+            { label: "🧨 신호탄을 하늘로 쏘아 올린다", p: 90, req: "신호탄", delta: { safe: +12, mental: +18, hp: +4 }, failDelta: { hp: -18, mental: -12 }, msg: "쉬이이익— 붉은 불꽃이 안개를 찢고 하늘에 터졌다! 다가오던 불빛이 잠시 멈칫하더니 뒤로 물러난다.", failMsg: "신호탄이 젖은 손에서 미끄러져 발밑에서 터졌다! 붉은 연기 속에서 불빛이 한 뼘 가까워진다. (체력 -18 · 멘탈 -12)", crit: "붉은 불꽃이 밤하늘을 환하게 밝혔다! 안개 속 불빛이 눈이 먼 듯 흔들리며 멀어졌다.", critDelta: { safe: +8, mental: +8 } },
+            { label: "📻 비상 무전기로 구조 주파수를 맞춰 본다", p: 90, req: "비상 무전기", delta: { mental: +16, safe: +10 }, failDelta: { mental: -18, safe: -8 }, msg: "지지직… \"…여기는, 어디신가요?\" 잡음 섞인 남의 목소리가 한 줄기 잡혔다. 아직 나만 남은 게 아니다.", failMsg: "지지직— 잡음만 끼다 주파수가 뚝 끊겼다. 그 사이 창고 문 두드리는 소리가 더 커진다. (멘탈 -18 · 안전 -8)", crit: "지지직… \"주파수 확인! 구조선이 곧 출항합니다!\" 맑은 목소리가 잡음 위로 또렷하게 들렸다.", critDelta: { mental: +8, safe: +6 } },
+            { label: "📦 창고 안으로 들어가 문을 안에서 막고 숨을 죽인다", p: 50, delta: { safe: +14, mental: -8, food: -8 }, failDelta: { hp: -20, safe: -14 }, msg: "창고 안은 비좁지만 바람이 안 든다. 문을 막고 숨을 죽이자 불빛이 한참을 머물다가 선착장 밖으로 지나갔다.", failMsg: "빗장 대신 걸어 둔 철판이 쾅— 무너졌다! 불빛이 창고 안까지 들이치며 비명 같은 굉음이 울렸다. (체력 -20 · 안전 -14)", crit: "철제 창고 문을 안에서 완벽히 걸어 잠갔다! 불빛이 몇 번 문을 훑다가 아쉬운 듯 떠났다.", critDelta: { safe: +10, mental: +4 } },
+            { label: "🚪 창고 문 두드리는 소리에 \"나야? 열게, 잠깐만\" 하고 대답한다", trap: true, msg: "\"…고마워.\" 문을 연 순간, 불빛이 창고 안으로 쏟아졌다. 문 앞에 서 있던 건 사람이 아니었다. 그것이 안으로 들어오고, 문이 스스로 닫혔다." }
+          ]
+        },
+        {
+          place: 'DAY 4 · 05:20 · 새벽 안개 해안',
+          title: '새벽 안개 해안, 엔진 소리인가 흉내인가',
+          text: '첫 햇살 직전. 안개 너머에서 묵직한 엔진 소리가 다가온다. 구조선일까— 아니면 그쪽이 흉내 내는 소리일까.\n해변 모래 위에서 누군가 내 이름을 세 번째 부른다. 모래 위에 발자국 하나 없이, 안개만 천천히 내 쪽으로 밀려온다. 주머니 속, 어젯밤 챙긴 물건이 차갑게 손에 닿는다.',
+          choices: [
+            { label: "📡 비상 무전기·신호탄으로 구조 신호를 보낸다", p: 100, req: ['비상 무전기', '신호탄'], forceEnd: "island_rescue", delta: { mental: +20, safe: +15 }, msg: "지지직… \"여기는 해안 구조대. 방금 쏘아 올린 신호탄, 확인했습니다. 그 자리에서 불을 켜고 기다리세요!\" 잡음 너머 목소리가 또렷해진다. 안개가 갈라지고, 구조선의 불빛이 해안을 향해 다가온다!", crit: "전파가 안개를 뚫고 곧장 구조대로 닿았다! \"좌표 확인! 지금 출항합니다!\" 붉은 신호탄이 밤하늘에 한 번 더 터졌다.", critDelta: { mental: +6, safe: +5 } },
+            { label: "🌫️ 이름을 부르는 소리를 못 들은 척, 안개가 걷히길 기다린다", p: 75, delta: { safe: +12, mental: +6, hp: -8 }, failDelta: { hp: -20, safe: -12 }, msg: "숨을 죽이고 첫 햇살을 기다렸다. 안개가 서서히 걷히며 발소리도 사라졌다. 멀리서 엔진 소리가 다시 들려온다.", failMsg: "숨을 참다 기침이 터져 나왔다! 안개 속에서 무언가가 성큼 다가와 어깨를 스쳤다. 필사적으로 뛰어내렸다. (체력 -20 · 안전 -12)", crit: "숨을 완벽히 지웠다. 이름을 부르던 소리가 지쳐 사라지고, 첫 햇살이 바다 위로 번진다.", critDelta: { safe: +6, mental: +6 } },
+            { label: "🏃 엔진 소리 쪽으로 안개를 뚫고 뛰어간다", p: 50, delta: { hp: -10, food: -10, safe: -6, mental: +12 }, failDelta: { hp: -22, safe: -14 }, msg: "안개를 뚫고 미친 듯이 달렸다. 젖은 모래에 넘어져 무릎이 깨졌지만, 해변 끝에서 구조선의 불빛이 보인다!", failMsg: "안개 속에서 뛰던 발이 바위에 걸려 그대로 나동그라졌다! 엔진 소리는 점점 멀어지고, 대신 젖은 발소리가 다가온다. (체력 -22 · 안전 -14)", crit: "안개를 한 번에 뚫고 해변 끝에 내달렸다! 구조선의 불빛이 정확히 내게 닿는다.", critDelta: { safe: +6, mental: +8 } },
+            { label: "👋 안개 속에서 손을 흔드는 그림자에게 \"여기! 나 여기 있어!\" 하고 대답한다", trap: true, msg: "\"…찾았다.\" 그림자가 손을 흔들며 다가왔다. 안개가 내 뒤를 막아섰다. 첫 햇살은 끝내 오지 않았다." }
+          ]
+        }
+      ],
+      defaultEnd: 'island_survivor'
+    }
+  };
+
+  let state = null;
+  let soundOn = true;
+  const appEl = document.getElementById('app');
+  const topbar = document.getElementById('topbar');
+  const homeBtn = document.getElementById('homeBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const dexCountEl = document.getElementById('dexCount');
+  const soundBtn = document.getElementById('soundBtn');
+  const bgmAudio = document.getElementById('bgmAudio');
+  bgmAudio.volume = 0.16;
+
+  /* ===== 토스트 ===== */
+  let toastTimer = null;
+  function showToast(text) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  /* ===== 카톡 공유: navigator.share(모바일 네이티브 공유시트) 우선 → 클립보드 복사 폴백 ===== */
+  async function shareToKakao() {
+    const data = { title: SHARE_TITLE, text: SHARE_TEXT, url: SHARE_URL };
+    if (navigator.share) {
+      try { await navigator.share(data); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(SHARE_URL);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = SHARE_URL;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, SHARE_URL.length);
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+    }
+    showToast(copied ? '링크가 복사됐어요! 카톡에 붙여넣기 하세요 📋' : '주소를 복사하지 못했어요 — ' + SHARE_URL);
+  }
+  shareBtn.addEventListener('click', shareToKakao);
+
+  /* ===== ⏱ 타임리미트 타이머 (스테이지 15초 · 물품 선택 20초) ===== */
+  const timer = { id: null, deadline: 0, remain: 0, total: TIMER_SEC, running: false, paused: false, onTimeout: null };
+  function stopTimer() {
+    if (timer.id) { clearInterval(timer.id); timer.id = null; }
+    timer.running = false; timer.paused = false; timer.onTimeout = null;
+  }
+  function paintTimer() {
+    const box = document.getElementById('timerBox');
+    if (!box) return;
+    const num = document.getElementById('timerNum');
+    const fill = document.getElementById('timerFill');
+    const secs = Math.max(0, Math.ceil(timer.remain / 1000));
+    if (num) num.textContent = secs;
+    if (fill) fill.style.width = Math.max(0, Math.min(100, (timer.remain / (timer.total * 1000)) * 100)) + '%';
+    box.classList.toggle('urgent', timer.remain <= 5000);
+  }
+  function tickTimer() {
+    if (!timer.running || timer.paused) return;
+    timer.remain = Math.max(0, timer.deadline - Date.now());
+    paintTimer();
+    if (timer.remain <= 0) {
+      const cb = timer.onTimeout;
+      stopTimer();
+      if (cb) cb();
+    }
+  }
+  function startTimer(seconds, onTimeout) {
+    stopTimer();
+    timer.total = seconds;
+    timer.remain = seconds * 1000;
+    timer.deadline = Date.now() + timer.remain;
+    timer.running = true; timer.paused = false; timer.onTimeout = onTimeout;
+    paintTimer();
+    timer.id = setInterval(tickTimer, 60);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!timer.running) return;
+    if (document.hidden) {
+      timer.remain = Math.max(0, timer.deadline - Date.now());
+      timer.paused = true;
+    } else if (timer.paused) {
+      timer.deadline = Date.now() + timer.remain;
+      timer.paused = false;
+    }
+  });
+
+  /* BGM: 오프닝 → 물품 선택 → 플레이 → 엔딩 내내 은은하게 루프 (타이틀에서는 정지) */
+  function playBgm() {
+    if (!soundOn) return;
+    if (state && state.screen === 'title') return;
+    if (bgmAudio && bgmAudio.paused) {
+      try { const p = bgmAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+  }
+  function pauseBgm() {
+    try { bgmAudio.pause(); } catch (e) {}
+  }
+  window.addEventListener('pagehide', () => { pauseBgm(); });
+  window.addEventListener('beforeunload', () => { pauseBgm(); });
+  document.addEventListener('pointerdown', () => {
+    if (soundOn && state && state.screen && state.screen !== 'title' && state.screen !== 'cutscene') playBgm();
+  }, { passive: true });
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-label', soundOn ? '사운드 끄기' : '사운드 켜기');
+    if (!soundOn) pauseBgm();
+    else playBgm();
+  });
+
+  /* ===== 🎬 풀화면 오프닝 오버레이 (20초 섬마을 오프닝)
+     · 시작: BGM 일시정지 → 오프닝 자체 오디오만 (soundOn이면 음소거 해제)
+     · 종료: ended · 우상단 「건너뛰기 ▸」 · 안전 타임아웃 24초 → 닫고 AR 물품 선택으로 */
+  const OPENING_TIMEOUT_MS = 24000;
+  const cutsceneOverlay = document.getElementById('cutsceneOverlay');
+  const cutsceneVideo = document.getElementById('cutsceneVideo');
+  const cutsceneSkipBtn = document.getElementById('cutsceneSkip');
+  const cutscene = { active: false, timer: null, onDone: null };
+
+  function closeCutscene(proceed) {
+    if (!cutscene.active) return;
+    cutscene.active = false;
+    if (cutscene.timer) { clearTimeout(cutscene.timer); cutscene.timer = null; }
+    const cb = cutscene.onDone; cutscene.onDone = null;
+    try { cutsceneVideo.pause(); } catch (e) {}
+    cutsceneOverlay.classList.remove('show');
+    cutsceneOverlay.setAttribute('aria-hidden', 'true');
+    if (proceed && soundOn && state && state.screen && state.screen !== 'title') playBgm();
+    if (cb) cb(!!proceed);
+  }
+
+  function playOpening(src, onDone) {
+    if (cutscene.active) return;
+    cutscene.active = true;
+    cutscene.onDone = (proceed) => { if (typeof onDone === 'function') onDone(proceed); };
+
+    pauseBgm();
+
+    const v = cutsceneVideo;
+    if (v.getAttribute('src') !== src) {
+      v.setAttribute('src', src);
+      try { v.load(); } catch (e) {}
+    } else {
+      try { v.currentTime = 0; } catch (e) {}
+    }
+    v.muted = !soundOn;
+    v.volume = 1;
+    cutsceneOverlay.classList.add('show');
+    cutsceneOverlay.setAttribute('aria-hidden', 'false');
+
+    const token = cutscene.onDone;
+    try {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {
+        /* 소리 있는 자동재생이 막히면 음소거로라도 재생 */
+        if (!cutscene.active || cutscene.onDone !== token) return;
+        v.muted = true;
+        try { const p2 = v.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e) {}
+      });
+    } catch (e) {}
+
+    cutscene.timer = setTimeout(() => closeCutscene(true), OPENING_TIMEOUT_MS);
+  }
+
+  cutsceneVideo.addEventListener('ended', () => closeCutscene(true));
+  cutsceneVideo.addEventListener('error', () => {
+    /* 오프닝 로드 실패 시에도 게임이 멈추지 않게 물품 선택으로 넘어간다 */
+    if (cutsceneVideo.error && cutscene.active) closeCutscene(true);
+  });
+  cutsceneSkipBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeCutscene(true); });
+
+  function getDex() {
+    try { return JSON.parse(localStorage.getItem(DEX_KEY) || '[]'); }
+    catch { return []; }
+  }
+  function unlockEnd(id) {
+    const dex = getDex();
+    if (!dex.includes(id)) {
+      dex.push(id);
+      localStorage.setItem(DEX_KEY, JSON.stringify(dex));
+    }
+    updateDexBadge();
+  }
+  function updateDexBadge() {
+    dexCountEl.textContent = `${getDex().filter(id => ENDINGS[id]).length}/${Object.keys(ENDINGS).length}`;
+  }
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+  /* ===== 타이틀 화면 (외딴 섬마을 해변 · 타이틀 · 시작하기) ===== */
+  function renderTitle() {
+    closeCutscene(false); closeRoll(false); stopTimer(); pauseBgm(); state = null;
+    state = { screen: 'title', key: null };
+    topbar.style.display = 'none';
+    updateDexBadge();
+    appEl.innerHTML = `
+      <div class="title-screen" id="titleScreen">
+        <img class="title-bg" src="${MEDIA}island-wide.jpg" alt="안개 낀 외딴 섬마을 해변 — 언덕 위 돌담집들과 한 채만 켜진 노란 불빛">
+        <div class="title-shade"></div>
+        <div class="title-top">
+          <span class="title-demo-badge">DEMO</span>
+          <span class="title-kicker">오컬트 생존 로그라이크</span>
+        </div>
+        <div class="title-bottom">
+          <div>
+            <h1 class="title-brand">이방인</h1>
+            <div class="title-sub">외딴 섬마을<span class="dot">·</span>흡혈귀 루트</div>
+          </div>
+          <p class="title-tag">문 밖에서 당신의 이름을 부르는 소리.<br>대답하면, 초대가 완성된다.</p>
+          <button type="button" class="title-start" id="titleStart">시작하기</button>
+        </div>
+      </div>`;
+    document.getElementById('titleStart').addEventListener('click', () => {
+      state = { screen: 'opening', key: 'island' };
+      playOpening(MEDIA + 'island-opening.mp4', () => {
+        if (state && state.screen === 'opening') renderLoadout('island');
+      });
+    });
+  }
+
+  /* AR 물품 스캔 "삐릭!" 효과음 (사운드 ON일 때만 · gain 0.18) */
+  function playArBeep(up) {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      const tone = (freq, start, dur, gain) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, now + start);
+        g.gain.setValueAtTime(gain, now + start);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + start + dur);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + start); o.stop(now + start + dur + 0.02);
+      };
+      if (up) { tone(1480, 0, 0.07, 0.18); tone(1975, 0.08, 0.12, 0.18); }
+      else { tone(1100, 0, 0.06, 0.13); tone(740, 0.05, 0.09, 0.11); }
+      setTimeout(() => { try { ctx.close(); } catch (e) {} }, 520);
+    } catch (e) {}
+  }
+
+  /* ===== 🎒 출발 물품 3개 선택 (Loadout Pick · 해변 AR 스캔) ===== */
+  let loadoutSel = [];
+  function renderLoadout(key) {
+    closeCutscene(false); closeRoll(false); stopTimer();
+    state = { screen: 'loadout', key };
+    loadoutSel = [];
+    topbar.style.display = 'flex';
+    updateDexBadge();
+    const r = ROUTES[key];
+    const arScan = !!(r.loadoutSpace && r.loadout.every(it => it.box && it.tag));
+    const mediaHtml = arScan ? `
+        <div class="scene-media ar-media scanning" id="arScan">
+          <img src="${r.loadoutSpace}" alt="${r.loadoutSpaceAlt || r.spaceAlt}">
+          <span class="ar-frame-corner tl"></span><span class="ar-frame-corner tr"></span>
+          <span class="ar-frame-corner bl"></span><span class="ar-frame-corner br"></span>
+          <div class="ar-laser"></div>
+          <div class="ar-hud"><span class="ar-hud-dot"></span>AR SCAN</div>
+          <svg class="ar-svg" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
+            ${r.loadout.map((it, i) => `
+              <g class="ar-g" data-idx="${i}" style="--d:${i * 110}">
+                <rect class="ar-rect" data-idx="${i}" x="${it.box.x}" y="${it.box.y}" width="${it.box.w}" height="${it.box.h}" rx="1.4" pathLength="100"></rect>
+                <polyline class="ar-leader" data-idx="${i}" pathLength="100" points=""></polyline>
+                <circle class="ar-dot" data-idx="${i}" r="1.1"></circle>
+              </g>`).join('')}
+          </svg>
+          ${r.loadout.map((it, i) => `
+            <button type="button" class="ar-hotspot" data-idx="${i}" aria-pressed="false" aria-label="${it.name} 선택" style="left:${it.box.x / 160 * 100}%;top:${it.box.y / 90 * 100}%;width:${it.box.w / 160 * 100}%;height:${it.box.h / 90 * 100}%;">
+              <span class="ar-br tl"></span><span class="ar-br tr"></span><span class="ar-br bl"></span><span class="ar-br br"></span>
+              <span class="ar-picked-chip">✓ 선택됨</span>
+            </button>`).join('')}
+          ${r.loadout.map((it, i) => `
+            <div class="ar-tag" data-idx="${i}" style="left:${it.tag.x / 160 * 100}%;top:${it.tag.y / 90 * 100}%;">
+              <span class="ar-tag-ico${it.img ? ' has-img' : ''}">${it.img ? `<img src="${itemIconSrc(it.img)}" width="18" height="18" alt="">` : it.icon}</span><span>${it.name}</span>
+            </div>`).join('')}
+        </div>` : `
+        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>`;
+    appEl.innerHTML = `
+      <div class="scene-card">
+        <span class="scene-place">출발 준비 · ${r.icon} ${r.name}</span>
+        ${mediaHtml}
+        <h2 class="scene-title">가방에 넣을 물건 <span style="color:var(--amber)">딱 3개</span></h2>
+        <p class="scene-text" style="font-size:13px;color:var(--muted);">${arScan
+          ? `${r.photoLabel || '사진'} 속 <b style="color:#7dd3fc">시안 블루 AR 박스</b>를 직접 탭하거나 아래 카드를 눌러도 돼요. 6개 중 정확히 3개를 고르면 DAY 1~4의 숨은 선택지(🔓)가 열리고, 히든 엔딩 「새벽의 구조 신호」로 이어집니다.`
+          : '6개 중 정확히 3개만 골라요. 고른 물건이 DAY 1~4의 숨은 선택지(🔓)를 열어 주고, 히든 엔딩 「새벽의 구조 신호」로 이어집니다.'}</p>
+        <div class="timer-box" id="timerBox">
+          <div class="timer-head"><span>⏱ 남은 시간 · 20초 안에 3개 선택</span><span class="timer-num" id="timerNum">${LOADOUT_TIMER_SEC}</span></div>
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        </div>
+        <div class="loadout-grid">
+          ${r.loadout.map((it, i) => `
+            <button type="button" class="loadout-item" data-idx="${i}">
+              <span class="loadout-ico${it.img ? ' has-img' : ''}">${it.img ? `<img src="${itemIconSrc(it.img)}" width="48" height="48" alt="">` : it.icon}</span>
+              <span class="loadout-name">${it.name}<span class="loadout-check">✓</span></span>
+              <span class="loadout-desc">${it.desc}</span>
+            </button>`).join('')}
+        </div>
+        <button type="button" class="primary-btn" id="loadoutStart" disabled>3개를 골라 주세요 (0/3)</button>
+        <button type="button" class="secondary-btn" id="loadoutBack">← 타이틀로 돌아가기</button>
+      </div>
+    `;
+    const startBtn = document.getElementById('loadoutStart');
+    const arRoot = document.getElementById('arScan');
+
+    /* AR 리더선(대각선 꺾임 ╱───) — 라벨 실제 폭을 재서 160×90 좌표계로 계산 */
+    function layoutArLeaders() {
+      if (!arRoot) return;
+      const mb = arRoot.getBoundingClientRect();
+      if (!mb.width || !mb.height) return;
+      const kx = 160 / mb.width, ky = 90 / mb.height;
+      r.loadout.forEach((it, i) => {
+        const tag = arRoot.querySelector(`.ar-tag[data-idx="${i}"]`);
+        const g = arRoot.querySelector(`.ar-g[data-idx="${i}"]`);
+        if (!tag || !g || !it.tag) return;
+        const tw = tag.offsetWidth * kx, th = tag.offsetHeight * ky;
+        const halfW = tw / 2 + 1.5;
+        let tx = it.tag.x, ty = it.tag.y;
+        tx = Math.max(halfW, Math.min(160 - halfW, tx));
+        ty = Math.max(th / 2 + 1.5, Math.min(90 - th / 2 - 1.5, ty));
+        tag.style.left = (tx / 160 * 100) + '%';
+        tag.style.top = (ty / 90 * 100) + '%';
+        const b = it.box;
+        const a = it.anchor || [b.x + b.w / 2, b.y];
+        let px, py;
+        if (tx + halfW <= a[0]) { px = tx + halfW; py = ty; }
+        else if (tx - halfW >= a[0]) { px = tx - halfW; py = ty; }
+        else { px = tx; py = ty + (a[1] > ty ? th / 2 : -th / 2); }
+        const dx = px - a[0], dy = py - a[1];
+        const dir = dx >= 0 ? 1 : -1;
+        let ex = a[0] + dir * Math.abs(dy);
+        if (dir > 0) ex = Math.min(ex, px); else ex = Math.max(ex, px);
+        const leader = g.querySelector('.ar-leader');
+        if (leader) leader.setAttribute('points', `${a[0]},${a[1]} ${ex},${py} ${px},${py}`);
+        const dot = g.querySelector('.ar-dot');
+        if (dot) { dot.setAttribute('cx', a[0]); dot.setAttribute('cy', a[1]); }
+      });
+    }
+    if (arRoot) {
+      requestAnimationFrame(layoutArLeaders);
+      setTimeout(layoutArLeaders, 320);
+      setTimeout(() => arRoot.classList.remove('scanning'), 1100);
+    }
+
+    function syncLoadout() {
+      appEl.querySelectorAll('.loadout-item').forEach(b => {
+        b.classList.toggle('picked', loadoutSel.includes(parseInt(b.dataset.idx, 10)));
+      });
+      if (arRoot) {
+        arRoot.querySelectorAll('.ar-hotspot').forEach(b => {
+          const on = loadoutSel.includes(parseInt(b.dataset.idx, 10));
+          b.classList.toggle('picked', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        arRoot.querySelectorAll('.ar-g, .ar-tag').forEach(el => {
+          el.classList.toggle('picked', loadoutSel.includes(parseInt(el.dataset.idx, 10)));
+        });
+      }
+      const n = loadoutSel.length;
+      startBtn.disabled = n !== 3;
+      startBtn.textContent = n === 3 ? '▶ DAY 1 시작' : `3개를 골라 주세요 (${n}/3)`;
+    }
+    function toggleLoadout(i) {
+      if (loadoutSel.includes(i)) {
+        loadoutSel = loadoutSel.filter(x => x !== i);
+        if (arRoot) playArBeep(false);
+      } else if (loadoutSel.length < 3) {
+        loadoutSel.push(i);
+        if (arRoot) playArBeep(true);
+      } else {
+        ['.loadout-item', '.ar-hotspot'].forEach(sel => {
+          const el = appEl.querySelector(`${sel}[data-idx="${i}"]`);
+          if (!el) return;
+          el.classList.add('limit');
+          setTimeout(() => el.classList.remove('limit'), 340);
+        });
+        return;
+      }
+      syncLoadout();
+    }
+    appEl.querySelectorAll('.loadout-item').forEach(btn => {
+      btn.addEventListener('click', () => toggleLoadout(parseInt(btn.dataset.idx, 10)));
+    });
+    if (arRoot) {
+      arRoot.querySelectorAll('.ar-hotspot').forEach(btn => {
+        btn.addEventListener('click', () => toggleLoadout(parseInt(btn.dataset.idx, 10)));
+      });
+    }
+    startBtn.addEventListener('click', () => {
+      if (loadoutSel.length !== 3) return;
+      stopTimer();
+      const picked = loadoutSel.map(i => r.loadout[i].name);
+      startRoute(key, picked, '');
+    });
+    document.getElementById('loadoutBack').addEventListener('click', renderTitle);
+    syncLoadout();
+    playBgm();
+    startTimer(LOADOUT_TIMER_SEC, handleLoadoutTimeout);
+  }
+
+  /* 20초 안에 3개를 못 골랐으면 남은 슬롯을 무작위로 급히 채워 DAY 1 자동 시작 */
+  function handleLoadoutTimeout() {
+    if (!state || state.screen !== 'loadout') return;
+    const key = state.key;
+    const r = ROUTES[key];
+    if (loadoutSel.length < 3) {
+      const pool = r.loadout.map((_, i) => i).filter(i => !loadoutSel.includes(i));
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      while (loadoutSel.length < 3 && pool.length) loadoutSel.push(pool.shift());
+    }
+    const picked = loadoutSel.map(i => r.loadout[i].name);
+    startRoute(key, picked, '⏳ 시간 초과! 급하게 챙겨서 출발!');
+  }
+
+  function renderDex() {
+    closeCutscene(false); closeRoll(false); stopTimer();
+    state = { screen: 'dex', key: null };
+    topbar.style.display = 'flex';
+    updateDexBadge();
+    const got = getDex();
+    appEl.innerHTML = `
+      <div class="scene-card">
+        <span class="scene-place">COLLECTION · ${got.length}/${Object.keys(ENDINGS).length}</span>
+        <h2 class="scene-title">엔딩 도감</h2>
+        <div class="dex-grid">
+          ${Object.entries(ENDINGS).map(([id, e]) => {
+            const ok = got.includes(id);
+            return `<div class="dex-item ${ok?'':'locked'}">
+              <div style="font-size:10px;font-weight:800;color:${ok?'var(--amber)':'var(--muted)'}">${e.code}</div>
+              <div style="font-weight:900;margin:3px 0;">${ok ? e.title : '???'}</div>
+              <div style="color:var(--muted);font-size:11px;">${ok ? e.desc : '아직 도달하지 못한 결말'}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <button type="button" class="primary-btn" id="backHomeBtn">타이틀로 돌아가기</button>
+      </div>
+    `;
+    document.getElementById('backHomeBtn').addEventListener('click', renderTitle);
+    playBgm();
+  }
+
+  function startRoute(key, pickedItems, initialMsg) {
+    const r = ROUTES[key];
+    state = {
+      screen: 'play',
+      key,
+      step: 0,
+      stats: { ...r.stats },
+      items: [...pickedItems],
+      lastMsg: initialMsg || ''
+    };
+    topbar.style.display = 'flex';
+    renderStep();
+  }
+
+  function renderHud() {
+    const s = state.stats;
+    const bar = (icon, label, val, color) => `
+      <div class="bar-box">
+        <div class="bar-label"><span>${icon}${label}</span><span>${val}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${val}%;background:${color};"></div></div>
+      </div>`;
+    return `
+      <div class="hud">
+        <div class="hud-top">
+          <span class="day-tag">DAY ${Math.min(state.step + 1, 4)} / 4</span>
+          <span class="hud-route">${ROUTES[state.key].icon} ${ROUTES[state.key].name}</span>
+        </div>
+        <div class="bars">
+          ${bar('❤️','체력',s.hp,'#ef4444')}
+          ${bar('🍙','식량',s.food,'#f59e0b')}
+          ${bar('🛡️','안전',s.safe,'#10b981')}
+          ${bar('🧠','멘탈',s.mental,'#06b6d4')}
+        </div>
+        <div class="inv-row">
+          ${state.items.map(it => {
+            const img = (ROUTE_ITEM_IMG[state.key] || {})[it] || null;
+            return img
+              ? `<span class="inv-chip has-img"><img src="${itemIconSrc(img)}" width="16" height="16" alt="">${it}</span>`
+              : `<span class="inv-chip">🎒 ${it}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEnding(endId, lastMsg) {
+    closeRoll(false); stopTimer();
+    state.screen = 'ending'; state.lastMsg = lastMsg || '';
+    unlockEnd(endId);
+    const e = ENDINGS[endId] || ENDINGS.death_hp;
+    appEl.innerHTML = `
+      ${renderHud()}
+      <div class="scene-card">
+        <span class="end-badge ${e.cls}">${e.code}</span>
+        <h2 class="scene-title">${e.title}</h2>
+        ${lastMsg ? `<div class="log-result">${lastMsg}</div>` : ''}
+        <p class="scene-text">${e.desc}</p>
+        <button type="button" class="primary-btn" id="retryBtn">다시 플레이</button>
+        <button type="button" class="share-btn" id="endingShareBtn">📤 친구에게 공유하기</button>
+      </div>
+    `;
+    document.getElementById('retryBtn').addEventListener('click', () => renderLoadout(state.key));
+    document.getElementById('endingShareBtn').addEventListener('click', shareToKakao);
+    playBgm();
+  }
+
+  function reqListOf(c) {
+    if (!c.req) return [];
+    return Array.isArray(c.req) ? c.req : [c.req];
+  }
+
+  /* 🎲 선택지 확률/성격 배지 — 스포일러 힌트 제거, 색상으로 직관 구분 */
+  function choiceBadge(c, hasReq, locked) {
+    if (c.trap) return { text: '⚠️ 위험 · 확인되지 않은 선택', cls: 'b-danger' };
+    const reqs = reqListOf(c);
+    if (reqs.length) {
+      if (!hasReq) return { text: `🔒 필요 아이템: ${reqs.join(' 또는 ')}`, cls: 'b-locked' };
+      return c.p >= 100
+        ? { text: '🔒 확정 생존 100%', cls: 'b-req' }
+        : { text: `🔒 물품 보정 · ${c.p}%`, cls: 'b-req' };
+    }
+    const p = c.p == null ? 100 : c.p;
+    if (p >= 75) return { text: `🎲 안정 ${p}%`, cls: 'b-good' };
+    if (p >= 50) return { text: `🎲 성공률 ${p}%`, cls: 'b-mid' };
+    return { text: `🎲 도박 ${p}%`, cls: 'b-bad' };
+  }
+
+  function renderStep() {
+    const r = ROUTES[state.key];
+    const node = r.nodes[state.step];
+    state.screen = 'play';
+    appEl.innerHTML = `
+      ${renderHud()}
+      <div class="scene-card">
+        <span class="scene-place">${node.place}</span>
+        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>
+        <h2 class="scene-title">${node.title}</h2>
+        ${state.lastMsg ? `<div class="log-result">${state.lastMsg}</div>` : ''}
+        <p class="scene-text">${node.text}</p>
+        <div class="timer-box" id="timerBox">
+          <div class="timer-head"><span>⏱ 남은 시간 · 15초 안에 선택</span><span class="timer-num" id="timerNum">${TIMER_SEC}</span></div>
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        </div>
+        <div class="choices">
+          ${node.choices.map((c, idx) => {
+            const reqs = reqListOf(c);
+            const hasReq = reqs.length > 0 && reqs.some(x => state.items.includes(x));
+            const locked = reqs.length > 0 && !hasReq;
+            const badge = choiceBadge(c, hasReq, locked);
+            const spIdx = c.label.indexOf(' ');
+            const leadEmoji = spIdx > 0 ? c.label.slice(0, spIdx) : '';
+            const leadImg = (ROUTE_EMOJI_IMG[state.key] || {})[leadEmoji] || null;
+            const labelHtml = leadImg
+              ? `<img class="choice-ico" src="${itemIconSrc(leadImg)}" width="16" height="16" alt="">${spIdx > 0 ? c.label.slice(spIdx + 1) : ''}`
+              : c.label;
+            return `<button type="button" class="choice-btn ${hasReq ? 'req-met' : ''} ${locked ? 'locked' : ''}" data-idx="${idx}" ${locked ? 'disabled' : ''}>
+              <span>${labelHtml}</span>
+              <span class="choice-badge ${badge.cls}">${badge.text}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    appEl.querySelectorAll('.choice-btn').forEach(btn => {
+      if (btn.disabled) return;
+      btn.addEventListener('click', () => pickChoice(parseInt(btn.dataset.idx, 10)));
+    });
+    playBgm();
+    startTimer(TIMER_SEC, handleTimeout);
+  }
+
+  function applyDelta(delta) {
+    if (!delta) return;
+    for (const [k, v] of Object.entries(delta)) {
+      state.stats[k] = clamp(state.stats[k] + v);
+    }
+  }
+  /* 체력·식량·안전·멘탈 중 하나라도 0 → 즉시 사망 엔딩 (END 01~03) */
+  function deathEndId() {
+    const st = state.stats;
+    if (st.hp <= 0 || st.food <= 0) return 'death_hp';
+    if (st.safe <= 0) return 'death_safe';
+    if (st.mental <= 0) return 'death_mental';
+    return null;
+  }
+
+  /* ===== 🎲 주사위·확률 판정 (roll overlay · Web Audio 틱/결과음) ===== */
+  const ROLL_SPIN_MS = 650;
+  const ROLL_AUTO_MS = 2200;
+  const CRIT_MAX = 15;
+  const CRIT_BONUS = { hp: +5, safe: +5, mental: +5 };
+  const TRAP_DELTA = { hp: -40, safe: -40, mental: -30 };
+  const STAT_ICON = { hp: '❤️', food: '🍙', safe: '🛡️', mental: '🧠' };
+  const rollOverlay = document.getElementById('rollOverlay');
+  const rollCard = document.getElementById('rollCard');
+  const rollKicker = document.getElementById('rollKicker');
+  const rollDice = document.getElementById('rollDice');
+  const rollDiceNum = document.getElementById('rollDiceNum');
+  const rollVerdict = document.getElementById('rollVerdict');
+  const rollBarFill = document.getElementById('rollBarFill');
+  const rollBarMark = document.getElementById('rollBarMark');
+  const rollMsgEl = document.getElementById('rollMsg');
+  const rollDeltaEl = document.getElementById('rollDelta');
+  const rollContinueBtn = document.getElementById('rollContinue');
+  let rollSession = null;
+
+  let sfxCtx = null;
+  function getSfxCtx() {
+    if (!soundOn) return null;
+    try {
+      if (!sfxCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        sfxCtx = new AC();
+      }
+      if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+      return sfxCtx;
+    } catch (e) { return null; }
+  }
+  /* 주사위 굴림 틱 — 짧은 사각파 클릭 (음정이 계속 흔들림) */
+  function playDiceTick(i) {
+    const ctx = getSfxCtx(); if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'square';
+      const base = 320 + ((i * 137) % 300);
+      o.frequency.setValueAtTime(base, now);
+      o.frequency.exponentialRampToValueAtTime(Math.max(80, base * 0.6), now + 0.03);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.12, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.06);
+    } catch (e) {}
+  }
+  /* 결과음 — 대성공 · 성공 · 실패 · 초대 트랩 */
+  function playRollResult(kind) {
+    const ctx = getSfxCtx(); if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const tone = (type, f0, f1, t0, dur, gain) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, now + t0);
+        if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, now + t0 + dur);
+        g.gain.setValueAtTime(0.0001, now + t0);
+        g.gain.exponentialRampToValueAtTime(gain, now + t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + t0); o.stop(now + t0 + dur + 0.03);
+      };
+      if (kind === 'crit') {
+        tone('triangle', 784, 784, 0.00, 0.16, 0.2);
+        tone('triangle', 988, 988, 0.09, 0.16, 0.2);
+        tone('triangle', 1319, 1319, 0.18, 0.32, 0.22);
+        tone('sine', 2637, 2637, 0.26, 0.36, 0.09);
+      } else if (kind === 'success') {
+        tone('sine', 523, 523, 0.00, 0.14, 0.2);
+        tone('sine', 784, 784, 0.11, 0.28, 0.2);
+      } else if (kind === 'fail') {
+        tone('sawtooth', 130, 44, 0.00, 0.52, 0.22);
+        tone('square', 70, 38, 0.00, 0.38, 0.14);
+        tone('triangle', 1900, 900, 0.02, 0.1, 0.05);
+      } else {
+        tone('sawtooth', 98, 80, 0.00, 1.0, 0.24);
+        tone('sawtooth', 103.8, 85, 0.00, 1.0, 0.22);
+        tone('square', 55, 40, 0.05, 0.45, 0.16);
+        tone('square', 48, 36, 0.52, 0.5, 0.16);
+      }
+    } catch (e) {}
+  }
+
+  function openRollOverlay() {
+    rollOverlay.classList.add('show');
+    rollOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function hideRollOverlay() {
+    rollOverlay.classList.remove('show');
+    rollOverlay.setAttribute('aria-hidden', 'true');
+  }
+  function closeRoll(commit) {
+    const rs = rollSession;
+    if (!rs) return;
+    if (rs.spinTimer) { clearInterval(rs.spinTimer); rs.spinTimer = null; }
+    if (rs.revealTimer) { clearTimeout(rs.revealTimer); rs.revealTimer = null; }
+    if (rs.autoTimer) { clearTimeout(rs.autoTimer); rs.autoTimer = null; }
+    rollSession = null;
+    hideRollOverlay();
+    if (commit && !rs.done) {
+      rs.done = true;
+      if (typeof rs.onFinish === 'function') rs.onFinish(rs);
+    }
+  }
+  function finishRoll() {
+    if (!rollSession || rollSession.phase !== 'result') return;
+    closeRoll(true);
+  }
+
+  /* 판정 결과를 실제 스탯에 반영 (대성공 추가 보너스 · 실패는 failDelta · 초대 트랩은 확률 무시 대참사) */
+  function resolveChoiceOutcome(c, kind) {
+    const before = { ...state.stats };
+    let msg = c.msg;
+    if (kind === 'trap') {
+      applyDelta(TRAP_DELTA);
+      msg = c.msg;
+    } else if (kind === 'fail') {
+      applyDelta(c.failDelta || { hp: -15, mental: -15 });
+      msg = c.failMsg || '…순간의 방심이 화를 불렀다. (체력 -15 · 멘탈 -15)';
+    } else {
+      applyDelta(c.delta);
+      if (c.addItem && !state.items.includes(c.addItem)) state.items.push(c.addItem);
+      if (kind === 'crit') {
+        applyDelta(c.critDelta || CRIT_BONUS);
+        msg = c.crit || c.msg;
+      }
+    }
+    const diff = {};
+    ['hp', 'food', 'safe', 'mental'].forEach(k => {
+      const d = state.stats[k] - (before[k] == null ? 0 : before[k]);
+      if (d) diff[k] = d;
+    });
+    return { msg, diff };
+  }
+
+  function runChoiceRoll(c, onFinish) {
+    if (rollSession) closeRoll(false);
+    const rs = {
+      c, onFinish, done: false, phase: 'spin', trap: !!c.trap, kind: null, rnd: 0,
+      p: c.trap ? 0 : (c.p == null ? 100 : c.p),
+      spinTimer: null, revealTimer: null, autoTimer: null, resolved: null
+    };
+    rollSession = rs;
+    openRollOverlay();
+    rollCard.className = 'roll-card' + (rs.trap ? ' trap' : '');
+    rollKicker.textContent = rs.trap ? '⚠️ 확인되지 않은 선택' : '🎲 운명의 주사위';
+    rollVerdict.textContent = rs.trap ? '문이 열린다…' : '주사위가 굴러간다…';
+    rollMsgEl.textContent = '';
+    rollDeltaEl.innerHTML = '';
+    rollContinueBtn.style.visibility = 'hidden';
+    rollBarMark.style.left = (rs.trap ? 0 : rs.p) + '%';
+    rollBarFill.className = 'roll-bar-fill';
+    rollBarFill.style.width = '0%';
+
+    if (rs.trap) {
+      rs.kind = 'trap';
+      const frames = ['🚪', '👁', '🩸', '🚪'];
+      let fi = 0;
+      rollDiceNum.textContent = frames[0];
+      rs.spinTimer = setInterval(() => {
+        fi++;
+        rollDiceNum.textContent = frames[fi % frames.length];
+        rollDice.classList.remove('tick'); void rollDice.offsetWidth; rollDice.classList.add('tick');
+        playDiceTick(fi * 3);
+      }, 80);
+      rs.revealTimer = setTimeout(() => revealRoll(rs), ROLL_SPIN_MS);
+      return;
+    }
+
+    const rnd = Math.floor(Math.random() * 100) + 1;
+    rs.rnd = rnd;
+    rs.kind = rnd <= rs.p ? (rnd <= CRIT_MAX ? 'crit' : 'success') : 'fail';
+    let tick = 0;
+    rollDiceNum.textContent = '00';
+    rs.spinTimer = setInterval(() => {
+      const v = Math.floor(Math.random() * 100) + 1;
+      rollDiceNum.textContent = String(v).padStart(2, '0');
+      rollDice.classList.remove('tick'); void rollDice.offsetWidth; rollDice.classList.add('tick');
+      rollBarFill.style.width = v + '%';
+      playDiceTick(tick++);
+    }, 55);
+    rs.revealTimer = setTimeout(() => revealRoll(rs), ROLL_SPIN_MS);
+  }
+
+  function revealRoll(rs) {
+    if (!rs || rollSession !== rs || rs.phase !== 'spin') return;
+    rs.phase = 'result';
+    if (rs.spinTimer) { clearInterval(rs.spinTimer); rs.spinTimer = null; }
+    if (rs.revealTimer) { clearTimeout(rs.revealTimer); rs.revealTimer = null; }
+    const resolved = resolveChoiceOutcome(rs.c, rs.kind);
+    rs.resolved = resolved;
+    rollDice.classList.remove('tick');
+    if (rs.kind === 'trap') {
+      rollCard.className = 'roll-card reveal trap';
+      rollDiceNum.textContent = '💀';
+      rollVerdict.textContent = '💀 초대의 대가';
+      rollBarFill.className = 'roll-bar-fill fail';
+      rollBarFill.style.width = '100%';
+    } else {
+      rollCard.className = 'roll-card reveal ' + (rs.kind === 'crit' ? 'crit' : rs.kind === 'success' ? 'ok' : 'fail');
+      rollDiceNum.textContent = String(rs.rnd).padStart(2, '0');
+      rollBarFill.style.width = rs.rnd + '%';
+      if (rs.kind === 'crit') { rollVerdict.textContent = '✨ 대성공!'; rollBarFill.className = 'roll-bar-fill crit'; }
+      else if (rs.kind === 'success') { rollVerdict.textContent = '✅ 성공!'; rollBarFill.className = 'roll-bar-fill ok'; }
+      else { rollVerdict.textContent = '💀 실패!'; rollBarFill.className = 'roll-bar-fill fail'; }
+    }
+    rollMsgEl.textContent = resolved.msg;
+    rollDeltaEl.innerHTML = Object.entries(resolved.diff).map(([k, v]) =>
+      `<span class="roll-chip ${v > 0 ? 'plus' : 'minus'}">${STAT_ICON[k] || k} ${v > 0 ? '+' : ''}${v}</span>`).join('');
+    rollContinueBtn.style.visibility = 'visible';
+    playRollResult(rs.kind);
+    rs.autoTimer = setTimeout(() => finishRoll(), ROLL_AUTO_MS);
+  }
+
+  rollOverlay.addEventListener('click', () => { if (rollSession && rollSession.phase === 'result') finishRoll(); });
+  rollContinueBtn.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (rollSession && rollSession.phase === 'result') finishRoll();
+  });
+
+  function concludeChoice(c, rs) {
+    if (!state || state.key == null) return;
+    const r = ROUTES[state.key];
+    const resolved = rs.resolved || { msg: c.msg };
+    state.screen = 'play';
+    state.lastMsg = resolved.msg;
+    const death = deathEndId();
+    if (death) return renderEnding(death, resolved.msg);
+    if (rs.kind === 'trap') return renderEnding('invite_trap', resolved.msg);
+    if (rs.kind !== 'fail' && c.forceEnd) return renderEnding(c.forceEnd, resolved.msg);
+    state.step += 1;
+    if (state.step >= r.nodes.length) return renderEnding(r.defaultEnd, resolved.msg);
+    renderStep();
+  }
+
+  function pickChoice(idx) {
+    if (!state || state.screen !== 'play') return;
+    stopTimer();
+    const r = ROUTES[state.key];
+    const c = r.nodes[state.step].choices[idx];
+    state.screen = 'roll';
+    runChoiceRoll(c, (rs) => { if (state && state.screen === 'roll') concludeChoice(c, rs); });
+  }
+
+  /* 0초 도달 → 자동 '망설임' 페널티 (안전 -10 · 멘탈 -10) */
+  function handleTimeout() {
+    if (!state || state.screen !== 'play') return;
+    const r = ROUTES[state.key];
+    applyDelta({ safe: -10, mental: -10 });
+    state.lastMsg = '⏳ 망설임! 망설이는 사이 안개가 한 뼘 더 가까워졌다… (안전 -10 · 멘탈 -10)';
+    const deathId = deathEndId();
+    if (deathId) return renderEnding(deathId, state.lastMsg);
+    state.step += 1;
+    if (state.step >= r.nodes.length) {
+      return renderEnding(r.defaultEnd, state.lastMsg);
+    }
+    renderStep();
+  }
+
+  homeBtn.addEventListener('click', renderTitle);
+  document.getElementById('dexBtn').addEventListener('click', renderDex);
+  renderTitle();
+})();
+</script>
+</body>
+</html>
