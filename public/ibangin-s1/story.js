@@ -18,21 +18,22 @@
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', icon: 'sil' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp' }
   };
 
-  /* 10종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
+  /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
     'portraits/jinhyo.webp', 'portraits/heewon.webp', 'portraits/minjae.webp',
     'portraits/park.webp', 'portraits/choi.webp', 'portraits/seoyeon.webp',
-    'portraits/oh.webp', 'portraits/vampire.webp', 'portraits/grandma.webp', 'portraits/child.webp'
+    'portraits/oh.webp', 'portraits/vampire.webp', 'portraits/grandma.webp', 'portraits/child.webp',
+    'portraits/captain.webp'
   ];
 
   const BG = {
     garage: { src: '../apocalypse/home-room.jpg' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=4' },
+    church: { src: 'church.webp?v=5' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
