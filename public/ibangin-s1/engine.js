@@ -116,6 +116,8 @@
   let sceneCardTimer = null;
   let videoActive = false, videoSubsCfg = [], videoRAF = 0;
   let cutsceneActive = false, cutsceneCb = null;
+  /* 대사 줄에 붙은 컷신(line.cutscene)은 한 번 본 줄은 다시 틀지 않는다 */
+  const playedLineCutscenes = new WeakSet();
 
   /* ------------------------------ 오디오 ------------------------------ */
   function ensureAudio() {
@@ -911,6 +913,20 @@
     opts = opts || {};
     const line = queue[qIdx];
     if (!line) { handleEndOfQueue(); return; }
+    /* 대사 줄 컷신 — 이 줄에 다다르면 전체 화면 컷신을 먼저 재생하고, 끝난 뒤 그 대사를 띄운다 */
+    if (line.cutscene && !opts.noCutscene && !opts.instant && !playedLineCutscenes.has(line)) {
+      typing = false;
+      cancelAnimationFrame(typeRAF);
+      dialogueEl.classList.add('hidden');
+      choicePanel.classList.add('hidden');
+      startCutscene(line.cutscene, () => {
+        playedLineCutscenes.add(line);
+        if (view.screen !== 'play') return;
+        mode = 'lines';
+        renderLine({ silentSfx: opts.silentSfx, noCutscene: true });
+      });
+      return;
+    }
     /* 대사 줄 특수음 — 줄이 표시되기 시작하는 순간, 탭 제스처 안에서 동기 호출 (iOS Safari 언락) */
     if (line.sfx && !opts.silentSfx) playChoiceSfx(line.sfx);
     dialogueEl.classList.remove('hidden');
