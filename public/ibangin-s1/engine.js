@@ -4,7 +4,27 @@
   const STORY = window.IBANGIN_STORY;
   const SAVE_KEY = 'ibangin_s1_save_v1';
   const TIMER_SEC = 15;
-  const CHAR_MS = 16;
+  /* 화자별 타자 속도(ms/글자) — 느리고 음산할수록 느리게, 젊고 신경질적일수록 빠르게 */
+  const CHAR_MS_DEFAULT = 44;
+  const CHAR_MS_BY_WHO = {
+    grandma: 88, child: 76, vampire: 64,
+    phone: 62, stranger: 62, door: 62, voice: 62, receiver: 62,
+    seoyeon: 50, park: 50, choi: 50, oh: 50,
+    jinhyo: 44, heewon: 44, nar: 44,
+    minjae: 34
+  };
+  function charMsFor(who) {
+    if (!who || who === 'nar') return CHAR_MS_DEFAULT;
+    const v = CHAR_MS_BY_WHO[who];
+    return (typeof v === 'number') ? v : CHAR_MS_DEFAULT;
+  }
+  /* 문장부호 뒤 자연스러운 쉼(ms) */
+  function punctPause(c) {
+    if (c === '…') return 180;
+    if (c === '.' || c === '?' || c === '!') return 130;
+    if (c === ',') return 60;
+    return 0;
+  }
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s)
@@ -27,6 +47,9 @@
   const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
   const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
+  const dlgBackBtn = $('dlgBackBtn'), choiceBackBtn = $('choiceBackBtn');
+  const cutsceneOverlay = $('cutsceneOverlay'), cutsceneVideo = $('cutsceneVideo'), cutsceneSkip = $('cutsceneSkip'), cutsceneAudioBtn = $('cutsceneAudioBtn');
+  const churchBgVideo = $('churchBgVideo');
 
   /* ------------------------------ 저장 ------------------------------ */
   function defaultSave() {
@@ -79,6 +102,7 @@
   let view = { screen: 'title', routeKey: null, sceneIdx: 0, scene: null };
   let mode = 'idle';                 // 'lines' | 'choice' | 'dead' | 'ending' | 'idle'
   let queue = [], qIdx = 0, phase = 'scene', selected = false, outroQueued = false;
+  let resStartIdx = 0, outroStartIdx = 0;
   let flow = { opt: null };
   let pendingStart = null;
 
@@ -87,9 +111,11 @@
   let bgTop = false;
 
   let typing = false, typeRAF = 0, typeStart = 0, typeText = '';
+  let typeStops = [], currentCharMs = CHAR_MS_DEFAULT, currentWho = 'nar';
   let timerActive = false, timerEndAt = 0, timerRAF = 0, lastSec = -1, hbTimeout = null;
   let sceneCardTimer = null;
   let videoActive = false, videoSubsCfg = [], videoRAF = 0;
+  let cutsceneActive = false, cutsceneCb = null;
 
   /* ------------------------------ 오디오 ------------------------------ */
   function ensureAudio() {
@@ -100,7 +126,7 @@
     if (actx && actx.state === 'suspended') { try { actx.resume().catch(() => {}); } catch (e) {} }
   }
   function playBgm() {
-    if (!soundOn || videoActive || view.screen !== 'play') return;
+    if (!soundOn || videoActive || cutsceneActive || view.screen !== 'play') return;
     if (mode === 'dead' || mode === 'ending') return;
     try {
       bgmEl.volume = 0.22;
@@ -445,6 +471,7 @@
     $('soundBtn').textContent = t;
     $('titleSoundBtn').textContent = t;
     if (!videoWrap.classList.contains('hidden')) updateVideoAudioBtn();
+    updateCutsceneAudioBtn();
   }
   function toggleSound() {
     soundOn = !soundOn;
@@ -468,6 +495,10 @@
   /* ------------------------------ 배경 ------------------------------ */
   function setBg(key) {
     const def = STORY.BG[key] || STORY.BG.store;
+    const useKey = STORY.BG[key] ? key : 'store';
+    /* 교회 배경은 음소거 루프 영상 레이어 — 촛불·나뭇가지 흔들림이 끊기지 않게 대사·장면 전환에도 유지 */
+    churchBgVideo.classList.toggle('on', useKey === 'church');
+    if (stage.dataset.bg === useKey) return;
     const next = bgTop ? $('bgA') : $('bgB');
     const cur = bgTop ? $('bgB') : $('bgA');
     const img = next.querySelector('.bg-img');
@@ -699,6 +730,7 @@
   }
   function showTitle() {
     stopTimer();
+    abortCutscene();
     stopVideo(false);
     pauseBgm();
     closeClue();
@@ -715,6 +747,7 @@
     view.scene = null;
     view.sceneIdx = 0;
     mode = 'idle';
+    updateBackButtons();
     renderTitle();
     try { titleVideo.play().catch(() => {}); } catch (e) {}
   }
@@ -753,6 +786,7 @@
   /* ------------------------------ 장면 시작 ------------------------------ */
   function startScene(routeKey, sceneIdx) {
     stopTimer();
+    abortCutscene();
     stopVideo(false);
     dismissSceneCard();
     clearToasts();
@@ -781,6 +815,7 @@
 
     queue = (scene.lines || []).slice();
     qIdx = 0; phase = 'scene'; selected = false; outroQueued = false; flow.opt = null;
+    resStartIdx = 0; outroStartIdx = 0;
     mode = 'lines';
 
     showSceneCard(scene);
@@ -822,10 +857,24 @@
   }
 
   /* ------------------------------ 대화 타이핑 ------------------------------ */
-  function startTyping(text) {
+  /* 글자별 등장 시각표 — 화자별 기본 간격 + 문장부호 뒤 쉼 */
+  function buildTypeStops(text, baseMs) {
+    const stops = new Array(text.length);
+    let t = 0;
+    for (let i = 0; i < text.length; i++) {
+      stops[i] = t;
+      t += baseMs + punctPause(text[i]);
+    }
+    return stops;
+  }
+  function startTyping(text, who) {
     typeText = text || '';
+    currentWho = who || 'nar';
+    currentCharMs = charMsFor(currentWho);
+    typeStops = buildTypeStops(typeText, currentCharMs);
     dlgText.textContent = '';
     dialogueEl.classList.remove('ready');
+    if (!typeText.length) { typing = false; dialogueEl.classList.add('ready'); return; }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       dlgText.textContent = typeText;
       dialogueEl.classList.add('ready');
@@ -837,14 +886,16 @@
     cancelAnimationFrame(typeRAF);
     const tick = (now) => {
       if (!typing) return;
-      const n = Math.floor((now - typeStart) / CHAR_MS) + 1;
+      const elapsed = now - typeStart;
+      let n = 0;
+      while (n < typeText.length && typeStops[n] <= elapsed) n++;
       if (n >= typeText.length) {
         dlgText.textContent = typeText;
         typing = false;
         dialogueEl.classList.add('ready');
         return;
       }
-      dlgText.textContent = typeText.slice(0, n);
+      if (dlgText.textContent.length !== n) dlgText.textContent = typeText.slice(0, n);
       typeRAF = requestAnimationFrame(tick);
     };
     typeRAF = requestAnimationFrame(tick);
@@ -856,11 +907,12 @@
     dialogueEl.classList.add('ready');
   }
 
-  function renderLine() {
+  function renderLine(opts) {
+    opts = opts || {};
     const line = queue[qIdx];
     if (!line) { handleEndOfQueue(); return; }
     /* 대사 줄 특수음 — 줄이 표시되기 시작하는 순간, 탭 제스처 안에서 동기 호출 (iOS Safari 언락) */
-    if (line.sfx) playChoiceSfx(line.sfx);
+    if (line.sfx && !opts.silentSfx) playChoiceSfx(line.sfx);
     dialogueEl.classList.remove('hidden');
     choicePanel.classList.add('hidden');
     dialogueEl.classList.remove('ready');
@@ -889,7 +941,58 @@
       dlgBody.classList.add('nar');
       speakerEl.textContent = '';
     }
-    startTyping(line.t);
+    startTyping(line.t, line.who);
+    if (opts.instant) finishTyping();
+    updateBackButtons();
+  }
+
+  /* ------------------------------ 이전 대사로 (되감기) ------------------------------ */
+  function rewindBlockStart() {
+    if (phase === 'res') return resStartIdx;
+    if (phase === 'outro') return outroStartIdx;
+    return 0;
+  }
+  function updateBackButtons() {
+    const alive = view.screen === 'play' && !document.body.classList.contains('died-on') && mode !== 'dead' && mode !== 'ending';
+    const lineMode = alive && mode === 'lines' && !dialogueEl.classList.contains('hidden');
+    if (lineMode) {
+      const can = qIdx > rewindBlockStart();
+      dlgBackBtn.classList.remove('hidden');
+      dlgBackBtn.disabled = !can;
+      dlgBackBtn.setAttribute('aria-disabled', can ? 'false' : 'true');
+    } else {
+      dlgBackBtn.classList.add('hidden');
+      dlgBackBtn.disabled = true;
+    }
+    const ch = view.scene && view.scene.choice;
+    const choiceMode = alive && mode === 'choice' && !!(ch && !ch.timed) && !choicePanel.classList.contains('hidden');
+    if (choiceMode && queue.length > 0) {
+      choiceBackBtn.classList.remove('hidden');
+      choiceBackBtn.disabled = false;
+    } else {
+      choiceBackBtn.classList.add('hidden');
+      choiceBackBtn.disabled = true;
+    }
+  }
+  function rewindLine() {
+    if (view.screen !== 'play' || document.body.classList.contains('died-on')) return;
+    if (mode === 'choice') {
+      /* 15초 타이머 선택지에서는 되감기 금지 */
+      const ch = view.scene && view.scene.choice;
+      if (!ch || ch.timed || selected) return;
+      if (!queue.length) return;
+      stopTimer();
+      hideChoicePanel();
+      mode = 'lines';
+      qIdx = queue.length - 1;
+      renderLine({ instant: true, silentSfx: true });
+      return;
+    }
+    if (mode !== 'lines') return;
+    const start = rewindBlockStart();
+    if (qIdx <= start) return;
+    qIdx--;
+    renderLine({ instant: true, silentSfx: true });
   }
 
   function advance() {
@@ -911,6 +1014,7 @@
     if (phase === 'res') {
       if (scene.outro && scene.outro.length && !outroQueued) {
         outroQueued = true;
+        outroStartIdx = queue.length;
         queue.push(...scene.outro);
         phase = 'outro';
         renderLine();
@@ -959,10 +1063,12 @@
       timerBox.classList.add('hidden');
       playView.classList.remove('timed', 'urgent');
     }
+    updateBackButtons();
   }
   function hideChoicePanel() {
     choicePanel.classList.add('hidden');
     choiceList.innerHTML = '';
+    choiceBackBtn.classList.add('hidden');
   }
 
   function chooseOption(i) {
@@ -984,17 +1090,27 @@
     hideChoicePanel();
 
     flow.opt = opt;
-    mode = 'lines';
-    if (opt.go) { goToSceneId(opt.go); return; }
     const res = opt.res || [];
-    if (res.length) {
-      queue.push(...res);
-      phase = 'res';
-      renderLine();
-    } else {
-      phase = 'res';
-      handleEndOfQueue();
+    const proceed = () => {
+      mode = 'lines';
+      if (res.length) {
+        resStartIdx = queue.length;
+        queue.push(...res);
+        phase = 'res';
+        renderLine();
+      } else {
+        phase = 'res';
+        handleEndOfQueue();
+      }
+    };
+    if (opt.go) { mode = 'lines'; goToSceneId(opt.go); return; }
+    /* 컷신이 있으면 선택지 탭 제스처 안에서 동기 재생 시작 (iOS Safari 오디오 언락) */
+    if (opt.cutscene) {
+      startCutscene(opt.cutscene, proceed);
+      return;
     }
+    mode = 'lines';
+    proceed();
   }
 
   function startTimer(sec) {
@@ -1050,6 +1166,7 @@
     cancelAnimationFrame(typeRAF);
     mode = 'dead';
     playView.classList.remove('timed', 'urgent');
+    updateBackButtons();
     try { if (videoActive) sceneVideo.pause(); } catch (e) {}
     pauseBgm();
     document.body.classList.add('died-on');
@@ -1151,16 +1268,98 @@
     updateVideoAudioBtn();
   });
 
+  /* ------------------------------ 선택지 컷신 (전체 화면 세로 영상) ------------------------------ */
+  function updateCutsceneAudioBtn() {
+    const muted = cutsceneVideo.muted;
+    cutsceneAudioBtn.textContent = muted ? '🔇' : '🔊';
+    cutsceneAudioBtn.setAttribute('aria-label', muted ? '컷신 소리 켜기' : '컷신 소리 끄기');
+    cutsceneAudioBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+  }
+  function startCutscene(src, onDone) {
+    cutsceneActive = true;
+    cutsceneCb = onDone || null;
+    mode = 'cutscene';
+    updateBackButtons();
+    pauseBgm();
+    try { cutsceneVideo.pause(); } catch (e) {}
+    cutsceneVideo.loop = false;
+    cutsceneVideo.volume = 1;
+    cutsceneVideo.muted = !soundOn;
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=4');
+    cutsceneOverlay.classList.remove('hidden');
+    updateCutsceneAudioBtn();
+    if (soundOn) {
+      /* 소리 우선 재생 — 선택지 탭 제스처 안에서 동기 호출. 자동재생이 막히면 음소거 폴백 */
+      cutsceneVideo.muted = false;
+      updateCutsceneAudioBtn();
+      let p = null;
+      try { p = cutsceneVideo.play(); } catch (e) { p = null; }
+      if (p && p.catch) {
+        p.catch(() => {
+          if (!cutsceneActive) return;
+          cutsceneVideo.muted = true;
+          updateCutsceneAudioBtn();
+          try { const p2 = cutsceneVideo.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e2) {}
+        });
+      }
+    } else {
+      cutsceneVideo.muted = true;
+      updateCutsceneAudioBtn();
+      try { const p = cutsceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+  }
+  function finishCutscene(continueFlow) {
+    if (!cutsceneActive) return;
+    cutsceneActive = false;
+    const cb = cutsceneCb;
+    cutsceneCb = null;
+    try { cutsceneVideo.pause(); } catch (e) {}
+    try { cutsceneVideo.removeAttribute('src'); cutsceneVideo.load(); } catch (e) {}
+    cutsceneOverlay.classList.add('hidden');
+    mode = 'lines';
+    if (!continueFlow || view.screen !== 'play') return;
+    if (soundOn) playBgm();
+    if (cb) cb();
+  }
+  function abortCutscene() {
+    if (!cutsceneActive) return;
+    cutsceneActive = false;
+    cutsceneCb = null;
+    try { cutsceneVideo.pause(); } catch (e) {}
+    try { cutsceneVideo.removeAttribute('src'); cutsceneVideo.load(); } catch (e) {}
+    cutsceneOverlay.classList.add('hidden');
+  }
+  cutsceneVideo.addEventListener('ended', () => { if (cutsceneActive) finishCutscene(true); });
+  cutsceneVideo.addEventListener('error', () => { if (cutsceneActive) finishCutscene(true); });
+  cutsceneSkip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (cutsceneActive) finishCutscene(true);
+  });
+  cutsceneAudioBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!cutsceneActive) return;
+    if (cutsceneVideo.muted) {
+      if (!soundOn) { soundOn = true; updateSoundBtns(); }
+      cutsceneVideo.muted = false;
+      try { const p = cutsceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e2) {}
+    } else {
+      cutsceneVideo.muted = true;
+    }
+    updateCutsceneAudioBtn();
+  });
+
   /* ------------------------------ 엔딩 ------------------------------ */
   function showEnding(ending) {
     mode = 'ending';
     stopTimer();
+    abortCutscene();
     stopVideo(false);
     pauseBgm();
     clearToasts();
     dismissSceneCard();
     dialogueEl.classList.add('hidden');
     hideChoicePanel();
+    updateBackButtons();
 
     if (ending.route === 'prologue') {
       save.prologueDone = true;
@@ -1271,9 +1470,11 @@
 
   /* ------------------------------ 입력 이벤트 ------------------------------ */
   playView.addEventListener('click', (e) => {
-    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay')) return;
+    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay, #cutsceneOverlay')) return;
     advance();
   });
+  dlgBackBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); rewindLine(); });
+  choiceBackBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); rewindLine(); });
   dialogueEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
   });
@@ -1341,9 +1542,11 @@
 
   /* 테스트/디버그용 최소 훅 */
   window.__ibangin = {
-    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, soundOn, lastSfx }; },
+    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, cutsceneActive, soundOn, lastSfx, qIdx, queueLen: queue.length }; },
     playSfx: playChoiceSfx,
     get save() { return save; },
-    get queue() { return { qIdx, len: queue.length, phase }; }
+    get queue() { return { qIdx, len: queue.length, phase }; },
+    get typing() { return { who: currentWho, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
+    charMs: charMsFor
   };
 })();

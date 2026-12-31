@@ -32,7 +32,7 @@
     garage: { src: '../apocalypse/home-room.jpg' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp' },
+    church: { src: 'church.webp?v=4' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -119,9 +119,9 @@
       ]
     },
     outro: [
-      nar('진효는 낡은 작업 가방에 토크 렌치, 손전등, 절연 테이프, 낡은 목장갑을 쑤셔 넣는다.'),
+      nar('진효는 공구통과 손전등을 챙긴다.'),
       nar('봉고 트럭 시동이 걸린다. 계기판 시계는 23:54.'),
-      nar('아직, 그 목소리가 동생이 아니라는 걸 꿈에도 모른다.')
+      nar('진효는 휴대전화를 주머니에 쑤셔 넣고, 밤안개 속으로 차를 몰았다.')
     ],
     ending: {
       route: 'prologue', tag: 'PROLOGUE', title: '끊어진 전화',
@@ -284,8 +284,7 @@
       sp('minjae', '형님… 사람이잖아요. 열어 줘야 하는 거 아니에요?')
     ],
     choice: {
-      timed: 15,
-      prompt: '문 밖의 목소리. 15초 안에 결정하라.',
+      prompt: '문 밖의 목소리. 어떻게 할까.',
       options: [
         {
           t: '열쇠구멍 아래 틈으로 손전등만 비춰 신발을 확인한다.', clue: 'clue_noknock',
@@ -476,8 +475,7 @@
       nar('문 밖의 존재는 고개를 돌리지 않는다. 그저 차가운 눈빛으로 진효를 한참 응시하다가 — 발밑에서 피어오른 안개 속으로, 정면을 본 채 천천히 뒤로 물러난다.')
     ],
     choice: {
-      timed: 15,
-      prompt: '문 밖의 존재. 15초 안에 선택하라.',
+      prompt: '문 밖의 존재. 어떻게 할까.',
       options: [
         {
           t: '문고리를 꽉 붙잡고 빗장을 건다.',
@@ -520,6 +518,7 @@
       options: [
         {
           t: '손전등을 켜고 정면으로 언덕 위 성당으로 올라간다.',
+          cutscene: 'island-church-walk.mp4',
           res: [
             nar('성당 문 앞에서 안쪽 빗장이 급하게 잠기는 소리가 먼저 난다.'),
             sp('jinhyo', '…누가 있긴 있구나.')
