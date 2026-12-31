@@ -32,7 +32,7 @@
     garage: { src: '../apocalypse/home-room.jpg' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.svg' },
+    church: { src: 'church.webp' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -96,21 +96,21 @@
       prompt: '끊긴 전화. 어떻게 할까.',
       options: [
         {
-          t: '바로 다시 건다.', clue: 'clue_phone_off',
+          t: '바로 다시 건다.', clue: 'clue_phone_off', sfx: 'dial',
           res: [
             nar('신호음조차 가지 않는다. 곧바로 안내음이 흐른다. — “전원이 꺼져 있어…”'),
             nar('이상하게도 끝부분 안내음이 물속에서 들리는 것처럼 잠깐 늘어진다.')
           ]
         },
         {
-          t: '문자를 남기고 발신 위치·통화 기록을 열어 본다.', clue: 'clue_cell_tower',
+          t: '문자를 남기고 발신 위치·통화 기록을 열어 본다.', clue: 'clue_cell_tower', sfx: 'sms',
           res: [
             nar('문자는 계속 ‘전송 대기’로 떠 있다.'),
             nar('최근 통화 기록을 누르자, 기지국이 서울이 아니라 서해 끝 작은 섬 — 무진도 부근으로 찍혀 있다.')
           ]
         },
         {
-          t: '담배 한 대 피우며 1분만 기다려 본다.', clue: 'clue_wet_foot',
+          t: '담배 한 대 피우며 1분만 기다려 본다.', clue: 'clue_wet_foot', sfx: 'lighter',
           res: [
             nar('셔터 틈으로 찬 바람이 들어온다. 비는 안 오는데, 콘크리트 바닥에 젖은 발자국 비슷한 물기 하나가 말라 가고 있다.'),
             nar('1분 뒤 다시 걸어 보지만, 여전히 꺼져 있다.')

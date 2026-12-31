@@ -130,6 +130,216 @@
       thump(t + 0.21, 50, 33, 0.18, 0.23);
     } catch (e) {}
   }
+  /* ------------------------------ 선택지 특수음 (Web Audio) ------------------------------ */
+  let noiseBuf = null, pinkBuf = null;
+  let sfxChain = null;               // 현재 재생 중인 특수음 마스터 — 새 특수음 시작 시 정리
+  let lastSfx = null;
+
+  function getNoiseBuf() {
+    if (!actx) return null;
+    if (!noiseBuf) {
+      const len = Math.floor(actx.sampleRate * 2);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+  function getPinkBuf() {
+    if (!actx) return null;
+    if (!pinkBuf) {
+      const len = Math.floor(actx.sampleRate * 2);
+      pinkBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const d = pinkBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+        b6 = w * 0.115926;
+      }
+    }
+    return pinkBuf;
+  }
+  function sfxMaster(vol) {
+    const g = actx.createGain();
+    g.gain.value = vol;
+    g.connect(actx.destination);
+    if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} }
+    sfxChain = g;
+    return g;
+  }
+  function noiseNode(buf, at, dur) {
+    const s = actx.createBufferSource();
+    s.buffer = buf;
+    s.loop = true;
+    s.start(at, Math.random() * 1.5);
+    s.stop(at + dur + 0.05);
+    return s;
+  }
+  function envGain(at, peak, attack, dur, out) {
+    const g = actx.createGain();
+    const a = Math.min(attack, dur * 0.4);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(peak, at + a);
+    g.gain.setValueAtTime(peak, at + Math.max(a, dur - a));
+    g.gain.linearRampToValueAtTime(0.0001, at + dur);
+    g.connect(out);
+    return g;
+  }
+  function tone(type, freq, at, dur, vol, out, freqEnd) {
+    const o = actx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, at);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, at + dur);
+    const g = envGain(at, vol, Math.min(0.012, dur * 0.15), dur, out);
+    o.connect(g);
+    o.start(at); o.stop(at + dur + 0.03);
+  }
+  function clickBurst(at, dur, freq, q, vol, out) {
+    const src = noiseNode(getNoiseBuf(), at, dur + 0.04);
+    const f = actx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = envGain(at, vol, 0.0015, dur + 0.008, out);
+    src.connect(f); f.connect(g);
+  }
+  const DTMF = {
+    '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+    '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+    '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+    '0': [941, 1336]
+  };
+  function dtmfTone(d1, d2, at, dur, vol, out) {
+    [d1, d2].forEach((f) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(vol, at + 0.004);
+      g.gain.setValueAtTime(vol, at + Math.max(0.005, dur - 0.01));
+      g.gain.linearRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); g.connect(out);
+      o.start(at); o.stop(at + dur + 0.015);
+    });
+  }
+
+  /* 선택지 1 · 바로 다시 건다 — DTMF 다이얼톤(010+8자리) → 440Hz 링백 1초/2초 ×2 → 끊김 '뚝' */
+  function sfxDial() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.17);
+      let digits = '010';
+      for (let i = 0; i < 8; i++) digits += String(Math.floor(Math.random() * 10));
+      const step = 0.14, toneDur = 0.08;
+      for (let i = 0; i < digits.length; i++) {
+        const pair = DTMF[digits[i]] || DTMF['0'];
+        dtmfTone(pair[0], pair[1], t + i * step, toneDur, 0.55, master);
+      }
+      const ringStart = t + digits.length * step + 0.28;
+      for (let r = 0; r < 2; r++) tone('sine', 440, ringStart + r * 3.0, 1.0, 0.85, master);
+      /* 끊긴 회선 — 끝에 미세한 '뚝' */
+      const cut = ringStart + 2 * 3.0 + 0.12;
+      tone('sine', 150, cut, 0.09, 0.7, master, 65);
+      clickBurst(cut, 0.03, 1100, 0.8, 0.35, master);
+    } catch (e) {}
+  }
+
+  /* 선택지 2 · 문자 남기고 기록 열기 — 탭 → 자판 연타 6회 → 상승 whoosh → UI 팝/차임 */
+  function sfxSms() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.34);
+      clickBurst(t, 0.05, 2200, 0.7, 0.9, master);
+      tone('sine', 2400, t, 0.025, 0.25, master, 1400);
+      const kbStart = t + 0.14;
+      for (let i = 0; i < 6; i++) {
+        const at = kbStart + i * 0.072 + Math.random() * 0.012;
+        clickBurst(at, 0.022, 2800 + Math.random() * 900, 0.85, 0.55, master);
+        tone('sine', 1900 + Math.random() * 300, at, 0.018, 0.18, master, 900);
+      }
+      const whStart = kbStart + 6 * 0.072 + 0.06;
+      const whDur = 0.42;
+      const whSrc = noiseNode(getNoiseBuf(), whStart, whDur + 0.1);
+      const whF = actx.createBiquadFilter();
+      whF.type = 'bandpass'; whF.Q.value = 1.1;
+      whF.frequency.setValueAtTime(420, whStart);
+      whF.frequency.exponentialRampToValueAtTime(2600, whStart + whDur);
+      const whG = actx.createGain();
+      whG.gain.setValueAtTime(0.0001, whStart);
+      whG.gain.linearRampToValueAtTime(0.5, whStart + whDur * 0.62);
+      whG.gain.linearRampToValueAtTime(0.0001, whStart + whDur);
+      whSrc.connect(whF); whF.connect(whG); whG.connect(master);
+      const pop = whStart + whDur + 0.12;
+      tone('sine', 520, pop, 0.09, 0.5, master, 920);
+      tone('sine', 987.77, pop + 0.13, 0.34, 0.34, master);
+      tone('sine', 1318.51, pop + 0.24, 0.42, 0.26, master);
+      tone('sine', 1975.53, pop + 0.24, 0.36, 0.08, master);
+    } catch (e) {}
+  }
+
+  /* 선택지 3 · 담배 한 대 — 라이터 찰칵-치익 → 핑크노이즈 숨 exhale 1.4초 */
+  function sfxLighter() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.24);
+      /* 찰칵 — 부싯돌 긁힘: 고역 버스트 + 금속 클릭 */
+      clickBurst(t, 0.03, 4600, 1.0, 0.8, master);
+      tone('square', 3400, t, 0.012, 0.16, master, 1200);
+      const scrSrc = noiseNode(getNoiseBuf(), t + 0.018, 0.105);
+      const scrF = actx.createBiquadFilter();
+      scrF.type = 'highpass'; scrF.frequency.value = 3200;
+      const scrG = envGain(t + 0.018, 0.5, 0.008, 0.075, master);
+      scrSrc.connect(scrF); scrF.connect(scrG);
+      /* 치익 — 불이 붙는 고역 히스 */
+      const hStart = t + 0.14, hDur = 0.3;
+      const hSrc = noiseNode(getNoiseBuf(), hStart, hDur + 0.05);
+      const hF = actx.createBiquadFilter();
+      hF.type = 'bandpass'; hF.Q.value = 0.9;
+      hF.frequency.setValueAtTime(4200, hStart);
+      hF.frequency.exponentialRampToValueAtTime(2600, hStart + hDur);
+      const hG = actx.createGain();
+      hG.gain.setValueAtTime(0.0001, hStart);
+      hG.gain.linearRampToValueAtTime(0.55, hStart + 0.025);
+      hG.gain.exponentialRampToValueAtTime(0.0001, hStart + hDur);
+      hSrc.connect(hF); hF.connect(hG); hG.connect(master);
+      /* 후— 숨을 내뱉는 소리 */
+      const eStart = t + 0.55, eDur = 1.4;
+      const eSrc = noiseNode(getPinkBuf(), eStart, eDur + 0.08);
+      const eLp = actx.createBiquadFilter();
+      eLp.type = 'lowpass'; eLp.Q.value = 0.5;
+      eLp.frequency.setValueAtTime(1100, eStart);
+      eLp.frequency.exponentialRampToValueAtTime(380, eStart + eDur);
+      const eBp = actx.createBiquadFilter();
+      eBp.type = 'bandpass'; eBp.Q.value = 0.6; eBp.frequency.value = 700;
+      const eG = actx.createGain();
+      eG.gain.setValueAtTime(0.0001, eStart);
+      eG.gain.linearRampToValueAtTime(0.85, eStart + 0.22);
+      eG.gain.linearRampToValueAtTime(0.55, eStart + 0.7);
+      eG.gain.linearRampToValueAtTime(0.0001, eStart + eDur);
+      eSrc.connect(eLp); eLp.connect(eBp); eBp.connect(eG); eG.connect(master);
+    } catch (e) {}
+  }
+
+  function playChoiceSfx(name) {
+    if (!name) return;
+    lastSfx = name;
+    if (!soundOn) return;
+    if (name === 'dial') sfxDial();
+    else if (name === 'sms') sfxSms();
+    else if (name === 'lighter') sfxLighter();
+  }
+
   function updateSoundBtns() {
     const t = soundOn ? '🔊' : '🔇';
     $('soundBtn').textContent = t;
@@ -151,6 +361,7 @@
       }
     } else {
       pauseBgm();
+      if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
     }
   }
 
@@ -660,6 +871,8 @@
     const opt = ch.options[i];
     if (!opt) return;
     selected = true;
+    /* 특수음은 탭 제스처 안에서 동기 호출 (iOS Safari 오디오 언락) */
+    playChoiceSfx(opt.sfx);
     stopTimer();
     playView.classList.remove('timed', 'urgent');
     if (ch.rules) applyMeta({ rules: ch.rules });
@@ -1026,7 +1239,8 @@
 
   /* 테스트/디버그용 최소 훅 */
   window.__ibangin = {
-    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, soundOn }; },
+    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, soundOn, lastSfx }; },
+    playSfx: playChoiceSfx,
     get save() { return save; },
     get queue() { return { qIdx, len: queue.length, phase }; }
   };
