@@ -1,0 +1,1033 @@
+/* 《이방인》 시즌 1 — 비주얼 노벨 엔진 (진행 저장 · 15초 선택 · DIED · 영상 씬 · 단서 수첩) */
+(function () {
+  'use strict';
+  const STORY = window.IBANGIN_STORY;
+  const SAVE_KEY = 'ibangin_s1_save_v1';
+  const TIMER_SEC = 15;
+  const CHAR_MS = 16;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  /* ------------------------------ 요소 ------------------------------ */
+  const titleView = $('titleView'), playView = $('playView'), stage = $('stage');
+  const titleVideo = $('titleVideo');
+  const primaryCta = $('primaryCta'), prologueBtn = $('prologueBtn');
+  const progressBadges = $('progressBadges'), routeCards = $('routeCards');
+  const endingOverlay = $('endingOverlay');
+  const dialogueEl = $('dialogue'), dlgBody = $('dlgBody'), dlgText = $('dlgText'), speakerEl = $('speaker');
+  const portraitWrap = $('portraitWrap'), portraitImg = $('portraitImg');
+  const choicePanel = $('choicePanel'), choicePrompt = $('choicePrompt'), choiceList = $('choiceList');
+  const timerBox = $('timerBox'), timerNum = $('timerNum'), timerFill = $('timerFill');
+  const sceneCard = $('sceneCard'), scPlace = $('scPlace'), scTitle = $('scTitle');
+  const videoWrap = $('videoWrap'), sceneVideo = $('sceneVideo'), videoSubs = $('videoSubs'), videoAudioBtn = $('videoAudioBtn');
+  const bgmEl = $('bgm');
+  const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
+  const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
+  const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
+
+  /* ------------------------------ 저장 ------------------------------ */
+  function defaultSave() {
+    return {
+      v: 1,
+      prologueDone: false,
+      prologueStep: 0,
+      routes: {
+        seoul: { step: null, done: false },
+        mujindo: { step: null, done: false, branches: { A: false, B: false } }
+      },
+      branch: null,
+      finaleBranch: 'A',
+      finaleDone: { A: false, B: false },
+      clues: [],
+      rules: []
+    };
+  }
+  function loadSave() {
+    const base = defaultSave();
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return base;
+      const p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return base;
+      base.prologueDone = !!p.prologueDone;
+      base.prologueStep = Number(p.prologueStep) || 0;
+      if (p.routes) {
+        if (p.routes.seoul) { base.routes.seoul.step = (p.routes.seoul.step == null ? null : Number(p.routes.seoul.step)); base.routes.seoul.done = !!p.routes.seoul.done; }
+        if (p.routes.mujindo) {
+          base.routes.mujindo.step = (p.routes.mujindo.step == null ? null : Number(p.routes.mujindo.step));
+          base.routes.mujindo.done = !!p.routes.mujindo.done;
+          if (p.routes.mujindo.branches) { base.routes.mujindo.branches.A = !!p.routes.mujindo.branches.A; base.routes.mujindo.branches.B = !!p.routes.mujindo.branches.B; }
+        }
+      }
+      base.branch = (p.branch === 'A' || p.branch === 'B') ? p.branch : null;
+      base.finaleBranch = (p.finaleBranch === 'A' || p.finaleBranch === 'B') ? p.finaleBranch : (base.branch || 'A');
+      if (p.finaleDone) { base.finaleDone.A = !!p.finaleDone.A; base.finaleDone.B = !!p.finaleDone.B; }
+      if (Array.isArray(p.clues)) base.clues = p.clues.filter((c) => STORY.CLUES[c]);
+      if (Array.isArray(p.rules)) base.rules = p.rules.filter((n) => STORY.RULES[n]);
+    } catch (e) { /* 손상된 저장은 초기화 */ }
+    return base;
+  }
+  let save = loadSave();
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+
+  /* ------------------------------ 상태 ------------------------------ */
+  let view = { screen: 'title', routeKey: null, sceneIdx: 0, scene: null };
+  let mode = 'idle';                 // 'lines' | 'choice' | 'dead' | 'ending' | 'idle'
+  let queue = [], qIdx = 0, phase = 'scene', selected = false, outroQueued = false;
+  let flow = { opt: null };
+  let pendingStart = null;
+
+  let soundOn = true;
+  let actx = null;
+  let bgTop = false;
+
+  let typing = false, typeRAF = 0, typeStart = 0, typeText = '';
+  let timerActive = false, timerEndAt = 0, timerRAF = 0, lastSec = -1, hbTimeout = null;
+  let sceneCardTimer = null;
+  let videoActive = false, videoSubsCfg = [], videoRAF = 0;
+
+  /* ------------------------------ 오디오 ------------------------------ */
+  function ensureAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { try { actx = new AC(); } catch (e) { actx = null; } }
+    }
+    if (actx && actx.state === 'suspended') { try { actx.resume().catch(() => {}); } catch (e) {} }
+  }
+  function playBgm() {
+    if (!soundOn || videoActive || view.screen !== 'play') return;
+    if (mode === 'dead' || mode === 'ending') return;
+    try {
+      bgmEl.volume = 0.22;
+      const p = bgmEl.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+  function pauseBgm() { try { bgmEl.pause(); } catch (e) {} }
+
+  function thump(at, f0, f1, dur, vol) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, at);
+    o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(at); o.stop(at + dur + 0.03);
+  }
+  function heartbeat() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.01;
+      thump(t, 58, 38, 0.16, 0.34);
+      thump(t + 0.21, 50, 33, 0.18, 0.23);
+    } catch (e) {}
+  }
+  function updateSoundBtns() {
+    const t = soundOn ? '🔊' : '🔇';
+    $('soundBtn').textContent = t;
+    $('titleSoundBtn').textContent = t;
+    if (!videoWrap.classList.contains('hidden')) updateVideoAudioBtn();
+  }
+  function toggleSound() {
+    soundOn = !soundOn;
+    updateSoundBtns();
+    if (soundOn) {
+      ensureAudio();
+      if (view.screen === 'play' && mode === 'lines') {
+        if (videoActive) {
+          if (sceneVideo.muted) { sceneVideo.muted = false; try { sceneVideo.play().catch(() => {}); } catch (e) {} updateVideoAudioBtn(); }
+          pauseBgm();
+        } else {
+          playBgm();
+        }
+      }
+    } else {
+      pauseBgm();
+    }
+  }
+
+  /* ------------------------------ 배경 ------------------------------ */
+  function setBg(key) {
+    const def = STORY.BG[key] || STORY.BG.store;
+    const next = bgTop ? $('bgA') : $('bgB');
+    const cur = bgTop ? $('bgB') : $('bgA');
+    const img = next.querySelector('.bg-img');
+    if (img.getAttribute('src') !== def.src) img.src = def.src;
+    img.alt = '';
+    next.dataset.bg = key;
+    next.classList.add('on');
+    cur.classList.remove('on');
+    bgTop = !bgTop;
+    stage.dataset.bg = key;
+  }
+
+  /* ------------------------------ 토스트 ------------------------------ */
+  let toastQueue = [];
+  let toastBusy = false, toastTimer = 0;
+  function toast(msg) {
+    /* 밀린 토스트가 장면을 넘어가지 않도록 — 대기 중인 것은 최신 하나만 남긴 채 교체, 표시 시간도 짧게 */
+    if (toastBusy) toastQueue = [msg]; else toastQueue.push(msg);
+    pumpToast();
+  }
+  function clearToasts() {
+    toastQueue = [];
+    clearTimeout(toastTimer);
+    toastBusy = false;
+    toastEl.classList.remove('show');
+  }
+  function pumpToast() {
+    if (toastBusy || !toastQueue.length) return;
+    toastBusy = true;
+    toastEl.textContent = toastQueue.shift();
+    toastEl.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('show');
+      setTimeout(() => { toastBusy = false; pumpToast(); }, 260);
+    }, 1350);
+  }
+
+  /* ------------------------------ 단서 / 법칙 ------------------------------ */
+  function addClue(id, announce) {
+    if (!id || !STORY.CLUES[id] || save.clues.includes(id)) return;
+    save.clues.push(id); persist(); updateClueCount();
+    if (announce) toast('＋ 단서 · ' + STORY.CLUES[id].label);
+  }
+  function addRule(n, announce) {
+    n = Number(n);
+    if (!STORY.RULES[n] || save.rules.includes(n)) return;
+    save.rules.push(n); persist(); updateClueCount();
+    if (announce) toast('＋ 오컬트 법칙 — ' + STORY.RULES[n].title);
+  }
+  function applyMeta(meta) {
+    if (!meta) return;
+    if (meta.rules) meta.rules.forEach((n) => addRule(n, true));
+    if (meta.clue) addClue(meta.clue, true);
+    if (meta.clues) meta.clues.forEach((c) => addClue(c, true));
+  }
+  function updateClueCount() { clueCount.textContent = String(save.clues.length); }
+
+  function renderClueDrawer() {
+    const rulesHtml = [1, 2, 3].map((n) => {
+      const r = STORY.RULES[n], got = save.rules.includes(n);
+      return `<div class="clue-item rule ${got ? '' : 'off'}">
+        <div class="ci-ico">${got ? '📜' : '🔒'}</div>
+        <div><div class="ci-label">법칙 ${n}. ${got ? esc(r.title) : '아직 확인되지 않음'}</div>
+        <div class="ci-desc">${got ? esc(r.desc) : '무진도에서 확인해야 한다.'}</div></div></div>`;
+    }).join('');
+    const cluesHtml = Object.keys(STORY.CLUES).map((id) => {
+      const c = STORY.CLUES[id], got = save.clues.includes(id);
+      return `<div class="clue-item ${got ? '' : 'off'}">
+        <div class="ci-ico">${got ? '🔎' : '·'}</div>
+        <div><div class="ci-label">${got ? esc(c.label) : '???'}</div>
+        <div class="ci-desc">${got ? esc(c.desc) : '아직 발견하지 못했다.'}</div></div></div>`;
+    }).join('');
+    ruleList.innerHTML = rulesHtml;
+    clueList.innerHTML = cluesHtml;
+  }
+  function openClue() {
+    renderClueDrawer();
+    clueBackdrop.classList.remove('hidden');
+    clueDrawer.classList.remove('hidden');
+  }
+  function closeClue() {
+    clueBackdrop.classList.add('hidden');
+    clueDrawer.classList.add('hidden');
+  }
+
+  /* ------------------------------ 확인 모달 ------------------------------ */
+  let confirmCb = null;
+  function showConfirm(title, msg, okLabel, cb) {
+    confirmTitle.textContent = title;
+    confirmMsg.textContent = msg;
+    confirmOk.textContent = okLabel || '확인';
+    confirmCb = cb;
+    confirmModal.classList.remove('hidden');
+  }
+  function hideConfirm() { confirmModal.classList.add('hidden'); confirmCb = null; }
+  confirmCancel.addEventListener('click', hideConfirm);
+  confirmOk.addEventListener('click', () => { const cb = confirmCb; hideConfirm(); if (cb) cb(); });
+
+  /* ------------------------------ 타이틀 / 허브 ------------------------------ */
+  function sceneLabel(routeKey, idx) {
+    const r = STORY.routes[routeKey];
+    if (!r || !r.scenes[idx]) return '';
+    const s = r.scenes[idx];
+    // place 예: "DAY 1 · 00:08 · 서울 ..." → "DAY 1 · 00:08"
+    const parts = s.place.split('·').map((x) => x.trim());
+    return parts.slice(0, 2).join(' · ');
+  }
+
+  function renderTitle() {
+    const seoul = save.routes.seoul, mujindo = save.routes.mujindo;
+    const unlocked = seoul.done && mujindo.done;
+    const branches = ['A', 'B'].filter((b) => mujindo.branches[b]);
+
+    /* 진행 배지 */
+    const b = [];
+    b.push(`<span class="badge ${seoul.done ? 'green' : ''}">${seoul.done ? '이희원 완료' : (seoul.step != null ? '이희원 진행 중' : '이희원')}</span>`);
+    b.push(`<span class="badge ${mujindo.done ? 'green' : ''}">${mujindo.done ? '김진효 완료' : (mujindo.step != null ? '김진효 진행 중' : '김진효')}</span>`);
+    b.push(`<span class="badge ${unlocked ? 'on' : ''}">${unlocked ? '최종 결말 해금' : '최종 결말 잠김'}</span>`);
+    if (save.finaleDone.A || save.finaleDone.B) {
+      const doneB = ['A', 'B'].filter((x) => save.finaleDone[x]);
+      b.push(`<span class="badge green">엔딩 ${doneB.join('·')} 완료</span>`);
+    }
+    progressBadges.innerHTML = b.join('');
+
+    /* 상단 CTA */
+    if (!save.prologueDone) {
+      primaryCta.classList.remove('hidden');
+      primaryCta.textContent = '새 게임 — 프롤로그부터';
+      primaryCta.dataset.action = 'new';
+      prologueBtn.classList.add('hidden');
+    } else {
+      const inProg = [
+        !seoul.done && seoul.step != null ? { k: 'seoul', label: '루트 1 · 서울 편의점' } : null,
+        !mujindo.done && mujindo.step != null ? { k: 'mujindo', label: '루트 2 · 무진도' } : null
+      ].filter(Boolean);
+      if (inProg.length) {
+        primaryCta.classList.remove('hidden');
+        primaryCta.textContent = '계속하기 — ' + inProg[0].label;
+        primaryCta.dataset.action = 'continue';
+        primaryCta.dataset.route = inProg[0].k;
+      } else {
+        primaryCta.classList.add('hidden');
+      }
+      prologueBtn.classList.remove('hidden');
+    }
+
+    /* 루트 카드 */
+    const lockNote = save.prologueDone ? '' : ' · 프롤로그 먼저';
+    const seoulStatus = seoul.done
+      ? '<span class="rc-status done">✓ 이희원 완료</span>'
+      : (seoul.step != null
+        ? `<span class="rc-status prog">진행 중 · ${esc(sceneLabel('seoul', seoul.step))}</span>`
+        : `<span class="rc-status">시작 전${lockNote}</span>`);
+    const seoulGo = seoul.done ? '다시 보기 ▸' : (seoul.step != null ? '계속하기 ▸' : '시작하기 ▸');
+
+    const mujStatus = mujindo.done
+      ? `<span class="rc-status done">✓ 김진효 완료${branches.length ? ' · 분기 ' + branches.join('/') : ''}</span>`
+      : (mujindo.step != null
+        ? `<span class="rc-status prog">진행 중 · ${esc(sceneLabel('mujindo', mujindo.step))}</span>`
+        : `<span class="rc-status">시작 전${lockNote}</span>`);
+    const mujGo = mujindo.done ? '다시 보기 ▸' : (mujindo.step != null ? '계속하기 ▸' : '시작하기 ▸');
+
+    let finaleCard;
+    if (!unlocked) {
+      finaleCard = `<div class="route-card locked" aria-disabled="true">
+        <div class="rc-bg" style="background-image:url('../apocalypse/island-wide.jpg')"></div>
+        <div class="rc-grad"></div>
+        <div class="rc-body">
+          <div class="rc-kicker">PART 3 · FINALE</div>
+          <div class="rc-title">최종 결말</div>
+          <div class="rc-sub">루트 1 · 서울 편의점과 루트 2 · 무진도를 모두 완료하면 해금됩니다.</div>
+          <div class="rc-row"><span class="rc-status">🔒 잠김 — 두 루트 완료 필요</span></div>
+        </div>
+      </div>`;
+    } else {
+      const btns = branches.map((br) => {
+        const label = br === 'A' ? 'A · 윤서연과 동행' : 'B · 박 서방과 동행';
+        const done = save.finaleDone[br] ? ' ✓' : '';
+        return `<button type="button" class="rc-branch-btn ${save.finaleDone[br] ? 'done' : ''}" data-finale="${br}">${label}${done} ▸</button>`;
+      }).join('');
+      const anyBranchDone = branches.some((br) => save.finaleDone[br]);
+      finaleCard = `<div class="route-card finale">
+        <div class="rc-bg" style="background-image:url('../apocalypse/store-wide.jpg')"></div>
+        <div class="rc-grad"></div>
+        <div class="rc-body">
+          <div class="rc-kicker">PART 3 · FINALE</div>
+          <div class="rc-title">최종 결말 — 두 개의 길, 하나의 전화</div>
+          <div class="rc-sub">서울의 밤과 무진도의 밤이 육교 아래에서 만난다.${anyBranchDone ? ' 완료한 결말은 ✓ 표시됩니다.' : ''}</div>
+        </div>
+        <div class="rc-branch-btns">${btns}</div>
+      </div>`;
+    }
+
+    routeCards.innerHTML = `
+      <button type="button" class="route-card" data-route="seoul">
+        <div class="rc-bg" style="background-image:url('../apocalypse/store-wide.jpg')"></div>
+        <div class="rc-grad"></div>
+        <div class="rc-body">
+          <div class="rc-kicker">ROUTE 1 · SEOUL · 00:08</div>
+          <div class="rc-title">서울 편의점 — 이희원</div>
+          <div class="rc-sub">07번 버스가 오지 않는 새벽. 마감 알바 민재와 24시 편의점에 갇힌다.</div>
+          <div class="rc-row">${seoulStatus}<span class="rc-go">${seoulGo}</span></div>
+        </div>
+      </button>
+      <button type="button" class="route-card" data-route="mujindo">
+        <div class="rc-bg" style="background-image:url('../apocalypse/island-wide.jpg')"></div>
+        <div class="rc-grad"></div>
+        <div class="rc-body">
+          <div class="rc-kicker">ROUTE 2 · MUJINDO · 18:40</div>
+          <div class="rc-title">무진도 — 김진효</div>
+          <div class="rc-sub">끊긴 전화를 쫓아 온 섬. 성당에 모인 일곱 사람, 그림자 없는 건물.</div>
+          <div class="rc-row">${mujStatus}<span class="rc-go">${mujGo}</span></div>
+        </div>
+      </button>
+      ${finaleCard}
+    `;
+  }
+
+  /* ------------------------------ 화면 전환 ------------------------------ */
+  function showPlay() {
+    endingOverlay.classList.add('hidden');
+    endingOverlay.innerHTML = '';
+    clearToasts();
+    closeClue();
+    titleView.classList.add('hidden');
+    playView.classList.remove('hidden');
+    view.screen = 'play';
+    try { titleVideo.pause(); } catch (e) {}
+  }
+  function showTitle() {
+    stopTimer();
+    stopVideo(false);
+    pauseBgm();
+    closeClue();
+    dismissSceneCard();
+    endingOverlay.classList.add('hidden');
+    endingOverlay.innerHTML = '';
+    dialogueEl.classList.add('hidden');
+    choicePanel.classList.add('hidden');
+    document.body.classList.remove('died-on');
+    playView.classList.add('hidden');
+    titleView.classList.remove('hidden');
+    view.screen = 'title';
+    view.routeKey = null;
+    view.scene = null;
+    view.sceneIdx = 0;
+    mode = 'idle';
+    renderTitle();
+    try { titleVideo.play().catch(() => {}); } catch (e) {}
+  }
+
+  function startRoute(routeKey, opts) {
+    opts = opts || {};
+    ensureAudio();
+    if (routeKey === 'seoul' || routeKey === 'mujindo') {
+      if (!save.prologueDone) {
+        pendingStart = routeKey;
+        showPlay();
+        startScene('prologue', 0);
+        return;
+      }
+      const r = save.routes[routeKey];
+      const idx = (r.step != null && !r.done && !opts.restart) ? Math.min(r.step, STORY.routes[routeKey].scenes.length - 1) : 0;
+      showPlay();
+      startScene(routeKey, idx);
+      return;
+    }
+    if (routeKey === 'prologue') {
+      pendingStart = null;
+      showPlay();
+      startScene('prologue', opts.restart ? 0 : Math.min(save.prologueStep || 0, STORY.routes.prologue.scenes.length - 1));
+      return;
+    }
+    if (routeKey === 'finale') {
+      pendingStart = null;
+      save.finaleBranch = (opts.branch === 'B' ? 'B' : (opts.branch === 'A' ? 'A' : (save.branch || 'A')));
+      persist();
+      showPlay();
+      startScene('finale', 0);
+    }
+  }
+
+  /* ------------------------------ 장면 시작 ------------------------------ */
+  function startScene(routeKey, sceneIdx) {
+    stopTimer();
+    stopVideo(false);
+    dismissSceneCard();
+    clearToasts();
+    hideChoicePanel();
+    document.body.classList.remove('died-on');
+    endingOverlay.classList.add('hidden');
+    endingOverlay.innerHTML = '';
+
+    const route = STORY.routes[routeKey];
+    const scene = route.scenes[sceneIdx];
+    view.routeKey = routeKey;
+    view.sceneIdx = sceneIdx;
+    view.scene = scene;
+
+    if (routeKey === 'prologue') {
+      save.prologueStep = sceneIdx;
+    } else if (routeKey === 'seoul' || routeKey === 'mujindo') {
+      const r = save.routes[routeKey];
+      if (!r.done) r.step = sceneIdx;
+    }
+    persist();
+
+    setBg(scene.bg);
+    stage.dataset.mood = scene.mood || '';
+    updateHud(route, scene, sceneIdx);
+
+    queue = (scene.lines || []).slice();
+    qIdx = 0; phase = 'scene'; selected = false; outroQueued = false; flow.opt = null;
+    mode = 'lines';
+
+    showSceneCard(scene);
+    if (scene.video) setupVideo(scene);
+    else if (soundOn) playBgm();
+
+    renderLine();
+    updateClueCount();
+  }
+
+  function updateHud(route, scene, sceneIdx) {
+    let chip = route.chip;
+    if (route.key === 'seoul' || route.key === 'mujindo') chip += ` · ${sceneIdx + 1}/${route.scenes.length}`;
+    routeChip.textContent = chip;
+  }
+
+  function nextScene() {
+    const route = STORY.routes[view.routeKey];
+    const idx = view.sceneIdx + 1;
+    if (idx < route.scenes.length) startScene(view.routeKey, idx);
+  }
+  function goToSceneId(id) {
+    const route = STORY.routes[view.routeKey];
+    const idx = route.scenes.findIndex((s) => s.id === id);
+    if (idx >= 0) startScene(view.routeKey, idx);
+  }
+
+  /* ------------------------------ 장면 타이틀 카드 ------------------------------ */
+  function showSceneCard(scene) {
+    scPlace.textContent = scene.place;
+    scTitle.textContent = scene.title;
+    sceneCard.classList.add('show');
+    clearTimeout(sceneCardTimer);
+    sceneCardTimer = setTimeout(dismissSceneCard, 1700);
+  }
+  function dismissSceneCard() {
+    clearTimeout(sceneCardTimer);
+    sceneCard.classList.remove('show');
+  }
+
+  /* ------------------------------ 대화 타이핑 ------------------------------ */
+  function startTyping(text) {
+    typeText = text || '';
+    dlgText.textContent = '';
+    dialogueEl.classList.remove('ready');
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dlgText.textContent = typeText;
+      dialogueEl.classList.add('ready');
+      typing = false;
+      return;
+    }
+    typing = true;
+    typeStart = performance.now();
+    cancelAnimationFrame(typeRAF);
+    const tick = (now) => {
+      if (!typing) return;
+      const n = Math.floor((now - typeStart) / CHAR_MS) + 1;
+      if (n >= typeText.length) {
+        dlgText.textContent = typeText;
+        typing = false;
+        dialogueEl.classList.add('ready');
+        return;
+      }
+      dlgText.textContent = typeText.slice(0, n);
+      typeRAF = requestAnimationFrame(tick);
+    };
+    typeRAF = requestAnimationFrame(tick);
+  }
+  function finishTyping() {
+    typing = false;
+    cancelAnimationFrame(typeRAF);
+    dlgText.textContent = typeText;
+    dialogueEl.classList.add('ready');
+  }
+
+  function renderLine() {
+    const line = queue[qIdx];
+    if (!line) { handleEndOfQueue(); return; }
+    dialogueEl.classList.remove('hidden');
+    choicePanel.classList.add('hidden');
+    dialogueEl.classList.remove('ready');
+    const ch = line.who ? STORY.CHARS[line.who] : null;
+    if (ch) {
+      dialogueEl.classList.remove('narration');
+      dlgBody.classList.remove('nar');
+      speakerEl.textContent = ch.name;
+      if (ch.icon === 'phone') {
+        portraitWrap.classList.add('phone');
+        portraitWrap.classList.remove('sil', 'unknown');
+        portraitImg.removeAttribute('src');
+        portraitImg.alt = '';
+      } else if (ch.icon === 'sil') {
+        portraitWrap.classList.add('sil');
+        portraitWrap.classList.remove('phone', 'unknown');
+        portraitImg.removeAttribute('src');
+        portraitImg.alt = '';
+      } else {
+        portraitWrap.classList.remove('phone', 'sil', 'unknown');
+        portraitImg.src = ch.img;
+        portraitImg.alt = ch.name;
+      }
+    } else {
+      dialogueEl.classList.add('narration');
+      dlgBody.classList.add('nar');
+      speakerEl.textContent = '';
+    }
+    startTyping(line.t);
+  }
+
+  function advance() {
+    if (view.screen !== 'play' || mode !== 'lines') return;
+    if (sceneCard.classList.contains('show')) dismissSceneCard();
+    if (typing) { finishTyping(); return; }
+    qIdx++;
+    renderLine();
+  }
+
+  function handleEndOfQueue() {
+    const scene = view.scene;
+    if (!scene) return;
+    if (phase === 'scene') {
+      if (scene.choice && !selected) { openChoice(scene); return; }
+      advanceAfterScene();
+      return;
+    }
+    if (phase === 'res') {
+      if (scene.outro && scene.outro.length && !outroQueued) {
+        outroQueued = true;
+        queue.push(...scene.outro);
+        phase = 'outro';
+        renderLine();
+        return;
+      }
+      postChoiceNext();
+      return;
+    }
+    if (phase === 'outro') { postChoiceNext(); return; }
+  }
+
+  function advanceAfterScene() {
+    const scene = view.scene;
+    if (scene.branchNext) {
+      const b = save.finaleBranch || save.branch || 'A';
+      goToSceneId(scene.branchNext[b] || scene.branchNext.A);
+      return;
+    }
+    if (scene.ending) { showEnding(scene.ending); return; }
+    nextScene();
+  }
+  function postChoiceNext() {
+    const opt = flow.opt;
+    if (opt && opt.go) { goToSceneId(opt.go); return; }
+    advanceAfterScene();
+  }
+
+  /* ------------------------------ 선택지 / 타이머 ------------------------------ */
+  function openChoice(scene) {
+    mode = 'choice';
+    dialogueEl.classList.add('hidden');
+    choicePanel.classList.remove('hidden');
+    const ch = scene.choice;
+    choicePrompt.textContent = ch.prompt || '어떻게 할까.';
+    choiceList.innerHTML = ch.options.map((o, i) =>
+      `<button type="button" class="choice-btn" data-opt="${i}"><span class="num">${i + 1}</span><span>${esc(o.t)}</span></button>`
+    ).join('');
+    choiceList.querySelectorAll('.choice-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); chooseOption(parseInt(btn.dataset.opt, 10)); });
+    });
+    if (ch.timed) {
+      timerBox.classList.remove('hidden');
+      playView.classList.add('timed');
+      startTimer(Number(ch.timed) || TIMER_SEC);
+    } else {
+      timerBox.classList.add('hidden');
+      playView.classList.remove('timed', 'urgent');
+    }
+  }
+  function hideChoicePanel() {
+    choicePanel.classList.add('hidden');
+    choiceList.innerHTML = '';
+  }
+
+  function chooseOption(i) {
+    if (mode !== 'choice' || selected) return;
+    const scene = view.scene;
+    if (!scene || !scene.choice) return;
+    const ch = scene.choice;
+    const opt = ch.options[i];
+    if (!opt) return;
+    selected = true;
+    stopTimer();
+    playView.classList.remove('timed', 'urgent');
+    if (ch.rules) applyMeta({ rules: ch.rules });
+    if (opt.rules) applyMeta({ rules: opt.rules });
+    if (opt.clue) applyMeta({ clue: opt.clue });
+    if (scene.video) stopVideo(true);
+    hideChoicePanel();
+
+    flow.opt = opt;
+    mode = 'lines';
+    if (opt.go) { goToSceneId(opt.go); return; }
+    const res = opt.res || [];
+    if (res.length) {
+      queue.push(...res);
+      phase = 'res';
+      renderLine();
+    } else {
+      phase = 'res';
+      handleEndOfQueue();
+    }
+  }
+
+  function startTimer(sec) {
+    timerActive = true;
+    timerEndAt = performance.now() + sec * 1000;
+    lastSec = sec;
+    timerNum.textContent = String(sec);
+    timerFill.style.width = '100%';
+    choicePanel.classList.remove('urgent');
+    playView.classList.remove('urgent');
+    scheduleHeartbeat(1000);
+    const loop = () => {
+      if (!timerActive) return;
+      const rem = Math.max(0, timerEndAt - performance.now());
+      const frac = rem / (sec * 1000);
+      timerFill.style.width = (frac * 100).toFixed(2) + '%';
+      const left = Math.ceil(rem / 1000);
+      if (left !== lastSec) {
+        lastSec = left;
+        timerNum.textContent = String(left);
+        if (left <= 5) choicePanel.classList.add('urgent');
+      }
+      if (rem <= 5000) playView.classList.add('urgent');
+      if (rem <= 0) { timerActive = false; triggerDeath(); return; }
+      timerRAF = requestAnimationFrame(loop);
+    };
+    timerRAF = requestAnimationFrame(loop);
+  }
+  function scheduleHeartbeat(delay) {
+    clearTimeout(hbTimeout);
+    hbTimeout = setTimeout(() => {
+      if (!timerActive) return;
+      heartbeat();
+      const rem = timerEndAt - performance.now();
+      const next = rem > 6500 ? 1000 : (rem > 3000 ? 720 : 500);
+      scheduleHeartbeat(next);
+    }, delay);
+  }
+  function stopTimer() {
+    timerActive = false;
+    cancelAnimationFrame(timerRAF);
+    clearTimeout(hbTimeout);
+    timerBox.classList.add('hidden');
+    choicePanel.classList.remove('urgent');
+    playView.classList.remove('timed', 'urgent');
+  }
+
+  function triggerDeath() {
+    timerActive = false;
+    cancelAnimationFrame(timerRAF);
+    clearTimeout(hbTimeout);
+    typing = false;
+    cancelAnimationFrame(typeRAF);
+    mode = 'dead';
+    playView.classList.remove('timed', 'urgent');
+    try { if (videoActive) sceneVideo.pause(); } catch (e) {}
+    pauseBgm();
+    document.body.classList.add('died-on');
+  }
+  function retryScene() {
+    document.body.classList.remove('died-on');
+    startScene(view.routeKey, view.sceneIdx);
+  }
+  $('diedRetry').addEventListener('click', (e) => { e.stopPropagation(); retryScene(); });
+
+  /* ------------------------------ DAY 1 영상 씬 ------------------------------ */
+  function updateVideoAudioBtn() {
+    const muted = sceneVideo.muted;
+    videoAudioBtn.textContent = muted ? '🔇' : '🔊';
+    videoAudioBtn.setAttribute('aria-label', muted ? '영상 소리 켜기' : '영상 소리 끄기');
+    videoAudioBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+  }
+  function setupVideo(scene) {
+    const cfg = scene.video;
+    videoActive = true;
+    videoSubsCfg = cfg.subs || [];
+    videoWrap.classList.remove('hidden');
+    videoSubs.textContent = '';
+    sceneVideo.loop = true;
+    sceneVideo.volume = 1;
+    sceneVideo.muted = !soundOn;
+    if (cfg.poster) sceneVideo.poster = cfg.poster;
+    sceneVideo.src = cfg.src + '?v=1';
+    updateVideoAudioBtn();
+    pauseBgm();
+
+    sceneVideo.onerror = () => {
+      if (!videoActive) return;
+      videoActive = false;
+      cancelAnimationFrame(videoRAF);
+      videoWrap.classList.add('hidden');
+      if (soundOn) playBgm();
+    };
+
+    if (soundOn) {
+      /* 소리 우선 재생 — 자동재생이 막히면 음소거 폴백 + BGM 복귀 */
+      sceneVideo.muted = false;
+      updateVideoAudioBtn();
+      let p = null;
+      try { p = sceneVideo.play(); } catch (e) { p = null; }
+      if (p && p.catch) {
+        p.catch(() => {
+          if (!videoActive) return;
+          sceneVideo.muted = true;
+          updateVideoAudioBtn();
+          try { const p2 = sceneVideo.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e2) {}
+          if (soundOn && view.screen === 'play' && mode === 'lines') playBgm();
+        });
+      }
+    } else {
+      sceneVideo.muted = true;
+      updateVideoAudioBtn();
+      try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+
+    cancelAnimationFrame(videoRAF);
+    const tick = () => {
+      if (!videoActive) return;
+      const t = sceneVideo.currentTime || 0;
+      let cur = '';
+      for (let i = 0; i < videoSubsCfg.length; i++) {
+        const s = videoSubsCfg[i];
+        if (t >= s.from && t <= s.to) { cur = s.t; break; }
+      }
+      if (videoSubs.textContent !== cur) videoSubs.textContent = cur;
+      videoRAF = requestAnimationFrame(tick);
+    };
+    videoRAF = requestAnimationFrame(tick);
+  }
+  function stopVideo(resumeBgm) {
+    if (!videoWrap.classList.contains('hidden')) {
+      try { sceneVideo.pause(); } catch (e) {}
+      try { sceneVideo.onerror = null; sceneVideo.removeAttribute('src'); sceneVideo.load(); } catch (e) {}
+      videoSubs.textContent = '';
+      videoWrap.classList.add('hidden');
+    }
+    cancelAnimationFrame(videoRAF);
+    videoActive = false;
+    videoSubsCfg = [];
+    if (resumeBgm && soundOn && view.screen === 'play') playBgm();
+  }
+  videoAudioBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!videoActive) return;
+    if (sceneVideo.muted) {
+      if (!soundOn) { soundOn = true; updateSoundBtns(); }
+      pauseBgm();
+      sceneVideo.muted = false;
+      try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e2) {}
+    } else {
+      sceneVideo.muted = true;
+      if (soundOn && mode === 'lines') playBgm();
+    }
+    updateVideoAudioBtn();
+  });
+
+  /* ------------------------------ 엔딩 ------------------------------ */
+  function showEnding(ending) {
+    mode = 'ending';
+    stopTimer();
+    stopVideo(false);
+    pauseBgm();
+    clearToasts();
+    dismissSceneCard();
+    dialogueEl.classList.add('hidden');
+    hideChoicePanel();
+
+    if (ending.route === 'prologue') {
+      save.prologueDone = true;
+      save.prologueStep = 0;
+    } else if (ending.route === 'seoul') {
+      save.routes.seoul.done = true;
+      save.routes.seoul.step = null;
+    } else if (ending.route === 'mujindo') {
+      save.routes.mujindo.done = true;
+      save.routes.mujindo.step = null;
+      save.routes.mujindo.branches[ending.branch] = true;
+      save.branch = ending.branch;
+    } else if (ending.route === 'finale') {
+      save.finaleDone = save.finaleDone || { A: false, B: false };
+      save.finaleDone[ending.branch] = true;
+    }
+    if (ending.rules) ending.rules.forEach((n) => addRule(n, false));
+    if (ending.clues) ending.clues.forEach((c) => addClue(c, false));
+    persist();
+    updateClueCount();
+
+    renderEnding(ending);
+    endingOverlay.classList.remove('hidden');
+  }
+
+  function renderEnding(ending) {
+    const seoul = save.routes.seoul, mujindo = save.routes.mujindo;
+    const unlocked = seoul.done && mujindo.done;
+    const branches = ['A', 'B'].filter((x) => mujindo.branches[x]);
+
+    let rows = '';
+    rows += `<div class="end-prog-row ${seoul.done ? 'ok' : ''}"><span>루트 1 · 서울 편의점 — 이희원</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span></div>`;
+    rows += `<div class="end-prog-row ${mujindo.done ? 'ok' : ''}"><span>루트 2 · 무진도 — 김진효${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span></div>`;
+    if (unlocked) {
+      const earned = ['A', 'B'].filter((x) => save.finaleDone[x]);
+      const label = ending.route === 'finale' ? ('✓ 최종 결말 ' + ending.branch + (earned.length > 1 ? ' · 엔딩 ' + earned.join('·') : '')) : 'PART 3 OPEN';
+      rows += `<div class="end-prog-row unlock"><span>최종 결말 해금</span><span class="ep-r">${label}</span></div>`;
+    } else {
+      rows += `<div class="end-prog-row"><span>최종 결말</span><span class="ep-r">🔒 루트 1·2 완료 시 해금</span></div>`;
+    }
+
+    let btns = '';
+    let hint = '';
+    const isPrologue = ending.route === 'prologue';
+    if (isPrologue) {
+      if (pendingStart) {
+        const lbl = pendingStart === 'seoul' ? '계속하기 — 루트 1 · 서울 편의점 ▸' : '계속하기 — 루트 2 · 무진도 ▸';
+        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="${pendingStart}">${lbl}</button>`;
+        btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 — 루트 직접 고르기</button>`;
+      } else {
+        btns += `<button type="button" class="btn-primary" data-end-action="hub">루트 선택으로 ▸</button>`;
+      }
+      hint = `<div class="rc-finale-note">이제 두 개의 밤 중 하나를 고를 수 있습니다.<br>두 루트를 모두 완료하면 PART 3 · 최종 결말이 해금됩니다.</div>`;
+    } else if (ending.route === 'seoul') {
+      if (!mujindo.done) {
+        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="mujindo">다음 루트 — 무진도: 김진효 ▸</button>`;
+        btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 돌아가기</button>`;
+        hint = `<div class="rc-finale-note">무진도 루트를 완료하면 최종 결말이 해금됩니다.</div>`;
+      } else {
+        const br = save.branch || branches[0] || 'A';
+        btns += `<button type="button" class="btn-primary" data-end-action="finale" data-branch="${br}">최종 결말 보기 — 분기 ${br} ▸</button>`;
+        btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 돌아가기</button>`;
+      }
+    } else if (ending.route === 'mujindo') {
+      if (!seoul.done) {
+        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="seoul">다음 루트 — 서울 편의점: 이희원 ▸</button>`;
+        btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 돌아가기</button>`;
+        hint = `<div class="rc-finale-note">서울 편의점 루트를 완료하면 최종 결말이 해금됩니다.</div>`;
+      } else {
+        const br = ending.branch || 'A';
+        btns += `<button type="button" class="btn-primary" data-end-action="finale" data-branch="${br}">최종 결말 보기 — 분기 ${br} ▸</button>`;
+        btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 돌아가기</button>`;
+        hint = `<div class="rc-finale-note">무진도에서 고른 분기(${br})에 따라 최종 결말이 달라집니다.</div>`;
+      }
+    } else if (ending.route === 'finale') {
+      btns += `<button type="button" class="btn-primary" data-end-action="hub">허브로 돌아가기</button>`;
+      const other = ending.branch === 'A' ? 'B' : 'A';
+      if (mujindo.branches[other]) {
+        const lbl = other === 'A' ? 'A · 윤서연과 동행' : 'B · 박 서방과 동행';
+        btns += `<button type="button" class="btn-ghost" data-end-action="finale" data-branch="${other}">다른 분기 엔딩 보기 — ${lbl} ▸</button>`;
+      }
+    }
+
+    endingOverlay.innerHTML = `
+      <div class="end-tag">${esc(ending.tag || '')}</div>
+      <h2 class="end-title">${esc(ending.title || '')}</h2>
+      <div class="end-ep">${(ending.ep || []).map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+      <div class="end-progress">${rows}</div>
+      ${hint ? `<div class="end-hint">${hint}</div>` : ''}
+      <div class="end-btns">${btns}</div>
+    `;
+  }
+
+  endingOverlay.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-end-action]');
+    if (!btn) return;
+    const a = btn.dataset.endAction;
+    endingOverlay.classList.add('hidden');
+    endingOverlay.innerHTML = '';
+    if (a === 'hub') {
+      showTitle();
+    } else if (a === 'route') {
+      startRoute(btn.dataset.route || 'seoul');
+    } else if (a === 'finale') {
+      startRoute('finale', { branch: btn.dataset.branch || 'A' });
+    }
+  });
+
+  /* ------------------------------ 입력 이벤트 ------------------------------ */
+  playView.addEventListener('click', (e) => {
+    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay')) return;
+    advance();
+  });
+  dialogueEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!confirmModal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') { closeClue(); return; }
+    if (view.screen !== 'play') return;
+    if (document.body.classList.contains('died-on') || mode === 'dead') return;
+    if (mode === 'choice' && view.scene && view.scene.choice) {
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= view.scene.choice.options.length) { e.preventDefault(); chooseOption(n - 1); }
+      return;
+    }
+    if (mode === 'lines' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); advance(); }
+  });
+
+  $('hubBtn').addEventListener('click', (e) => { e.stopPropagation(); if (document.body.classList.contains('died-on')) return; showTitle(); });
+  $('soundBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
+  $('titleSoundBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
+  $('clueBtn').addEventListener('click', (e) => { e.stopPropagation(); openClue(); });
+  $('clueClose').addEventListener('click', (e) => { e.stopPropagation(); closeClue(); });
+  clueBackdrop.addEventListener('click', (e) => { e.stopPropagation(); closeClue(); });
+
+  primaryCta.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ensureAudio();
+    const act = primaryCta.dataset.action;
+    if (act === 'new') startRoute('prologue', { restart: true });
+    else if (act === 'continue') startRoute(primaryCta.dataset.route || 'seoul');
+  });
+  prologueBtn.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); startRoute('prologue', { restart: true }); });
+
+  routeCards.addEventListener('click', (e) => {
+    const fin = e.target.closest('[data-finale]');
+    if (fin) { e.stopPropagation(); ensureAudio(); startRoute('finale', { branch: fin.dataset.finale }); return; }
+    const card = e.target.closest('button[data-route]');
+    if (card) { e.stopPropagation(); ensureAudio(); startRoute(card.dataset.route); return; }
+  });
+
+  $('resetBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showConfirm('진행 초기화', '저장된 두 개의 밤, 단서, 해금된 결말이 모두 사라집니다. 처음부터 다시 시작할까요?', '초기화', () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+      save = defaultSave();
+      renderTitle();
+      toast('진행 상황을 초기화했습니다.');
+    });
+  });
+
+  /* ------------------------------ 초기화 ------------------------------ */
+  function preloadPortraits() {
+    STORY.ALL_PORTRAITS.forEach((src) => { const im = new Image(); im.src = src; });
+  }
+
+  function init() {
+    updateSoundBtns();
+    updateClueCount();
+    renderTitle();
+    preloadPortraits();
+    try { titleVideo.play().catch(() => {}); } catch (e) {}
+    // 아직 표시하지 않은 초상화가 있으면 미리 decoding
+    Object.values(STORY.CHARS).forEach((c) => { if (c.img) { const im = new Image(); im.src = c.img; } });
+  }
+  init();
+
+  /* 테스트/디버그용 최소 훅 */
+  window.__ibangin = {
+    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, soundOn }; },
+    get save() { return save; },
+    get queue() { return { qIdx, len: queue.length, phase }; }
+  };
+})();
