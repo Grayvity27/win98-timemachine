@@ -331,6 +331,104 @@
     } catch (e) {}
   }
 
+  /* 대사 줄 특수음 · 전화선 전파 노이즈 — 치지지지직
+     버스트-끊김(30~90ms 완전 무음)-버스트… 롱 글리치 뒤 '뚝' 컷. 한 줄로 이어지는 소음 벽이 아니다. */
+  function sfxStatic() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.2);
+      const dur = 1.1;
+      const src = noiseNode(getNoiseBuf(), t, dur + 0.06);
+
+      /* 800~2800Hz 전화선 대역 — 대역 밖은 급하게 잘라내고 살짝 공명을 얹는다 */
+      const hp = actx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 800; hp.Q.value = 0.7;
+      const lp = actx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 2800; lp.Q.value = 0.7;
+      const bp = actx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 1650; bp.Q.value = 0.5;
+
+      /* 낡은 수화기가 찢어지는 듯한 약한 왜곡 */
+      const shaper = actx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i / 255) * 2 - 1;
+        curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2);
+      }
+      shaper.curve = curve; shaper.oversample = '2x';
+
+      /* 하드 게이트 — 버스트 사이는 게인이 0으로 떨어지는 진짜 끊김 */
+      const gate = actx.createGain();
+      gate.gain.setValueAtTime(0.0001, t);
+
+      /* [시작, 끝, 피크] — 끊김 간격 65ms · 70ms · 80ms (전부 30~90ms) */
+      const segs = [
+        [0.00, 0.115, 0.70],
+        [0.18, 0.335, 0.95],
+        [0.405, 0.49, 0.56],
+        [0.57, 0.985, 1.0]
+      ];
+      segs.forEach(([s, e, amp], si) => {
+        const a0 = t + s, a1 = t + e;
+        gate.gain.setValueAtTime(0.0001, a0);
+        gate.gain.linearRampToValueAtTime(amp, a0 + 0.004);
+        /* 버스트 내부 크래클 AM — 불규칙한 8~18ms 계단으로 지지직거리게 */
+        const n = Math.max(3, Math.round((e - s) / 0.016));
+        for (let i = 1; i < n; i++) {
+          const at = a0 + (e - s) * (i / n);
+          if (at > a0 + 0.007 && at < a1 - 0.01) {
+            gate.gain.setValueAtTime(Math.min(1.15, amp * (0.25 + Math.random() * 0.9)), at);
+          }
+        }
+        gate.gain.setValueAtTime(amp * (0.45 + Math.random() * 0.45), a1 - 0.012);
+        gate.gain.linearRampToValueAtTime(0.0001, a1);   /* 하드 컷 — 꼬리 없이 뚝 */
+        /* 버스트 머리의 날카로운 크래클 틱 */
+        clickBurst(a0, 0.014, 1700 + Math.random() * 800, 0.9, 0.32, master);
+        if (si === 3) {
+          /* 롱 글리치 안쪽 — 빠른 38Hz 플러터로 신호가 끊겼다 붙었다 */
+          const flSrc = noiseNode(getNoiseBuf(), a0 + 0.08, 0.3);
+          const flF = actx.createBiquadFilter();
+          flF.type = 'bandpass'; flF.frequency.value = 1200; flF.Q.value = 2.2;
+          const flG = actx.createGain();
+          flG.gain.setValueAtTime(0.0001, a0 + 0.08);
+          for (let k = 0; k < 8; k++) {
+            const at = a0 + 0.085 + k * 0.036;
+            flG.gain.setValueAtTime(k % 2 ? 0.0001 : 0.5, at);
+            flG.gain.setValueAtTime(k % 2 ? 0.5 : 0.0001, at + 0.017);
+          }
+          flG.gain.setValueAtTime(0.0001, a0 + 0.38);
+          flSrc.connect(flF); flF.connect(flG); flG.connect(master);
+        }
+      });
+
+      src.connect(hp); hp.connect(lp); lp.connect(bp); bp.connect(shaper); shaper.connect(gate); gate.connect(master);
+
+      /* 잠깐 스미는 낮은 회선 웅— (50/100Hz, 아주 작게) */
+      tone('sine', 50, t + 0.55, 0.42, 0.14, master);
+      tone('sine', 100, t + 0.55, 0.42, 0.045, master);
+
+      /* 끝 — 짧은 정적 무음 뒤 왜곡된 '뚝' 컷아웃 */
+      const cut = t + 1.02;
+      tone('sine', 165, cut, 0.075, 0.6, master, 52);
+      clickBurst(cut, 0.02, 1250, 0.8, 0.45, master);
+    } catch (e) {}
+  }
+
+  /* 수화기 '뚝' 끊김 — 짧은 클릭 + 낮은 툭 */
+  function sfxHangup() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.01;
+      const master = sfxMaster(0.16);
+      clickBurst(t, 0.016, 1900, 0.9, 0.55, master);
+      tone('sine', 170, t, 0.085, 0.65, master, 60);
+      clickBurst(t + 0.012, 0.045, 850, 0.7, 0.22, master);
+    } catch (e) {}
+  }
+
   function playChoiceSfx(name) {
     if (!name) return;
     lastSfx = name;
@@ -338,6 +436,8 @@
     if (name === 'dial') sfxDial();
     else if (name === 'sms') sfxSms();
     else if (name === 'lighter') sfxLighter();
+    else if (name === 'static') sfxStatic();
+    else if (name === 'hangup') sfxHangup();
   }
 
   function updateSoundBtns() {
@@ -759,6 +859,8 @@
   function renderLine() {
     const line = queue[qIdx];
     if (!line) { handleEndOfQueue(); return; }
+    /* 대사 줄 특수음 — 줄이 표시되기 시작하는 순간, 탭 제스처 안에서 동기 호출 (iOS Safari 언락) */
+    if (line.sfx) playChoiceSfx(line.sfx);
     dialogueEl.classList.remove('hidden');
     choicePanel.classList.add('hidden');
     dialogueEl.classList.remove('ready');
