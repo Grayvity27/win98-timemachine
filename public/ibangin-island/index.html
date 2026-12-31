@@ -344,6 +344,36 @@
     display: block;
     object-fit: cover;
   }
+  /* ===== 🎬 v2 DAY 1 파출소 영상 배너 — 16:9 반응형 · 우하단 소리 토글 ===== */
+  .scene-media.day1-video { position: relative; }
+  .scene-media.day1-video video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    background: #000;
+  }
+  .day1-audio-btn {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(0,0,0,0.62);
+    color: #fff;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .day1-audio-btn:active { transform: scale(0.94); }
   .scene-title {
     margin: 0;
     font-size: 19px;
@@ -1201,9 +1231,25 @@
     soundOn = !soundOn;
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
     soundBtn.setAttribute('aria-label', soundOn ? '사운드 끄기' : '사운드 켜기');
-    if (!soundOn) pauseBgm();
+    if (!soundOn) {
+      pauseBgm();
+      /* 🎬 v2 상단 사운드 끄기 → DAY 1 배너 영상도 음소거 */
+      const dv = document.getElementById('day1StationVideo');
+      const dab = document.getElementById('day1AudioBtn');
+      if (dv && !dv.muted) {
+        dv.muted = true;
+        if (dab) { dab.textContent = '🔇'; dab.setAttribute('aria-label', '영상 소리 켜기'); dab.setAttribute('aria-pressed', 'false'); }
+      }
+    }
     else playBgm();
   });
+
+  /* 🎬 v2 DAY 1 파출소 배너 영상 정지 — innerHTML로 화면을 갈아끼우기 전에 소리·재생이 남지 않게 */
+  function stopDay1Video() {
+    const v = document.getElementById('day1StationVideo');
+    if (!v) return;
+    try { v.pause(); v.muted = true; } catch (e) {}
+  }
 
   /* ===== 🎬 풀화면 오프닝 오버레이 (20초 섬마을 오프닝)
      · 시작: BGM 일시정지 → 오프닝 자체 오디오만 (soundOn이면 음소거 해제)
@@ -1285,6 +1331,7 @@
 
   /* ===== 타이틀 화면 (외딴 섬마을 해변 · 타이틀 · 시작하기) ===== */
   function renderTitle() {
+    stopDay1Video();
     closeCutscene(false); closeRoll(false); stopTimer(); pauseBgm(); state = null;
     state = { screen: 'title', key: null };
     topbar.style.display = 'none';
@@ -1339,6 +1386,7 @@
   /* ===== 🎒 출발 물품 3개 선택 (Loadout Pick · 해변 AR 스캔) ===== */
   let loadoutSel = [];
   function renderLoadout(key) {
+    stopDay1Video();
     closeCutscene(false); closeRoll(false); stopTimer();
     state = { screen: 'loadout', key };
     loadoutSel = [];
@@ -1512,6 +1560,7 @@
   }
 
   function renderDex() {
+    stopDay1Video();
     closeCutscene(false); closeRoll(false); stopTimer();
     state = { screen: 'dex', key: null };
     topbar.style.display = 'flex';
@@ -1584,6 +1633,7 @@
   }
 
   function renderEnding(endId, lastMsg) {
+    stopDay1Video();
     closeRoll(false); stopTimer();
     state.screen = 'ending'; state.lastMsg = lastMsg || '';
     unlockEnd(endId);
@@ -1626,14 +1676,23 @@
   }
 
   function renderStep() {
+    stopDay1Video();
     const r = ROUTES[state.key];
     const node = r.nodes[state.step];
     state.screen = 'play';
+    /* 🎬 v2 DAY 1(파출소)만 상단 이미지 배너 자리에 16:9 영상 배너. muted + playsinline 자동재생이라 iOS Safari 정책에 막히지 않고, 소리는 우하단 버튼으로 켠다. */
+    const isDay1Station = state.key === 'island' && state.step === 0;
+    const mediaHtml = isDay1Station
+      ? `<div class="scene-media day1-video" id="day1VideoBox">
+          <video id="day1StationVideo" src="${MEDIA}island-day1-station.mp4?v=134" autoplay muted loop playsinline preload="auto" poster="${MEDIA}island-wide.jpg" disablepictureinpicture tabindex="-1"></video>
+          <button type="button" class="day1-audio-btn" id="day1AudioBtn" aria-label="영상 소리 켜기" aria-pressed="false">🔇</button>
+        </div>`
+      : `<div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>`;
     appEl.innerHTML = `
       ${renderHud()}
       <div class="scene-card">
         <span class="scene-place">${node.place}</span>
-        <div class="scene-media"><img src="${r.space}" alt="${r.spaceAlt}"></div>
+        ${mediaHtml}
         <h2 class="scene-title">${node.title}</h2>
         ${state.lastMsg ? `<div class="log-result">${state.lastMsg}</div>` : ''}
         <p class="scene-text">${node.text}</p>
@@ -1665,6 +1724,38 @@
       if (btn.disabled) return;
       btn.addEventListener('click', () => pickChoice(parseInt(btn.dataset.idx, 10)));
     });
+    /* 🎬 v2 DAY 1 파출소 영상: 음소거 자동재생 시작 → 우하단 🔇/🔊 버튼으로만 소리 켜기 */
+    const day1Video = document.getElementById('day1StationVideo');
+    const day1AudioBtn = document.getElementById('day1AudioBtn');
+    if (day1Video) {
+      day1Video.muted = true;
+      day1Video.volume = 1;
+      try { const p = day1Video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      const paintDay1Audio = () => {
+        if (!day1AudioBtn) return;
+        day1AudioBtn.textContent = day1Video.muted ? '🔇' : '🔊';
+        day1AudioBtn.setAttribute('aria-label', day1Video.muted ? '영상 소리 켜기' : '영상 소리 끄기');
+        day1AudioBtn.setAttribute('aria-pressed', day1Video.muted ? 'false' : 'true');
+      };
+      if (day1AudioBtn) {
+        day1AudioBtn.addEventListener('click', () => {
+          if (day1Video.muted) {
+            if (!soundOn) {
+              soundOn = true;
+              soundBtn.textContent = '🔊';
+              soundBtn.setAttribute('aria-label', '사운드 끄기');
+              playBgm();
+            }
+            day1Video.muted = false;
+            try { const p = day1Video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+          } else {
+            day1Video.muted = true;
+          }
+          paintDay1Audio();
+        });
+      }
+      paintDay1Audio();
+    }
     playBgm();
     startTimer(TIMER_SEC, handleTimeout);
   }
@@ -1926,6 +2017,7 @@
   function pickChoice(idx) {
     if (!state || state.screen !== 'play') return;
     stopTimer();
+    stopDay1Video();
     const r = ROUTES[state.key];
     const c = r.nodes[state.step].choices[idx];
     state.screen = 'roll';
