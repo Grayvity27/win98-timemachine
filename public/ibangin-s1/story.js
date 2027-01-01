@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=10' },
+    garage: { src: 'garage.webp?v=11' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=10' },
+    church: { src: 'church.webp?v=11' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -243,25 +243,27 @@
       prompt: '긴 밤. 무엇을 챙길까.',
       options: [
         {
-          t: '민재에게 생수 하나와 초코바를 건네 진정시킨다.', clue: 'clue_wet_flyer',
+          t: '민재에게 ‘물 좀 마셔요, 값은 이따 계산할게요’ 하며 진정시킨다.', clue: 'clue_wet_flyer',
           res: [
-            nar('민재가 떨리는 손으로 물을 받아 마시며 겨우 호흡을 고른다.'),
+            nar('민재가 고개를 끄덕이며 진열대에서 생수 두 병과 초코바를 꺼내 온다. 떨리는 손으로 물을 한 모금 마시며 겨우 호흡을 고른다.'),
             sp('minjae', '형님, 아까 손님 한 명이 이거 두고 갔어요…'),
             nar('구겨진 전단지를 내민다. 물에 젖어 글자가 번져 있다.')
           ]
         },
         {
-          t: '카운터 아래 분실물 상자와 계산대 서랍을 조용히 뒤진다.', clue: 'clue_mujindo_flyer',
+          t: '민재에게 카운터 아래 분실물 상자나 서랍에 쓸 만한 게 있는지 물어본다.', clue: 'clue_mujindo_flyer',
           res: [
-            nar('손전등, 테이프, 가위. 그리고 누군가 두고 간 접힌 종이 한 장.'),
+            sp('minjae', '아… 잠깐만요, 찾아볼게요.'),
+            nar('민재가 조용히 카운터 아래 상자를 열어 손전등, 테이프, 가위를 꺼내 놓는다. 맨 밑에 누군가 두고 간 접힌 종이 한 장이 붙어 있다.'),
             nar('‘무진도’라는 붉은 도장이 물에 번져 있다. 뒷면엔 볼펜으로 눌린 자국 — “그림자가 없는 건 세운 게 아니다.”'),
             sp('heewon', '…무진도?')
           ]
         },
         {
-          t: '휴대폰을 비행기 모드로 껐다 켜고 건전지 라디오를 찾는다.', clue: 'clue_radio',
+          t: '휴대폰을 비행기 모드로 껐다 켜고, 민재에게 비상용 라디오가 있는지 묻는다.', clue: 'clue_radio',
           res: [
-            nar('낡은 휴대용 AM 라디오에서 잡음이 흐르다가 10초쯤 사람 목소리가 걸린다.'),
+            sp('minjae', '창고 선반에 점장님 거 하나 있긴 한데…'),
+            nar('민재가 건전지 낀 낡은 휴대용 AM 라디오를 가져온다. 잡음이 흐르다가 10초쯤 사람 목소리가 걸린다.'),
             nar('“…교량 전면 통제… 서해… 안개 주의… 마주치지 마…”'),
             nar('그리고 끊긴다.')
           ]
