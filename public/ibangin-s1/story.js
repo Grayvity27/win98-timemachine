@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=17' },
+    garage: { src: 'garage.webp?v=18' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=17' },
+    church: { src: 'church.webp?v=18' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -90,10 +90,10 @@
       sp('phone', '형님 지금 길게 말할건 안되고 부탁하나만 할께요 (헉헉)'),
       sp('jinhyo', '무슨 일이야?'),
       sp('phone', '형님 그냥 듣기만해주세요'),
-      { who: 'phone', t: '무진도로가서 치지지지짘 찾아주세요', sfx: 'static' },
+      { who: 'phone', t: '무진도로 가서 (치지지지직—) …찾아 주세요.', sfx: 'static' },
       { t: '뚝—', sfx: 'hangup' },
       nar('통화가 끊겼다. 화면이 어두워진다. 정비소 안이 갑자기 넓어진 것처럼 조용하다.'),
-      sp('jinhyo', '야. 여보세요? …장난하냐? 야, 어디야?')
+      sp('jinhyo', '여보세요? 희원아, 무슨 일이야? …희원아?', { pace: 'tense' })
     ],
     choice: {
       prompt: '끊긴 전화. 어떻게 할까.',
@@ -123,7 +123,7 @@
       ]
     },
     outro: [
-      nar('진효는 공구통과 손전등을 챙긴다.'),
+      nar('진효는 작업 도구들이 실린 작업차를 급히 몰고 간다.'),
       nar('봉고 트럭 시동이 걸린다. 계기판 시계는 23:54.'),
       nar('진효는 휴대전화를 주머니에 쑤셔 넣고, 밤안개 속으로 차를 몰았다.')
     ],
