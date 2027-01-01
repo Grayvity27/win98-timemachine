@@ -286,13 +286,14 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
 }
 
 /* 장면 타이틀 카드 */
+/* 페이드 인 .9s → 약 6.5초 유지 → 페이드 아웃 2.6s ease-out 으로 천천히 아래로 내려가며 사라진다 (v39) */
 #sceneCard {
   position: absolute; left: 0; right: 0; top: 35%; z-index: 22; text-align: center; padding: 0 22px;
-  pointer-events: none; opacity: 0; transform: translateY(10px);
-  transition: opacity 1.55s ease-in-out, transform 1.55s ease-in-out;
+  pointer-events: none; opacity: 0; transform: translateY(16px);
+  transition: opacity 2.6s cubic-bezier(.22, .61, .36, 1), transform 2.6s cubic-bezier(.22, .61, .36, 1);
   will-change: opacity, transform;
 }
-#sceneCard.show { opacity: 1; transform: none; transition: opacity .55s ease, transform .55s ease; }
+#sceneCard.show { opacity: 1; transform: none; transition: opacity .9s ease-out, transform .9s ease-out; }
 #sceneCard.quick { transition: opacity .35s ease-out, transform .35s ease-out; }
 /* 영상 씬에서 영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다 */
 #playView.video-on #sceneCard { opacity: 0 !important; visibility: hidden; transition: none; }

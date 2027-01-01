@@ -204,6 +204,7 @@
     else bgmMuteLastFrame = 0;
   }
   function kickBgmMute() {
+    oceanApply();
     if (bgmMuteRaf) return;
     bgmMuteLastFrame = 0;
     bgmMuteRaf = requestAnimationFrame(bgmMuteTick);
@@ -250,6 +251,7 @@
     bgmMuteHolders.forEach((rec) => { if (rec.timer) clearTimeout(rec.timer); });
     bgmMuteHolders.clear();
     voicemailMute = hangupMute = staticMute = vibrateMute = null;
+    oceanApply();
     if (!soundOn) {
       if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
       bgmMuteLastFrame = 0;
@@ -1022,6 +1024,141 @@
     if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
   }
 
+  /* ------------------------------ 바다 파도·바람 앰비언스 (v39) ------------------------------ */
+  /* 무진도 바깥(배경 bg === 'island' — 선착장 m1 · 파출소 m2 · 마을 골목 m3)에서만 깔리는 절차적 환경음.
+     · 파도: 핑크빛 노이즈 → 느린 LFO(0.125Hz = 8초 주기)로 저역 통과 필터(190~560Hz)와 스웰 게인을 함께 흔들어
+       물결이 밀려왔다 빠지는 소리를 만든다.
+     · 포말: 밴드패스 노이즈(≈1.15kHz)로 부서지는 물살의 옅은 '쉬이익'.
+     · 바람: 낮은 밴드패스(≈430Hz) 노이즈에 아주 느린 LFO(0.07Hz)로 숨 쉬는 공기 소리.
+     · 마스터 게인은 OCEAN_VOL(0.2) 안에서만 움직인다. v25 효과음 ref-count(bgmMuteHolders)를 그대로 따라가
+       효과음·전화벨·손전등 홀더가 하나라도 있거나 soundOn 이 꺼져 있거나 영상·컷신 중이면 목표를 0으로 두고
+       setTargetAtTime 으로 부드럽게 내려가며(≈0.25s), 풀리면 천천히 다시 올라온다(≈1.2s).
+     · 바다 장면을 벗어나거나 허브·타이틀·엔딩·음소거로 가면 짧게 페이드한 뒤 노드를 정리한다(oceanSync/oceanStop). */
+  const OCEAN_VOL = 0.2;            /* 파도의 최대 마스터 게인 — 잔잔하게 */
+  const OCEAN_SWELL_HZ = 0.125;     /* 8초 주기 파도 한 번 */
+  const OCEAN_DOWN_TAU = 0.09;      /* 효과음·영상이 시작되면 ~0.25s 안에 0으로 */
+  const OCEAN_UP_TAU = 0.42;        /* 끝나면 ~1.2s 에 걸쳐 천천히 복귀 */
+  const OCEAN_KILL_FADE = 0.3;      /* 바다를 벗어날 때 짧은 페이드 */
+  let oceanAmb = null, oceanGoalVal = 0, oceanAnalyser = null, oceanDbgBuf = null;
+
+  function oceanShouldPlay() {
+    return view.screen === 'play' && !!view.scene && view.scene.bg === 'island' && mode !== 'dead' && mode !== 'ending';
+  }
+  function oceanGoal() {
+    if (!soundOn || !oceanShouldPlay()) return 0;
+    if (videoActive || cutsceneActive) return 0;
+    if (bgmMuteHolders.size) return 0;
+    return OCEAN_VOL;
+  }
+  function oceanApply() {
+    if (!oceanAmb || !actx) return;
+    const goal = oceanGoal();
+    if (goal === oceanGoalVal) return;
+    oceanGoalVal = goal;
+    try { oceanAmb.master.gain.setTargetAtTime(goal, actx.currentTime, goal > 0 ? OCEAN_UP_TAU : OCEAN_DOWN_TAU); } catch (e) {}
+  }
+  function oceanStart() {
+    if (oceanAmb) return;
+    ensureAudio();
+    if (!actx) return;
+    try {
+      const t = actx.currentTime;
+      const master = actx.createGain();
+      master.gain.value = 0;
+      master.connect(actx.destination);
+      oceanAnalyser = actx.createAnalyser();
+      oceanAnalyser.fftSize = 2048;
+      master.connect(oceanAnalyser);
+
+      /* 파도 스웰 — 8초 주기로 게인 0.18~0.98 사이를 오르내린다 */
+      const swell = actx.createGain();
+      swell.gain.value = 0.58;
+      swell.connect(master);
+      const lfoSwell = actx.createOscillator();
+      lfoSwell.type = 'sine'; lfoSwell.frequency.value = OCEAN_SWELL_HZ;
+      const lfoSwellG = actx.createGain();
+      lfoSwellG.gain.value = 0.40;
+      lfoSwell.connect(lfoSwellG); lfoSwellG.connect(swell.gain);
+
+      /* 저역 파도 — 핑크 노이즈 → 저역 통과 필터를 같은 LFO 로 190~560Hz 로 쓸어 올린다 */
+      const surf = actx.createBufferSource();
+      surf.buffer = getPinkBuf(); surf.loop = true;
+      const surfLP = actx.createBiquadFilter();
+      surfLP.type = 'lowpass'; surfLP.frequency.value = 380; surfLP.Q.value = 0.7;
+      const lfoFreqG = actx.createGain();
+      lfoFreqG.gain.value = 190;
+      lfoSwell.connect(lfoFreqG); lfoFreqG.connect(surfLP.frequency);
+      const surfG = actx.createGain();
+      surfG.gain.value = 2.4;
+      surf.connect(surfLP); surfLP.connect(surfG); surfG.connect(swell);
+
+      /* 포말 — 파도가 부서질 때의 옅은 '쉬이익' */
+      const foam = actx.createBufferSource();
+      foam.buffer = getNoiseBuf(); foam.loop = true;
+      const foamBP = actx.createBiquadFilter();
+      foamBP.type = 'bandpass'; foamBP.frequency.value = 1150; foamBP.Q.value = 0.55;
+      const foamG = actx.createGain();
+      foamG.gain.value = 0.12;
+      foam.connect(foamBP); foamBP.connect(foamG); foamG.connect(swell);
+
+      /* 바람 — 낮은 숨결의 히스, 아주 느린 LFO 로 옅게 숨 쉰다 */
+      const wind = actx.createBufferSource();
+      wind.buffer = getNoiseBuf(); wind.loop = true;
+      const windBP = actx.createBiquadFilter();
+      windBP.type = 'bandpass'; windBP.frequency.value = 430; windBP.Q.value = 0.8;
+      const windG = actx.createGain();
+      windG.gain.value = 0.30;
+      const lfoWind = actx.createOscillator();
+      lfoWind.type = 'sine'; lfoWind.frequency.value = 0.07;
+      const lfoWindG = actx.createGain();
+      lfoWindG.gain.value = 0.12;
+      lfoWind.connect(lfoWindG); lfoWindG.connect(windG.gain);
+      wind.connect(windBP); windBP.connect(windG); windG.connect(master);
+
+      surf.start(t, 0.3); foam.start(t, 1.1); wind.start(t, 0.7); lfoSwell.start(t); lfoWind.start(t);
+      oceanAmb = { master: master, nodes: [surf, foam, wind, lfoSwell, lfoWind] };
+      oceanGoalVal = 0;
+      oceanApply();
+    } catch (e) {
+      oceanAmb = null;
+      try { oceanAnalyser = null; } catch (e2) {}
+    }
+  }
+  function oceanStop(fadeSec) {
+    const a = oceanAmb;
+    if (!a) return;
+    oceanAmb = null;
+    oceanGoalVal = 0;
+    oceanAnalyser = null;
+    const ms = Math.max(0, (fadeSec || 0) * 1000);
+    try {
+      if (actx) {
+        const now = actx.currentTime;
+        const g = a.master.gain;
+        g.cancelScheduledValues(now);
+        try { g.setValueAtTime(g.value, now); } catch (e) {}
+        g.linearRampToValueAtTime(0.0001, now + Math.max(0.03, ms / 1000));
+      }
+    } catch (e) {}
+    const kill = () => {
+      a.nodes.forEach((n) => { try { n.stop(); } catch (e) {} });
+      try { a.master.disconnect(); } catch (e) {}
+    };
+    if (ms > 0) setTimeout(kill, ms + 80);
+    else kill();
+  }
+  /* 현재 장면·음소거 상태에 맞춰 바다 앰비언스를 켜고 끈다(idempotent) */
+  function oceanSync() {
+    const sea = oceanShouldPlay();
+    if (sea && soundOn) {
+      oceanStart();
+      oceanApply();
+    } else if (oceanAmb) {
+      if (!sea || !soundOn) oceanStop(OCEAN_KILL_FADE);   /* 바다를 벗어남·음소거 — 짧게 페이드 후 정리 */
+      else oceanApply();                                   /* 같은 바다 장면인데 영상·컷신·효과음 — 게인만 0으로 */
+    }
+  }
+
   function updateSoundBtns() {
     const t = soundOn ? '🔊' : '🔇';
     $('soundBtn').textContent = t;
@@ -1056,6 +1193,7 @@
         fxStopAmbient(0);
       }
     }
+    oceanSync();
   }
 
   /* ------------------------------ 배경 ------------------------------ */
@@ -1451,6 +1589,7 @@
     view.scene = null;
     view.sceneIdx = 0;
     mode = 'idle';
+    oceanSync();
     updateBackButtons();
     renderTitle();
     try { titleVideo.play().catch(() => {}); } catch (e) {}
@@ -1543,6 +1682,7 @@
     qIdx = 0; phase = 'scene'; selected = false; outroQueued = false; flow.opt = null;
     resStartIdx = 0; outroStartIdx = 0;
     mode = 'lines';
+    oceanSync();
 
     /* 영상이 장면 시작과 동시에 뜨는 씬은 제목 카드를 띄우지 않는다(영상 자막과 겹침 방지).
        video.startAt 이 있으면 도입 대사 뒤에 영상이 시작되므로 그때까지는 카드·BGM 을 정상으로 쓴다 */
@@ -1573,10 +1713,11 @@
   }
 
   /* ------------------------------ 장면 타이틀 카드 ------------------------------ */
-  /* 페이드 인 .55s → 약 3초간 여운 → 페이드 아웃 1.55s ease-in-out.
-     탭으로 건너뛸 때는 .quick으로 짧게(0.35s) 걷어낸다 */
-  const SCENE_CARD_IN_MS = 550;
-  const SCENE_CARD_HOLD_MS = 3000;
+  /* 페이드 인 .9s → 약 6.5초간(총 7.4초까지) 또렷이 머문 뒤 → 페이드 아웃 2.6s ease-out 으로
+     천천히 아래로 내려가며 사라진다. 탭해도 카드는 걷히지 않고 대화만 넘어간다(카드는 자기 타이머대로 여운을 남긴다).
+     영상이 시작될 때만 영상 자막과 겹치지 않도록 .quick(0.35s)으로 짧게 걷어낸다 */
+  const SCENE_CARD_IN_MS = 900;
+  const SCENE_CARD_HOLD_MS = 6500;
   function showSceneCard(scene) {
     /* 영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다 */
     if (videoActive || (scene && scene.video && !(scene.video.startAt > 0))) { dismissSceneCard(true); return; }
@@ -1819,7 +1960,6 @@
 
   function advance() {
     if (view.screen !== 'play' || mode !== 'lines') return;
-    if (sceneCard.classList.contains('show')) { dismissSceneCard(true); return; }
     if (typing) { finishTyping(); return; }
     /* 줄을 넘기면 앞 줄의 효과음과 BGM 잠금·폴백 타이머를 정리한다.
        다음 줄에 효과음이 있으면 그 효과음이 같은 틱에서 새 홀더를 잡아 BGM을 0으로 이어받는다 */
@@ -2001,6 +2141,7 @@
     typing = false;
     cancelAnimationFrame(typeRAF);
     mode = 'dead';
+    oceanSync();
     playView.classList.remove('timed', 'urgent');
     updateBackButtons();
     try { if (videoActive) sceneVideo.pause(); } catch (e) {}
@@ -2022,67 +2163,79 @@
     videoAudioBtn.setAttribute('aria-label', muted ? '영상 소리 켜기' : '영상 소리 끄기');
     videoAudioBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
   }
+  let videoRevealTimer = null;
+  const VIDEO_CARD_CLEAR_MS = 380;   /* 제목 카드가 남아 있으면 .quick 페이드(0.35s)가 끝난 뒤 영상을 띄운다 */
   function setupVideo(scene) {
     const cfg = scene.video;
     videoActive = true;
-    /* 제목 카드가 영상 자막과 겹치지 않도록 영상을 틀기 전에 카드를 즉시 걷는다 */
-    dismissSceneCard(true);
-    playView.classList.add('video-on');
-    videoSubsCfg = cfg.subs || [];
-    videoWrap.classList.remove('fading');
-    videoWrap.classList.remove('hidden');
-    videoSubs.textContent = '';
-    sceneVideo.loop = true;
-    sceneVideo.volume = 1;
-    sceneVideo.muted = !soundOn;
-    if (cfg.poster) sceneVideo.poster = cfg.poster;
-    sceneVideo.src = cfg.src + '?v=1';
-    updateVideoAudioBtn();
-    pauseBgm();
-
-    sceneVideo.onerror = () => {
+    oceanApply();
+    /* 제목 카드가 아직 떠 있으면 영상 자막과 겹치지 않도록 짧게 부드럽게(.35s) 내려 보낸 뒤 영상을 띄운다 */
+    const cardUp = sceneCard.classList.contains('show');
+    if (cardUp) dismissSceneCard(true);
+    clearTimeout(videoRevealTimer);
+    const reveal = () => {
+      videoRevealTimer = null;
       if (!videoActive) return;
-      videoActive = false;
+      playView.classList.add('video-on');
+      videoSubsCfg = cfg.subs || [];
+      videoWrap.classList.remove('fading');
+      videoWrap.classList.remove('hidden');
+      videoSubs.textContent = '';
+      sceneVideo.loop = true;
+      sceneVideo.volume = 1;
+      sceneVideo.muted = !soundOn;
+      if (cfg.poster) sceneVideo.poster = cfg.poster;
+      sceneVideo.src = cfg.src + '?v=1';
+      updateVideoAudioBtn();
+      pauseBgm();
+
+      sceneVideo.onerror = () => {
+        if (!videoActive) return;
+        videoActive = false;
+        cancelAnimationFrame(videoRAF);
+        videoWrap.classList.add('hidden');
+        playView.classList.remove('video-on');
+        oceanApply();
+        if (soundOn) playBgm();
+      };
+
+      if (soundOn) {
+        /* 소리 우선 재생 — 자동재생이 막히면 음소거 폴백 + BGM 복귀 */
+        sceneVideo.muted = false;
+        updateVideoAudioBtn();
+        let p = null;
+        try { p = sceneVideo.play(); } catch (e) { p = null; }
+        if (p && p.catch) {
+          p.catch(() => {
+            if (!videoActive) return;
+            sceneVideo.muted = true;
+            updateVideoAudioBtn();
+            try { const p2 = sceneVideo.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e2) {}
+            if (soundOn && view.screen === 'play' && mode === 'lines') playBgm();
+          });
+        }
+      } else {
+        sceneVideo.muted = true;
+        updateVideoAudioBtn();
+        try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      }
+
       cancelAnimationFrame(videoRAF);
-      videoWrap.classList.add('hidden');
-      playView.classList.remove('video-on');
-      if (soundOn) playBgm();
-    };
-
-    if (soundOn) {
-      /* 소리 우선 재생 — 자동재생이 막히면 음소거 폴백 + BGM 복귀 */
-      sceneVideo.muted = false;
-      updateVideoAudioBtn();
-      let p = null;
-      try { p = sceneVideo.play(); } catch (e) { p = null; }
-      if (p && p.catch) {
-        p.catch(() => {
-          if (!videoActive) return;
-          sceneVideo.muted = true;
-          updateVideoAudioBtn();
-          try { const p2 = sceneVideo.play(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e2) {}
-          if (soundOn && view.screen === 'play' && mode === 'lines') playBgm();
-        });
-      }
-    } else {
-      sceneVideo.muted = true;
-      updateVideoAudioBtn();
-      try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-    }
-
-    cancelAnimationFrame(videoRAF);
-    const tick = () => {
-      if (!videoActive) return;
-      const t = sceneVideo.currentTime || 0;
-      let cur = '';
-      for (let i = 0; i < videoSubsCfg.length; i++) {
-        const s = videoSubsCfg[i];
-        if (t >= s.from && t <= s.to) { cur = s.t; break; }
-      }
-      if (videoSubs.textContent !== cur) videoSubs.textContent = cur;
+      const tick = () => {
+        if (!videoActive) return;
+        const t = sceneVideo.currentTime || 0;
+        let cur = '';
+        for (let i = 0; i < videoSubsCfg.length; i++) {
+          const s = videoSubsCfg[i];
+          if (t >= s.from && t <= s.to) { cur = s.t; break; }
+        }
+        if (videoSubs.textContent !== cur) videoSubs.textContent = cur;
+        videoRAF = requestAnimationFrame(tick);
+      };
       videoRAF = requestAnimationFrame(tick);
     };
-    videoRAF = requestAnimationFrame(tick);
+    if (cardUp) videoRevealTimer = setTimeout(reveal, VIDEO_CARD_CLEAR_MS);
+    else reveal();
   }
   /* 선택지를 고르는 순간처럼 영상이 '서서히 사라져야' 하는 순간 — videoWrap 을 350ms 동안 opacity 1→0 으로 페이드한 뒤
      stopVideo() 로 영상을 멈추고 걷는다. 페이드 중에 장면 전환·되감기 등이 끼어들면 stopVideo() 가 타이머를 취소한다 */
@@ -2099,6 +2252,7 @@
   }
   function stopVideo(resumeBgm) {
     if (videoFadeTimer) { clearTimeout(videoFadeTimer); videoFadeTimer = null; }
+    if (videoRevealTimer) { clearTimeout(videoRevealTimer); videoRevealTimer = null; }
     videoWrap.classList.remove('fading');
     if (!videoWrap.classList.contains('hidden')) {
       try { sceneVideo.pause(); } catch (e) {}
@@ -2110,13 +2264,14 @@
     videoActive = false;
     videoSubsCfg = [];
     playView.classList.remove('video-on');
+    oceanApply();
     if (resumeBgm && soundOn && view.screen === 'play') playBgm();
   }
   videoAudioBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!videoActive) return;
     if (sceneVideo.muted) {
-      if (!soundOn) { soundOn = true; updateSoundBtns(); }
+      if (!soundOn) { soundOn = true; updateSoundBtns(); oceanSync(); }
       pauseBgm();
       sceneVideo.muted = false;
       try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e2) {}
@@ -2136,6 +2291,7 @@
   }
   function startCutscene(src, onDone) {
     cutsceneActive = true;
+    oceanApply();
     cutsceneCb = onDone || null;
     mode = 'cutscene';
     updateBackButtons();
@@ -2146,7 +2302,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=38');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=39');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2172,6 +2328,7 @@
   function finishCutscene(continueFlow) {
     if (!cutsceneActive) return;
     cutsceneActive = false;
+    oceanApply();
     const cb = cutsceneCb;
     cutsceneCb = null;
     try { cutsceneVideo.pause(); } catch (e) {}
@@ -2185,6 +2342,7 @@
   function abortCutscene() {
     if (!cutsceneActive) return;
     cutsceneActive = false;
+    oceanApply();
     cutsceneCb = null;
     try { cutsceneVideo.pause(); } catch (e) {}
     try { cutsceneVideo.removeAttribute('src'); cutsceneVideo.load(); } catch (e) {}
@@ -2200,7 +2358,7 @@
     e.stopPropagation();
     if (!cutsceneActive) return;
     if (cutsceneVideo.muted) {
-      if (!soundOn) { soundOn = true; updateSoundBtns(); }
+      if (!soundOn) { soundOn = true; updateSoundBtns(); oceanSync(); }
       cutsceneVideo.muted = false;
       try { const p = cutsceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e2) {}
     } else {
@@ -2632,6 +2790,7 @@
   /* ------------------------------ 엔딩 ------------------------------ */
   function showEnding(ending) {
     mode = 'ending';
+    oceanSync();
     cancelIncomingCall();
     cancelFlashlight();
     stopTimer();
@@ -2854,7 +3013,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=38';
+    im.src = 'blood-handprint.webp?v=39';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -2881,6 +3040,21 @@
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
     get bgm() { return { vol: bgmEl.volume, cur: bgmMuteCur, paused: bgmEl.paused, holders: bgmMuteHolders.size, labels: Array.from(bgmMuteHolders.values()).map((r) => r.label), raf: !!bgmMuteRaf, guard: !!bgmRestoreGuard }; },
+    get ocean() {
+      let rms = 0, peak = 0;
+      if (oceanAmb && oceanAnalyser) {
+        try {
+          if (!oceanDbgBuf || oceanDbgBuf.length !== oceanAnalyser.fftSize) oceanDbgBuf = new Float32Array(oceanAnalyser.fftSize);
+          oceanAnalyser.getFloatTimeDomainData(oceanDbgBuf);
+          for (let i = 0; i < oceanDbgBuf.length; i++) { const v = oceanDbgBuf[i]; rms += v * v; const a = Math.abs(v); if (a > peak) peak = a; }
+          rms = Math.sqrt(rms / oceanDbgBuf.length);
+        } catch (e) { rms = 0; peak = 0; }
+      }
+      return { active: !!oceanAmb, sea: oceanShouldPlay(), goal: oceanGoal(), goalVal: oceanGoalVal,
+        gain: oceanAmb ? Math.round(oceanAmb.master.gain.value * 1000) / 1000 : 0,
+        rms: Math.round(rms * 10000) / 10000, peak: Math.round(peak * 1000) / 1000,
+        vol: OCEAN_VOL, swellHz: OCEAN_SWELL_HZ, nodes: oceanAmb ? oceanAmb.nodes.length : 0 };
+    },
     get save() { return save; },
     get call() { return { active: callActive, busy: callBusy, progress: icDragP, max: icDragMax, visible: !icOverlay.classList.contains('hidden'), answering: icOverlay.classList.contains('answering'), ringTimer: !!callRingTimer, ringHold: !!callRingHold, timers: callAnswerTimers.length }; },
     answerCall: answerIncomingCall,
