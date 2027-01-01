@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=8' },
+    garage: { src: 'garage.webp?v=9' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=8' },
+    church: { src: 'church.webp?v=9' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -145,7 +145,7 @@
       sp('minjae', '아뇨, 아까까지 건조했는데… 어? 그러고보니 버스가 한 대도 안 지나가네요. 원래 07번 저 시간대엔 꼭 오거든요.'),
       sp('heewon', '아, 파업하나?'),
       sp('minjae', '그럴 리가요. …어, 저기 손님 오나 봐요. 근데 좀 많이 취하셨나?'),
-      nar('편의점 통유리 밖. 가로등 불빛이 닿는 경계선에서 남자 하나가 고개를 오른쪽으로 깊게 꺾은 채 비틀거린다.'),
+      cut('편의점 통유리 밖. 가로등 불빛이 닿는 경계선에서 남자 하나가 고개를 오른쪽으로 깊게 꺾은 채 비틀거린다.', 'seoul-door-zombie.mp4'),
       nar('술 취한 사람의 흔들림이 아니다. 무릎이 꺾이지 않은 채, 발바닥 전체를 아스팔트에 끌면서 똑바로 문 쪽으로 온다.')
     ],
     choice: {
