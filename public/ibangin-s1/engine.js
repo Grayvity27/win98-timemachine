@@ -162,44 +162,108 @@
     if (actx && actx.state === 'suspended') { try { actx.resume().catch(() => {}); } catch (e) {} }
   }
   const BGM_VOL = 0.22;
+  const BGM_MUTE_DOWN_MS = 80;      // 효과음 시작 → BGM 완전 0까지
+  const BGM_MUTE_UP_MS = 70;        // 효과음 끝 → 곧바로 원래 음량까지
+  /* BGM 풀 뮤트 — 효과음이 나는 동안 BGM을 완전히 0으로 잠갔다가, 효과음이 끝나는 순간 곧바로 되돌린다.
+     · 홀더(ref-count): 효과음마다 홀더를 하나 잡고, 모든 홀더가 풀려야 BGM이 복귀한다(겹쳐도 안 끊김).
+     · 홀더마다 '길이 + 여유분'의 안전 폴백 타이머가 붙는다 — 'ended' 이벤트가 안 와도 BGM이 0에 갇히지 않는다.
+     · 스킵·되감기·컷신·허브·음소거 토글은 cancelBgmDuck()으로 홀더·타이머를 전부 정리한다.
+     · soundOn === false이면 어떤 경로로도 BGM을 올리지 않는다. */
+  let bgmMuteSeq = 0;
+  const bgmMuteHolders = new Map();  // id -> { id, label, timer, end, refresh }
+  let bgmMuteRaf = 0, bgmMuteCur = BGM_VOL, bgmMuteLastFrame = 0, bgmRestoreGuard = 0;
+  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null;
+
+  function applyBgmVolume(v) {
+    bgmMuteCur = Math.max(0, Math.min(1, v));
+    try { bgmEl.volume = bgmMuteCur; } catch (e) {}
+  }
+  function bgmMuteGoal() { return (soundOn && bgmMuteHolders.size === 0) ? BGM_VOL : 0; }
+  function bgmMuteTick(now) {
+    bgmMuteRaf = 0;
+    const dt = bgmMuteLastFrame ? Math.min(120, Math.max(0, now - bgmMuteLastFrame)) : 16;
+    bgmMuteLastFrame = now;
+    const goal = bgmMuteGoal();
+    if (bgmMuteCur === goal) { bgmMuteLastFrame = 0; return; }
+    const span = bgmMuteCur > goal ? BGM_MUTE_DOWN_MS : BGM_MUTE_UP_MS;
+    const step = (BGM_VOL / Math.max(1, span)) * dt;
+    const next = bgmMuteCur > goal ? Math.max(goal, bgmMuteCur - step) : Math.min(goal, bgmMuteCur + step);
+    applyBgmVolume(next);
+    if (next !== goal) bgmMuteRaf = requestAnimationFrame(bgmMuteTick);
+    else bgmMuteLastFrame = 0;
+  }
+  function kickBgmMute() {
+    if (bgmMuteRaf) return;
+    bgmMuteLastFrame = 0;
+    bgmMuteRaf = requestAnimationFrame(bgmMuteTick);
+  }
+  /* 복귀 램프가 어떤 이유로(백그라운드 rAF 정지 등) 멈춰도 BGM이 0에 남지 않도록 하는 안전장치 */
+  function scheduleBgmRestoreGuard() {
+    if (bgmRestoreGuard) { clearTimeout(bgmRestoreGuard); bgmRestoreGuard = 0; }
+    if (!soundOn || bgmMuteHolders.size) return;
+    bgmRestoreGuard = setTimeout(() => {
+      bgmRestoreGuard = 0;
+      if (!soundOn || bgmMuteHolders.size) return;
+      if (bgmMuteCur !== BGM_VOL) {
+        if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
+        bgmMuteLastFrame = 0;
+        applyBgmVolume(BGM_VOL);
+      }
+    }, BGM_MUTE_UP_MS + 200);
+  }
+  function bgmMuteHold(totalMs, label) {
+    if (bgmRestoreGuard) { clearTimeout(bgmRestoreGuard); bgmRestoreGuard = 0; }
+    const id = ++bgmMuteSeq;
+    const rec = { id: id, label: label || '', timer: 0 };
+    rec.end = () => bgmMuteEnd(rec);
+    rec.refresh = (ms) => {
+      if (rec.timer) clearTimeout(rec.timer);
+      rec.timer = setTimeout(rec.end, Math.max(60, Number(ms) || 3000));
+    };
+    rec.refresh(totalMs);
+    bgmMuteHolders.set(id, rec);
+    kickBgmMute();
+    return rec;
+  }
+  function bgmMuteEnd(rec) {
+    if (!rec || !bgmMuteHolders.has(rec.id)) return;
+    if (rec.timer) { clearTimeout(rec.timer); rec.timer = 0; }
+    bgmMuteHolders.delete(rec.id);
+    if (!bgmMuteHolders.size) { kickBgmMute(); scheduleBgmRestoreGuard(); }
+  }
+  /* 모든 홀더·폴백 타이머를 정리한다.
+     rampBack=true → 볼륨을 그대로 둔 채 다음 프레임부터 70ms 램프(스킵 직후 다음 줄 효과음이 이어받을 수 있게)
+     기본 → 즉시 원래 음량으로 복귀. soundOn === false이면 볼륨을 0으로 고정하고 절대 올리지 않는다. */
+  function cancelBgmDuck(rampBack) {
+    if (bgmRestoreGuard) { clearTimeout(bgmRestoreGuard); bgmRestoreGuard = 0; }
+    bgmMuteHolders.forEach((rec) => { if (rec.timer) clearTimeout(rec.timer); });
+    bgmMuteHolders.clear();
+    voicemailMute = hangupMute = staticMute = vibrateMute = null;
+    if (!soundOn) {
+      if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
+      bgmMuteLastFrame = 0;
+      applyBgmVolume(0);
+      return;
+    }
+    if (rampBack) { kickBgmMute(); scheduleBgmRestoreGuard(); return; }
+    if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
+    bgmMuteLastFrame = 0;
+    applyBgmVolume(BGM_VOL);
+  }
   function playBgm() {
     if (!soundOn || videoActive || cutsceneActive || view.screen !== 'play') return;
     if (mode === 'dead' || mode === 'ending') return;
     try {
-      bgmEl.volume = BGM_VOL;
+      applyBgmVolume(bgmMuteHolders.size ? 0 : BGM_VOL);
       const p = bgmEl.play();
       if (p && p.catch) p.catch(() => {});
+      if (bgmMuteHolders.size) kickBgmMute();
     } catch (e) {}
   }
   function pauseBgm() { try { bgmEl.pause(); } catch (e) {} }
-
-  /* BGM 덕킹 — 숨죽이는 소리(SFX)가 나는 동안 BGM을 확 낮추고, 끝나면 천천히 되돌린다 */
-  let bgmDuckStart = 0, bgmDuckDur = 0, bgmDuckLow = 0.02, bgmDuckRAF = 0;
-  function cancelBgmDuck() {
-    bgmDuckDur = 0;
-    if (bgmDuckRAF) cancelAnimationFrame(bgmDuckRAF);
-    bgmDuckRAF = 0;
-    try { bgmEl.volume = BGM_VOL; } catch (e) {}
-  }
-  function duckBgm(dur, low) {
-    bgmDuckDur = (dur || 3.2) * 1000;
-    bgmDuckStart = performance.now();
-    bgmDuckLow = (typeof low === 'number') ? low : 0.02;
-    if (bgmDuckRAF) cancelAnimationFrame(bgmDuckRAF);
-    const down = 260, up = 780;
-    const tick = () => {
-      const el = performance.now() - bgmDuckStart;
-      const remain = bgmDuckDur - el;
-      if (remain <= 0) { bgmDuckRAF = 0; bgmDuckDur = 0; try { bgmEl.volume = BGM_VOL; } catch (e) {} return; }
-      let v;
-      if (el < down) v = bgmDuckLow + (BGM_VOL - bgmDuckLow) * (1 - el / down);
-      else if (remain < up) v = bgmDuckLow + (BGM_VOL - bgmDuckLow) * (1 - remain / up);
-      else v = bgmDuckLow;
-      try { bgmEl.volume = Math.max(0.001, Math.min(1, v)); } catch (e) {}
-      bgmDuckRAF = requestAnimationFrame(tick);
-    };
-    bgmDuckRAF = requestAnimationFrame(tick);
-  }
+  /* 효과음(오디오 엘리먼트)이 끝나는 순간 — BGM 잠금을 바로 푼다 */
+  voicemailEl.addEventListener('ended', () => { if (voicemailMute) { voicemailMute.end(); voicemailMute = null; } });
+  hangupEl.addEventListener('ended', () => { if (hangupMute) { hangupMute.end(); hangupMute = null; } });
 
   function thump(at, f0, f1, dur, vol) {
     const o = actx.createOscillator(), g = actx.createGain();
@@ -373,6 +437,7 @@
   function sfxDial() {
     ensureAudio();
     if (!actx || !soundOn) return;
+    bgmMuteHold(1560, 'dial');   /* DTMF 11자리(1.5s) 동안 BGM 꺼진 채 유지 — 이어지는 소리샘 안내음이 바로 이어받는다 */
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.17);
@@ -387,7 +452,7 @@
   }
 
   /* 프롤로그 선택지 1 · 소리샘 안내음 — 다이얼톤이 끝나는 자연스러운 시점에 시작하고,
-     재생 동안 BGM을 살짝 덕킹했다가 끝나면 천천히 되돌린다. */
+     재생이 끝나는 순간('ended') BGM을 곧바로 되돌린다. */
   let voicemailTimer = 0;
   const VOICEMAIL_FALLBACK_DUR = 5.75;
   function cancelVoicemailStart() {
@@ -396,15 +461,19 @@
   function stopVoicemail() {
     cancelVoicemailStart();
     try { voicemailEl.pause(); voicemailEl.currentTime = 0; } catch (e) {}
-    cancelBgmDuck();
+    if (voicemailMute) { voicemailMute.end(); voicemailMute = null; }
   }
   function sfxVoicemail() {
     ensureAudio();
     if (!soundOn || !voicemailEl) return;
     stopHangup();
     cancelVoicemailStart();
+    if (voicemailMute) { voicemailMute.end(); voicemailMute = null; }
     const sinceDial = performance.now() - lastDialAt;
     const wait = (sinceDial >= 0 && sinceDial < DIAL_TONES_MS) ? (DIAL_TONES_MS - sinceDial) : 0;
+    /* 다이얼톤이 남아 있으면 그 끝부터 안내음이 끝날 때까지('ended') BGM을 0으로 잠근다 */
+    const hold = bgmMuteHold(wait + VOICEMAIL_FALLBACK_DUR * 1000 + 400, 'voicemail');
+    voicemailMute = hold;
     /* iOS Safari 언락 — 탭 제스처 안에서 요소를 한 번 재생했다 멈춰 둔다 */
     try {
       voicemailEl.pause();
@@ -418,16 +487,16 @@
     } catch (e) {}
     const start = () => {
       voicemailTimer = 0;
-      if (!soundOn || view.screen !== 'play') return;
+      if (!soundOn || view.screen !== 'play') { if (voicemailMute === hold) { hold.end(); voicemailMute = null; } return; }
       try {
         voicemailEl.pause();
         voicemailEl.currentTime = 0;
         voicemailEl.volume = 1;
         const p = voicemailEl.play();
-        if (p && p.catch) p.catch(() => { cancelBgmDuck(); });
-      } catch (e) { cancelBgmDuck(); }
+        if (p && p.catch) p.catch(() => { if (voicemailMute === hold) { hold.end(); voicemailMute = null; } });
+      } catch (e) { if (voicemailMute === hold) { hold.end(); voicemailMute = null; } }
       const d = (isFinite(voicemailEl.duration) && voicemailEl.duration > 0) ? voicemailEl.duration : VOICEMAIL_FALLBACK_DUR;
-      duckBgm(d + 0.12, 0.03);   /* ~5.9초 — 재생이 끝나면 천천히 BGM 복귀 */
+      hold.refresh(d * 1000 + 350);   /* 실제 길이 + 여유분 — 끝은 'ended' 이벤트가 정확히 알려 준다 */
     };
     if (wait > 30) voicemailTimer = setTimeout(start, wait + 20);
     else start();
@@ -437,6 +506,7 @@
   function sfxSms() {
     ensureAudio();
     if (!actx || !soundOn) return;
+    bgmMuteHold(1900, 'sms');
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.34);
@@ -472,6 +542,7 @@
   function sfxLighter() {
     ensureAudio();
     if (!actx || !soundOn) return;
+    bgmMuteHold(2040, 'lighter');
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.24);
@@ -519,6 +590,7 @@
   function stopStatic() {
     const ch = staticChain;
     staticChain = null;
+    if (staticMute) { staticMute.end(); staticMute = null; }
     if (!ch) return;
     if (sfxChain === ch) sfxChain = null;
     try {
@@ -538,6 +610,8 @@
   function sfxStatic() {
     ensureAudio();
     if (!actx || !soundOn) return;
+    if (staticMute) { staticMute.end(); staticMute = null; }
+    staticMute = bgmMuteHold(1200, 'static');
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.2);
@@ -621,35 +695,37 @@
 
   /* 수화기 '뚝' 끊김 — 저작권 프리 표준 한국 통화 종료음(480Hz+620Hz, 뚜— 뚜— 뚜—) hangup-tone.mp3.
      그 순간 앞서 나던 전화선 잡음(static)은 20ms 램프로 바로 정리하고,
-     재생(톤 끝 5.48s) 동안 BGM을 살짝 덕킹했다가 끝나면 천천히 되돌린다. */
+     재생(톤 끝 5.48s) 동안 BGM을 0으로 잠근 뒤 끝나는 순간 곧바로 되돌린다. */
   const HANGUP_FALLBACK_DUR = 5.5;
   const HANGUP_TONE_END = 5.48;      // 파일 안 마지막 톤이 끝나는 지점(뒤 0.5s는 여운 무음)
   function stopHangup() {
-    let wasActive = false;
     if (hangupEl) {
       try {
-        wasActive = !hangupEl.paused && !hangupEl.ended;
         hangupEl.pause();
         hangupEl.currentTime = 0;
       } catch (e) {}
     }
-    if (wasActive) cancelBgmDuck();
+    if (hangupMute) { hangupMute.end(); hangupMute = null; }
   }
   function sfxHangup() {
     ensureAudio();
     if (!soundOn) return;
+    if (!hangupEl) { stopStatic(); return; }
+    if (hangupMute) { hangupMute.end(); hangupMute = null; }
+    const d0 = (isFinite(hangupEl.duration) && hangupEl.duration > 0) ? hangupEl.duration : HANGUP_FALLBACK_DUR;
+    const toneEnd = Math.min(d0, HANGUP_TONE_END);
+    /* '뚝' 종료음 홀더를 먼저 잡고 잡음(static)을 끊는다 — 두 소리가 맞물려도 BGM이 순간적으로 올라오지 않게 */
+    const hold = bgmMuteHold(toneEnd * 1000 + 60, 'hangup');
+    hangupMute = hold;
     stopStatic();                    /* '뚝' — 앞선 잡음은 이 순간 끊는다 */
-    if (!hangupEl) return;
     try {
       hangupEl.pause();
       hangupEl.currentTime = 0;
       hangupEl.volume = 1;
       const p = hangupEl.play();
-      if (p && p.catch) p.catch(() => { cancelBgmDuck(); });
-    } catch (e) { cancelBgmDuck(); return; }
-    const d = (isFinite(hangupEl.duration) && hangupEl.duration > 0) ? hangupEl.duration : HANGUP_FALLBACK_DUR;
-    const toneEnd = Math.min(d, HANGUP_TONE_END);
-    duckBgm(toneEnd + 0.12, 0.05);   /* ~5.6초 — BGM 0.22 → 0.05로 살짝만 낮췄다가 천천히 복귀 */
+      if (p && p.catch) p.catch(() => { if (hangupMute === hold) { hold.end(); hangupMute = null; } });
+    } catch (e) { if (hangupMute === hold) { hold.end(); hangupMute = null; } return; }
+    hold.refresh(toneEnd * 1000 + 60);   /* 마지막 톤이 끝나는 5.48s 직후('ended' 이벤트도 함께) BGM 복귀 */
   }
 
   /* 대사 줄 특수음 · 휴대전화 진동 — 작업대 위 철판에 놓인 폰이 두 번(0.42s 진동 · 0.35s 정지 · 0.42s 진동) 거칠게 떤다.
@@ -662,13 +738,15 @@
     if (buzzTimer) { clearTimeout(buzzTimer); buzzTimer = 0; }
     try { appEl.classList.remove('buzz-shake'); } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    if (vibrateMute) { vibrateMute.end(); vibrateMute = null; }
   }
   function sfxVibrate() {
     ensureAudio();
     if (!soundOn) return;
+    stopVibrate();
+    vibrateMute = bgmMuteHold(BUZZ_TOTAL_MS + 80, 'vibrate');   /* 두 박자 진동(1.19s) 내내 BGM 0 */
     /* 화면 미세 떨림 — 두 박자에 딱 맞춘 CSS 애니메이션(translate3d만 사용) */
     try {
-      stopVibrate();
       void appEl.offsetWidth;
       appEl.classList.add('buzz-shake');
       buzzTimer = setTimeout(() => { buzzTimer = 0; appEl.classList.remove('buzz-shake'); }, BUZZ_TOTAL_MS + 40);
@@ -729,10 +807,11 @@
     } catch (e) {}
   }
   /* 대사 줄 특수음 · 숨죽이기 — 들이마심(0.65s) → 숨 참기 1.1s(심장 두 번 쿵, 쿵) → 떨리는 내쉼(1.25s)
-     나는 동안 BGM을 거의 꺼질 만큼 낮췄다가 천천히 되돌린다. */
+     나는 동안 BGM을 완전히 끄고, 끝나면 곧바로 되돌린다. */
   function sfxHoldbreath() {
     ensureAudio();
     if (!actx || !soundOn) return;
+    bgmMuteHold(3100, 'holdbreath');   /* 들이마심 0.65s + 정적 1.1s + 내쉼 1.25s — 끝나는 대로 복귀 */
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.36);
@@ -820,9 +899,6 @@
       outG.gain.linearRampToValueAtTime(0.10, outAt + 0.98);
       outG.gain.linearRampToValueAtTime(0.0001, outAt + outDur);
       outSrc.connect(outBp); outBp.connect(outLp); outLp.connect(trem); trem.connect(outG); outG.connect(master);
-
-      /* 소리가 나는 동안 BGM을 죽인다 — 들이마심부터 내쉼 끝까지 약 3.2초 */
-      duckBgm(outDur + inDur + 1.10 + 0.12, 0.018);
     } catch (e) {}
   }
 
@@ -830,6 +906,7 @@
   function sfxGasp() {
     ensureAudio();
     if (!actx || !soundOn) return;
+    bgmMuteHold(460, 'gasp');
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.22);
@@ -858,7 +935,7 @@
   function playChoiceSfx(name) {
     if (!name) return;
     lastSfx = name;
-    if (name !== 'hangup') stopHangup();   /* 다른 특수음이 시작되면 남아 있던 종료음·덕킹은 정리 */
+    if (name !== 'hangup') stopHangup();   /* 다른 특수음이 시작되면 남아 있던 종료음·BGM 잠금은 정리 */
     if (!soundOn) return;
     if (name === 'dial') { lastDialAt = performance.now(); sfxDial(); }
     else if (name === 'sms') sfxSms();
@@ -869,6 +946,16 @@
     else if (name === 'gasp') sfxGasp();
     else if (name === 'voicemail') sfxVoicemail();
     else if (name === 'vibrate') sfxVibrate();
+  }
+
+  /* 대사 줄·선택지 효과음을 즉시 거둔다 — 줄을 넘기거나 되감을 때(남은 효과음의 BGM 잠금 홀더도 함께 푼다) */
+  function stopLineSfx() {
+    stopVoicemail();
+    stopHangup();
+    stopStatic();
+    stopVibrate();
+    /* 합성 효과음(다이얼·문자·라이터·숨죽이기·놀란 숨)은 마스터 게인을 끊어 바로 멈춘다 */
+    if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
   }
 
   function updateSoundBtns() {
@@ -892,13 +979,9 @@
         }
       }
     } else {
-      cancelBgmDuck();
       pauseBgm();
-      stopVoicemail();
-      stopHangup();
-      stopStatic();
-      stopVibrate();
-      if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
+      stopLineSfx();
+      cancelBgmDuck();
     }
   }
 
@@ -1175,10 +1258,8 @@
     abortCutscene();
     stopVideo(false);
     pauseBgm();
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();
+    cancelBgmDuck();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1279,10 +1360,8 @@
     abortCutscene();
     stopVideo(false);
     pauseBgm();
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();
+    cancelBgmDuck();
     closeClue();
     dismissSceneCard();
     endingOverlay.classList.add('hidden');
@@ -1354,10 +1433,8 @@
     stopTimer();
     abortCutscene();
     stopVideo(false);
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();
+    cancelBgmDuck();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1599,10 +1676,8 @@
       if (!queue.length) return;
       stopTimer();
       hideChoicePanel();
-      stopVoicemail();
-      stopHangup();
-      stopStatic();
-      stopVibrate();
+      stopLineSfx();
+      cancelBgmDuck();
       mode = 'lines';
       qIdx = queue.length - 1;
       renderLine({ instant: true, silentSfx: true });
@@ -1611,11 +1686,8 @@
     if (mode !== 'lines') return;
     const start = rewindBlockStart();
     if (qIdx <= start) return;
+    stopLineSfx();
     cancelBgmDuck();
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
     qIdx--;
     renderLine({ instant: true, silentSfx: true });
   }
@@ -1624,6 +1696,10 @@
     if (view.screen !== 'play' || mode !== 'lines') return;
     if (sceneCard.classList.contains('show')) dismissSceneCard();
     if (typing) { finishTyping(); return; }
+    /* 줄을 넘기면 앞 줄의 효과음과 BGM 잠금·폴백 타이머를 정리한다.
+       다음 줄에 효과음이 있으면 그 효과음이 같은 틱에서 새 홀더를 잡아 BGM을 0으로 이어받는다 */
+    stopLineSfx();
+    cancelBgmDuck(true);
     qIdx++;
     renderLine();
   }
@@ -1670,9 +1746,8 @@
   /* ------------------------------ 선택지 / 타이머 ------------------------------ */
   function openChoice(scene) {
     mode = 'choice';
-    stopHangup();                    /* 선택지로 넘어가면 종료음·덕킹은 정리 */
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();                   /* 선택지로 넘어가면 남아 있던 효과음·BGM 잠금은 정리 */
+    cancelBgmDuck();
     dialogueEl.classList.add('hidden');
     choicePanel.classList.remove('hidden');
     const ch = scene.choice;
@@ -1797,10 +1872,8 @@
     updateBackButtons();
     try { if (videoActive) sceneVideo.pause(); } catch (e) {}
     pauseBgm();
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();
+    cancelBgmDuck();
     document.body.classList.add('died-on');
   }
   function retryScene() {
@@ -1913,15 +1986,13 @@
     mode = 'cutscene';
     updateBackButtons();
     pauseBgm();
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();
+    cancelBgmDuck();
     try { cutsceneVideo.pause(); } catch (e) {}
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=24');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=25');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1991,10 +2062,8 @@
     abortCutscene();
     stopVideo(false);
     pauseBgm();
-    stopVoicemail();
-    stopHangup();
-    stopStatic();
-    stopVibrate();
+    stopLineSfx();
+    cancelBgmDuck();
     clearToasts();
     dismissSceneCard();
     dialogueEl.classList.add('hidden');
@@ -2205,7 +2274,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=24';
+    im.src = 'blood-handprint.webp?v=25';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -2228,6 +2297,7 @@
     playSfx: playChoiceSfx,
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
+    get bgm() { return { vol: bgmEl.volume, cur: bgmMuteCur, paused: bgmEl.paused, holders: bgmMuteHolders.size, labels: Array.from(bgmMuteHolders.values()).map((r) => r.label), raf: !!bgmMuteRaf, guard: !!bgmRestoreGuard }; },
     get save() { return save; },
     get queue() { return { qIdx, len: queue.length, phase }; },
     get typing() { return { who: currentWho, pace: currentPace, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
