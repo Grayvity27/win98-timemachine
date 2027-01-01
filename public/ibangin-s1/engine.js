@@ -1207,8 +1207,15 @@
   function setBg(key) {
     const def = STORY.BG[key] || STORY.BG.store;
     const useKey = STORY.BG[key] ? key : 'store';
-    /* 교회 배경은 음소거 루프 영상 레이어 — 촛불·나뭇가지 흔들림이 끊기지 않게 대사·장면 전환에도 유지 */
-    churchBgVideo.classList.toggle('on', useKey === 'church');
+    /* 교회 배경은 음소거 루프 영상 레이어 — 촛불·나뭇가지 흔들림이 끊기지 않게 대사·장면 전환에도 유지.
+       churchDark(촛불 꺼진 성당)로 넘어가면 켜진 촛불 영상은 숨기고 멈춘다(다시 church 로 돌아오면 재생) */
+    const litChurch = useKey === 'church';
+    churchBgVideo.classList.toggle('on', litChurch);
+    if (litChurch) {
+      if (churchBgVideo.paused) { try { const p = churchBgVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    } else if (!churchBgVideo.paused) {
+      try { churchBgVideo.pause(); } catch (e) {}
+    }
     if (stage.dataset.bg === useKey) return;
     const next = bgTop ? $('bgA') : $('bgB');
     const cur = bgTop ? $('bgB') : $('bgA');
@@ -1491,6 +1498,7 @@
     $('bgA').classList.remove('on');
     $('bgB').classList.remove('on');
     churchBgVideo.classList.remove('on');
+    try { churchBgVideo.pause(); } catch (e) {}
     stage.dataset.bg = '';
     stage.dataset.mood = '';
     routeChip.textContent = '';
@@ -1826,6 +1834,15 @@
     opts = opts || {};
     const line = queue[qIdx];
     if (!line) { handleEndOfQueue(); return; }
+    /* 대사 줄에 bg 가 붙어 있으면(예: m6 촛불 꺼짐 → churchDark) 그 줄에 다다른 순간부터 장면 배경을 바꾼다.
+       그 줄 앞으로 되감으면 마지막 bg 지정을 다시 계산해 장면 기본 배경으로 돌아온다 */
+    if (view.scene) {
+      let effectiveBg = view.scene.bg;
+      for (let i = 0; i <= qIdx && i < queue.length; i++) {
+        if (queue[i] && queue[i].bg) effectiveBg = queue[i].bg;
+      }
+      if (effectiveBg && stage.dataset.bg !== effectiveBg) setBg(effectiveBg);
+    }
     /* 영상 씬 도입부 — video.startAt 번째 줄에 이르면 그때부터 영상을 띄운다(그 전 대사는 영상 없이).
        되감기로 그 앞줄로 돌아가면 영상을 걷고 BGM 을 되살린다 */
     const vcfg = view.scene && view.scene.video;
@@ -2325,7 +2342,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=40');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=41');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -3036,7 +3053,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=40';
+    im.src = 'blood-handprint.webp?v=41';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -3058,7 +3075,7 @@
 
   /* 테스트/디버그용 최소 훅 */
   window.__ibangin = {
-    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, cutsceneActive, soundOn, lastSfx, qIdx, queueLen: queue.length }; },
+    get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, cutsceneActive, soundOn, lastSfx, qIdx, queueLen: queue.length, bg: stage.dataset.bg }; },
     playSfx: playChoiceSfx,
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },

@@ -183,6 +183,20 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   55% { transform: translate3d(.6%, .3%, 0) skewX(.4deg); opacity: .8; }
   100% { transform: translate3d(1.5%, -.2%, 0) skewX(.7deg); opacity: .95; }
 }
+.bg-layer[data-bg="churchDark"] .bg-img { filter: brightness(.98) contrast(1.05) saturate(.85); transform: scale(1.02); animation: churchBreath 26s ease-in-out infinite alternate; will-change: transform; }
+/* 촛불 꺼진 성당 — 차가운 달빛이 창에 스치는 정도만 남긴다 */
+.bg-layer[data-bg="churchDark"]::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(24% 9% at 12% 25%, rgba(150, 190, 255, .13), transparent 72%),
+    radial-gradient(26% 8% at 61% 21%, rgba(160, 196, 255, .11), transparent 72%),
+    radial-gradient(24% 9% at 84% 23%, rgba(150, 190, 255, .13), transparent 72%),
+    radial-gradient(22% 8% at 10% 30%, rgba(118, 158, 226, .09), transparent 70%),
+    radial-gradient(24% 8% at 89% 30%, rgba(118, 158, 226, .09), transparent 70%);
+  mix-blend-mode: screen;
+  animation: churchBranchSway 14s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
 .bg-layer[data-bg="moon"] .bg-img { filter: brightness(.5) contrast(1.16) saturate(.55); transform: scale(1.1); }
 .bg-layer[data-bg="dawn"] .bg-img { filter: brightness(.5) contrast(1.02) saturate(.4) sepia(.16) blur(1px); transform: scale(1.09); }
 
@@ -247,6 +261,12 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   48% { opacity: .9; transform: scale(1.022); }
   63% { opacity: .68; transform: scale(1.004); }
   79% { opacity: .84; transform: scale(1.012); }
+}
+/* 촛불 꺼진 성당 — 호박색 촛불 글로우 없이 차가운 창빛과 깊은 어둠만 */
+#stage[data-bg="churchDark"] #moodFx {
+  background:
+    radial-gradient(50% 34% at 50% 40%, rgba(122, 164, 236, .09), transparent 74%),
+    linear-gradient(180deg, rgba(2, 3, 8, .42), transparent 26%, transparent 60%, rgba(1, 2, 6, .68));
 }
 @keyframes candleFlicker {
   0%, 100% { opacity: .82; } 16% { opacity: .96; } 31% { opacity: .72; }
@@ -542,8 +562,11 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
   body.died-on .died-word { animation-duration: .01s; }
   .grain { animation: none; }
   .bg-layer[data-bg="church"] .bg-img,
+  .bg-layer[data-bg="churchDark"] .bg-img,
   #churchBgVideo,
   .bg-layer[data-bg="church"]::before,
+  .bg-layer[data-bg="churchDark"]::before,
+  #stage[data-bg="churchDark"] #moodFx,
   #stage[data-bg="church"] #moodFx,
   #stage[data-bg="church"] #moodFx::before,
   #stage[data-bg="church"] #moodFx::after { animation: none; }

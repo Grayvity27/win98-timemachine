@@ -3,40 +3,41 @@
   const nar = (t) => ({ t });
   const sp = (who, t, extra) => Object.assign({ who, t }, extra || {});
   /* 컷신이 붙은 나레이션 — 이 줄에 다다르면 컷신이 먼저 재생된 뒤 대사가 나온다 */
-  const cut = (t, src) => ({ t, cutscene: src });
+  const cut = (t, src, extra) => Object.assign({ t, cutscene: src }, extra || {});
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=40' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=40' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=40' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=40' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=40' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=40' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=40' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=40' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=40' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=40' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=41' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=41' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=41' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=41' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=41' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=41' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=41' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=41' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=41' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=41' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     sms:      { name: '문자 · 발신 번호 없음', icon: 'sms' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=40' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=41' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=40', 'portraits/heewon.webp?v=40', 'portraits/minjae.webp?v=40',
-    'portraits/park.webp?v=40', 'portraits/choi.webp?v=40', 'portraits/seoyeon.webp?v=40',
-    'portraits/oh.webp?v=40', 'portraits/vampire.webp?v=40', 'portraits/grandma.webp?v=40', 'portraits/child.webp?v=40',
-    'portraits/captain.webp?v=40'
+    'portraits/jinhyo.webp?v=41', 'portraits/heewon.webp?v=41', 'portraits/minjae.webp?v=41',
+    'portraits/park.webp?v=41', 'portraits/choi.webp?v=41', 'portraits/seoyeon.webp?v=41',
+    'portraits/oh.webp?v=41', 'portraits/vampire.webp?v=41', 'portraits/grandma.webp?v=41', 'portraits/child.webp?v=41',
+    'portraits/captain.webp?v=41'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=40' },
-    storeClean: { src: 'store-clean.webp?v=40' },
+    garage: { src: 'garage.webp?v=41' },
+    storeClean: { src: 'store-clean.webp?v=41' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=40' },
+    church: { src: 'church.webp?v=41' },
+    churchDark: { src: 'church-dark.webp?v=41' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -631,6 +632,9 @@
       sp('choi', '…외지 사람이 함부로 들어올 곳이 아닌데. 배는 언제 끊겼냐고 묻는 눈치군요.'),
       sp('jinhyo', '네. 파출소 근무 일지도 보니까 한 달 전에서 멈춰 있던데요.'),
       sp('choi', '…한 달? 한 달쯤 됐나… 아니, 두 달이었나. 아무튼 그쯤 끊겼어. 어차피 섬에 들어오는 배가 없었어.'),
+      sp('jinhyo', '…근데 신부님이나 수녀님은 안 계시네요?'),
+      sp('choi', '여긴 원래 공소예요. 신부님은 한 달에 한 번 육지에서 배 타고 오시는데… 배가 끊긴 뒤로 못 오셨어요.'),
+      nar('공소라면 그럴 만하다. 그래도 십자가 아래 촛불을 켜 둔 사람들 사이에, 성직자의 옷을 입은 사람은 하나도 없다.'),
       nar('최씨의 시선이 효진의 가방에 꽂힌다. 쇠지레가 삐져나와 있다.'),
       sp('choi', '…아저씨, 혹시 선착장 출항 일지 봤습니까? 그거 마을에서 관리하는 거요. 내가 챙겨야 하는데.'),
       sp('seoyeon', '이장님, 지금 그게 중요해요? 아저씨 발이 다 냉랭해지셨네요.'),
@@ -718,7 +722,7 @@
     lines: [
       nar('자정이 지나자 바람 소리도 멎는다.'),
       nar('그리고 천장 나무 대들보 위를 손톱이나 쇠사슬 같은 것이 천천히 긁고 지나가는 소리가 난다. 끼이익… 끼이이익…'),
-      cut('촛불 네 자루가 바람도 없는데 똑같이 옆으로 꺾이더니 일제히 꺼진다.', 'church-candles-out.mp4'),
+      cut('촛불 네 자루가 바람도 없는데 똑같이 옆으로 꺾이더니 일제히 꺼진다.', 'church-candles-out.mp4', { bg: 'churchDark' }),
       nar('어둠 속에서 비명이 터진다.'),
       nar('효진이 떨리는 손으로 손전등을 켠다. 불빛이 비춘 제단 아래 구석에 — 할머니가 처참하게 찢긴 채 쓰러져 있다.'),
       nar('10초 뒤, 고해성사실 커튼 뒤에서 아이의 짧은 비명이 툭 끊긴다.'),
@@ -758,7 +762,7 @@
     id: 'm7',
     place: 'DAY 2 · 01:40 · 성당 창고',
     title: '정비사의 방식',
-    bg: 'church',
+    bg: 'churchDark',
     lines: [
       nar('비명 소리가 사라진 성당은 다시 끔찍하게 조용하다. 효진은 창고 구석에서 부탄가스 캔, 낡은 토치 헤드, 철사, 절연 테이프를 찾아낸다.'),
       nar('기름때 묻은 손이 오랜만에 제 할 일을 찾는다. 효진은 떨리는 손을 다잡고 즉석 가스 토치를 묶어 완성한다.'),
