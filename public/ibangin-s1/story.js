@@ -16,7 +16,7 @@
     vampire: { name: '혈귀', img: 'portraits/vampire.webp' },
     grandma: { name: '할머니', img: 'portraits/grandma.webp' },
     child:   { name: '아이', img: 'portraits/child.webp' },
-    phone:    { name: '동생 (전화)', icon: 'phone' },
+    phone:    { name: '이희원 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
@@ -35,7 +35,7 @@
     garage: { src: '../apocalypse/home-room.jpg' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=5' },
+    church: { src: 'church.webp?v=6' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -82,7 +82,7 @@
       nar('셔터 반쯤 내린 정비소 안. 천장 형광등 하나가 벌레처럼 가늘게 웅웅거린다.'),
       nar('작업대 위엔 절반쯤 불어 터진 컵라면, 유성 매직으로 줄 그은 유압 도면, 그리고 미납 고지서 봉투가 겹쳐 있다.'),
       nar('김진효(46). 아픈 왼쪽 무릎을 한 번 주무르며 믹스커피 종이컵을 든다. 손톱 밑에 기름때가 까맣게 박혀 있다.'),
-      nar('자정이 가까워질 때, 작업대 끝의 휴대전화가 징— 징— 거칠게 떤다. 화면에 뜬 이름은 ‘동생’.'),
+      nar('자정이 가까워질 때, 작업대 끝의 휴대전화가 징— 징— 거칠게 떤다. 화면에 뜬 이름은 ‘이희원’.'),
       sp('jinhyo', '…또 뭐냐. 이 시간에.'),
       nar('이 시간에 전화면 거래처나 아니면 술약속이다.'),
       nar('진효는 한숨을 짧게 쉬며 수화기를 든다.'),
