@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=22' },
+    garage: { src: 'garage.webp?v=23' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=22' },
+    church: { src: 'church.webp?v=23' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -238,7 +238,7 @@
       sp('minjae', '왜 뉴스도 안 뜨죠? 그냥 우리 동네만 이런 거예요?'),
       sp('heewon', '아니. 내 것도 안 터져. 데이터도, 전화도.'),
       sp('minjae', '…어제 알바 오기 전에 엄마한테 전화했어야 했는데.'),
-      nar('편의점 앞 도로 건너편. 누군가 울면서 뛰어가다가 어둠 속에서 넘어지고, 곧 울음소리가 툭 끊긴다.'),
+      nar('셔터 너머 도로 쪽에서 누군가 울며 뛰어가다가 퍽 하고 넘어지는 소리가 들린다. 그리고 울음소리가 툭 끊긴다.'),
       sp('heewon', '…민재 씨. 나 좀 봐요. 일단 여기서 밤만 넘기면 돼.')
     ],
     choice: {

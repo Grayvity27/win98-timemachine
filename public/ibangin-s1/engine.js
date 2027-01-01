@@ -1143,26 +1143,34 @@
   const EXIT_SCENE_AT_MS = 3900;   // 유리가 걷히기 시작하는 ~4.0s에 첫 대사가 뒤에서 시작된다
   let exitTimers = [];
   let titleExitRunning = false;
+  let exitFromEnding = false;   // 엔딩 요약 화면(#endingOverlay)에서 다음 루트로 들어가는 중인지
   let pendingRouteStart = null;
 
   function clearExitTimers() { exitTimers.forEach(clearTimeout); exitTimers = []; }
   function hideTitleExitOverlay() {
     titleExit.classList.add('hidden');
-    titleExit.classList.remove('dissolve');
+    titleExit.classList.remove('dissolve', 'over-ending');
     /* display:none(.hidden)을 쓰지 않는다 — 미리 마운트된 <img> GPU 텍스처를 그대로 유지 */
     exitHands.forEach((img) => { img.classList.remove('stamped'); });
     appEl.classList.remove('exit-shake');
+  }
+  function stopEndingExitFade() {
+    endingOverlay.classList.remove('exiting');
+    endingOverlay.style.opacity = '';
   }
   function cancelTitleExit() {
     clearExitTimers();
     hideTitleExitOverlay();
     titleView.classList.remove('exiting');
     titleView.style.opacity = '';
+    stopEndingExitFade();
     pendingRouteStart = null;
     titleExitRunning = false;
+    exitFromEnding = false;
   }
-  /* 이전 장면의 잔상이 타이틀 페이드 뒤로 비치지 않도록 플레이 화면을 비운다 */
-  function blankPlayStage() {
+  /* 이전 장면의 잔상이 전환 페이드 뒤로 비치지 않도록 플레이 화면을 비운다.
+     엔딩 요약 화면에서 출발할 때는 그 화면이 손자국 아래에서 천천히 사라져야 하므로 남겨 둔다. */
+  function blankPlayStage(keepEndingOverlay) {
     stopTimer();
     abortCutscene();
     stopVideo(false);
@@ -1177,8 +1185,10 @@
     closeClue();
     document.body.classList.remove('died-on');
     dialogueEl.classList.add('hidden');
-    endingOverlay.classList.add('hidden');
-    endingOverlay.innerHTML = '';
+    if (!keepEndingOverlay) {
+      endingOverlay.classList.add('hidden');
+      endingOverlay.innerHTML = '';
+    }
     $('bgA').classList.remove('on');
     $('bgB').classList.remove('on');
     churchBgVideo.classList.remove('on');
@@ -1186,15 +1196,24 @@
     stage.dataset.mood = '';
     routeChip.textContent = '';
   }
-  function runTitleExit() {
+  function runTitleExit(fromEnding) {
     clearExitTimers();
     hideTitleExitOverlay();
-    blankPlayStage();
+    blankPlayStage(!!fromEnding);
     titleExitRunning = true;
-    titleView.classList.remove('hidden');
-    void titleView.offsetWidth;               // 애니메이션을 매번 처음부터
-    titleView.classList.add('exiting');
+    exitFromEnding = !!fromEnding;
+    if (fromEnding) {
+      /* 엔딩 요약 화면이 타이틀처럼 4.9초 동안 천천히 사라진다 */
+      endingOverlay.classList.remove('exiting');
+      void endingOverlay.offsetWidth;         // 애니메이션을 매번 처음부터
+      endingOverlay.classList.add('exiting');
+    } else {
+      titleView.classList.remove('hidden');
+      void titleView.offsetWidth;             // 애니메이션을 매번 처음부터
+      titleView.classList.add('exiting');
+    }
     titleExit.classList.remove('hidden');
+    if (fromEnding) titleExit.classList.add('over-ending');
     exitHands.forEach((img, i) => {
       const c = EXIT_HAND_CFG[i];
       img.classList.remove('stamped');
@@ -1220,20 +1239,29 @@
     });
     exitTimers.push(setTimeout(() => { titleExit.classList.add('dissolve'); }, EXIT_DISSOLVE_AT_MS));
     exitTimers.push(setTimeout(() => {
-      titleView.classList.add('hidden');
-      titleView.classList.remove('exiting');
-      try { titleVideo.pause(); } catch (e) {}
+      if (exitFromEnding) {
+        endingOverlay.classList.add('hidden');
+        endingOverlay.innerHTML = '';
+        stopEndingExitFade();
+      } else {
+        titleView.classList.add('hidden');
+        titleView.classList.remove('exiting');
+        try { titleVideo.pause(); } catch (e) {}
+      }
     }, EXIT_TITLE_FADE_MS));
     exitTimers.push(setTimeout(() => {
       hideTitleExitOverlay();
       titleExitRunning = false;
+      exitFromEnding = false;
       exitTimers = [];
     }, EXIT_DISSOLVE_AT_MS + EXIT_DISSOLVE_MS + 60));
   }
 
   function enterPlayView() {
-    endingOverlay.classList.add('hidden');
-    endingOverlay.innerHTML = '';
+    if (!exitFromEnding) {
+      endingOverlay.classList.add('hidden');
+      endingOverlay.innerHTML = '';
+    }
     clearToasts();
     closeClue();
     playView.classList.remove('hidden');
@@ -1277,10 +1305,13 @@
   function startRoute(routeKey, opts) {
     opts = opts || {};
     ensureAudio();
-    if (view.screen === 'title') {
-      // 타이틀 → 게임 진입일 때만 손자국 연출. 타이틀이 서서히 사라지고,
+    if (titleExitRunning) return;              // 전환 중 중복 진입 방지
+    const endingOpen = mode === 'ending' && !endingOverlay.classList.contains('hidden');
+    const fromEnding = view.screen !== 'title' && endingOpen;
+    if (view.screen === 'title' || fromEnding) {
+      // 타이틀·엔딩 요약 화면 → 새 루트 진입: 빨간 손자국이 천천히 내려앉으며 화면이 서서히 사라지고,
       // 손자국이 걷히기 시작하는 순간에 장면과 첫 대사가 시작된다.
-      runTitleExit();
+      runTitleExit(fromEnding);
       enterPlayView();
       pendingRouteStart = function () { pendingRouteStart = null; launchRoute(routeKey, opts); };
       exitTimers.push(setTimeout(function () {
@@ -1331,8 +1362,10 @@
     clearToasts();
     hideChoicePanel();
     document.body.classList.remove('died-on');
-    endingOverlay.classList.add('hidden');
-    endingOverlay.innerHTML = '';
+    if (!exitFromEnding) {
+      endingOverlay.classList.add('hidden');
+      endingOverlay.innerHTML = '';
+    }
 
     const route = STORY.routes[routeKey];
     const scene = route.scenes[sceneIdx];
@@ -1888,7 +1921,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=22');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=23');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2076,10 +2109,11 @@
   endingOverlay.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-end-action]');
     if (!btn) return;
+    if (titleExitRunning) return;
     const a = btn.dataset.endAction;
-    endingOverlay.classList.add('hidden');
-    endingOverlay.innerHTML = '';
     if (a === 'hub') {
+      endingOverlay.classList.add('hidden');
+      endingOverlay.innerHTML = '';
       showTitle();
     } else if (a === 'route') {
       startRoute(btn.dataset.route || 'seoul');
@@ -2171,7 +2205,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=22';
+    im.src = 'blood-handprint.webp?v=23';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 

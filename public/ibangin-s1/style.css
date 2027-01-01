@@ -629,6 +629,13 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
   will-change: opacity;
   animation: titleExitFade 4.9s ease-in-out forwards;
 }
+/* 엔딩 요약 화면에서 다음 루트로 들어갈 때도 타이틀처럼 4.9초 동안 천천히 사라진다 (opacity만 — GPU-safe) */
+#endingOverlay.exiting {
+  z-index: 78;
+  pointer-events: none;
+  will-change: opacity;
+  animation: titleExitFade 4.9s ease-in-out forwards;
+}
 @keyframes titleExitFade {
   0% { opacity: 1; }
   100% { opacity: 0; }
@@ -646,6 +653,7 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
   opacity: 0;
   transition: opacity 1.8s ease-in-out;
 }
+#titleExit.over-ending { z-index: 220; }
 #titleExitGlass {
   position: absolute; inset: 0; pointer-events: none;
   background:
