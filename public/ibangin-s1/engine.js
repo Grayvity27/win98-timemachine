@@ -1025,8 +1025,8 @@
 
     /* 진행 배지 */
     const b = [];
-    b.push(`<span class="badge ${seoul.done ? 'green' : ''}">${seoul.done ? '이희원 완료' : (seoul.step != null ? '이희원 진행 중' : '이희원')}</span>`);
-    b.push(`<span class="badge ${mujindo.done ? 'green' : ''}">${mujindo.done ? '김진효 완료' : (mujindo.step != null ? '김진효 진행 중' : '김진효')}</span>`);
+    b.push(`<span class="badge ${seoul.done ? 'green' : ''}">${seoul.done ? '이원희 완료' : (seoul.step != null ? '이원희 진행 중' : '이원희')}</span>`);
+    b.push(`<span class="badge ${mujindo.done ? 'green' : ''}">${mujindo.done ? '김효진 완료' : (mujindo.step != null ? '김효진 진행 중' : '김효진')}</span>`);
     b.push(`<span class="badge ${unlocked ? 'on' : ''}">${unlocked ? '최종 결말 해금' : '최종 결말 잠김'}</span>`);
     if (save.finaleDone.A || save.finaleDone.B) {
       const doneB = ['A', 'B'].filter((x) => save.finaleDone[x]);
@@ -1059,14 +1059,14 @@
     /* 루트 카드 */
     const lockNote = save.prologueDone ? '' : ' · 프롤로그 먼저';
     const seoulStatus = seoul.done
-      ? '<span class="rc-status done">✓ 이희원 완료</span>'
+      ? '<span class="rc-status done">✓ 이원희 완료</span>'
       : (seoul.step != null
         ? `<span class="rc-status prog">진행 중 · ${esc(sceneLabel('seoul', seoul.step))}</span>`
         : `<span class="rc-status">시작 전${lockNote}</span>`);
     const seoulGo = seoul.done ? '다시 보기 ▸' : (seoul.step != null ? '계속하기 ▸' : '시작하기 ▸');
 
     const mujStatus = mujindo.done
-      ? `<span class="rc-status done">✓ 김진효 완료${branches.length ? ' · 분기 ' + branches.join('/') : ''}</span>`
+      ? `<span class="rc-status done">✓ 김효진 완료${branches.length ? ' · 분기 ' + branches.join('/') : ''}</span>`
       : (mujindo.step != null
         ? `<span class="rc-status prog">진행 중 · ${esc(sceneLabel('mujindo', mujindo.step))}</span>`
         : `<span class="rc-status">시작 전${lockNote}</span>`);
@@ -1109,7 +1109,7 @@
         <div class="rc-grad"></div>
         <div class="rc-body">
           <div class="rc-kicker">ROUTE 1 · SEOUL · 00:08</div>
-          <div class="rc-title">서울 편의점 — 이희원</div>
+          <div class="rc-title">서울 편의점 — 이원희</div>
           <div class="rc-sub">07번 버스가 오지 않는 새벽. 마감 알바 민재와 24시 편의점에 갇힌다.</div>
           <div class="rc-row">${seoulStatus}<span class="rc-go">${seoulGo}</span></div>
         </div>
@@ -1119,7 +1119,7 @@
         <div class="rc-grad"></div>
         <div class="rc-body">
           <div class="rc-kicker">ROUTE 2 · MUJINDO · 18:40</div>
-          <div class="rc-title">무진도 — 김진효</div>
+          <div class="rc-title">무진도 — 김효진</div>
           <div class="rc-sub">끊긴 전화를 쫓아 온 섬. 성당에 모인 일곱 사람, 그림자 없는 건물.</div>
           <div class="rc-row">${mujStatus}<span class="rc-go">${mujGo}</span></div>
         </div>
@@ -1921,7 +1921,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=23');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=24');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2035,8 +2035,8 @@
     let rows = '';
     if (isPrologue) {
       /* 프롤로그 완료 화면 — 각 줄을 바로 눌러 루트/최종 결말로 진입 */
-      rows += `<button type="button" class="end-prog-row ep-link ${seoul.done ? 'ok' : ''}" data-end-action="route" data-route="seoul" aria-label="루트 1 · 서울 편의점 — 이희원 시작"><span class="ep-l">루트 1 · 서울 편의점 — 이희원</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span>${chev}</button>`;
-      rows += `<button type="button" class="end-prog-row ep-link ${mujindo.done ? 'ok' : ''}" data-end-action="route" data-route="mujindo" aria-label="루트 2 · 무진도 — 김진효 시작"><span class="ep-l">루트 2 · 무진도 — 김진효${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span>${chev}</button>`;
+      rows += `<button type="button" class="end-prog-row ep-link ${seoul.done ? 'ok' : ''}" data-end-action="route" data-route="seoul" aria-label="루트 1 · 서울 편의점 — 이원희 시작"><span class="ep-l">루트 1 · 서울 편의점 — 이원희</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span>${chev}</button>`;
+      rows += `<button type="button" class="end-prog-row ep-link ${mujindo.done ? 'ok' : ''}" data-end-action="route" data-route="mujindo" aria-label="루트 2 · 무진도 — 김효진 시작"><span class="ep-l">루트 2 · 무진도 — 김효진${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span>${chev}</button>`;
       if (unlocked) {
         const fbr = save.branch || branches[0] || 'A';
         rows += `<button type="button" class="end-prog-row ep-link unlock" data-end-action="finale" data-branch="${fbr}" aria-label="최종 결말 PART 3 시작"><span class="ep-l">최종 결말 해금</span><span class="ep-r">PART 3 OPEN</span>${chev}</button>`;
@@ -2044,8 +2044,8 @@
         rows += `<div class="end-prog-row ep-locked" aria-disabled="true"><span class="ep-l">최종 결말</span><span class="ep-r">🔒 루트 1·2 완료 시 해금</span></div>`;
       }
     } else {
-      rows += `<div class="end-prog-row ${seoul.done ? 'ok' : ''}"><span>루트 1 · 서울 편의점 — 이희원</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span></div>`;
-      rows += `<div class="end-prog-row ${mujindo.done ? 'ok' : ''}"><span>루트 2 · 무진도 — 김진효${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span></div>`;
+      rows += `<div class="end-prog-row ${seoul.done ? 'ok' : ''}"><span>루트 1 · 서울 편의점 — 이원희</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span></div>`;
+      rows += `<div class="end-prog-row ${mujindo.done ? 'ok' : ''}"><span>루트 2 · 무진도 — 김효진${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span></div>`;
       if (unlocked) {
         const earned = ['A', 'B'].filter((x) => save.finaleDone[x]);
         const label = ending.route === 'finale' ? ('✓ 최종 결말 ' + ending.branch + (earned.length > 1 ? ' · 엔딩 ' + earned.join('·') : '')) : 'PART 3 OPEN';
@@ -2068,7 +2068,7 @@
       hint = `<div class="rc-finale-note">이제 두 개의 밤 중 하나를 고를 수 있습니다.<br>두 루트를 모두 완료하면 PART 3 · 최종 결말이 해금됩니다.</div>`;
     } else if (ending.route === 'seoul') {
       if (!mujindo.done) {
-        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="mujindo">다음 루트 — 무진도: 김진효 ▸</button>`;
+        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="mujindo">다음 루트 — 무진도: 김효진 ▸</button>`;
         btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 돌아가기</button>`;
         hint = `<div class="rc-finale-note">무진도 루트를 완료하면 최종 결말이 해금됩니다.</div>`;
       } else {
@@ -2078,7 +2078,7 @@
       }
     } else if (ending.route === 'mujindo') {
       if (!seoul.done) {
-        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="seoul">다음 루트 — 서울 편의점: 이희원 ▸</button>`;
+        btns += `<button type="button" class="btn-primary" data-end-action="route" data-route="seoul">다음 루트 — 서울 편의점: 이원희 ▸</button>`;
         btns += `<button type="button" class="btn-ghost" data-end-action="hub">허브로 돌아가기</button>`;
         hint = `<div class="rc-finale-note">서울 편의점 루트를 완료하면 최종 결말이 해금됩니다.</div>`;
       } else {
@@ -2205,7 +2205,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=23';
+    im.src = 'blood-handprint.webp?v=24';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
