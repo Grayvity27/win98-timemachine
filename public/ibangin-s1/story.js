@@ -6,37 +6,37 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=35' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=35' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=35' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=35' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=35' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=35' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=35' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=35' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=35' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=35' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=36' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=36' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=36' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=36' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=36' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=36' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=36' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=36' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=36' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=36' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=35' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=36' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=35', 'portraits/heewon.webp?v=35', 'portraits/minjae.webp?v=35',
-    'portraits/park.webp?v=35', 'portraits/choi.webp?v=35', 'portraits/seoyeon.webp?v=35',
-    'portraits/oh.webp?v=35', 'portraits/vampire.webp?v=35', 'portraits/grandma.webp?v=35', 'portraits/child.webp?v=35',
-    'portraits/captain.webp?v=35'
+    'portraits/jinhyo.webp?v=36', 'portraits/heewon.webp?v=36', 'portraits/minjae.webp?v=36',
+    'portraits/park.webp?v=36', 'portraits/choi.webp?v=36', 'portraits/seoyeon.webp?v=36',
+    'portraits/oh.webp?v=36', 'portraits/vampire.webp?v=36', 'portraits/grandma.webp?v=36', 'portraits/child.webp?v=36',
+    'portraits/captain.webp?v=36'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=35' },
-    storeClean: { src: 'store-clean.webp?v=35' },
+    garage: { src: 'garage.webp?v=36' },
+    storeClean: { src: 'store-clean.webp?v=36' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=35' },
+    church: { src: 'church.webp?v=36' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -55,7 +55,7 @@
     clue_mimic:       { label: '목소리 흉내', desc: '문 밖의 목소리가 민재의 억양을 그대로 되물었다.' },
     clue_flash:       { label: '구급상자 · 플래시', desc: '뒷문으로 뛰쳐나오며 챙겼다. 강력 플래시가 눈을 태웠다.' },
     clue_032:         { label: '서해 지역번호 032', desc: '공중전화 부스 유리 안쪽, 누군가 손톱으로 긁어 놓은 032-로 시작하는 오래된 섬 지역번호. 옆엔 “무진도 여객선 터미널” 스티커가 반쯤 불어 있었다.' },
-    clue_crowbar:     { label: '쇠지레', desc: '선착장 사무실에 세워져 있던 녹슨 쇠지레. 무진도에서 효진의 무기가 된다.' },
+    clue_crowbar:     { label: '쇠지레', desc: '파출소 문 뒤 구석에 세워져 있던 녹슨 쇠지레. 무진도에서 효진의 무기가 된다.' },
     clue_baton:       { label: '경찰 진압봉', desc: '파출소 당직 서랍에서 찾아낸 묵직한 강철 삼단봉. 무기 보관함은 잠겨 있어 열지 못했다.' },
     clue_ledger:      { label: '한 달 전 멈춘 출항 일지', desc: '선착장 사무실의 출항 일지가 딱 한 달 전 날짜에서 멈춰 있다.' },
     clue_two_lights:  { label: '불 켜진 두 곳', desc: '언덕 위 성당의 노란 빛, 마을 초입 파출소의 파란 형광등.' },
@@ -466,23 +466,27 @@
       prompt: '멈춘 항구. 어디부터 볼까.',
       options: [
         {
-          t: '선착장 컨테이너 사무실을 먼저 열어 본다.', clue: 'clue_crowbar',
+          t: '선착장에 있는 작은 파출소가 보여 먼저 들어가 본다.',
           res: [
-            nar('문이 안쪽에서 잠겨 있지 않다. 책상 위 출항 일지가 딱 한 달 전 날짜에서 멈춰 있다.'),
-            nar('그 옆에 붉은 녹이 슨 쇠지레가 세워져 있다. 손에 쥐어 본다. 묵직하다.'),
-            sp('jinhyo', '…한 달 전에 뭐가 있었던 거야.')
+            nar('방파제 안쪽, 낡은 어선들 옆에 작은 파출소 한 채가 붙어 있다. 유리문 안쪽으로 파란 형광등 불빛이 희미하게 샌다.'),
+            nar('효진은 미닫이문 앞으로 발걸음을 옮긴다.'),
+            sp('jinhyo', '…이런 데 파출소가 있었네. 사람이 있나.')
           ]
         },
         {
           t: '비 냄새가 심해지기 전에 마을 안쪽으로 들어간다.',
-          res: [ nar('어둠이 깔리기 직전, 마을 어귀까지 도착한다. 집집마다 불이 꺼져 있다.') ]
+          res: [
+            nar('어둠이 깔리기 직전, 마을 어귀까지 도착한다. 집집마다 불이 꺼져 있다.'),
+            nar('그런데 선착장 쪽 낡은 파출소 한 곳만 파란 형광등이 켜져 있다. 효진은 발길을 돌려 그 문 앞으로 간다.')
+          ]
         },
         {
           t: '선착장 끝 방파제에서 마을 전체 불빛을 훑어본다.', clue: 'clue_two_lights',
           interactiveFlashlight: true,
           res: [
             nar('마을 집들은 전부 깜깜하다. 그런데 저 위쪽 언덕 성당에서 노란 빛 하나, 마을 초입 파출소에서 파란 형광등 빛이 희미하게 샌다.'),
-            sp('jinhyo', '사람이 있긴 있네.')
+            sp('jinhyo', '사람이 있긴 있네.'),
+            nar('방파제를 내려와 파란 불빛이 새는 파출소 문 앞으로 간다.')
           ]
         }
       ]
@@ -506,7 +510,7 @@
       ]
     },
     lines: [
-      nar('빗줄기가 굵어지기 전, 선착장 바로 옆 낡은 파출소가 눈에 들어온다. 비바람에 빛바랜 간판엔 ‘무진도 파출소’. 파란 형광등이 지지직, 두어 번 깜빡인다.'),
+      nar('빗줄기가 굵어지기 전, 낡은 파출소 문 앞. 비바람에 빛바랜 간판엔 ‘무진도 파출소’. 파란 형광등이 지지직, 두어 번 깜빡인다.'),
       nar('효진은 삐걱거리는 미닫이문을 밀고 안으로 들어서며 안쪽을 향해 말을 건다.'),
       sp('jinhyo', '계십니까?'),
       nar('대답이 없다. 당직 책상은 비어 있고, 먼지 쌓인 근무 일지엔 한 달 전 날짜에서 멈춘 글씨뿐이다. 벽의 낡은 달력도 한 달 전에서 뜯기지 않았다.'),
@@ -545,7 +549,8 @@
     },
     outro: [
       nar('효진은 벽에 걸린 철제 무기 보관함을 잡아당겨 본다. 잠겨 있다. 손잡이만 덜컹거리고 꿈쩍도 않는다.'),
-      nar('대신 잠기지 않은 당직 락커와 책상 서랍을 뒤진다. 수갑, 호각, 마른 수건… 그리고 서랍 깊숙한 곳에서 묵직한 강철 진압봉이 굴러 나온다.'),
+      { t: '대신 문 뒤 구석에 세워져 있던 녹슨 쇠지레를 집어 든다. 묵직하다. 작업 가방에 꽂아 넣는다.', clue: 'clue_crowbar' },
+      nar('잠기지 않은 당직 락커와 책상 서랍도 뒤진다. 수갑, 호각, 마른 수건… 그리고 서랍 깊숙한 곳에서 묵직한 강철 진압봉이 굴러 나온다.'),
       { t: '삼단을 뽑아 늘여 보자 철컥— 소리가 파출소 안에 크게 울린다. 효진은 진압봉을 작업 가방 옆주머니에 밀어 넣는다.', clue: 'clue_baton' },
       nar('한 달 넘게 버려진 파출소다. 그런데 진압봉 손잡이만 먼지 한 톨 없이 반짝인다.'),
       sp('jinhyo', '(한 번 휘둘러 보며) …이거 하나는 쓸 만하네.')
@@ -608,7 +613,7 @@
       nar('바닷바람에 탄 얼굴, 충혈된 눈. 뱃사공 오씨다. 사람들이 슬쩍 시선을 피한다.'),
       nar('벽 쪽에 앉은 60대 중반의 남자가 낮게 입을 연다. 반백의 짧은 머리, 남색 바람막이를 입은 이장 최씨다.'),
       sp('choi', '…외지 사람이 함부로 들어올 곳이 아닌데. 배는 언제 끊겼냐고 묻는 눈치군요.'),
-      sp('jinhyo', '네. 선착장 출항 일지도 보니까 한 달 전에서 멈춰 있던데요.'),
+      sp('jinhyo', '네. 파출소 근무 일지도 보니까 한 달 전에서 멈춰 있던데요.'),
       sp('choi', '…한 달? 한 달쯤 됐나… 아니, 두 달이었나. 아무튼 그쯤 끊겼어. 어차피 섬에 들어오는 배가 없었어.'),
       nar('최씨의 시선이 효진의 가방에 꽂힌다. 쇠지레가 삐져나와 있다.'),
       sp('choi', '…아저씨, 혹시 선착장 출항 일지 봤습니까? 그거 마을에서 관리하는 거요. 내가 챙겨야 하는데.'),
