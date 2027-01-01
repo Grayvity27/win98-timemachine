@@ -652,6 +652,82 @@
     duckBgm(toneEnd + 0.12, 0.05);   /* ~5.6초 — BGM 0.22 → 0.05로 살짝만 낮췄다가 천천히 복귀 */
   }
 
+  /* 대사 줄 특수음 · 휴대전화 진동 — 작업대 위 철판에 놓인 폰이 두 번(0.42s 진동 · 0.35s 정지 · 0.42s 진동) 거칠게 떤다.
+     모터 윙윙(118Hz 사각 + 59Hz 서브 + 236Hz 금속성 떨림)을 Web Audio로 합성하고,
+     지원 기기(Android 등)에서는 실제 하드웨어 진동도 함께 울린다(iOS Safari는 OS 정책상 navigator.vibrate를 무시). */
+  let buzzTimer = 0;
+  const BUZZ_PULSES = [[0, 0.42], [0.77, 0.42]];
+  const BUZZ_TOTAL_MS = 1190;
+  function stopVibrate() {
+    if (buzzTimer) { clearTimeout(buzzTimer); buzzTimer = 0; }
+    try { appEl.classList.remove('buzz-shake'); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  }
+  function sfxVibrate() {
+    ensureAudio();
+    if (!soundOn) return;
+    /* 화면 미세 떨림 — 두 박자에 딱 맞춘 CSS 애니메이션(translate3d만 사용) */
+    try {
+      stopVibrate();
+      void appEl.offsetWidth;
+      appEl.classList.add('buzz-shake');
+      buzzTimer = setTimeout(() => { buzzTimer = 0; appEl.classList.remove('buzz-shake'); }, BUZZ_TOTAL_MS + 40);
+    } catch (e) {}
+    /* 실제 기기 진동 (Android 등 지원 브라우저) */
+    try { if (navigator.vibrate) navigator.vibrate([420, 350, 420]); } catch (e) {}
+    if (!actx) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.5);
+      const setEnv = (g, a0, dur, peak) => {
+        const atk = 0.03, rel = 0.075;
+        g.gain.setValueAtTime(0.0001, a0);
+        g.gain.linearRampToValueAtTime(peak, a0 + atk);
+        g.gain.setValueAtTime(peak, a0 + dur - rel);
+        g.gain.exponentialRampToValueAtTime(0.0001, a0 + dur);
+      };
+      BUZZ_PULSES.forEach(([off, dur]) => {
+        const a0 = t + off;
+        const aEnd = a0 + dur;
+        /* 1) 진동 모터 본체 — 낮게 윙— 우는 사각파(118Hz). 모터가 붙는 첫 50ms엔 피치가 살짝 올라간다 */
+        const o1 = actx.createOscillator(), g1 = actx.createGain(), lp = actx.createBiquadFilter();
+        o1.type = 'square';
+        o1.frequency.setValueAtTime(114, a0);
+        o1.frequency.linearRampToValueAtTime(119.5, a0 + 0.05);
+        o1.frequency.linearRampToValueAtTime(117.6, aEnd);
+        lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = 0.8;
+        setEnv(g1, a0, dur, 0.5);
+        o1.connect(lp); lp.connect(g1); g1.connect(master);
+        o1.start(a0); o1.stop(aEnd + 0.05);
+
+        /* 2) 59Hz 서브 — 철판 작업대가 함께 우는 낮은 몸통 */
+        const o2 = actx.createOscillator(), g2 = actx.createGain();
+        o2.type = 'sine';
+        o2.frequency.setValueAtTime(59, a0);
+        o2.frequency.linearRampToValueAtTime(58.2, aEnd);
+        setEnv(g2, a0, dur, 0.55);
+        o2.connect(g2); g2.connect(master);
+        o2.start(a0); o2.stop(aEnd + 0.05);
+
+        /* 3) 236Hz 금속성 떨림 — 폰 껍데기·나사가 철판에 부딪히는 거친 질감. 좁은 밴드패스 + 빠른 요동으로 살짝만 */
+        const o3 = actx.createOscillator(), g3 = actx.createGain(), bp = actx.createBiquadFilter();
+        const am = actx.createGain();
+        o3.type = 'sawtooth';
+        o3.frequency.setValueAtTime(236, a0);
+        o3.frequency.linearRampToValueAtTime(234, aEnd);
+        bp.type = 'bandpass'; bp.frequency.value = 780; bp.Q.value = 1.3;
+        am.gain.setValueAtTime(0.0001, a0);
+        const steps = Math.round(dur / 0.023);
+        for (let i = 0; i < steps; i++) {
+          const at = a0 + i * (dur / steps);
+          am.gain.setValueAtTime(0.45 + Math.random() * 0.55, at);
+        }
+        setEnv(g3, a0, dur, 0.34);
+        o3.connect(bp); bp.connect(am); am.connect(g3); g3.connect(master);
+        o3.start(a0); o3.stop(aEnd + 0.05);
+      });
+    } catch (e) {}
+  }
   /* 대사 줄 특수음 · 숨죽이기 — 들이마심(0.65s) → 숨 참기 1.1s(심장 두 번 쿵, 쿵) → 떨리는 내쉼(1.25s)
      나는 동안 BGM을 거의 꺼질 만큼 낮췄다가 천천히 되돌린다. */
   function sfxHoldbreath() {
@@ -792,6 +868,7 @@
     else if (name === 'holdbreath') sfxHoldbreath();
     else if (name === 'gasp') sfxGasp();
     else if (name === 'voicemail') sfxVoicemail();
+    else if (name === 'vibrate') sfxVibrate();
   }
 
   function updateSoundBtns() {
@@ -820,6 +897,7 @@
       stopVoicemail();
       stopHangup();
       stopStatic();
+      stopVibrate();
       if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
     }
   }
@@ -1092,6 +1170,7 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1175,6 +1254,7 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     closeClue();
     dismissSceneCard();
     endingOverlay.classList.add('hidden');
@@ -1246,6 +1326,7 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1488,6 +1569,7 @@
       stopVoicemail();
       stopHangup();
       stopStatic();
+      stopVibrate();
       mode = 'lines';
       qIdx = queue.length - 1;
       renderLine({ instant: true, silentSfx: true });
@@ -1500,6 +1582,7 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     qIdx--;
     renderLine({ instant: true, silentSfx: true });
   }
@@ -1556,6 +1639,7 @@
     mode = 'choice';
     stopHangup();                    /* 선택지로 넘어가면 종료음·덕킹은 정리 */
     stopStatic();
+    stopVibrate();
     dialogueEl.classList.add('hidden');
     choicePanel.classList.remove('hidden');
     const ch = scene.choice;
@@ -1683,6 +1767,7 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     document.body.classList.add('died-on');
   }
   function retryScene() {
@@ -1798,11 +1883,12 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     try { cutsceneVideo.pause(); } catch (e) {}
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=16');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=17');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1875,6 +1961,7 @@
     stopVoicemail();
     stopHangup();
     stopStatic();
+    stopVibrate();
     clearToasts();
     dismissSceneCard();
     dialogueEl.classList.add('hidden');
@@ -2084,7 +2171,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=16';
+    im.src = 'blood-handprint.webp?v=17';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 

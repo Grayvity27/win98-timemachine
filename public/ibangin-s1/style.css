@@ -795,6 +795,34 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
   100% { transform: translate(0, 0); }
 }
 
+/* 휴대전화 진동 — 작업대 위에서 두 번(0.42s 진동 · 0.35s 정지 · 0.42s 진동) 아주 미세하게 떨린다.
+   GPU 안전: translate3d만 사용, filter/blur 없음 */
+#app.buzz-shake { animation: screenBuzz 1.19s linear; will-change: transform; }
+@keyframes screenBuzz {
+  0%     { transform: translate3d(0, 0, 0); }
+  3.53%  { transform: translate3d(-.9px, .6px, 0); }
+  7.06%  { transform: translate3d(.8px, -.7px, 0); }
+  10.59% { transform: translate3d(-.7px, -.5px, 0); }
+  14.12% { transform: translate3d(.9px, .8px, 0); }
+  17.65% { transform: translate3d(-.8px, .5px, 0); }
+  21.18% { transform: translate3d(.7px, -.8px, 0); }
+  24.71% { transform: translate3d(-.9px, -.6px, 0); }
+  28.24% { transform: translate3d(.8px, .7px, 0); }
+  31.77% { transform: translate3d(-.6px, .4px, 0); }
+  35.29% { transform: translate3d(0, 0, 0); }
+  64.71% { transform: translate3d(0, 0, 0); }
+  68.24% { transform: translate3d(.9px, -.6px, 0); }
+  71.77% { transform: translate3d(-.8px, .7px, 0); }
+  75.29% { transform: translate3d(.7px, .5px, 0); }
+  78.82% { transform: translate3d(-.9px, -.8px, 0); }
+  82.35% { transform: translate3d(.8px, -.5px, 0); }
+  85.88% { transform: translate3d(-.7px, .8px, 0); }
+  89.41% { transform: translate3d(.9px, .6px, 0); }
+  92.94% { transform: translate3d(-.8px, -.7px, 0); }
+  96.47% { transform: translate3d(.6px, -.4px, 0); }
+  100%   { transform: translate3d(0, 0, 0); }
+}
+
 /* ================= 작은 화면 보정 ================= */
 @media (max-height: 700px) {
   #dlgCard { min-height: 112px; padding: 11px 12px 14px; }

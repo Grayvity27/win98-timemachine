@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=16' },
+    garage: { src: 'garage.webp?v=17' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=16' },
+    church: { src: 'church.webp?v=17' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -82,8 +82,8 @@
       nar('셔터 반쯤 내린 정비소 안. 천장 형광등 하나가 벌레처럼 가늘게 웅웅거린다.'),
       nar('작업대 위엔 절반쯤 불어 터진 컵라면, 유성 매직으로 줄 그은 유압 도면, 그리고 미납 고지서 봉투가 겹쳐 있다.'),
       nar('김진효(46). 아픈 왼쪽 무릎을 한 번 주무르며 믹스커피 종이컵을 든다. 손톱 밑에 기름때가 까맣게 박혀 있다.'),
-      nar('자정이 가까워질 때, 작업대 끝의 휴대전화가 징— 징— 거칠게 떤다. 화면에 뜬 이름은 ‘이희원’.'),
-      sp('jinhyo', '…또 뭐냐. 이 시간에.'),
+      { t: '자정이 가까워질 때, 작업대 끝의 휴대전화가 징— 징— 거칠게 떤다. 화면에 뜬 이름은 ‘이희원’.', sfx: 'vibrate' },
+      sp('jinhyo', '(한참을 바라보며) …이 시간에?', { pace: 'tense' }),
       nar('이 시간에 전화면 거래처나 아니면 술약속이다.'),
       nar('진효는 한숨을 짧게 쉬며 수화기를 든다.'),
       nar('연결되자마자 쏟아지는 건 목소리가 아니라 — 젖은 비닐을 긁는 듯한 비바람 소리와 거친 숨소리다.'),
