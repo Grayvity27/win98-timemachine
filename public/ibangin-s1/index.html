@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#04050a">
 <title>이방인 시즌 1 — 두 개의 밤, 하나의 전화</title>
 <meta name="description" content="《이방인》 시즌 1 — 서울 편의점의 이희원, 무진도의 김진효. 두 개의 밤을 넘기면 최종 결말이 열린다.">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="preload" as="image" href="blood-handprint.webp?v=13" type="image/webp">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -43,7 +44,7 @@
     <div id="stage" data-bg="" data-mood="">
       <div class="bg-layer" id="bgA"><img class="bg-img" alt="" draggable="false"></div>
       <div class="bg-layer" id="bgB"><img class="bg-img" alt="" draggable="false"></div>
-      <video id="churchBgVideo" class="bg-layer church-video" muted loop playsinline autoplay preload="auto" poster="church.webp?v=12" src="church-ambient.mp4?v=12" disablepictureinpicture tabindex="-1"></video>
+      <video id="churchBgVideo" class="bg-layer church-video" muted loop playsinline autoplay preload="auto" poster="church.webp?v=13" src="church-ambient.mp4?v=13" disablepictureinpicture tabindex="-1"></video>
       <div id="moodFx"></div>
       <div class="vignette"></div>
       <div class="grain"></div>
@@ -155,16 +156,16 @@
   <!-- ===================== 타이틀 → 게임 전환: 창문 밖 피묻은 손자국 ===================== -->
   <div id="titleExit" class="hidden" aria-hidden="true">
     <div id="titleExitGlass"></div>
-    <img class="exit-hand" src="blood-handprint.webp?v=12" alt="" draggable="false">
-    <img class="exit-hand" src="blood-handprint.webp?v=12" alt="" draggable="false">
-    <img class="exit-hand" src="blood-handprint.webp?v=12" alt="" draggable="false">
+    <img class="exit-hand hand-1" src="blood-handprint.webp?v=13" alt="" draggable="false" decoding="sync">
+    <img class="exit-hand hand-2" src="blood-handprint.webp?v=13" alt="" draggable="false" decoding="sync">
+    <img class="exit-hand hand-3" src="blood-handprint.webp?v=13" alt="" draggable="false" decoding="sync">
   </div>
 
   <div id="toast"></div>
   <audio id="bgm" src="../apocalypse/bgm.mp3?v=1" preload="auto" loop></audio>
 </div>
 
-<script src="story.js?v=12"></script>
-<script src="engine.js?v=12"></script>
+<script src="story.js?v=13"></script>
+<script src="engine.js?v=13"></script>
 </body>
 </html>

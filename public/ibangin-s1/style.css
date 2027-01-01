@@ -622,12 +622,12 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
 .confirm-ok { background: rgba(190, 20, 40, .85); border: 1px solid rgba(255, 90, 110, .5); color: #fff; }
 
 /* ================= 타이틀 → 게임 전환 (피묻은 손자국) ================= */
-/* 타이틀은 장면 위로 천천히 2.5초 동안 사라진다 */
+/* 타이틀은 장면 위로 천천히 4.9초 동안 사라진다 */
 #titleView.exiting {
   z-index: 60;
   pointer-events: none;
   will-change: opacity;
-  animation: titleExitFade 2.5s ease-in-out forwards;
+  animation: titleExitFade 4.9s ease-in-out forwards;
 }
 @keyframes titleExitFade {
   0% { opacity: 1; }
@@ -644,7 +644,7 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
 }
 #titleExit.dissolve {
   opacity: 0;
-  transition: opacity 1.05s ease-in-out;
+  transition: opacity 1.8s ease-in-out;
 }
 #titleExitGlass {
   position: absolute; inset: 0; pointer-events: none;
@@ -652,25 +652,136 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
     radial-gradient(ellipse 104% 72% at 50% 40%, rgba(6, 7, 11, .10) 0%, rgba(4, 5, 9, .44) 62%, rgba(2, 3, 6, .78) 100%),
     linear-gradient(180deg, rgba(2, 3, 6, .5) 0%, rgba(2, 3, 6, .08) 34%, rgba(2, 3, 6, .46) 100%);
 }
+/* iOS Safari GPU-safe: blur/drop-shadow/mix-blend-mode 금지 — RGBA WebP에 필터 애니메이션을 걸면
+   합성 타일이 흰 사각형으로 번쩍인다. 여기는 opacity + transform(translate3d/rotate/scale)만 쓴다. */
 .exit-hand {
   position: absolute; display: block; height: auto;
   pointer-events: none;
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   -webkit-user-drag: none;
-  opacity: 0;
-  filter: drop-shadow(0 5px 10px rgba(70, 0, 4, .55)) drop-shadow(0 0 18px rgba(120, 0, 8, .28));
+  opacity: 0; visibility: hidden;
+  background: transparent !important;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
   transform-origin: 50% 42%;
+  transform: translate3d(0, 0, 0);
 }
 .exit-hand.stamped {
-  animation: exitHandStamp 2.6s cubic-bezier(.18, .78, .24, 1) both;
+  visibility: visible;
+  animation: exitHandStamp1 6s linear both;
 }
-@keyframes exitHandStamp {
-  0%   { opacity: 0;   transform: translateY(-8px) var(--tf, rotate(0deg)) scale(1.34, 1.26); filter: blur(2.5px) brightness(1.12) drop-shadow(0 5px 10px rgba(70, 0, 4, .55)); }
-  6%   { opacity: .97; transform: translateY(0) var(--tf, rotate(0deg)) scale(1.035, 1.02); filter: blur(0) brightness(1) drop-shadow(0 5px 10px rgba(70, 0, 4, .55)) drop-shadow(0 0 16px rgba(130, 0, 8, .32)); }
-  12%  { opacity: .94; transform: translateY(1px) var(--tf, rotate(0deg)) scale(.985, .995); }
-  18%  { opacity: .9;  transform: translateY(2px) var(--tf, rotate(0deg)) scale(1, 1); }
-  100% { opacity: .5;  transform: translateY(var(--drift, 18px)) var(--tf, rotate(0deg)) scale(1, 1.05); }
+.exit-hand.hand-2.stamped { animation-name: exitHandStamp2; }
+.exit-hand.hand-3.stamped { animation-name: exitHandStamp3; }
+/* 타임라인(6s): 탁 400ms · 탁 1000ms · 탁 1640ms → 1.86s~4.86s 3초간 주우우욱 아래로 미끄러짐 → 4.86s~6s 어둠 속으로 */
+@keyframes exitHandStamp1 {
+  0%, 6.2% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) rotate(var(--rot, 0deg)) scale(calc(1.34 * var(--fx, 1)), 1.26);
+    animation-timing-function: cubic-bezier(.5, 0, .9, .6);
+  }
+  7.8% {
+    opacity: .97;
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)) scale(calc(1.035 * var(--fx, 1)), 1.02);
+    animation-timing-function: ease-out;
+  }
+  10.2% {
+    opacity: .94;
+    transform: translate3d(0, 1px, 0) rotate(var(--rot, 0deg)) scale(calc(.985 * var(--fx, 1)), .995);
+  }
+  13% {
+    opacity: .92;
+    transform: translate3d(0, 2px, 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1);
+  }
+  31.5% {
+    opacity: .92;
+    transform: translate3d(0, 2px, 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1);
+    animation-timing-function: cubic-bezier(.42, 0, .78, .55);
+  }
+  56.5% {
+    opacity: .8;
+    transform: translate3d(0, calc(2px + var(--slide, 85px) * .55), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.01);
+    animation-timing-function: cubic-bezier(.18, .58, .34, 1);
+  }
+  81.5% {
+    opacity: .58;
+    transform: translate3d(0, calc(2px + var(--slide, 85px)), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.035);
+  }
+  100% {
+    opacity: .5;
+    transform: translate3d(0, calc(2px + var(--slide, 85px)), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.04);
+  }
+}
+@keyframes exitHandStamp2 {
+  0%, 16.2% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) rotate(var(--rot, 0deg)) scale(calc(1.34 * var(--fx, 1)), 1.26);
+    animation-timing-function: cubic-bezier(.5, 0, .9, .6);
+  }
+  17.8% {
+    opacity: .97;
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)) scale(calc(1.035 * var(--fx, 1)), 1.02);
+    animation-timing-function: ease-out;
+  }
+  20.2% {
+    opacity: .94;
+    transform: translate3d(0, 1px, 0) rotate(var(--rot, 0deg)) scale(calc(.985 * var(--fx, 1)), .995);
+  }
+  23% {
+    opacity: .92;
+    transform: translate3d(0, 2px, 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1);
+  }
+  31.5% {
+    opacity: .92;
+    transform: translate3d(0, 2px, 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1);
+    animation-timing-function: cubic-bezier(.42, 0, .78, .55);
+  }
+  56.5% {
+    opacity: .8;
+    transform: translate3d(0, calc(2px + var(--slide, 115px) * .55), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.01);
+    animation-timing-function: cubic-bezier(.18, .58, .34, 1);
+  }
+  81.5% {
+    opacity: .56;
+    transform: translate3d(0, calc(2px + var(--slide, 115px)), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.035);
+  }
+  100% {
+    opacity: .48;
+    transform: translate3d(0, calc(2px + var(--slide, 115px)), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.04);
+  }
+}
+@keyframes exitHandStamp3 {
+  0%, 26.8% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(var(--rot, 0deg)) scale(calc(1.36 * var(--fx, 1)), 1.28);
+    animation-timing-function: cubic-bezier(.5, 0, .9, .6);
+  }
+  28.5% {
+    opacity: .98;
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)) scale(calc(1.045 * var(--fx, 1)), 1.03);
+    animation-timing-function: ease-out;
+  }
+  30.5% {
+    opacity: .95;
+    transform: translate3d(0, 2px, 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1);
+  }
+  31.5% {
+    opacity: .95;
+    transform: translate3d(0, 2px, 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1);
+    animation-timing-function: cubic-bezier(.42, 0, .78, .55);
+  }
+  56.5% {
+    opacity: .78;
+    transform: translate3d(0, calc(2px + var(--slide, 190px) * .55), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.015);
+    animation-timing-function: cubic-bezier(.18, .58, .34, 1);
+  }
+  81.5% {
+    opacity: .2;
+    transform: translate3d(0, calc(2px + var(--slide, 190px)), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, calc(2px + var(--slide, 190px)), 0) rotate(var(--rot, 0deg)) scale(var(--fx, 1), 1.045);
+  }
 }
 
 /* 손바닥이 닿을 때마다 화면이 아주 살짝 흔들린다 */

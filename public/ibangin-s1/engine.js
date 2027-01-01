@@ -961,15 +961,17 @@
 
   /* ------------------------------ 화면 전환 ------------------------------ */
   /* 타이틀 → 게임 진입 연출: 타이틀이 서서히 사라지며 창문 밖에서 피묻은 손바닥이 타·타·탁 닿는다 */
+  /* 타임라인(6s, CSS @keyframes exitHandStamp1·2·3과 동기화):
+     탁 400ms · 탁 1000ms · 탁 1640ms → 1.86s~4.86s 3초간 주우우욱 아래로 미끄러짐 → 4.86s~6s 어둠 속으로 */
   const EXIT_HAND_CFG = [
-    { at: 220, x: 3,  y: 13, w: 45, rot: -13, mirror: false, drift: 20, knock: 0.92, pitch: 1.00 },
-    { at: 540, x: 51, y: 31, w: 43, rot: 10,  mirror: true,  drift: 17, knock: 1.00, pitch: 0.93 },
-    { at: 980, x: 17, y: 49, w: 41, rot: 5,   mirror: false, drift: 24, knock: 1.06, pitch: 1.08 }
+    { at: 400,  x: 3,  y: 13, w: 45, rot: -13, mirror: false, slide: 85,  knock: 0.92, pitch: 1.00 },
+    { at: 1000, x: 51, y: 31, w: 43, rot: 10,  mirror: true,  slide: 115, knock: 1.00, pitch: 0.93 },
+    { at: 1640, x: 17, y: 49, w: 41, rot: 5,   mirror: false, slide: 190, knock: 1.06, pitch: 1.08 }
   ];
-  const EXIT_TITLE_FADE_MS = 2500;
-  const EXIT_DISSOLVE_AT_MS = 2150;
-  const EXIT_DISSOLVE_MS = 1050;
-  const EXIT_SCENE_AT_MS = 2000;
+  const EXIT_TITLE_FADE_MS = 5000;
+  const EXIT_DISSOLVE_AT_MS = 4000;
+  const EXIT_DISSOLVE_MS = 1800;
+  const EXIT_SCENE_AT_MS = 3900;   // 유리가 걷히기 시작하는 ~4.0s에 첫 대사가 뒤에서 시작된다
   let exitTimers = [];
   let titleExitRunning = false;
   let pendingRouteStart = null;
@@ -978,7 +980,8 @@
   function hideTitleExitOverlay() {
     titleExit.classList.add('hidden');
     titleExit.classList.remove('dissolve');
-    exitHands.forEach((img) => { img.classList.add('hidden'); img.classList.remove('stamped'); });
+    /* display:none(.hidden)을 쓰지 않는다 — 미리 마운트된 <img> GPU 텍스처를 그대로 유지 */
+    exitHands.forEach((img) => { img.classList.remove('stamped'); });
     appEl.classList.remove('exit-shake');
   }
   function cancelTitleExit() {
@@ -1021,21 +1024,20 @@
     titleExit.classList.remove('hidden');
     exitHands.forEach((img, i) => {
       const c = EXIT_HAND_CFG[i];
-      img.classList.add('hidden');
       img.classList.remove('stamped');
       img.style.left = c.x + '%';
       img.style.top = c.y + '%';
       img.style.width = 'min(' + c.w + 'vw, ' + Math.round(c.w * 5.2) + 'px)';
       img.style.zIndex = String(2 + i);
-      img.style.setProperty('--tf', 'rotate(' + c.rot + 'deg) ' + (c.mirror ? 'scaleX(-1)' : 'scaleX(1)'));
-      img.style.setProperty('--drift', c.drift + 'px');
+      img.style.setProperty('--rot', c.rot + 'deg');
+      img.style.setProperty('--fx', c.mirror ? '-1' : '1');
+      img.style.setProperty('--slide', c.slide + 'px');
     });
-    EXIT_HAND_CFG.forEach((c, i) => {
+    /* 세 손자국 모두 같은 6초 타임라인의 CSS 애니메이션을 한 번에 시작한다(각자 keyframes 안에서 자기 박자에 나타남) */
+    void titleExit.offsetWidth;
+    exitHands.forEach((img) => { img.classList.add('stamped'); });
+    EXIT_HAND_CFG.forEach((c) => {
       exitTimers.push(setTimeout(() => {
-        const img = exitHands[i];
-        img.classList.remove('hidden');
-        void img.offsetWidth;
-        img.classList.add('stamped');
         glassKnock(c.knock, c.pitch);
         appEl.classList.remove('exit-shake');
         void appEl.offsetWidth;
@@ -1686,7 +1688,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=12');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=13');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1959,11 +1961,22 @@
     STORY.ALL_PORTRAITS.forEach((src) => { const im = new Image(); im.src = src; });
   }
 
+  /* 피묻은 손자국 WebP를 페이지 초기화 때 미리 디코딩해 둔다(iOS Safari 흰 타일 번쩍임 방지) */
+  function preloadExitHands() {
+    exitHands.forEach((el) => {
+      try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
+    });
+    const im = new Image();
+    im.src = 'blood-handprint.webp?v=13';
+    try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
+  }
+
   function init() {
     updateSoundBtns();
     updateClueCount();
     renderTitle();
     preloadPortraits();
+    preloadExitHands();
     lockMediaElements();
     try { titleVideo.play().catch(() => {}); } catch (e) {}
     // 아직 표시하지 않은 초상화가 있으면 미리 decoding
