@@ -74,6 +74,7 @@
   const videoWrap = $('videoWrap'), sceneVideo = $('sceneVideo'), videoSubs = $('videoSubs'), videoAudioBtn = $('videoAudioBtn');
   const bgmEl = $('bgm');
   const voicemailEl = $('voicemailAudio');
+  const hangupEl = $('hangupAudio');
   const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
   const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
@@ -400,6 +401,7 @@
   function sfxVoicemail() {
     ensureAudio();
     if (!soundOn || !voicemailEl) return;
+    stopHangup();
     cancelVoicemailStart();
     const sinceDial = performance.now() - lastDialAt;
     const wait = (sinceDial >= 0 && sinceDial < DIAL_TONES_MS) ? (DIAL_TONES_MS - sinceDial) : 0;
@@ -513,12 +515,33 @@
 
   /* 대사 줄 특수음 · 전화선 전파 노이즈 — 치지지지직
      버스트-끊김(30~90ms 완전 무음)-버스트… 롱 글리치 뒤 '뚝' 컷. 한 줄로 이어지는 소음 벽이 아니다. */
+  let staticChain = null;            // 현재 재생 중인 전화선 잡음 마스터 — '뚝' 종료음이 시작되는 순간 바로 끊는다
+  function stopStatic() {
+    const ch = staticChain;
+    staticChain = null;
+    if (!ch) return;
+    if (sfxChain === ch) sfxChain = null;
+    try {
+      if (actx) {
+        const now = actx.currentTime;
+        /* 딱 잘라 끊으면 '툭' 하는 팝이 생기므로 20ms만 부드럽게 0으로 내리고 연결을 끊는다 */
+        try {
+          const cur = ch.gain.value;
+          ch.gain.cancelScheduledValues(now);
+          ch.gain.setValueAtTime(cur, now);
+          ch.gain.linearRampToValueAtTime(0.0001, now + 0.02);
+        } catch (e) {}
+      }
+      setTimeout(() => { try { ch.disconnect(); } catch (e) {} }, 70);
+    } catch (e) { try { ch.disconnect(); } catch (e2) {} }
+  }
   function sfxStatic() {
     ensureAudio();
     if (!actx || !soundOn) return;
     try {
       const t = actx.currentTime + 0.02;
       const master = sfxMaster(0.2);
+      staticChain = master;
       const dur = 1.1;
       const src = noiseNode(getNoiseBuf(), t, dur + 0.06);
 
@@ -596,17 +619,37 @@
     } catch (e) {}
   }
 
-  /* 수화기 '뚝' 끊김 — 짧은 클릭 + 낮은 툭 */
+  /* 수화기 '뚝' 끊김 — 저작권 프리 표준 한국 통화 종료음(480Hz+620Hz, 뚜— 뚜— 뚜—) hangup-tone.mp3.
+     그 순간 앞서 나던 전화선 잡음(static)은 20ms 램프로 바로 정리하고,
+     재생(톤 끝 5.48s) 동안 BGM을 살짝 덕킹했다가 끝나면 천천히 되돌린다. */
+  const HANGUP_FALLBACK_DUR = 5.5;
+  const HANGUP_TONE_END = 5.48;      // 파일 안 마지막 톤이 끝나는 지점(뒤 0.5s는 여운 무음)
+  function stopHangup() {
+    let wasActive = false;
+    if (hangupEl) {
+      try {
+        wasActive = !hangupEl.paused && !hangupEl.ended;
+        hangupEl.pause();
+        hangupEl.currentTime = 0;
+      } catch (e) {}
+    }
+    if (wasActive) cancelBgmDuck();
+  }
   function sfxHangup() {
     ensureAudio();
-    if (!actx || !soundOn) return;
+    if (!soundOn) return;
+    stopStatic();                    /* '뚝' — 앞선 잡음은 이 순간 끊는다 */
+    if (!hangupEl) return;
     try {
-      const t = actx.currentTime + 0.01;
-      const master = sfxMaster(0.16);
-      clickBurst(t, 0.016, 1900, 0.9, 0.55, master);
-      tone('sine', 170, t, 0.085, 0.65, master, 60);
-      clickBurst(t + 0.012, 0.045, 850, 0.7, 0.22, master);
-    } catch (e) {}
+      hangupEl.pause();
+      hangupEl.currentTime = 0;
+      hangupEl.volume = 1;
+      const p = hangupEl.play();
+      if (p && p.catch) p.catch(() => { cancelBgmDuck(); });
+    } catch (e) { cancelBgmDuck(); return; }
+    const d = (isFinite(hangupEl.duration) && hangupEl.duration > 0) ? hangupEl.duration : HANGUP_FALLBACK_DUR;
+    const toneEnd = Math.min(d, HANGUP_TONE_END);
+    duckBgm(toneEnd + 0.12, 0.05);   /* ~5.6초 — BGM 0.22 → 0.05로 살짝만 낮췄다가 천천히 복귀 */
   }
 
   /* 대사 줄 특수음 · 숨죽이기 — 들이마심(0.65s) → 숨 참기 1.1s(심장 두 번 쿵, 쿵) → 떨리는 내쉼(1.25s)
@@ -739,6 +782,7 @@
   function playChoiceSfx(name) {
     if (!name) return;
     lastSfx = name;
+    if (name !== 'hangup') stopHangup();   /* 다른 특수음이 시작되면 남아 있던 종료음·덕킹은 정리 */
     if (!soundOn) return;
     if (name === 'dial') { lastDialAt = performance.now(); sfxDial(); }
     else if (name === 'sms') sfxSms();
@@ -774,6 +818,8 @@
       cancelBgmDuck();
       pauseBgm();
       stopVoicemail();
+      stopHangup();
+      stopStatic();
       if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
     }
   }
@@ -1044,6 +1090,8 @@
     stopVideo(false);
     pauseBgm();
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1125,6 +1173,8 @@
     stopVideo(false);
     pauseBgm();
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     closeClue();
     dismissSceneCard();
     endingOverlay.classList.add('hidden');
@@ -1194,6 +1244,8 @@
     abortCutscene();
     stopVideo(false);
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1434,6 +1486,8 @@
       stopTimer();
       hideChoicePanel();
       stopVoicemail();
+      stopHangup();
+      stopStatic();
       mode = 'lines';
       qIdx = queue.length - 1;
       renderLine({ instant: true, silentSfx: true });
@@ -1444,6 +1498,8 @@
     if (qIdx <= start) return;
     cancelBgmDuck();
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     qIdx--;
     renderLine({ instant: true, silentSfx: true });
   }
@@ -1498,6 +1554,8 @@
   /* ------------------------------ 선택지 / 타이머 ------------------------------ */
   function openChoice(scene) {
     mode = 'choice';
+    stopHangup();                    /* 선택지로 넘어가면 종료음·덕킹은 정리 */
+    stopStatic();
     dialogueEl.classList.add('hidden');
     choicePanel.classList.remove('hidden');
     const ch = scene.choice;
@@ -1623,6 +1681,8 @@
     try { if (videoActive) sceneVideo.pause(); } catch (e) {}
     pauseBgm();
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     document.body.classList.add('died-on');
   }
   function retryScene() {
@@ -1736,11 +1796,13 @@
     updateBackButtons();
     pauseBgm();
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     try { cutsceneVideo.pause(); } catch (e) {}
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=14');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=15');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1811,6 +1873,8 @@
     stopVideo(false);
     pauseBgm();
     stopVoicemail();
+    stopHangup();
+    stopStatic();
     clearToasts();
     dismissSceneCard();
     dialogueEl.classList.add('hidden');
@@ -2020,7 +2084,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=14';
+    im.src = 'blood-handprint.webp?v=15';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -2042,6 +2106,7 @@
     get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, cutsceneActive, soundOn, lastSfx, qIdx, queueLen: queue.length }; },
     playSfx: playChoiceSfx,
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
+    get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
     get save() { return save; },
     get queue() { return { qIdx, len: queue.length, phase }; },
     get typing() { return { who: currentWho, pace: currentPace, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
