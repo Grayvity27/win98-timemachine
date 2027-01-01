@@ -6,36 +6,37 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=32' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=32' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=32' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=32' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=32' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=32' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=32' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=32' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=32' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=32' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=33' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=33' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=33' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=33' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=33' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=33' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=33' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=33' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=33' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=33' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=32' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=33' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=32', 'portraits/heewon.webp?v=32', 'portraits/minjae.webp?v=32',
-    'portraits/park.webp?v=32', 'portraits/choi.webp?v=32', 'portraits/seoyeon.webp?v=32',
-    'portraits/oh.webp?v=32', 'portraits/vampire.webp?v=32', 'portraits/grandma.webp?v=32', 'portraits/child.webp?v=32',
-    'portraits/captain.webp?v=32'
+    'portraits/jinhyo.webp?v=33', 'portraits/heewon.webp?v=33', 'portraits/minjae.webp?v=33',
+    'portraits/park.webp?v=33', 'portraits/choi.webp?v=33', 'portraits/seoyeon.webp?v=33',
+    'portraits/oh.webp?v=33', 'portraits/vampire.webp?v=33', 'portraits/grandma.webp?v=33', 'portraits/child.webp?v=33',
+    'portraits/captain.webp?v=33'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=32' },
+    garage: { src: 'garage.webp?v=33' },
+    storeClean: { src: 'store-clean.webp?v=33' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=32' },
+    church: { src: 'church.webp?v=33' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -144,7 +145,7 @@
     id: 's1',
     place: 'DAY 1 · 00:08 · 서울 마포구 골목 · 24시 편의점',
     title: '폐기 도시락과 너무 조용한 골목',
-    bg: 'store',
+    bg: 'storeClean',
     lines: [
       nar('계산대 위 포스기 화면이 흐릿하게 빛난다. 마감 알바생 민재(21)가 꾸벅꾸벅 졸다가, 진열대 앞에서 삼각김밥을 집은 이원희를 보고 엉겁결에 고개를 숙인다.'),
       nar('원희는 마감 작업하다 배고파 내려온 참이다. 컵라면 물을 받아 놓았는데 — 평소라면 이 시간에 쌩쌩 지나갈 배달 오토바이 소리가 하나도 들리지 않는다.'),
