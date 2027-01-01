@@ -285,14 +285,14 @@
   /* 효과음(오디오 엘리먼트)이 끝나는 순간 — BGM 잠금을 바로 푼다 */
   voicemailEl.addEventListener('ended', () => { if (voicemailMute) { voicemailMute.end(); voicemailMute = null; } });
   hangupEl.addEventListener('ended', () => { if (hangupMute) { hangupMute.end(); hangupMute = null; } });
-  /* v44 — 손자국 퇴장 실사 효과음(handprint-exit.mp3)이 끝나는 순간 BGM 잠금을 바로 푼다 */
+  /* v44~v45 — 손자국 퇴장 실사 효과음(handprint-exit.mp3)이 끝나는 순간 BGM 잠금을 바로 푼다 */
   sfxHandprintEl.addEventListener('ended', () => { if (handprintMute) { handprintMute.end(); handprintMute = null; } });
 
-  /* v44 — 타이틀 → 게임 전환 실사 효과음: 젖은 손바닥이 유리창에 세 번 닿고(0.40·1.00·1.64s) 아래로 미끄러지는
-     handprint-exit.mp3(5.85s, CC0 1.0 필드 레코딩 믹스)를 타임라인 0ms부터 재생한다.
+  /* v44~v45 — 타이틀 → 게임 전환 실사 효과음: 젖은 손바닥이 유리창에 세 번 닿고(0.40·1.00·1.64s) 끝나는
+     handprint-exit.mp3(5.50s, v45 — CC0 1.0 실사 타격 3연타·무변형 미스터리 교체)를 타임라인 0ms부터 재생한다.
      · 라우트 카드 탭(제스처) 안에서 동기 호출되어 iOS Safari 에서도 언락 없이 재생된다.
      · 재생 동안 bgmMuteHold('handprint') 로 BGM 을 완전히 0으로 잠그고, 'ended'(또는 폴백 타이머)에 풀린다. */
-  const HANDPRINT_FALLBACK_DUR = 5.85;
+  const HANDPRINT_FALLBACK_DUR = 5.50;
   function stopHandprint() {
     try { sfxHandprintEl.pause(); sfxHandprintEl.currentTime = 0; } catch (e) {}
     if (handprintMute) { handprintMute.end(); handprintMute = null; }
@@ -985,6 +985,113 @@
     } catch (e) {}
   }
 
+  /* v45 — 편의점 자동문 알림음 '띵동' — 혼자 울리는 두 음(1318→1046Hz). 살짝 내려앉은 피치와 끝의 흐려짐이 으스스함 */
+  function sfxChime() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    bgmMuteHold(1650, 'chime');
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.16);
+      const bell = (f, at, dur, vol, bend) => {
+        const o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
+        const g2 = actx.createGain(), lp = actx.createBiquadFilter();
+        o.type = 'triangle'; o2.type = 'sine';
+        o.frequency.setValueAtTime(f, at);
+        o.frequency.exponentialRampToValueAtTime(f * (bend || 1), at + dur);
+        o2.frequency.setValueAtTime(f * 2.01, at);
+        o2.frequency.exponentialRampToValueAtTime(f * 2.01 * (bend || 1), at + dur);
+        g2.gain.value = 0.16;
+        lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = 0.4;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(vol, at + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(master);
+        o.start(at); o.stop(at + dur + 0.05); o2.start(at); o2.stop(at + dur + 0.05);
+      };
+      bell(1318.51 * 0.994, t, 0.52, 0.9, 0.997);
+      bell(1046.5 * 0.988, t + 0.40, 1.15, 0.85, 0.966);
+    } catch (e) {}
+  }
+
+  /* v45 — 철문 노크 두 번 '똑. 똑.' — 예의 바르고 차분한 간격(0.44s) */
+  function sfxKnock() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    bgmMuteHold(950, 'knock');
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.5);
+      const hit = (at, vol) => {
+        tone('sine', 148, at, 0.12, vol, master, 70);
+        const src = noiseNode(getNoiseBuf(), at, 0.06);
+        const bp = actx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 1.5;
+        const g = envGain(at, 0.55, 0.0015, 0.05, master);
+        src.connect(bp); bp.connect(g);
+        clickBurst(at, 0.012, 2100, 1.6, 0.2, master);
+      };
+      hit(t, 0.7); hit(t + 0.44, 0.62);
+    } catch (e) {}
+  }
+
+  /* v45 — 문고리가 천천히 돌아가는 '철컥' — 두 번(0.62s 간격), 금속성 짧은 클릭 */
+  function sfxKnob() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    bgmMuteHold(1400, 'knob');
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.32);
+      const clack = (at, vol) => {
+        clickBurst(at, 0.02, 2600, 1.8, vol, master);
+        tone('triangle', 820, at, 0.035, vol * 0.16, master, 620);
+        tone('sine', 190, at + 0.012, 0.06, vol * 0.2, master, 115);
+      };
+      clack(t, 0.85); clack(t + 0.62, 0.7);
+    } catch (e) {}
+  }
+
+  /* v45 — 수화기 너머 두 번 짧게 찌그러지는 소리 '치지직. 치지직.' — static과 같은 대역·왜곡 셰이퍼를 쓰는 짧은 버스트 두 개 */
+  function sfxGlitch() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    bgmMuteHold(760, 'glitch');
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.2);
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) { const x = (i / 255) * 2 - 1; curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
+      const burst = (at, dur, amp) => {
+        const src = noiseNode(getNoiseBuf(), at, dur + 0.05);
+        const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 800; hp.Q.value = 0.7;
+        const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800; lp.Q.value = 0.7;
+        const shaper = actx.createWaveShaper(); shaper.curve = curve; shaper.oversample = '2x';
+        const g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(amp, at + 0.004);
+        const n = Math.max(3, Math.round(dur / 0.016));
+        for (let i = 1; i < n; i++) {
+          g.gain.setValueAtTime(Math.min(1.15, amp * (0.25 + Math.random() * 0.9)), at + dur * (i / n));
+        }
+        g.gain.setValueAtTime(amp * 0.5, at + dur - 0.012);
+        g.gain.linearRampToValueAtTime(0.0001, at + dur);
+        src.connect(hp); hp.connect(lp); lp.connect(shaper); shaper.connect(g); g.connect(master);
+        clickBurst(at, 0.014, 1800, 0.9, 0.3, master);
+      };
+      burst(t, 0.14, 0.95);
+      burst(t + 0.27, 0.11, 0.78);
+    } catch (e) {}
+  }
+
+  /* v45 — 수신 전화 벨 한 번(두 박자 진동벨) — 기존 수신 화면 벨(sfxIncomingRing)을 그대로 한 번 울린다 */
+  function sfxRing() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    bgmMuteHold(1350, 'ring');
+    sfxIncomingRing();
+  }
+
   function playChoiceSfx(name) {
     if (!name) return;
     lastSfx = name;
@@ -999,6 +1106,11 @@
     else if (name === 'gasp') sfxGasp();
     else if (name === 'voicemail') sfxVoicemail();
     else if (name === 'vibrate') sfxVibrate();
+    else if (name === 'chime') sfxChime();
+    else if (name === 'knock') sfxKnock();
+    else if (name === 'knob') sfxKnob();
+    else if (name === 'glitch') sfxGlitch();
+    else if (name === 'ring') sfxRing();
   }
 
   /* 대사 줄·선택지 효과음을 즉시 거둔다 — 줄을 넘기거나 되감을 때(남은 효과음의 BGM 잠금 홀더도 함께 푼다) */
@@ -2202,7 +2314,7 @@
       sceneVideo.volume = 1;
       sceneVideo.muted = !soundOn;
       if (cfg.poster) sceneVideo.poster = cfg.poster;
-      sceneVideo.src = cfg.src + '?v=1';
+      sceneVideo.src = cfg.src + (cfg.src.indexOf('?') >= 0 ? '' : '?v=1');   /* v45 — story 쪽에서 캐시버스터를 붙인 src(?v=45)는 그대로 쓴다 */
       updateVideoAudioBtn();
       pauseBgm();
 
