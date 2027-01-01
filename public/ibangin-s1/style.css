@@ -288,9 +288,12 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
 /* 장면 타이틀 카드 */
 #sceneCard {
   position: absolute; left: 0; right: 0; top: 35%; z-index: 22; text-align: center; padding: 0 22px;
-  pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity .55s ease, transform .55s ease;
+  pointer-events: none; opacity: 0; transform: translateY(10px);
+  transition: opacity 1.55s ease-in-out, transform 1.55s ease-in-out;
+  will-change: opacity, transform;
 }
-#sceneCard.show { opacity: 1; transform: none; }
+#sceneCard.show { opacity: 1; transform: none; transition: opacity .55s ease, transform .55s ease; }
+#sceneCard.quick { transition: opacity .35s ease-out, transform .35s ease-out; }
 .sc-place { font-family: var(--serif); font-size: 12px; letter-spacing: .16em; color: var(--amber); text-shadow: 0 2px 12px #000, 0 0 2px #000; margin-bottom: 9px; }
 .sc-title {
   font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .05em; line-height: 1.28;

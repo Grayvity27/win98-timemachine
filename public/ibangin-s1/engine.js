@@ -1493,15 +1493,21 @@
   }
 
   /* ------------------------------ 장면 타이틀 카드 ------------------------------ */
+  /* 페이드 인 .55s → 약 3초간 여운 → 페이드 아웃 1.55s ease-in-out.
+     탭으로 건너뛸 때는 .quick으로 짧게(0.35s) 걷어낸다 */
+  const SCENE_CARD_IN_MS = 550;
+  const SCENE_CARD_HOLD_MS = 3000;
   function showSceneCard(scene) {
     scPlace.textContent = scene.place;
     scTitle.textContent = scene.title;
+    sceneCard.classList.remove('quick');
     sceneCard.classList.add('show');
     clearTimeout(sceneCardTimer);
-    sceneCardTimer = setTimeout(dismissSceneCard, 1700);
+    sceneCardTimer = setTimeout(dismissSceneCard, SCENE_CARD_IN_MS + SCENE_CARD_HOLD_MS);
   }
-  function dismissSceneCard() {
+  function dismissSceneCard(fast) {
     clearTimeout(sceneCardTimer);
+    sceneCard.classList.toggle('quick', fast === true);
     sceneCard.classList.remove('show');
   }
 
@@ -1694,7 +1700,7 @@
 
   function advance() {
     if (view.screen !== 'play' || mode !== 'lines') return;
-    if (sceneCard.classList.contains('show')) dismissSceneCard();
+    if (sceneCard.classList.contains('show')) { dismissSceneCard(true); return; }
     if (typing) { finishTyping(); return; }
     /* 줄을 넘기면 앞 줄의 효과음과 BGM 잠금·폴백 타이머를 정리한다.
        다음 줄에 효과음이 있으면 그 효과음이 같은 틱에서 새 홀더를 잡아 BGM을 0으로 이어받는다 */
@@ -1992,7 +1998,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=25');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=26');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2274,7 +2280,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=25';
+    im.src = 'blood-handprint.webp?v=26';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 

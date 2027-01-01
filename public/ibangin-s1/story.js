@@ -6,36 +6,36 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=25' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=25' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=25' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=25' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=25' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=25' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=25' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=25' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=25' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=25' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=26' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=26' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=26' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=26' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=26' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=26' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=26' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=26' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=26' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=26' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=25' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=26' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=25', 'portraits/heewon.webp?v=25', 'portraits/minjae.webp?v=25',
-    'portraits/park.webp?v=25', 'portraits/choi.webp?v=25', 'portraits/seoyeon.webp?v=25',
-    'portraits/oh.webp?v=25', 'portraits/vampire.webp?v=25', 'portraits/grandma.webp?v=25', 'portraits/child.webp?v=25',
-    'portraits/captain.webp?v=25'
+    'portraits/jinhyo.webp?v=26', 'portraits/heewon.webp?v=26', 'portraits/minjae.webp?v=26',
+    'portraits/park.webp?v=26', 'portraits/choi.webp?v=26', 'portraits/seoyeon.webp?v=26',
+    'portraits/oh.webp?v=26', 'portraits/vampire.webp?v=26', 'portraits/grandma.webp?v=26', 'portraits/child.webp?v=26',
+    'portraits/captain.webp?v=26'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=25' },
+    garage: { src: 'garage.webp?v=26' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=25' },
+    church: { src: 'church.webp?v=26' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -76,7 +76,7 @@
   const p1 = {
     id: 'p1',
     place: 'DAY 0 · 23:42 · 경기도 화성 외곽 · 지게차 정비소',
-    title: '기름 묻은 손',
+    title: '징조 (OMEN)',
     bg: 'garage',
     lines: [
       nar('셔터 반쯤 내린 정비소 안. 천장 형광등 하나가 벌레처럼 가늘게 웅웅거린다.'),
