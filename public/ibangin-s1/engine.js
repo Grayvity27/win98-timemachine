@@ -75,6 +75,7 @@
   const bgmEl = $('bgm');
   const voicemailEl = $('voicemailAudio');
   const hangupEl = $('hangupAudio');
+  const sfxHandprintEl = $('sfxHandprint');
   const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
   const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
@@ -186,7 +187,7 @@
   let bgmMuteSeq = 0;
   const bgmMuteHolders = new Map();  // id -> { id, label, timer, end, refresh }
   let bgmMuteRaf = 0, bgmMuteCur = BGM_VOL, bgmMuteLastFrame = 0, bgmRestoreGuard = 0;
-  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null;
+  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null, handprintMute = null;
 
   function applyBgmVolume(v) {
     bgmMuteCur = Math.max(0, Math.min(1, v));
@@ -251,8 +252,12 @@
      기본 → 즉시 원래 음량으로 복귀. soundOn === false이면 볼륨을 0으로 고정하고 절대 올리지 않는다. */
   function cancelBgmDuck(rampBack) {
     if (bgmRestoreGuard) { clearTimeout(bgmRestoreGuard); bgmRestoreGuard = 0; }
-    bgmMuteHolders.forEach((rec) => { if (rec.timer) clearTimeout(rec.timer); });
+    /* v44 — 타이틀 퇴장(손자국) 효과음이 아직 재생 중이면 그 잠금 홀더만은 남긴다.
+       전환이 시작되는 3.9s에 startScene 이 cancelBgmDuck()을 불러도 BGM이 손자국 소리 위로 올라오지 않게. */
+    const keepHand = (titleExitRunning && handprintMute && bgmMuteHolders.has(handprintMute.id)) ? handprintMute : null;
+    bgmMuteHolders.forEach((rec) => { if (rec !== keepHand && rec.timer) clearTimeout(rec.timer); });
     bgmMuteHolders.clear();
+    if (keepHand) bgmMuteHolders.set(keepHand.id, keepHand);
     voicemailMute = hangupMute = staticMute = vibrateMute = null;
     oceanApply();
     if (!soundOn) {
@@ -261,7 +266,7 @@
       applyBgmVolume(0);
       return;
     }
-    if (rampBack) { kickBgmMute(); scheduleBgmRestoreGuard(); return; }
+    if (rampBack || keepHand) { kickBgmMute(); scheduleBgmRestoreGuard(); return; }
     if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
     bgmMuteLastFrame = 0;
     applyBgmVolume(BGM_VOL);
@@ -280,6 +285,34 @@
   /* 효과음(오디오 엘리먼트)이 끝나는 순간 — BGM 잠금을 바로 푼다 */
   voicemailEl.addEventListener('ended', () => { if (voicemailMute) { voicemailMute.end(); voicemailMute = null; } });
   hangupEl.addEventListener('ended', () => { if (hangupMute) { hangupMute.end(); hangupMute = null; } });
+  /* v44 — 손자국 퇴장 실사 효과음(handprint-exit.mp3)이 끝나는 순간 BGM 잠금을 바로 푼다 */
+  sfxHandprintEl.addEventListener('ended', () => { if (handprintMute) { handprintMute.end(); handprintMute = null; } });
+
+  /* v44 — 타이틀 → 게임 전환 실사 효과음: 젖은 손바닥이 유리창에 세 번 닿고(0.40·1.00·1.64s) 아래로 미끄러지는
+     handprint-exit.mp3(5.85s, CC0 1.0 필드 레코딩 믹스)를 타임라인 0ms부터 재생한다.
+     · 라우트 카드 탭(제스처) 안에서 동기 호출되어 iOS Safari 에서도 언락 없이 재생된다.
+     · 재생 동안 bgmMuteHold('handprint') 로 BGM 을 완전히 0으로 잠그고, 'ended'(또는 폴백 타이머)에 풀린다. */
+  const HANDPRINT_FALLBACK_DUR = 5.85;
+  function stopHandprint() {
+    try { sfxHandprintEl.pause(); sfxHandprintEl.currentTime = 0; } catch (e) {}
+    if (handprintMute) { handprintMute.end(); handprintMute = null; }
+  }
+  function sfxHandprint() {
+    ensureAudio();
+    stopHandprint();
+    if (!soundOn || !sfxHandprintEl) return;
+    const hold = bgmMuteHold(HANDPRINT_FALLBACK_DUR * 1000 + 400, 'handprint');
+    handprintMute = hold;
+    try {
+      sfxHandprintEl.pause();
+      sfxHandprintEl.currentTime = 0;
+      sfxHandprintEl.volume = 1;
+      const p = sfxHandprintEl.play();
+      if (p && p.catch) p.catch(() => { if (handprintMute === hold) { hold.end(); handprintMute = null; } });
+    } catch (e) { if (handprintMute === hold) { hold.end(); handprintMute = null; } return; }
+    const d = (isFinite(sfxHandprintEl.duration) && sfxHandprintEl.duration > 0) ? sfxHandprintEl.duration : HANDPRINT_FALLBACK_DUR;
+    hold.refresh(d * 1000 + 350);   /* 실제 길이 + 여유분 — 끝은 'ended' 이벤트가 정확히 알려 준다 */
+  }
 
   function thump(at, f0, f1, dur, vol) {
     const o = actx.createOscillator(), g = actx.createGain();
@@ -302,53 +335,6 @@
     } catch (e) {}
   }
 
-  /* 타이틀 → 게임 전환: 창문 밖에서 젖은 손바닥이 유리창을 두드리는 먹먹한 소리 */
-  function glassKnock(vol, pitch) {
-    ensureAudio();
-    if (!actx || !soundOn) return;
-    const v = typeof vol === 'number' ? vol : 1;
-    const p = typeof pitch === 'number' ? pitch : 1;
-    try {
-      const t = actx.currentTime + 0.01;
-      const out = actx.createGain();
-      out.gain.value = 0.55 * v;
-      out.connect(actx.destination);
-      // 손바닥 전체가 유리에 부딪히는 낮게 먹먹한 몸통
-      const o = actx.createOscillator(), og = actx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(132 * p, t);
-      o.frequency.exponentialRampToValueAtTime(42 * p, t + 0.27);
-      og.gain.setValueAtTime(0.0001, t);
-      og.gain.exponentialRampToValueAtTime(0.62, t + 0.012);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
-      o.connect(og); og.connect(out);
-      o.start(t); o.stop(t + 0.3);
-      // 젖은 손바닥이 닿는 짧은 '톡' 노이즈 (저역으로 먹먹하게)
-      const n = actx.createBufferSource();
-      n.buffer = getNoiseBuf();
-      const nf = actx.createBiquadFilter();
-      nf.type = 'lowpass';
-      nf.frequency.setValueAtTime(760 * p, t);
-      nf.frequency.exponentialRampToValueAtTime(210 * p, t + 0.1);
-      nf.Q.value = 0.9;
-      const ng = actx.createGain();
-      ng.gain.setValueAtTime(0.0001, t);
-      ng.gain.linearRampToValueAtTime(0.5, t + 0.004);
-      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-      n.connect(nf); nf.connect(ng); ng.connect(out);
-      n.start(t, Math.random() * 1.2); n.stop(t + 0.14);
-      // 유리창이 아주 살짝 울리는 잔향
-      const r = actx.createOscillator(), rg = actx.createGain();
-      r.type = 'triangle';
-      r.frequency.setValueAtTime(540 * p, t);
-      r.frequency.exponentialRampToValueAtTime(470 * p, t + 0.12);
-      rg.gain.setValueAtTime(0.0001, t);
-      rg.gain.linearRampToValueAtTime(0.055, t + 0.02);
-      rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      r.connect(rg); rg.connect(out);
-      r.start(t); r.stop(t + 0.18);
-    } catch (e) {}
-  }
   /* ------------------------------ 선택지 특수음 (Web Audio) ------------------------------ */
   let noiseBuf = null, pinkBuf = null;
   let sfxChain = null;               // 현재 재생 중인 특수음 마스터 — 새 특수음 시작 시 정리
@@ -1189,6 +1175,7 @@
     } else {
       pauseBgm();
       stopLineSfx();
+      stopHandprint();
       cancelBgmDuck();
     }
     /* 손전등 탐색 중 음소거 토글 — 바다 바람을 바로 끄거나 다시 켜고, BGM 잠금을 유지한다 */
@@ -1468,6 +1455,7 @@
   }
   function cancelTitleExit() {
     clearExitTimers();
+    stopHandprint();
     hideTitleExitOverlay();
     titleView.classList.remove('exiting');
     titleView.style.opacity = '';
@@ -1505,10 +1493,13 @@
   }
   function runTitleExit(fromEnding) {
     clearExitTimers();
+    stopHandprint();
     hideTitleExitOverlay();
     blankPlayStage(!!fromEnding);
     titleExitRunning = true;
     exitFromEnding = !!fromEnding;
+    /* 0ms 기준 6초 타임라인에 맞춘 실사 효과음 — 이 함수는 라우트 탭 핸들러 안에서 동기 호출된다 */
+    sfxHandprint();
     if (fromEnding) {
       /* 엔딩 요약 화면이 타이틀처럼 4.9초 동안 천천히 사라진다 */
       endingOverlay.classList.remove('exiting');
@@ -1537,7 +1528,6 @@
     exitHands.forEach((img) => { img.classList.add('stamped'); });
     EXIT_HAND_CFG.forEach((c) => {
       exitTimers.push(setTimeout(() => {
-        glassKnock(c.knock, c.pitch);
         appEl.classList.remove('exit-shake');
         void appEl.offsetWidth;
         appEl.classList.add('exit-shake');
@@ -1561,6 +1551,8 @@
       titleExitRunning = false;
       exitFromEnding = false;
       exitTimers = [];
+      /* 효과음이 이미 끝났으면 잠금 홀더를 확실히 풀어 BGM을 되돌린다(아직 재생 중이면 'ended'가 푼다) */
+      if (handprintMute && (sfxHandprintEl.ended || sfxHandprintEl.paused)) stopHandprint();
     }, EXIT_DISSOLVE_AT_MS + EXIT_DISSOLVE_MS + 60));
   }
 
@@ -3079,6 +3071,7 @@
     playSfx: playChoiceSfx,
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
+    get handprint() { return { exists: !!sfxHandprintEl, paused: sfxHandprintEl ? sfxHandprintEl.paused : true, ended: sfxHandprintEl ? sfxHandprintEl.ended : false, t: sfxHandprintEl ? sfxHandprintEl.currentTime : 0, dur: sfxHandprintEl && isFinite(sfxHandprintEl.duration) ? sfxHandprintEl.duration : 0, ready: sfxHandprintEl ? sfxHandprintEl.readyState : 0, src: sfxHandprintEl ? sfxHandprintEl.currentSrc : '', holder: !!handprintMute, bgmVol: bgmEl.volume, titleExitRunning: !!titleExitRunning }; },
     get bgm() { return { vol: bgmEl.volume, cur: bgmMuteCur, paused: bgmEl.paused, holders: bgmMuteHolders.size, labels: Array.from(bgmMuteHolders.values()).map((r) => r.label), raf: !!bgmMuteRaf, guard: !!bgmRestoreGuard }; },
     get ocean() {
       let rms = 0, peak = 0;
