@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0d141b" />
-<meta name="description" content="맛집여기요 — 아지트 서울 맛집 12곳을 지도에서 고르고, 분홍 약도를 그려 카카오톡으로 공유하세요." />
+<meta name="description" content="맛집여기요 — 아지트 서울 맛집 15곳을 지도에서 고르고, 분홍 약도를 그려 카카오톡으로 공유하세요." />
 <title>맛집여기요</title>
 <link rel="preconnect" href="https://unpkg.com" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -358,7 +358,7 @@
     <div class="radar" aria-hidden="true"><i></i></div>
     <div>
       <h1>맛집<span>여기요</span></h1>
-      <p class="sub">아지트 서울 맛집 지도 · <b id="subCount">12</b>곳</p>
+      <p class="sub">아지트 서울 맛집 지도 · <b id="subCount">15</b>곳</p>
     </div>
   </div>
   <div class="hdr-chip" aria-hidden="true"><i></i>SEOUL</div>
@@ -387,7 +387,7 @@
   <section class="map-col">
     <div class="map-shell" id="mapShell">
       <div id="map" aria-label="서울 맛집 지도"></div>
-      <div class="map-badge" id="mapBadge"><i></i>서울 12곳</div>
+      <div class="map-badge" id="mapBadge"><i></i>서울 15곳</div>
       <div class="draw-legend" id="drawLegend" hidden>
         <div class="lg"><span class="dot-c"></span>출발 · 지하철 출구</div>
         <div class="lg"><span class="dot-p"></span>도착 · 맛집</div>
@@ -418,7 +418,7 @@
 
   <section class="list-col">
     <div class="list-head">
-      <span class="list-count" id="listCount">12곳</span>
+      <span class="list-count" id="listCount">15곳</span>
       <span class="list-hint">카드의 「분홍 약도 그리기」를 누르면 지도에 약도가 그려져요</span>
     </div>
     <div class="cards" id="cards"></div>
@@ -470,7 +470,7 @@ const TILE_PROVIDERS = {
   }
 };
 
-/* ---------- 12곳 맛집 데이터 (미니앱 saved values + maps places 좌표/출구 실측) ---------- */
+/* ---------- 15곳 맛집 데이터 (미니앱 saved values + maps places 좌표/출구 실측) ---------- */
 const SPOTS = [
   {
     id: "benvenuto-seongsin", title: "BENVENUTO (벤베누토)",
@@ -641,6 +641,18 @@ const SPOTS = [
     mapUrl: "https://place.map.kakao.com/14550001",
     lat: 37.6042221, lon: 126.9159171,
     exit: { name: "역촌역 1번 출구", line: "6호선", lat: 37.6059669, lon: 126.9225145, dist: 613, note: "도보 약 9분" }
+  },
+  {
+    id: "junggukseong-cheongnyangni", title: "중국성 (청량리 미주상가)",
+    district: "동대문구", area: "청량리·경동시장", category: "중식", reservable: "미확인",
+    price: "간짜장 8,000원 · 탕수육 25,000원",
+    menu: "90년대 레트로 인테리어 청량리 노포 · 옛날 간짜장·새콤달콤 쫄깃한 부먹 탕수육(양배추 케첩마요 샐러드) · 짜장면 7,000원·우동 8,000원 · 아직 철가방 배달",
+    hours: "매일 11:00-21:00",
+    address: "서울 동대문구 왕산로 225 청량리 미주상가 2층 (청량리동 235-4)", dirNote: "",
+    phone: "02-965-8404", reserveUrl: "",
+    mapUrl: "http://place.map.kakao.com/9997281",
+    lat: 37.5818075730132, lon: 127.046883869505,
+    exit: { name: "청량리역 3번 출구", line: "1호선", lat: 37.580856, lon: 127.045946, dist: 134, note: "도보 약 3분" }
   }
 ];
 SPOTS.forEach((s, i) => { s.n = i + 1; });
