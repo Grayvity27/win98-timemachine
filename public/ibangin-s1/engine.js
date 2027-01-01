@@ -1302,7 +1302,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=7');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=8');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1407,20 +1407,33 @@
     const unlocked = seoul.done && mujindo.done;
     const branches = ['A', 'B'].filter((x) => mujindo.branches[x]);
 
+    const isPrologue = ending.route === 'prologue';
+    const chev = '<span class="ep-chev" aria-hidden="true">›</span>';
     let rows = '';
-    rows += `<div class="end-prog-row ${seoul.done ? 'ok' : ''}"><span>루트 1 · 서울 편의점 — 이희원</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span></div>`;
-    rows += `<div class="end-prog-row ${mujindo.done ? 'ok' : ''}"><span>루트 2 · 무진도 — 김진효${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span></div>`;
-    if (unlocked) {
-      const earned = ['A', 'B'].filter((x) => save.finaleDone[x]);
-      const label = ending.route === 'finale' ? ('✓ 최종 결말 ' + ending.branch + (earned.length > 1 ? ' · 엔딩 ' + earned.join('·') : '')) : 'PART 3 OPEN';
-      rows += `<div class="end-prog-row unlock"><span>최종 결말 해금</span><span class="ep-r">${label}</span></div>`;
+    if (isPrologue) {
+      /* 프롤로그 완료 화면 — 각 줄을 바로 눌러 루트/최종 결말로 진입 */
+      rows += `<button type="button" class="end-prog-row ep-link ${seoul.done ? 'ok' : ''}" data-end-action="route" data-route="seoul" aria-label="루트 1 · 서울 편의점 — 이희원 시작"><span class="ep-l">루트 1 · 서울 편의점 — 이희원</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span>${chev}</button>`;
+      rows += `<button type="button" class="end-prog-row ep-link ${mujindo.done ? 'ok' : ''}" data-end-action="route" data-route="mujindo" aria-label="루트 2 · 무진도 — 김진효 시작"><span class="ep-l">루트 2 · 무진도 — 김진효${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span>${chev}</button>`;
+      if (unlocked) {
+        const fbr = save.branch || branches[0] || 'A';
+        rows += `<button type="button" class="end-prog-row ep-link unlock" data-end-action="finale" data-branch="${fbr}" aria-label="최종 결말 PART 3 시작"><span class="ep-l">최종 결말 해금</span><span class="ep-r">PART 3 OPEN</span>${chev}</button>`;
+      } else {
+        rows += `<div class="end-prog-row ep-locked" aria-disabled="true"><span class="ep-l">최종 결말</span><span class="ep-r">🔒 루트 1·2 완료 시 해금</span></div>`;
+      }
     } else {
-      rows += `<div class="end-prog-row"><span>최종 결말</span><span class="ep-r">🔒 루트 1·2 완료 시 해금</span></div>`;
+      rows += `<div class="end-prog-row ${seoul.done ? 'ok' : ''}"><span>루트 1 · 서울 편의점 — 이희원</span><span class="ep-r">${seoul.done ? '✓ 완료' : '미완료'}</span></div>`;
+      rows += `<div class="end-prog-row ${mujindo.done ? 'ok' : ''}"><span>루트 2 · 무진도 — 김진효${mujindo.done && branches.length ? ' (분기 ' + branches.join('·') + ')' : ''}</span><span class="ep-r">${mujindo.done ? '✓ 완료' : '미완료'}</span></div>`;
+      if (unlocked) {
+        const earned = ['A', 'B'].filter((x) => save.finaleDone[x]);
+        const label = ending.route === 'finale' ? ('✓ 최종 결말 ' + ending.branch + (earned.length > 1 ? ' · 엔딩 ' + earned.join('·') : '')) : 'PART 3 OPEN';
+        rows += `<div class="end-prog-row unlock"><span>최종 결말 해금</span><span class="ep-r">${label}</span></div>`;
+      } else {
+        rows += `<div class="end-prog-row"><span>최종 결말</span><span class="ep-r">🔒 루트 1·2 완료 시 해금</span></div>`;
+      }
     }
 
     let btns = '';
     let hint = '';
-    const isPrologue = ending.route === 'prologue';
     if (isPrologue) {
       if (pendingStart) {
         const lbl = pendingStart === 'seoul' ? '계속하기 — 루트 1 · 서울 편의점 ▸' : '계속하기 — 루트 2 · 무진도 ▸';
