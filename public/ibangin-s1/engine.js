@@ -80,6 +80,7 @@
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
   const dlgBackBtn = $('dlgBackBtn'), choiceBackBtn = $('choiceBackBtn');
   const cutsceneOverlay = $('cutsceneOverlay'), cutsceneVideo = $('cutsceneVideo'), cutsceneSkip = $('cutsceneSkip'), cutsceneAudioBtn = $('cutsceneAudioBtn');
+  const icOverlay = $('incomingCallOverlay'), icPhone = $('icPhone'), icTrack = $('icTrack'), icKnob = $('icKnob'), icHint = $('icHint'), icConn = $('icConn');
   const churchBgVideo = $('churchBgVideo');
   const appEl = $('app');
   const titleExit = $('titleExit');
@@ -150,6 +151,11 @@
   let sceneCardTimer = null;
   let videoActive = false, videoSubsCfg = [], videoRAF = 0;
   let cutsceneActive = false, cutsceneCb = null;
+  /* 수신 전화(밀어서 받기) 오버레이 상태 */
+  let callActive = false, callBusy = false;
+  let callRingTimer = 0, callRingHold = null, callAnswerTimers = [];
+  let icDragId = null, icDragMax = 1, icDragStartX = 0, icDragStartP = 0, icDragP = 0, icLastTap = 0;
+  const IC_ANSWER_P = 0.72, IC_RING_MS = 2200;
   /* 대사 줄에 붙은 컷신(line.cutscene)은 한 번 본 줄은 다시 틀지 않는다 */
   const playedLineCutscenes = new WeakSet();
 
@@ -806,6 +812,57 @@
       });
     } catch (e) {}
   }
+  /* 수신 전화 벨 — 2.2초마다 아주 여리게 울리는 진동벨(두 박자). 기존 진동 합성(사각 118Hz + 59Hz 서브)을 낮춘 음량으로 재사용 */
+  const RING_PULSES = [[0, 0.42], [0.70, 0.34]];
+  function sfxIncomingRing() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.24);
+      RING_PULSES.forEach(([off, dur]) => {
+        const a0 = t + off;
+        const o1 = actx.createOscillator(), g1 = actx.createGain(), lp = actx.createBiquadFilter();
+        o1.type = 'square';
+        o1.frequency.setValueAtTime(115, a0);
+        o1.frequency.linearRampToValueAtTime(119, a0 + 0.05);
+        o1.frequency.linearRampToValueAtTime(117, a0 + dur);
+        lp.type = 'lowpass'; lp.frequency.value = 480; lp.Q.value = 0.7;
+        g1.gain.setValueAtTime(0.0001, a0);
+        g1.gain.linearRampToValueAtTime(0.5, a0 + 0.035);
+        g1.gain.setValueAtTime(0.5, a0 + dur - 0.07);
+        g1.gain.exponentialRampToValueAtTime(0.0001, a0 + dur);
+        o1.connect(lp); lp.connect(g1); g1.connect(master);
+        o1.start(a0); o1.stop(a0 + dur + 0.04);
+        const o2 = actx.createOscillator(), g2 = actx.createGain();
+        o2.type = 'sine';
+        o2.frequency.setValueAtTime(58, a0);
+        g2.gain.setValueAtTime(0.0001, a0);
+        g2.gain.linearRampToValueAtTime(0.45, a0 + 0.04);
+        g2.gain.setValueAtTime(0.45, a0 + dur - 0.07);
+        g2.gain.exponentialRampToValueAtTime(0.0001, a0 + dur);
+        o2.connect(g2); g2.connect(master);
+        o2.start(a0); o2.stop(a0 + dur + 0.04);
+      });
+    } catch (e) {}
+  }
+  /* 통화 연결 픽업 — 손끝이 유리에 닿는 짧은 '톡' + 부드럽게 올라가는 두 음(660→880, 990→1320Hz) */
+  function sfxPickup() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    bgmMuteHold(320, 'pickup');
+    try {
+      const t = actx.currentTime + 0.01;
+      const master = sfxMaster(0.4);
+      const c = noiseNode(getNoiseBuf(), t, 0.03);
+      const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500; hp.Q.value = 0.7;
+      const cg = envGain(t, 0.34, 0.0015, 0.028, master);
+      c.connect(hp); hp.connect(cg);
+      tone('sine', 660, t + 0.02, 0.085, 0.3, master, 880);
+      tone('sine', 990, t + 0.10, 0.11, 0.24, master, 1320);
+    } catch (e) {}
+  }
+
   /* 대사 줄 특수음 · 숨죽이기 — 들이마심(0.65s) → 숨 참기 1.1s(심장 두 번 쿵, 쿵) → 떨리는 내쉼(1.25s)
      나는 동안 BGM을 완전히 끄고, 끝나면 곧바로 되돌린다. */
   function sfxHoldbreath() {
@@ -954,6 +1011,8 @@
     stopHangup();
     stopStatic();
     stopVibrate();
+    /* 수신 전화 벨(진동벨)도 즉시 거둔다 — 음소거 토글 등에서 바로 조용해진다 */
+    if (callRingHold) { callRingHold.end(); callRingHold = null; }
     /* 합성 효과음(다이얼·문자·라이터·숨죽이기·놀란 숨)은 마스터 게인을 끊어 바로 멈춘다 */
     if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
   }
@@ -1356,6 +1415,7 @@
   }
   function showTitle() {
     cancelTitleExit();
+    cancelIncomingCall();
     stopTimer();
     abortCutscene();
     stopVideo(false);
@@ -1431,6 +1491,7 @@
   /* ------------------------------ 장면 시작 ------------------------------ */
   function startScene(routeKey, sceneIdx) {
     stopTimer();
+    cancelIncomingCall();
     abortCutscene();
     stopVideo(false);
     stopLineSfx();
@@ -1610,6 +1671,11 @@
       });
       return;
     }
+    /* 수신 전화 — 이 줄에 다다르면 '밀어서 받기' 수신 화면을 먼저 띄우고, 받으면 같은 줄을 이어서 표시한다 */
+    if (line.incomingCall && !opts.noCall && !opts.instant && !opts.silentSfx) {
+      startIncomingCall();
+      return;
+    }
     /* 대사 줄 특수음 — 줄이 표시되기 시작하는 순간, 탭 제스처 안에서 동기 호출 (iOS Safari 언락) */
     if (line.sfx && !opts.silentSfx && !opts.instant) playChoiceSfx(line.sfx);
     dialogueEl.classList.remove('hidden');
@@ -1688,6 +1754,7 @@
   }
   function rewindLine() {
     if (view.screen !== 'play' || document.body.classList.contains('died-on')) return;
+    if (callActive || callBusy) cancelIncomingCall();   /* 수신 화면에서 되감기 → 타이머·오버레이 즉시 정리 */
     if (mode === 'choice') {
       /* 15초 타이머 선택지에서는 되감기 금지 */
       const ch = view.scene && view.scene.choice;
@@ -1881,6 +1948,7 @@
   }
 
   function triggerDeath() {
+    cancelIncomingCall();
     timerActive = false;
     cancelAnimationFrame(timerRAF);
     clearTimeout(hbTimeout);
@@ -2011,7 +2079,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=27');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=28');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2074,9 +2142,170 @@
     updateCutsceneAudioBtn();
   });
 
+  /* ------------------------------ 수신 전화 — '밀어서 받기' (v28) ------------------------------ */
+  /* 프롤로그 p1 '이원희'의 첫 phone 대사(incomingCall: true)에 다다르면 전체 화면 다크 프로스트 수신 화면을 띄운다.
+     · 초록 손잡이(#4ade80/#16a34a)를 오른쪽으로 72% 이상 밀면 받아짐 → unlockAudio() → 픽업 클릭음 → '연결 중…' 250ms → 페이드아웃 → '이원희 (전화)' 대사.
+     · 72% 미만에서 놓으면 0으로 스프링백. 트랙 오른쪽 끝 클릭/더블탭 또는 Enter 로도 받을 수 있다(접근성).
+     · 대기 중엔 2.2초마다 아주 여린 진동벨(bgmMuteHold 재사용 — BGM 0 유지) + 폰 프레임 미세 떨림(translate3d만). */
+  function unlockAudio() {
+    ensureAudio();
+    if (actx && actx.state === 'suspended') { try { actx.resume().catch(() => {}); } catch (e) {} }
+  }
+  function callRingTick() {
+    if (!callActive || callBusy) return;
+    if (!soundOn) return;
+    if (callRingHold) callRingHold.end();
+    callRingHold = bgmMuteHold(IC_RING_MS + 260, 'ring');
+    sfxIncomingRing();
+    try { if (navigator.vibrate) navigator.vibrate([420, 280, 340]); } catch (e) {}
+  }
+  function startCallRing() {
+    stopCallRingTimer();
+    callRingTick();
+    callRingTimer = setInterval(callRingTick, IC_RING_MS);
+  }
+  function stopCallRingTimer() {
+    if (callRingTimer) { clearInterval(callRingTimer); callRingTimer = 0; }
+    if (callRingHold) { callRingHold.end(); callRingHold = null; }
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  }
+  function icMeasure() {
+    const trackW = icTrack.clientWidth || 0;
+    const knobW = icKnob.offsetWidth || 0;
+    icDragMax = Math.max(1, trackW - knobW - 10);   /* 좌우 5px 여백 */
+  }
+  function icSetKnob(p, animate) {
+    icDragP = Math.max(0, Math.min(1, p));
+    icKnob.classList.toggle('snap', animate === true);
+    icKnob.style.transform = 'translate3d(' + (icDragP * icDragMax).toFixed(2) + 'px,0,0)';
+    icHint.style.opacity = String(Math.max(0, 1 - icDragP * 1.25).toFixed(3));
+  }
+  function startIncomingCall() {
+    if (callActive) return;
+    callActive = true; callBusy = false;
+    mode = 'call';
+    typing = false; cancelAnimationFrame(typeRAF);
+    dialogueEl.classList.add('hidden');
+    choicePanel.classList.add('hidden');
+    icOverlay.classList.remove('hidden', 'out', 'answering');
+    icOverlay.setAttribute('aria-hidden', 'false');
+    icConn.classList.remove('show');
+    icKnob.classList.remove('snap');
+    icTrack.classList.remove('dragging');
+    icDragId = null; icLastTap = 0;
+    icMeasure();
+    icSetKnob(0, false);
+    icHint.style.transition = 'none';
+    void icOverlay.offsetWidth;
+    icHint.style.transition = '';
+    icOverlay.classList.add('on');
+    icPhone.classList.add('ringing');
+    document.body.classList.add('call-on');
+    updateBackButtons();
+    ensureAudio();
+    startCallRing();
+  }
+  function hideIncomingCall() {
+    icOverlay.classList.add('hidden');
+    icOverlay.classList.remove('on', 'out', 'answering');
+    icOverlay.setAttribute('aria-hidden', 'true');
+    icConn.classList.remove('show');
+    icPhone.classList.remove('ringing');
+    document.body.classList.remove('call-on');
+    icKnob.classList.remove('snap');
+    icTrack.classList.remove('dragging');
+    icDragId = null;
+  }
+  function cancelIncomingCall() {
+    const was = callActive || callBusy;
+    callActive = false; callBusy = false;
+    stopCallRingTimer();
+    callAnswerTimers.forEach(clearTimeout);
+    callAnswerTimers = [];
+    if (was || !icOverlay.classList.contains('hidden')) {
+      hideIncomingCall();
+      icDragP = 0;
+      icKnob.classList.remove('snap');
+      icKnob.style.transform = 'translate3d(0,0,0)';
+      icHint.style.opacity = '1';
+    }
+    if (mode === 'call') mode = 'lines';
+    if (was) updateBackButtons();
+  }
+  function answerIncomingCall() {
+    if (!callActive || callBusy) return;
+    callBusy = true;
+    icDragId = null;
+    icTrack.classList.remove('dragging');
+    stopCallRingTimer();
+    icPhone.classList.remove('ringing');
+    unlockAudio();                     /* iOS Safari: 포인터/키 제스처 안에서 Web Audio 언락 */
+    sfxPickup();
+    icMeasure();
+    icSetKnob(1, true);                /* 손잡이가 끝까지 스냅 */
+    icOverlay.classList.add('answering');
+    icConn.classList.add('show');
+    callAnswerTimers.push(setTimeout(() => {
+      icOverlay.classList.add('out');
+      callAnswerTimers.push(setTimeout(() => {
+        callAnswerTimers = [];
+        hideIncomingCall();
+        mode = 'lines';
+        callActive = false; callBusy = false;
+        cancelBgmDuck(true);
+        if (soundOn) playBgm();
+        updateBackButtons();
+        renderLine({ noCall: true });   /* 같은 줄 — '이원희 (전화)' 대사로 바로 이어간다 */
+      }, 270));
+    }, 250));
+  }
+  icKnob.addEventListener('pointerdown', (e) => {
+    if (!callActive || callBusy) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    icMeasure();
+    icDragId = e.pointerId;
+    icDragStartX = e.clientX;
+    icDragStartP = icDragP;
+    icKnob.classList.remove('snap');
+    icTrack.classList.add('dragging');
+    try { icKnob.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  icKnob.addEventListener('pointermove', (e) => {
+    if (icDragId === null || e.pointerId !== icDragId) return;
+    e.preventDefault();
+    icSetKnob(icDragStartP + (e.clientX - icDragStartX) / icDragMax, false);
+  });
+  function icEndDrag(e) {
+    if (icDragId === null || e.pointerId !== icDragId) return;
+    icDragId = null;
+    icTrack.classList.remove('dragging');
+    try { if (icKnob.hasPointerCapture && icKnob.hasPointerCapture(e.pointerId)) icKnob.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (e.type === 'pointercancel') { icSetKnob(0, true); return; }
+    if (icDragP >= IC_ANSWER_P) answerIncomingCall();
+    else icSetKnob(0, true);
+  }
+  icKnob.addEventListener('pointerup', icEndDrag);
+  icKnob.addEventListener('pointercancel', icEndDrag);
+  /* 트랙 오른쪽 끝 클릭 · 더블탭 = 받기 (접근성) */
+  icTrack.addEventListener('click', (e) => {
+    if (!callActive || callBusy) return;
+    if (e.target && e.target.closest && e.target.closest('#icKnob')) return;
+    const r = icTrack.getBoundingClientRect();
+    const frac = r.width ? (e.clientX - r.left) / r.width : 0;
+    const now = performance.now();
+    if (frac >= 0.68 || now - icLastTap < 420) { icLastTap = 0; answerIncomingCall(); return; }
+    icLastTap = now;
+  });
+  icTrack.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    if (callActive && !callBusy) answerIncomingCall();
+  });
+
   /* ------------------------------ 엔딩 ------------------------------ */
   function showEnding(ending) {
     mode = 'ending';
+    cancelIncomingCall();
     stopTimer();
     abortCutscene();
     stopVideo(false);
@@ -2228,7 +2457,7 @@
   }
   lockMediaElements();
   playView.addEventListener('click', (e) => {
-    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay, #cutsceneOverlay')) return;
+    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay, #cutsceneOverlay, #incomingCallOverlay')) return;
     advance();
   });
   dlgBackBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); rewindLine(); });
@@ -2239,6 +2468,10 @@
   document.addEventListener('keydown', (e) => {
     if (!confirmModal.classList.contains('hidden')) return;
     if (e.key === 'Escape') { closeClue(); return; }
+    if (callActive) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); answerIncomingCall(); }
+      return;
+    }
     if (view.screen !== 'play') return;
     if (document.body.classList.contains('died-on') || mode === 'dead') return;
     if (mode === 'choice' && view.scene && view.scene.choice) {
@@ -2293,7 +2526,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=27';
+    im.src = 'blood-handprint.webp?v=28';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -2318,6 +2551,8 @@
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
     get bgm() { return { vol: bgmEl.volume, cur: bgmMuteCur, paused: bgmEl.paused, holders: bgmMuteHolders.size, labels: Array.from(bgmMuteHolders.values()).map((r) => r.label), raf: !!bgmMuteRaf, guard: !!bgmRestoreGuard }; },
     get save() { return save; },
+    get call() { return { active: callActive, busy: callBusy, progress: icDragP, max: icDragMax, visible: !icOverlay.classList.contains('hidden'), answering: icOverlay.classList.contains('answering'), ringTimer: !!callRingTimer, ringHold: !!callRingHold, timers: callAnswerTimers.length }; },
+    answerCall: answerIncomingCall,
     get queue() { return { qIdx, len: queue.length, phase }; },
     get typing() { return { who: currentWho, pace: currentPace, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
     charMs: charMsFor,

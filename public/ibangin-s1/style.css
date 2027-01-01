@@ -840,8 +840,191 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
   100%   { transform: translate3d(0, 0, 0); }
 }
 
+/* ================= 수신 전화 — '밀어서 받기' (v28) =================
+   다크 프로스트글래스 전체 화면. 폰 프레임은 translate3d 만으로 미세하게 떨리고, filter/animation 은 빠른 드래그 요소에 걸지 않는다. */
+#incomingCallOverlay {
+  position: absolute; inset: 0; z-index: 95;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px;
+  background: radial-gradient(120% 74% at 50% 0%, rgba(20, 34, 30, .72), rgba(3, 5, 7, .93) 60%, rgba(1, 2, 3, .985) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(.82); backdrop-filter: blur(14px) saturate(.82);
+  opacity: 0; transition: opacity .28s ease;
+  touch-action: none;
+}
+#incomingCallOverlay.on { opacity: 1; }
+#incomingCallOverlay.out { opacity: 0; transition: opacity .26s ease; }
+body.call-on #hud { z-index: 96; }
+body.call-on #routeChip { opacity: 0; }
+
+#incomingCallOverlay .ic-phone {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  width: min(378px, 100%); height: min(100%, 800px);
+  padding: 0 18px calc(26px + env(safe-area-inset-bottom));
+  border-radius: 46px; overflow: hidden;
+  background:
+    radial-gradient(120% 52% at 50% 0%, rgba(50, 78, 68, .34), transparent 62%),
+    linear-gradient(168deg, rgba(26, 34, 38, .84), rgba(10, 14, 17, .91) 44%, rgba(4, 6, 8, .95));
+  border: 1px solid rgba(190, 230, 210, .13);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, .82), 0 0 0 1px rgba(0, 0, 0, .55),
+    inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 64px rgba(0, 0, 0, .55);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+#incomingCallOverlay .ic-phone.ringing { animation: icTremble 2.2s linear infinite; }
+/* 2.2s 주기 — 0~0.42s 벌벌 · 0.42~0.77s 멈춤 · 0.77~1.19s 벌벌 · 나머지 정지 (translate3d 만) */
+@keyframes icTremble {
+  0%     { transform: translate3d(0, 0, 0); }
+  2.4%   { transform: translate3d(-1.1px, .7px, 0); }
+  4.8%   { transform: translate3d(.95px, -.75px, 0); }
+  7.2%   { transform: translate3d(-.85px, -.55px, 0); }
+  9.6%   { transform: translate3d(1.05px, .7px, 0); }
+  12%    { transform: translate3d(-.8px, .6px, 0); }
+  14.4%  { transform: translate3d(.9px, -.7px, 0); }
+  16.8%  { transform: translate3d(-.7px, .5px, 0); }
+  19.1%  { transform: translate3d(0, 0, 0); }
+  35%    { transform: translate3d(0, 0, 0); }
+  37.4%  { transform: translate3d(-1px, .7px, 0); }
+  39.8%  { transform: translate3d(.9px, -.7px, 0); }
+  42.2%  { transform: translate3d(-.85px, -.5px, 0); }
+  44.6%  { transform: translate3d(1px, .7px, 0); }
+  47%    { transform: translate3d(-.8px, .6px, 0); }
+  49.4%  { transform: translate3d(.8px, -.6px, 0); }
+  51.8%  { transform: translate3d(-.6px, .45px, 0); }
+  54.5%  { transform: translate3d(0, 0, 0); }
+  100%   { transform: translate3d(0, 0, 0); }
+}
+
+#incomingCallOverlay .ic-notch {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  width: 88px; height: 24px; border-radius: 999px; background: #010203;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 1px 6px rgba(0, 0, 0, .8);
+}
+#incomingCallOverlay .ic-top {
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  padding-top: calc(54px + env(safe-area-inset-top));
+}
+#incomingCallOverlay .ic-time {
+  font-family: var(--sans); font-size: 46px; font-weight: 300; line-height: 1; letter-spacing: .01em;
+  color: #e9f0ea; font-variant-numeric: tabular-nums; text-shadow: 0 2px 20px rgba(0, 0, 0, .85), 0 0 30px rgba(160, 220, 190, .08);
+}
+#incomingCallOverlay .ic-badge {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 700; letter-spacing: .3em; padding-left: .3em;
+  color: rgba(160, 220, 185, .58); text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
+}
+#incomingCallOverlay .ic-badge-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, .8); animation: icDotBreath 1.6s ease-in-out infinite;
+}
+@keyframes icDotBreath { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+#incomingCallOverlay .ic-caller {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin-top: 4px; min-height: 0;
+}
+#incomingCallOverlay .ic-avatar-wrap { position: relative; width: 112px; height: 112px; margin-bottom: 28px; }
+#incomingCallOverlay .ic-avatar-ring {
+  position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(74, 222, 128, .5);
+  pointer-events: none; will-change: transform, opacity;
+  animation: icAvatarRing 2.2s ease-out infinite;
+}
+@keyframes icAvatarRing {
+  0%   { transform: scale(1); opacity: .62; }
+  30%  { transform: scale(1.24); opacity: .2; }
+  60%  { transform: scale(1.42); opacity: 0; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+#incomingCallOverlay .ic-avatar {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 28%, #313c46 0%, #171e25 54%, #0b0f13 100%);
+  border: 1px solid rgba(255, 255, 255, .1);
+  color: #7d8b96;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 -10px 26px rgba(0, 0, 0, .5);
+}
+#incomingCallOverlay .ic-avatar svg { width: 68px; height: 68px; opacity: .86; display: block; }
+#incomingCallOverlay .ic-name {
+  font-family: var(--sans); font-size: 40px; font-weight: 700; line-height: 1.12; letter-spacing: .01em;
+  color: #f3f7f4; text-align: center;
+  text-shadow: 0 0 30px rgba(74, 222, 128, .14), 0 3px 16px rgba(0, 0, 0, .88);
+}
+#incomingCallOverlay .ic-type {
+  margin-top: 12px; font-size: 13px; font-weight: 600; letter-spacing: .22em; padding-left: .22em;
+  color: rgba(200, 214, 208, .46); text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
+}
+
+#incomingCallOverlay .ic-bottom { width: 100%; padding-top: 10px; }
+#incomingCallOverlay .ic-track {
+  position: relative; width: 100%; height: 74px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(8, 12, 14, .96), rgba(3, 5, 7, .985));
+  border: 1px solid rgba(120, 200, 150, .17);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, .88), 0 1px 0 rgba(255, 255, 255, .04), 0 0 28px rgba(74, 222, 128, .08);
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+#incomingCallOverlay .ic-hint {
+  position: absolute; top: 0; bottom: 0; left: 72px; right: 10px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  pointer-events: none; will-change: opacity; opacity: 1;
+  transition: opacity .3s ease;
+}
+#incomingCallOverlay .ic-hint-text {
+  font-size: 15px; font-weight: 700; letter-spacing: .14em;
+  color: rgba(214, 232, 220, .8); text-shadow: 0 1px 8px rgba(0, 0, 0, .85);
+  white-space: nowrap;
+}
+#incomingCallOverlay .ic-chev {
+  font-size: 22px; line-height: 1; margin-top: -3px; font-weight: 700;
+  color: rgba(74, 222, 128, .62); text-shadow: 0 0 10px rgba(74, 222, 128, .4);
+}
+#incomingCallOverlay .ic-track.dragging .ic-hint { transition: none; }
+#incomingCallOverlay .ic-conn {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; opacity: 0; transition: opacity .16s ease;
+  font-size: 15px; font-weight: 700; letter-spacing: .18em; padding-right: 24px;
+  color: #86efac; text-shadow: 0 0 16px rgba(74, 222, 128, .5), 0 1px 8px rgba(0, 0, 0, .8);
+}
+#incomingCallOverlay .ic-conn.show { opacity: 1; }
+#incomingCallOverlay .ic-knob {
+  position: absolute; left: 5px; top: 5px; width: 64px; height: 64px; padding: 0;
+  border: 0; border-radius: 50%; cursor: grab;
+  display: flex; align-items: center; justify-content: center; z-index: 2;
+  background: radial-gradient(circle at 34% 26%, #a7f3c8 0%, #4ade80 36%, #22c55e 64%, #15803d 100%);
+  box-shadow: 0 0 16px rgba(74, 222, 128, .72), 0 0 36px rgba(34, 197, 94, .4), 0 5px 12px rgba(0, 0, 0, .65),
+    inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 -3px 6px rgba(6, 78, 40, .55);
+  transform: translate3d(0, 0, 0); will-change: transform;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  outline: none;
+}
+#incomingCallOverlay .ic-knob svg { width: 28px; height: 28px; display: block; pointer-events: none; }
+#incomingCallOverlay .ic-knob::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none;
+  border: 2px solid rgba(74, 222, 128, .55);
+  animation: icKnobPulse 1.8s ease-out infinite;
+}
+@keyframes icKnobPulse {
+  0%   { transform: scale(1); opacity: .75; }
+  70%  { transform: scale(1.42); opacity: 0; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+#incomingCallOverlay .ic-track.dragging .ic-knob::after,
+#incomingCallOverlay.answering .ic-knob::after { animation: none; opacity: 0; }
+#incomingCallOverlay .ic-knob.snap { transition: transform .3s cubic-bezier(.2, 1.2, .36, 1); }
+#incomingCallOverlay .ic-knob:focus-visible { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 0 16px rgba(74, 222, 128, .72), 0 0 36px rgba(34, 197, 94, .4); }
+
+@media (prefers-reduced-motion: reduce) {
+  #incomingCallOverlay .ic-phone.ringing, #incomingCallOverlay .ic-avatar-ring,
+  #incomingCallOverlay .ic-knob::after, #incomingCallOverlay .ic-badge-dot { animation: none; }
+}
+
 /* ================= 작은 화면 보정 ================= */
 @media (max-height: 700px) {
+  #incomingCallOverlay .ic-time { font-size: 38px; }
+  #incomingCallOverlay .ic-avatar-wrap { width: 92px; height: 92px; margin-bottom: 18px; }
+  #incomingCallOverlay .ic-avatar svg { width: 56px; height: 56px; }
+  #incomingCallOverlay .ic-name { font-size: 34px; }
+  #incomingCallOverlay .ic-track { height: 66px; }
+  #incomingCallOverlay .ic-knob { width: 56px; height: 56px; }
+  #incomingCallOverlay .ic-knob svg { width: 25px; height: 25px; }
   #dlgCard { min-height: 112px; padding: 11px 12px 14px; }
   #portraitWrap { width: 66px; height: 66px; transform: translateY(-18px); margin-bottom: -18px; }
   #dlgText { font-size: 14.5px; }
