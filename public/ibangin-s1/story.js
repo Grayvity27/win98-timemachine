@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=11' },
+    garage: { src: 'garage.webp?v=12' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=11' },
+    church: { src: 'church.webp?v=12' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };

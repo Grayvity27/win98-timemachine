@@ -621,6 +621,69 @@ body.died-on #playView { transform-origin: 50% 38%; will-change: transform, filt
 .confirm-cancel { background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: #ddd5c6; }
 .confirm-ok { background: rgba(190, 20, 40, .85); border: 1px solid rgba(255, 90, 110, .5); color: #fff; }
 
+/* ================= 타이틀 → 게임 전환 (피묻은 손자국) ================= */
+/* 타이틀은 장면 위로 천천히 2.5초 동안 사라진다 */
+#titleView.exiting {
+  z-index: 60;
+  pointer-events: none;
+  will-change: opacity;
+  animation: titleExitFade 2.5s ease-in-out forwards;
+}
+@keyframes titleExitFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 창문(유리) 밖에서 손바닥이 닿는 순간들 */
+#titleExit {
+  position: absolute; inset: 0; z-index: 80;
+  overflow: hidden; opacity: 1;
+  pointer-events: none; -webkit-pointer-events: none;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  -webkit-user-drag: none;
+}
+#titleExit.dissolve {
+  opacity: 0;
+  transition: opacity 1.05s ease-in-out;
+}
+#titleExitGlass {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 104% 72% at 50% 40%, rgba(6, 7, 11, .10) 0%, rgba(4, 5, 9, .44) 62%, rgba(2, 3, 6, .78) 100%),
+    linear-gradient(180deg, rgba(2, 3, 6, .5) 0%, rgba(2, 3, 6, .08) 34%, rgba(2, 3, 6, .46) 100%);
+}
+.exit-hand {
+  position: absolute; display: block; height: auto;
+  pointer-events: none;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  -webkit-user-drag: none;
+  opacity: 0;
+  filter: drop-shadow(0 5px 10px rgba(70, 0, 4, .55)) drop-shadow(0 0 18px rgba(120, 0, 8, .28));
+  will-change: transform, opacity;
+  transform-origin: 50% 42%;
+}
+.exit-hand.stamped {
+  animation: exitHandStamp 2.6s cubic-bezier(.18, .78, .24, 1) both;
+}
+@keyframes exitHandStamp {
+  0%   { opacity: 0;   transform: translateY(-8px) var(--tf, rotate(0deg)) scale(1.34, 1.26); filter: blur(2.5px) brightness(1.12) drop-shadow(0 5px 10px rgba(70, 0, 4, .55)); }
+  6%   { opacity: .97; transform: translateY(0) var(--tf, rotate(0deg)) scale(1.035, 1.02); filter: blur(0) brightness(1) drop-shadow(0 5px 10px rgba(70, 0, 4, .55)) drop-shadow(0 0 16px rgba(130, 0, 8, .32)); }
+  12%  { opacity: .94; transform: translateY(1px) var(--tf, rotate(0deg)) scale(.985, .995); }
+  18%  { opacity: .9;  transform: translateY(2px) var(--tf, rotate(0deg)) scale(1, 1); }
+  100% { opacity: .5;  transform: translateY(var(--drift, 18px)) var(--tf, rotate(0deg)) scale(1, 1.05); }
+}
+
+/* 손바닥이 닿을 때마다 화면이 아주 살짝 흔들린다 */
+#app.exit-shake { animation: exitShake .26s linear; }
+@keyframes exitShake {
+  0%   { transform: translate(0, 0); }
+  16%  { transform: translate(-3px, 2px); }
+  34%  { transform: translate(2.4px, -2px); }
+  52%  { transform: translate(-1.6px, 1.2px); }
+  70%  { transform: translate(1px, -.6px); }
+  100% { transform: translate(0, 0); }
+}
+
 /* ================= 작은 화면 보정 ================= */
 @media (max-height: 700px) {
   #dlgCard { min-height: 112px; padding: 11px 12px 14px; }

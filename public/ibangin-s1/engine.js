@@ -79,6 +79,9 @@
   const dlgBackBtn = $('dlgBackBtn'), choiceBackBtn = $('choiceBackBtn');
   const cutsceneOverlay = $('cutsceneOverlay'), cutsceneVideo = $('cutsceneVideo'), cutsceneSkip = $('cutsceneSkip'), cutsceneAudioBtn = $('cutsceneAudioBtn');
   const churchBgVideo = $('churchBgVideo');
+  const appEl = $('app');
+  const titleExit = $('titleExit');
+  const exitHands = Array.prototype.slice.call(document.querySelectorAll('.exit-hand'));
 
   /* ------------------------------ 저장 ------------------------------ */
   function defaultSave() {
@@ -214,6 +217,54 @@
       const t = actx.currentTime + 0.01;
       thump(t, 58, 38, 0.16, 0.34);
       thump(t + 0.21, 50, 33, 0.18, 0.23);
+    } catch (e) {}
+  }
+
+  /* 타이틀 → 게임 전환: 창문 밖에서 젖은 손바닥이 유리창을 두드리는 먹먹한 소리 */
+  function glassKnock(vol, pitch) {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    const v = typeof vol === 'number' ? vol : 1;
+    const p = typeof pitch === 'number' ? pitch : 1;
+    try {
+      const t = actx.currentTime + 0.01;
+      const out = actx.createGain();
+      out.gain.value = 0.55 * v;
+      out.connect(actx.destination);
+      // 손바닥 전체가 유리에 부딪히는 낮게 먹먹한 몸통
+      const o = actx.createOscillator(), og = actx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(132 * p, t);
+      o.frequency.exponentialRampToValueAtTime(42 * p, t + 0.27);
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(0.62, t + 0.012);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
+      o.connect(og); og.connect(out);
+      o.start(t); o.stop(t + 0.3);
+      // 젖은 손바닥이 닿는 짧은 '톡' 노이즈 (저역으로 먹먹하게)
+      const n = actx.createBufferSource();
+      n.buffer = getNoiseBuf();
+      const nf = actx.createBiquadFilter();
+      nf.type = 'lowpass';
+      nf.frequency.setValueAtTime(760 * p, t);
+      nf.frequency.exponentialRampToValueAtTime(210 * p, t + 0.1);
+      nf.Q.value = 0.9;
+      const ng = actx.createGain();
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.linearRampToValueAtTime(0.5, t + 0.004);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      n.connect(nf); nf.connect(ng); ng.connect(out);
+      n.start(t, Math.random() * 1.2); n.stop(t + 0.14);
+      // 유리창이 아주 살짝 울리는 잔향
+      const r = actx.createOscillator(), rg = actx.createGain();
+      r.type = 'triangle';
+      r.frequency.setValueAtTime(540 * p, t);
+      r.frequency.exponentialRampToValueAtTime(470 * p, t + 0.12);
+      rg.gain.setValueAtTime(0.0001, t);
+      rg.gain.linearRampToValueAtTime(0.055, t + 0.02);
+      rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      r.connect(rg); rg.connect(out);
+      r.start(t); r.stop(t + 0.18);
     } catch (e) {}
   }
   /* ------------------------------ 선택지 특수음 (Web Audio) ------------------------------ */
@@ -909,17 +960,118 @@
   }
 
   /* ------------------------------ 화면 전환 ------------------------------ */
-  function showPlay() {
+  /* 타이틀 → 게임 진입 연출: 타이틀이 서서히 사라지며 창문 밖에서 피묻은 손바닥이 타·타·탁 닿는다 */
+  const EXIT_HAND_CFG = [
+    { at: 220, x: 3,  y: 13, w: 45, rot: -13, mirror: false, drift: 20, knock: 0.92, pitch: 1.00 },
+    { at: 540, x: 51, y: 31, w: 43, rot: 10,  mirror: true,  drift: 17, knock: 1.00, pitch: 0.93 },
+    { at: 980, x: 17, y: 49, w: 41, rot: 5,   mirror: false, drift: 24, knock: 1.06, pitch: 1.08 }
+  ];
+  const EXIT_TITLE_FADE_MS = 2500;
+  const EXIT_DISSOLVE_AT_MS = 2150;
+  const EXIT_DISSOLVE_MS = 1050;
+  const EXIT_SCENE_AT_MS = 2000;
+  let exitTimers = [];
+  let titleExitRunning = false;
+  let pendingRouteStart = null;
+
+  function clearExitTimers() { exitTimers.forEach(clearTimeout); exitTimers = []; }
+  function hideTitleExitOverlay() {
+    titleExit.classList.add('hidden');
+    titleExit.classList.remove('dissolve');
+    exitHands.forEach((img) => { img.classList.add('hidden'); img.classList.remove('stamped'); });
+    appEl.classList.remove('exit-shake');
+  }
+  function cancelTitleExit() {
+    clearExitTimers();
+    hideTitleExitOverlay();
+    titleView.classList.remove('exiting');
+    titleView.style.opacity = '';
+    pendingRouteStart = null;
+    titleExitRunning = false;
+  }
+  /* 이전 장면의 잔상이 타이틀 페이드 뒤로 비치지 않도록 플레이 화면을 비운다 */
+  function blankPlayStage() {
+    stopTimer();
+    abortCutscene();
+    stopVideo(false);
+    pauseBgm();
+    dismissSceneCard();
+    clearToasts();
+    hideChoicePanel();
+    closeClue();
+    document.body.classList.remove('died-on');
+    dialogueEl.classList.add('hidden');
+    endingOverlay.classList.add('hidden');
+    endingOverlay.innerHTML = '';
+    $('bgA').classList.remove('on');
+    $('bgB').classList.remove('on');
+    churchBgVideo.classList.remove('on');
+    stage.dataset.bg = '';
+    stage.dataset.mood = '';
+    routeChip.textContent = '';
+  }
+  function runTitleExit() {
+    clearExitTimers();
+    hideTitleExitOverlay();
+    blankPlayStage();
+    titleExitRunning = true;
+    titleView.classList.remove('hidden');
+    void titleView.offsetWidth;               // 애니메이션을 매번 처음부터
+    titleView.classList.add('exiting');
+    titleExit.classList.remove('hidden');
+    exitHands.forEach((img, i) => {
+      const c = EXIT_HAND_CFG[i];
+      img.classList.add('hidden');
+      img.classList.remove('stamped');
+      img.style.left = c.x + '%';
+      img.style.top = c.y + '%';
+      img.style.width = 'min(' + c.w + 'vw, ' + Math.round(c.w * 5.2) + 'px)';
+      img.style.zIndex = String(2 + i);
+      img.style.setProperty('--tf', 'rotate(' + c.rot + 'deg) ' + (c.mirror ? 'scaleX(-1)' : 'scaleX(1)'));
+      img.style.setProperty('--drift', c.drift + 'px');
+    });
+    EXIT_HAND_CFG.forEach((c, i) => {
+      exitTimers.push(setTimeout(() => {
+        const img = exitHands[i];
+        img.classList.remove('hidden');
+        void img.offsetWidth;
+        img.classList.add('stamped');
+        glassKnock(c.knock, c.pitch);
+        appEl.classList.remove('exit-shake');
+        void appEl.offsetWidth;
+        appEl.classList.add('exit-shake');
+        exitTimers.push(setTimeout(() => appEl.classList.remove('exit-shake'), 280));
+      }, c.at));
+    });
+    exitTimers.push(setTimeout(() => { titleExit.classList.add('dissolve'); }, EXIT_DISSOLVE_AT_MS));
+    exitTimers.push(setTimeout(() => {
+      titleView.classList.add('hidden');
+      titleView.classList.remove('exiting');
+      try { titleVideo.pause(); } catch (e) {}
+    }, EXIT_TITLE_FADE_MS));
+    exitTimers.push(setTimeout(() => {
+      hideTitleExitOverlay();
+      titleExitRunning = false;
+      exitTimers = [];
+    }, EXIT_DISSOLVE_AT_MS + EXIT_DISSOLVE_MS + 60));
+  }
+
+  function enterPlayView() {
     endingOverlay.classList.add('hidden');
     endingOverlay.innerHTML = '';
     clearToasts();
     closeClue();
-    titleView.classList.add('hidden');
     playView.classList.remove('hidden');
     view.screen = 'play';
+  }
+  function showPlay() {
+    cancelTitleExit();
+    titleView.classList.add('hidden');
     try { titleVideo.pause(); } catch (e) {}
+    enterPlayView();
   }
   function showTitle() {
+    cancelTitleExit();
     stopTimer();
     abortCutscene();
     stopVideo(false);
@@ -946,22 +1098,36 @@
   function startRoute(routeKey, opts) {
     opts = opts || {};
     ensureAudio();
+    if (view.screen === 'title') {
+      // 타이틀 → 게임 진입일 때만 손자국 연출. 타이틀이 서서히 사라지고,
+      // 손자국이 걷히기 시작하는 순간에 장면과 첫 대사가 시작된다.
+      runTitleExit();
+      enterPlayView();
+      pendingRouteStart = function () { pendingRouteStart = null; launchRoute(routeKey, opts); };
+      exitTimers.push(setTimeout(function () {
+        if (pendingRouteStart) pendingRouteStart();
+      }, EXIT_SCENE_AT_MS));
+      return;
+    }
+    launchRoute(routeKey, opts);
+  }
+
+  function launchRoute(routeKey, opts) {
+    if (!titleExitRunning) showPlay();
+    else enterPlayView();
     if (routeKey === 'seoul' || routeKey === 'mujindo') {
       if (!save.prologueDone) {
         pendingStart = routeKey;
-        showPlay();
         startScene('prologue', 0);
         return;
       }
       const r = save.routes[routeKey];
       const idx = (r.step != null && !r.done && !opts.restart) ? Math.min(r.step, STORY.routes[routeKey].scenes.length - 1) : 0;
-      showPlay();
       startScene(routeKey, idx);
       return;
     }
     if (routeKey === 'prologue') {
       pendingStart = null;
-      showPlay();
       startScene('prologue', opts.restart ? 0 : Math.min(save.prologueStep || 0, STORY.routes.prologue.scenes.length - 1));
       return;
     }
@@ -969,7 +1135,6 @@
       pendingStart = null;
       save.finaleBranch = (opts.branch === 'B' ? 'B' : (opts.branch === 'A' ? 'A' : (save.branch || 'A')));
       persist();
-      showPlay();
       startScene('finale', 0);
     }
   }
@@ -1521,7 +1686,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=11');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=12');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
