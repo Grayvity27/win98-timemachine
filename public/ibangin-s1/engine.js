@@ -1707,6 +1707,8 @@
     }
     /* 대사 줄 특수음 — 줄이 표시되기 시작하는 순간, 탭 제스처 안에서 동기 호출 (iOS Safari 언락) */
     if (line.sfx && !opts.silentSfx && !opts.instant) playChoiceSfx(line.sfx);
+    /* 대사 줄이 단서·아이템을 주는 경우 — 이 줄이 뜨는 순간 단서 서랍에 추가(이미 가진 단서는 addClue 가 무시) */
+    if (line.clue) applyMeta({ clue: line.clue });
     dialogueEl.classList.remove('hidden');
     choicePanel.classList.add('hidden');
     dialogueEl.classList.remove('ready');
@@ -2137,7 +2139,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=31');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=32');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2845,7 +2847,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=31';
+    im.src = 'blood-handprint.webp?v=32';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 

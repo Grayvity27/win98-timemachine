@@ -6,36 +6,36 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=31' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=31' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=31' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=31' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=31' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=31' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=31' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=31' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=31' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=31' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=32' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=32' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=32' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=32' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=32' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=32' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=32' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=32' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=32' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=32' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=31' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=32' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=31', 'portraits/heewon.webp?v=31', 'portraits/minjae.webp?v=31',
-    'portraits/park.webp?v=31', 'portraits/choi.webp?v=31', 'portraits/seoyeon.webp?v=31',
-    'portraits/oh.webp?v=31', 'portraits/vampire.webp?v=31', 'portraits/grandma.webp?v=31', 'portraits/child.webp?v=31',
-    'portraits/captain.webp?v=31'
+    'portraits/jinhyo.webp?v=32', 'portraits/heewon.webp?v=32', 'portraits/minjae.webp?v=32',
+    'portraits/park.webp?v=32', 'portraits/choi.webp?v=32', 'portraits/seoyeon.webp?v=32',
+    'portraits/oh.webp?v=32', 'portraits/vampire.webp?v=32', 'portraits/grandma.webp?v=32', 'portraits/child.webp?v=32',
+    'portraits/captain.webp?v=32'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=31' },
+    garage: { src: 'garage.webp?v=32' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=31' },
+    church: { src: 'church.webp?v=32' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -55,6 +55,7 @@
     clue_flash:       { label: '구급상자 · 플래시', desc: '뒷문으로 뛰쳐나오며 챙겼다. 강력 플래시가 눈을 태웠다.' },
     clue_032:         { label: '서해 지역번호 잔상', desc: '공중전화 액정에 032-로 시작하는 오래된 섬 지역번호가 스쳤다.' },
     clue_crowbar:     { label: '쇠지레', desc: '선착장 사무실에 세워져 있던 녹슨 쇠지레. 무진도에서 효진의 무기가 된다.' },
+    clue_baton:       { label: '경찰 진압봉', desc: '파출소 당직 서랍에서 찾아낸 묵직한 강철 삼단봉. 무기 보관함은 잠겨 있어 열지 못했다.' },
     clue_ledger:      { label: '한 달 전 멈춘 출항 일지', desc: '선착장 사무실의 출항 일지가 딱 한 달 전 날짜에서 멈춰 있다.' },
     clue_two_lights:  { label: '불 켜진 두 곳', desc: '언덕 위 성당의 노란 빛, 마을 초입 파출소의 파란 형광등.' },
     clue_no_prints:   { label: '마른 옷자락과 없는 발자국', desc: '빗속인데 옷자락은 마르고, 문턱 콘크리트엔 발자국이 없다.' },
@@ -517,7 +518,14 @@
           ]
         }
       ]
-    }
+    },
+    outro: [
+      nar('효진은 벽에 걸린 철제 무기 보관함을 잡아당겨 본다. 잠겨 있다. 손잡이만 덜컹거리고 꿈쩍도 않는다.'),
+      nar('대신 잠기지 않은 당직 락커와 책상 서랍을 뒤진다. 수갑, 호각, 마른 수건… 그리고 서랍 깊숙한 곳에서 묵직한 강철 진압봉이 굴러 나온다.'),
+      { t: '삼단을 뽑아 늘여 보자 철컥— 소리가 파출소 안에 크게 울린다. 효진은 진압봉을 작업 가방 옆주머니에 밀어 넣는다.', clue: 'clue_baton' },
+      nar('한 달 넘게 버려진 파출소다. 그런데 진압봉 손잡이만 먼지 한 톨 없이 반짝인다.'),
+      sp('jinhyo', '(한 번 휘둘러 보며) …이거 하나는 쓸 만하네.')
+    ]
   };
 
   const m3 = {
