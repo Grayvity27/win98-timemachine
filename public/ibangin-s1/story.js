@@ -6,37 +6,37 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=34' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=34' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=34' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=34' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=34' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=34' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=34' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=34' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=34' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=34' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=35' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=35' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=35' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=35' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=35' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=35' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=35' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=35' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=35' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=35' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=34' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=35' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=34', 'portraits/heewon.webp?v=34', 'portraits/minjae.webp?v=34',
-    'portraits/park.webp?v=34', 'portraits/choi.webp?v=34', 'portraits/seoyeon.webp?v=34',
-    'portraits/oh.webp?v=34', 'portraits/vampire.webp?v=34', 'portraits/grandma.webp?v=34', 'portraits/child.webp?v=34',
-    'portraits/captain.webp?v=34'
+    'portraits/jinhyo.webp?v=35', 'portraits/heewon.webp?v=35', 'portraits/minjae.webp?v=35',
+    'portraits/park.webp?v=35', 'portraits/choi.webp?v=35', 'portraits/seoyeon.webp?v=35',
+    'portraits/oh.webp?v=35', 'portraits/vampire.webp?v=35', 'portraits/grandma.webp?v=35', 'portraits/child.webp?v=35',
+    'portraits/captain.webp?v=35'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=34' },
-    storeClean: { src: 'store-clean.webp?v=34' },
+    garage: { src: 'garage.webp?v=35' },
+    storeClean: { src: 'store-clean.webp?v=35' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=34' },
+    church: { src: 'church.webp?v=35' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -54,7 +54,7 @@
     clue_noknock:     { label: '발 없는 노크', desc: '문 밑 틈으로 비춘 빛 아래 — 신발도, 발자국도 없었다.' },
     clue_mimic:       { label: '목소리 흉내', desc: '문 밖의 목소리가 민재의 억양을 그대로 되물었다.' },
     clue_flash:       { label: '구급상자 · 플래시', desc: '뒷문으로 뛰쳐나오며 챙겼다. 강력 플래시가 눈을 태웠다.' },
-    clue_032:         { label: '서해 지역번호 잔상', desc: '공중전화 액정에 032-로 시작하는 오래된 섬 지역번호가 스쳤다.' },
+    clue_032:         { label: '서해 지역번호 032', desc: '공중전화 부스 유리 안쪽, 누군가 손톱으로 긁어 놓은 032-로 시작하는 오래된 섬 지역번호. 옆엔 “무진도 여객선 터미널” 스티커가 반쯤 불어 있었다.' },
     clue_crowbar:     { label: '쇠지레', desc: '선착장 사무실에 세워져 있던 녹슨 쇠지레. 무진도에서 효진의 무기가 된다.' },
     clue_baton:       { label: '경찰 진압봉', desc: '파출소 당직 서랍에서 찾아낸 묵직한 강철 삼단봉. 무기 보관함은 잠겨 있어 열지 못했다.' },
     clue_ledger:      { label: '한 달 전 멈춘 출항 일지', desc: '선착장 사무실의 출항 일지가 딱 한 달 전 날짜에서 멈춰 있다.' },
@@ -173,14 +173,18 @@
             nar('자동문이 드르륵 열린다. 냄새가 먼저 들어온다. 술 냄새가 아니다.'),
             nar('오래된 생선 비늘과 젖은 흙, 쇠 녹 냄새. 남자의 눈동자에는 초점이 없다.'),
             sp('heewon', '…저기요. 괜찮으세요?'),
-            nar('남자의 고개가 한 번, 뚝, 꺾인다. 원희는 반사적으로 한 걸음 물러선다.')
+            nar('남자의 고개가 한 번, 뚝, 꺾인다. 원희는 반사적으로 한 걸음 물러선다.'),
+            nar('자동문이 스르륵 닫히려는 순간, 남자가 휘청이며 문틈으로 손을 뻗는다.'),
+            sp('heewon', '닫아! 민재 씨, 문 닫아!'),
+            nar('민재가 계산대 아래 수동 스위치를 있는 힘껏 내려친다. 자동문이 홱 닫히며 잠금장치가 철컥— 걸리고, 남자의 손바닥은 바로 그 유리 앞에서 멈춘다.')
           ]
         },
         {
           t: '민재의 시선이 닿지 않는 반대편 골목 창문을 본다.', clue: 'clue_watcher',
           res: [
             nar('건너편 빌라 2층 창문에 누군가 커튼을 쥐고 서 있다.'),
-            nar('아래쪽 가로등을 보던 그 사람이 원희와 눈이 마주치자, 창문을 닫는 게 아니라 불을 끄고 그대로 서 있는다.')
+            nar('아래쪽 가로등을 보던 그 사람이 원희와 눈이 마주치자, 창문을 닫는 게 아니라 불을 끄고 그대로 서 있는다.'),
+            nar('그 불이 꺼진 바로 그 순간 — 편의점 천장에서도 형광등이 찌지직, 꺼지기 직전의 소리를 냈다.')
           ]
         }
       ]
@@ -219,15 +223,25 @@
         {
           t: '민재의 입을 막고 진열대 뒤 사각지대로 몸을 낮춘다.',
           res: [
+            nar('원희가 민재의 입을 막고 진열대 뒤 사각지대로 몸을 낮춘다.'),
             nar('어둠 속에서 숨을 죽인다. 밖의 것들이 유리를 긁다가 한참 뒤 골목 안으로 흩어진다.'),
-            nar('하지만 문틈 잠금장치를 놓쳤다. 유리문이 손톱 하나만큼씩 안쪽으로 벌어져 있다.')
+            nar('하지만 유리문엔 이미 손톱 하나만큼 금이 가 있다. 이대로는 다음에 못 버틴다.'),
+            nar('원희는 민재를 진열대에 붙여 두고 낮게 기어 계산대 아래로 간다. 자동문 전원을 내리고 셔터 리모컨을 누른다.'),
+            nar('철제 셔터가 덜컹거리며 내려온다. 내려오는 틈으로 누군가의 발이 기어 들어오려다 철판에 걸려 멈춘다.'),
+            sp('heewon', '…이제 좀 막혔다.'),
+            sp('minjae', '형님, 손등… 피 나요.'),
+            nar('리모컨을 쥔 원희의 손등이 깨진 유리 파편에 길게 긁혀 있었다.')
           ]
         },
         {
           t: '진열대 끝 철제 스탠드를 들어 유리문 앞을 가로막는다.',
           res: [
-            nar('쇠 파이프가 바닥에 부딪히는 소리가 너무 컸다.'),
-            nar('골목 끝에서 달려오는 발소리가 겹쳐진다. 하나가 아니었다.')
+            nar('진열대 끝의 철제 스탠드를 들자 바닥에 쇠 파이프가 부딪히는 소리가 너무 컸다.'),
+            nar('골목 끝에서 달려오는 발소리가 겹쳐진다. 하나가 아니었다.'),
+            nar('원희는 스탠드를 유리문 앞에 가로질러 세우고, 뒤로 손을 뻗어 자동문 전원 스위치를 내려친다.'),
+            nar('민재가 재빨리 셔터 리모컨을 눌러 철제 셔터가 큰 소리를 내며 내려온다. 유리문에 부딪힌 것이 스탠드째 밀려나며 쇠가 구부러진다.'),
+            nar('셔터는 간신히 닫혔지만, 리모컨은 바닥에 떨어져 버튼이 반쯤 부서진 채 덜컹거린다.'),
+            sp('minjae', '형님… 저 문, 바깥에서 미는 소리가 들려요.')
           ]
         }
       ]
@@ -241,7 +255,7 @@
     bg: 'store',
     lines: [
       nar('어둠이 익숙해진 편의점. 민재는 바닥에 쪼그려 앉아 휴대전화 화면만 연신 누른다. 119 통화 버튼이 돌아가다가 맥없이 꺼진다.'),
-      nar('재난 문자도 오지 않는다. 이상할 만큼 깔끔한 먹통이다.'),
+      nar('마지막으로 뜬 긴급재난문자 이후엔 아예 신호도, 데이터도 깔끔하게 끊겼다. 이상할 만큼 조용한 먹통이다.'),
       sp('minjae', '왜 뉴스도 안 뜨죠? 그냥 우리 동네만 이런 거예요?'),
       sp('heewon', '아니. 내 것도 안 터져. 데이터도, 전화도.'),
       sp('minjae', '…어제 알바 오기 전에 엄마한테 전화했어야 했는데.'),
@@ -256,7 +270,9 @@
           res: [
             nar('민재가 고개를 끄덕이며 진열대에서 생수 두 병과 초코바를 꺼내 온다. 떨리는 손으로 물을 한 모금 마시며 겨우 호흡을 고른다.'),
             sp('minjae', '형님, 아까 손님 한 명이 이거 두고 갔어요…'),
-            nar('구겨진 전단지를 내민다. 물에 젖어 글자가 번져 있다.')
+            nar('구겨진 전단지를 내민다. 물에 젖어 글자가 번져 있지만, 붉은 도장으로 찍힌 ‘무진도’ 세 글자만은 또렷이 남아 있다.'),
+            sp('heewon', '…무진도?'),
+            nar('원희는 전단지를 접어 주머니에 넣는다.')
           ]
         },
         {
@@ -265,16 +281,19 @@
             sp('minjae', '아… 잠깐만요, 찾아볼게요.'),
             nar('민재가 조용히 카운터 아래 상자를 열어 손전등, 테이프, 가위를 꺼내 놓는다. 맨 밑에 누군가 두고 간 접힌 종이 한 장이 붙어 있다.'),
             nar('‘무진도’라는 붉은 도장이 물에 번져 있다. 뒷면엔 볼펜으로 눌린 자국 — “그림자가 없는 건 세운 게 아니다.”'),
-            sp('heewon', '…무진도?')
+            sp('heewon', '…무진도?'),
+            nar('원희는 전단지를 접어 주머니에 넣는다.')
           ]
         },
         {
           t: '휴대폰을 비행기 모드로 껐다 켜고, 민재에게 비상용 라디오가 있는지 묻는다.', clue: 'clue_radio',
           res: [
             sp('minjae', '창고 선반에 점장님 거 하나 있긴 한데…'),
-            nar('민재가 건전지 낀 낡은 휴대용 AM 라디오를 가져온다. 잡음이 흐르다가 10초쯤 사람 목소리가 걸린다.'),
+            nar('민재가 건전지 낀 낡은 휴대용 AM 라디오를 가져온다. 라디오를 꺼내자 선반에 끼어 있던 구겨진 전단지 한 장도 같이 떨어진다. — 물에 젖은 붉은 도장, ‘무진도’.'),
+            nar('잡음이 흐르다가 10초쯤 사람 목소리가 걸린다.'),
             nar('“…교량 전면 통제… 서해… 안개 주의… 마주치지 마…”'),
-            nar('그리고 끊긴다.')
+            nar('그리고 끊긴다.'),
+            sp('heewon', '(젖은 전단지를 접어 주머니에 넣으며) …무진도.')
           ]
         }
       ]
@@ -288,6 +307,7 @@
     bg: 'store',
     mood: 'danger',
     lines: [
+      nar('앞쪽 유리문이 더 심하게 긁히기 시작하자, 두 사람은 짐을 챙겨 뒤쪽 창고(워크인 옆 비상문 앞)로 몸을 피한다.'),
       nar('창고 철문 너머는 뒷골목이다. 비는 오지 않는데, 철문 아래 틈으로 어둡고 차가운 물기가 스며든다.'),
       nar('그때, 감염체들의 미친 듯한 긁는 소리와 전혀 다른 소리가 난다. 똑. 똑.'),
       nar('예의 바르고 차분한 노크 두 번.'),
@@ -392,9 +412,11 @@
           res: [ nar('민재와 함께 안전하게 육교로 올라간다. 뒤에서는 아무도 따라오지 않는다.') ]
         },
         {
-          t: '잠깐 멈춰 수화기 액정에 찍힌 번호 끝자리만 확인한다.', clue: 'clue_032',
+          t: '잠깐 멈춰 공중전화 부스 안쪽에 긁힌 번호를 확인한다.', clue: 'clue_032',
           res: [
-            nar('액정에 숫자 대신 깨진 한글 자모 비슷한 잡음과 — 032-로 시작하는 오래된 섬 지역번호가 스쳤다 꺼진다.'),
+            nar('부스 안쪽 유리에 누군가 손톱으로 긁어 놓은 숫자가 있다. 032- ···-···· — 오래된 서해 섬 지역번호다.'),
+            nar('그 옆엔 해진 여객선 표 스티커. “무진도 여객선 터미널”이라는 글자가 비에 불어 반쯤 지워져 있다.'),
+            nar('수화기에서 다시 칙— 소리가 샌다. 마치 그 번호를 기다리고 있었다는 듯.'),
             sp('heewon', '032…?')
           ]
         }
@@ -413,7 +435,8 @@
       nar('민재가 난간에 기대어 헉헉 숨을 고른다. 원희는 주머니에서 젖어 구겨진 무진도 전단지를 꺼내 펼친다.'),
       sp('minjae', '형님… 우리 이제 어디 가요?'),
       sp('heewon', '일단 사람 있는 데로 가자. 방송 나오는 데.'),
-      sp('heewon', '전염병이 아니야. 아까 문 밖에서 내 목소리도 아닌 걸 따라 하던 소리… 그게 시작인 건가.'),
+      sp('heewon', '전염병이 아니야. 비도 안 오는데 문 밑으로 물기가 스몄고, 밖의 그건 사람처럼 노크 두 번을 했어.'),
+      sp('heewon', '그리고 공중전화 속 목소리 — “늦었어. 이미 열렸거든.” …그게 시작인 건가.'),
       sp('heewon', '무진도.')
     ],
     ending: {
