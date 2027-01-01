@@ -1,7 +1,7 @@
 /* 《이방인》 시즌 1 — 스토리 데이터 (확장 마스터 시나리오 v2 기반) */
 (function () {
   const nar = (t) => ({ t });
-  const sp = (who, t) => ({ who, t });
+  const sp = (who, t, extra) => Object.assign({ who, t }, extra || {});
   /* 컷신이 붙은 나레이션 — 이 줄에 다다르면 컷신이 먼저 재생된 뒤 대사가 나온다 */
   const cut = (t, src) => ({ t, cutscene: src });
 
@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=9' },
+    garage: { src: 'garage.webp?v=10' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=9' },
+    church: { src: 'church.webp?v=10' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -189,10 +189,10 @@
       nar('천장 형광등이 딱— 하고 두 번 튀더니 완전히 죽는다.'),
       nar('비상등 두 개가 희미한 주황빛을 바닥에 쏟는다. 워크인 컴프레서 돌아가는 소리마저 멎자, 편의점 안은 귀가 멍할 만큼 고요해진다.'),
       nar('그리고 유리문 밖에서 — 쿵. 손바닥이 아니라 이마를 박는 소리가 난다.'),
-      sp('minjae', '형, 형님… 저 사람 얼굴에… 저거 피예요?'),
-      sp('heewon', '말하지 마. 숨도 작게 쉬어.'),
+      sp('minjae', '형, 형님… 저 사람 얼굴에… 저거 피예요?', { sfx: 'gasp', pace: 'panic' }),
+      sp('heewon', '말하지 마. 숨도 작게 쉬어.', { sfx: 'holdbreath', pace: 'whisper' }),
       nar('밖의 남자가 입을 벌린다. 비명이 아니라, 목구멍 안쪽에 물이 찬 채 쇳소리를 긁는 소리다.'),
-      sp('minjae', '저기 뒤에도… 한 명 더 왔어요. 아, 세 명…'),
+      sp('minjae', '저기 뒤에도… 한 명 더 왔어요. 아, 세 명…', { pace: 'panic' }),
       nar('유리문이 안쪽으로 팽팽하게 휜다. 오래 못 버틴다.')
     ],
     choice: {

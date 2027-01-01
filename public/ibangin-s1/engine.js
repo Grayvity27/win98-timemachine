@@ -18,11 +18,40 @@
     const v = CHAR_MS_BY_WHO[who];
     return (typeof v === 'number') ? v : CHAR_MS_DEFAULT;
   }
+  /* 심리 상태별 말속도 배율 — 빠를수록 조급·공포, 느릴수록 숨죽임·얼어붙음 */
+  const PACE_MULT = { panic: 0.65, whisper: 1.45, shock: 1.65, tense: 1.12, calm: 1.0 };
+  const CHAR_MS_MIN = 18, CHAR_MS_MAX = 160;
+  const RE_PACE_PANIC = /헉헉|뛰어|도망|비명|빨리|피예요|안 돼|지금 당장|살려|쫓아/;
+  const RE_PACE_WHISPER = /숨도 작게|조용히|속삭|낮게|문 좀 열어|쉿|들린다|움직이지 마/;
+  const RE_PACE_SHOCK = /그림자가 없|그림자조차|빈터|인간 목소리가 아니|아무것도 없|윤서연입니다|윤서연이 천천히/;
+  const RE_PACE_TENSE = /잠깐|누구|뭐야|뭐지|기다려|일단|조심/;
+  /* 대사에 pace 표시가 없으면 글에서 심리 상태를 읽는다 — 외침·조급함은 말하는 사람에게만 */
+  function inferPace(text, who) {
+    const t = text || '';
+    if (!t) return 'calm';
+    const spoken = !!who && who !== 'nar';
+    const bangs = (t.match(/!/g) || []).length;
+    if (spoken && (bangs >= 2 || RE_PACE_PANIC.test(t))) return 'panic';
+    if (spoken && RE_PACE_WHISPER.test(t)) return 'whisper';
+    if (RE_PACE_SHOCK.test(t)) return 'shock';
+    if (RE_PACE_TENSE.test(t)) return 'tense';
+    return 'calm';
+  }
+  function paceFor(line) {
+    if (line && line.pace && PACE_MULT[line.pace]) return line.pace;
+    return inferPace(line && line.t, line && line.who);
+  }
+  function pacedCharMs(baseMs, pace) {
+    const mult = PACE_MULT[pace] || 1;
+    return Math.max(CHAR_MS_MIN, Math.min(CHAR_MS_MAX, Math.round(baseMs * mult)));
+  }
   /* 문장부호 뒤 자연스러운 쉼(ms) */
+  const PAUSE_ELLIPSIS = 340, PAUSE_SENTENCE = 220, PAUSE_COMMA = 120, PAUSE_DASH = 240;
   function punctPause(c) {
-    if (c === '…') return 180;
-    if (c === '.' || c === '?' || c === '!') return 130;
-    if (c === ',') return 60;
+    if (c === '…') return PAUSE_ELLIPSIS;
+    if (c === '.' || c === '?' || c === '!') return PAUSE_SENTENCE;
+    if (c === ',') return PAUSE_COMMA;
+    if (c === '—' || c === '―') return PAUSE_DASH;
     return 0;
   }
 
@@ -111,7 +140,7 @@
   let bgTop = false;
 
   let typing = false, typeRAF = 0, typeStart = 0, typeText = '';
-  let typeStops = [], currentCharMs = CHAR_MS_DEFAULT, currentWho = 'nar';
+  let typeStops = [], currentCharMs = CHAR_MS_DEFAULT, currentWho = 'nar', currentPace = 'calm';
   let timerActive = false, timerEndAt = 0, timerRAF = 0, lastSec = -1, hbTimeout = null;
   let sceneCardTimer = null;
   let videoActive = false, videoSubsCfg = [], videoRAF = 0;
@@ -127,16 +156,45 @@
     }
     if (actx && actx.state === 'suspended') { try { actx.resume().catch(() => {}); } catch (e) {} }
   }
+  const BGM_VOL = 0.22;
   function playBgm() {
     if (!soundOn || videoActive || cutsceneActive || view.screen !== 'play') return;
     if (mode === 'dead' || mode === 'ending') return;
     try {
-      bgmEl.volume = 0.22;
+      bgmEl.volume = BGM_VOL;
       const p = bgmEl.play();
       if (p && p.catch) p.catch(() => {});
     } catch (e) {}
   }
   function pauseBgm() { try { bgmEl.pause(); } catch (e) {} }
+
+  /* BGM 덕킹 — 숨죽이는 소리(SFX)가 나는 동안 BGM을 확 낮추고, 끝나면 천천히 되돌린다 */
+  let bgmDuckStart = 0, bgmDuckDur = 0, bgmDuckLow = 0.02, bgmDuckRAF = 0;
+  function cancelBgmDuck() {
+    bgmDuckDur = 0;
+    if (bgmDuckRAF) cancelAnimationFrame(bgmDuckRAF);
+    bgmDuckRAF = 0;
+    try { bgmEl.volume = BGM_VOL; } catch (e) {}
+  }
+  function duckBgm(dur, low) {
+    bgmDuckDur = (dur || 3.2) * 1000;
+    bgmDuckStart = performance.now();
+    bgmDuckLow = (typeof low === 'number') ? low : 0.02;
+    if (bgmDuckRAF) cancelAnimationFrame(bgmDuckRAF);
+    const down = 260, up = 780;
+    const tick = () => {
+      const el = performance.now() - bgmDuckStart;
+      const remain = bgmDuckDur - el;
+      if (remain <= 0) { bgmDuckRAF = 0; bgmDuckDur = 0; try { bgmEl.volume = BGM_VOL; } catch (e) {} return; }
+      let v;
+      if (el < down) v = bgmDuckLow + (BGM_VOL - bgmDuckLow) * (1 - el / down);
+      else if (remain < up) v = bgmDuckLow + (BGM_VOL - bgmDuckLow) * (1 - remain / up);
+      else v = bgmDuckLow;
+      try { bgmEl.volume = Math.max(0.001, Math.min(1, v)); } catch (e) {}
+      bgmDuckRAF = requestAnimationFrame(tick);
+    };
+    bgmDuckRAF = requestAnimationFrame(tick);
+  }
 
   function thump(at, f0, f1, dur, vol) {
     const o = actx.createOscillator(), g = actx.createGain();
@@ -457,6 +515,133 @@
     } catch (e) {}
   }
 
+  /* 대사 줄 특수음 · 숨죽이기 — 들이마심(0.65s) → 숨 참기 1.1s(심장 두 번 쿵, 쿵) → 떨리는 내쉼(1.25s)
+     나는 동안 BGM을 거의 꺼질 만큼 낮췄다가 천천히 되돌린다. */
+  function sfxHoldbreath() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.36);
+
+      /* 1) 후드득— 들이마심 0.65초: 900→1300Hz 대역, Q=2.5, 부드러운 상승 엔벨로프 */
+      const inDur = 0.65;
+      const inSrc = noiseNode(getPinkBuf(), t, inDur + 0.06);
+      const inBp = actx.createBiquadFilter();
+      inBp.type = 'bandpass'; inBp.Q.value = 2.5;
+      inBp.frequency.setValueAtTime(900, t);
+      inBp.frequency.exponentialRampToValueAtTime(1300, t + inDur * 0.85);
+      const inHp = actx.createBiquadFilter();
+      inHp.type = 'highpass'; inHp.frequency.value = 320; inHp.Q.value = 0.6;
+      const inG = actx.createGain();
+      inG.gain.setValueAtTime(0.0001, t);
+      inG.gain.linearRampToValueAtTime(0.50, t + 0.05);
+      inG.gain.linearRampToValueAtTime(0.56, t + 0.30);
+      inG.gain.linearRampToValueAtTime(0.34, t + 0.50);
+      inG.gain.linearRampToValueAtTime(0.0001, t + inDur);
+      inSrc.connect(inHp); inHp.connect(inBp); inBp.connect(inG); inG.connect(master);
+      /* 들이마실 때 목이 조여드는 아주 옅은 숨결 하이 층 */
+      const inAirSrc = noiseNode(getNoiseBuf(), t + 0.02, inDur);
+      const inAirF = actx.createBiquadFilter();
+      inAirF.type = 'bandpass'; inAirF.Q.value = 1.4; inAirF.frequency.value = 2600;
+      const inAirG = envGain(t + 0.02, 0.10, 0.14, inDur - 0.12, master);
+      inAirSrc.connect(inAirF); inAirF.connect(inAirG);
+
+      /* 2) 숨을 참는다 — 1.1초의 정적. 그 안에 심장이 두 번, 쿵-쿵 … 쿵-쿵 */
+      const h0 = t + inDur + 0.02;               /* 참기 시작 */
+      const muffle = actx.createBiquadFilter();
+      muffle.type = 'lowpass'; muffle.frequency.value = 190; muffle.Q.value = 0.5;
+      muffle.connect(master);
+      const lubDub = (at, vol) => {
+        const beat = (a, f0, f1, d, v) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f0, a);
+          o.frequency.exponentialRampToValueAtTime(f1, a + d);
+          g.gain.setValueAtTime(0.0001, a);
+          g.gain.exponentialRampToValueAtTime(v, a + 0.022);
+          g.gain.exponentialRampToValueAtTime(0.0001, a + d);
+          o.connect(g); g.connect(muffle);
+          o.start(a); o.stop(a + d + 0.04);
+          /* 폰 스피커에서도 들리게 하는 옅은 2배음 */
+          const o2 = actx.createOscillator(), g2 = actx.createGain();
+          o2.type = 'triangle';
+          o2.frequency.setValueAtTime(f0 * 2, a);
+          o2.frequency.exponentialRampToValueAtTime(f1 * 2, a + d);
+          g2.gain.setValueAtTime(0.0001, a);
+          g2.gain.exponentialRampToValueAtTime(v * 0.16, a + 0.02);
+          g2.gain.exponentialRampToValueAtTime(0.0001, a + d * 0.9);
+          o2.connect(g2); g2.connect(muffle);
+          o2.start(a); o2.stop(a + d + 0.04);
+        };
+        beat(at, 52, 38, 0.16, vol);              /* 럽 — 52→38Hz */
+        beat(at + 0.19, 50, 36, 0.13, vol * 0.62); /* 덥 */
+      };
+      lubDub(h0 + 0.16, 0.50);
+      lubDub(h0 + 0.70, 0.42);
+
+      /* 3) 후— 떨리는 내쉼 1.25초: 420→220Hz 대역, 느린 5Hz 떨림(LFO), 서서히 사그라듦 */
+      const outAt = h0 + 1.10;
+      const outDur = 1.25;
+      const outSrc = noiseNode(getPinkBuf(), outAt, outDur + 0.08);
+      const outBp = actx.createBiquadFilter();
+      outBp.type = 'bandpass'; outBp.Q.value = 1.3;
+      outBp.frequency.setValueAtTime(420, outAt);
+      outBp.frequency.exponentialRampToValueAtTime(220, outAt + outDur * 0.9);
+      const outLp = actx.createBiquadFilter();
+      outLp.type = 'lowpass'; outLp.frequency.value = 1100; outLp.Q.value = 0.5;
+      const trem = actx.createGain();
+      trem.gain.value = 0.5;
+      const lfo = actx.createOscillator();
+      lfo.type = 'sine'; lfo.frequency.setValueAtTime(5.4, outAt);
+      lfo.frequency.linearRampToValueAtTime(4.4, outAt + outDur);
+      const lfoG = actx.createGain();
+      lfoG.gain.setValueAtTime(0.20, outAt);
+      lfoG.gain.linearRampToValueAtTime(0.13, outAt + outDur);
+      lfo.connect(lfoG); lfoG.connect(trem.gain);
+      lfo.start(outAt); lfo.stop(outAt + outDur + 0.05);
+      const outG = actx.createGain();
+      outG.gain.setValueAtTime(0.0001, outAt);
+      outG.gain.linearRampToValueAtTime(0.44, outAt + 0.20);
+      outG.gain.linearRampToValueAtTime(0.30, outAt + 0.62);
+      outG.gain.linearRampToValueAtTime(0.10, outAt + 0.98);
+      outG.gain.linearRampToValueAtTime(0.0001, outAt + outDur);
+      outSrc.connect(outBp); outBp.connect(outLp); outLp.connect(trem); trem.connect(outG); outG.connect(master);
+
+      /* 소리가 나는 동안 BGM을 죽인다 — 들이마심부터 내쉼 끝까지 약 3.2초 */
+      duckBgm(outDur + inDur + 1.10 + 0.12, 0.018);
+    } catch (e) {}
+  }
+
+  /* 대사 줄 특수음 · 민재의 놀란 숨 — 떨리는 얕은 들이마심 두 모금(0.35초), 여린 음량 */
+  function sfxGasp() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.02;
+      const master = sfxMaster(0.22);
+      const dur = 0.35;
+      const src = noiseNode(getPinkBuf(), t, dur + 0.06);
+      const bp = actx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.Q.value = 2.2;
+      bp.frequency.setValueAtTime(820, t);
+      bp.frequency.exponentialRampToValueAtTime(1500, t + dur);
+      const trem = actx.createGain(); trem.gain.value = 0.6;
+      const lfo = actx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 12.5;
+      const lfoG = actx.createGain(); lfoG.gain.value = 0.28;
+      lfo.connect(lfoG); lfoG.connect(trem.gain);
+      lfo.start(t); lfo.stop(t + dur + 0.03);
+      const env = actx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.55, t + 0.045);
+      env.gain.linearRampToValueAtTime(0.12, t + 0.115);
+      env.gain.linearRampToValueAtTime(0.0001, t + 0.155);
+      env.gain.linearRampToValueAtTime(0.46, t + 0.20);
+      env.gain.linearRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(trem); trem.connect(env); env.connect(master);
+    } catch (e) {}
+  }
+
   function playChoiceSfx(name) {
     if (!name) return;
     lastSfx = name;
@@ -466,6 +651,8 @@
     else if (name === 'lighter') sfxLighter();
     else if (name === 'static') sfxStatic();
     else if (name === 'hangup') sfxHangup();
+    else if (name === 'holdbreath') sfxHoldbreath();
+    else if (name === 'gasp') sfxGasp();
   }
 
   function updateSoundBtns() {
@@ -489,6 +676,7 @@
         }
       }
     } else {
+      cancelBgmDuck();
       pauseBgm();
       if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
     }
@@ -860,20 +1048,50 @@
   }
 
   /* ------------------------------ 대화 타이핑 ------------------------------ */
-  /* 글자별 등장 시각표 — 화자별 기본 간격 + 문장부호 뒤 쉼 */
+  /* 글자별 등장 시각표 — 화자·심리 상태(pace)별 간격 + 문장부호 뒤 쉼
+     말줄임표(… / ...)는 묶음당 한 번 340ms, ?, !, . 문장 끝 220ms, 쉼표 120ms, 대시(—) 240ms */
+  function buildPauseTable(text) {
+    const n = text.length, p = new Array(n).fill(0);
+    let i = 0;
+    while (i < n) {
+      const c = text[i];
+      if (c === '…') {
+        let j = i; while (j + 1 < n && text[j + 1] === '…') j++;
+        p[j] += PAUSE_ELLIPSIS; i = j + 1; continue;
+      }
+      if (c === '.' && text.substr(i, 3) === '...') {
+        let j = i + 2; while (j + 1 < n && text[j + 1] === '.') j++;
+        p[j] += PAUSE_ELLIPSIS; i = j + 1; continue;
+      }
+      if (c === '.' || c === '?' || c === '!') {
+        let j = i; while (j + 1 < n && (text[j + 1] === '.' || text[j + 1] === '?' || text[j + 1] === '!')) j++;
+        if (j < n - 1) p[j] += PAUSE_SENTENCE;
+        i = j + 1; continue;
+      }
+      if (c === '—' || c === '―') {
+        let j = i; while (j + 1 < n && (text[j + 1] === '—' || text[j + 1] === '―')) j++;
+        p[j] += PAUSE_DASH; i = j + 1; continue;
+      }
+      if (c === ',') { p[i] += PAUSE_COMMA; i++; continue; }
+      i++;
+    }
+    return p;
+  }
   function buildTypeStops(text, baseMs) {
-    const stops = new Array(text.length);
+    const n = text.length, stops = new Array(n);
+    const pauses = buildPauseTable(text || '');
     let t = 0;
-    for (let i = 0; i < text.length; i++) {
+    for (let i = 0; i < n; i++) {
       stops[i] = t;
-      t += baseMs + punctPause(text[i]);
+      t += baseMs + pauses[i];
     }
     return stops;
   }
-  function startTyping(text, who) {
+  function startTyping(text, who, pace) {
     typeText = text || '';
     currentWho = who || 'nar';
-    currentCharMs = charMsFor(currentWho);
+    currentPace = (pace && PACE_MULT[pace]) ? pace : inferPace(typeText, currentWho);
+    currentCharMs = pacedCharMs(charMsFor(currentWho), currentPace);
     typeStops = buildTypeStops(typeText, currentCharMs);
     dlgText.textContent = '';
     dialogueEl.classList.remove('ready');
@@ -929,7 +1147,7 @@
       return;
     }
     /* 대사 줄 특수음 — 줄이 표시되기 시작하는 순간, 탭 제스처 안에서 동기 호출 (iOS Safari 언락) */
-    if (line.sfx && !opts.silentSfx) playChoiceSfx(line.sfx);
+    if (line.sfx && !opts.silentSfx && !opts.instant) playChoiceSfx(line.sfx);
     dialogueEl.classList.remove('hidden');
     choicePanel.classList.add('hidden');
     dialogueEl.classList.remove('ready');
@@ -958,7 +1176,7 @@
       dlgBody.classList.add('nar');
       speakerEl.textContent = '';
     }
-    startTyping(line.t, line.who);
+    startTyping(line.t, line.who, line.pace);
     if (opts.instant) finishTyping();
     updateBackButtons();
   }
@@ -1008,6 +1226,7 @@
     if (mode !== 'lines') return;
     const start = rewindBlockStart();
     if (qIdx <= start) return;
+    cancelBgmDuck();
     qIdx--;
     renderLine({ instant: true, silentSfx: true });
   }
@@ -1302,7 +1521,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=9');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=10');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1593,7 +1812,8 @@
     playSfx: playChoiceSfx,
     get save() { return save; },
     get queue() { return { qIdx, len: queue.length, phase }; },
-    get typing() { return { who: currentWho, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
-    charMs: charMsFor
+    get typing() { return { who: currentWho, pace: currentPace, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
+    charMs: charMsFor,
+    paceOf: (line) => { const p = paceFor(line); return { pace: p, ms: pacedCharMs(charMsFor(line && line.who), p) }; }
   };
 })();
