@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=20' },
+    garage: { src: 'garage.webp?v=21' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=20' },
+    church: { src: 'church.webp?v=21' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -129,7 +129,7 @@
     ],
     ending: {
       route: 'prologue', tag: 'PROLOGUE', title: '끊어진 전화',
-      ep: ['무진도로 가서 “치지지지짘”을 찾아 달라는 전화.\n진효는 낡은 작업 가방을 챙겨 봉고 트럭에 올랐다.']
+      ep: ['무진도로 가서 (치지지지직—)을 찾아 달라는 전화.\n진효는 낡은 작업 가방을 챙겨 봉고 트럭에 올랐다.']
     }
   };
 
