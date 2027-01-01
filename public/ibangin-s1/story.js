@@ -32,16 +32,16 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=13' },
+    garage: { src: 'garage.webp?v=14' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=13' },
+    church: { src: 'church.webp?v=14' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
 
   const CLUES = {
-    clue_phone_off:   { label: '꺼진 전화기', desc: '다시 걸어도 “전원이 꺼져 있어…”. 안내음이 물속처럼 늘어졌다.' },
+    clue_phone_off:   { label: '꺼진 전화기', desc: '다시 걸어도 “전원이 꺼져 있어…”. 안내음이 중간에 두 번, 짧게 찌그러졌다.' },
     clue_cell_tower:  { label: '기지국 기록 — 무진도', desc: '통화 기록의 기지국이 서해 끝 작은 섬 무진도 부근으로 찍혔다.' },
     clue_wet_foot:    { label: '이유 없는 물기', desc: '비는 안 오는데 셔터 아래 바닥에 젖은 발자국 같은 물기가 말라 가고 있었다.' },
     clue_manual_switch: { label: '자동문 수동 스위치', desc: '민재가 계산대 아래 스위치에 손을 올렸다. 반응 속도 준비 완료.' },
@@ -101,8 +101,9 @@
         {
           t: '바로 다시 건다.', clue: 'clue_phone_off', sfx: 'dial',
           res: [
-            nar('신호음조차 가지 않는다. 곧바로 안내음이 흐른다. — “전원이 꺼져 있어…”'),
-            nar('이상하게도 끝부분 안내음이 물속에서 들리는 것처럼 잠깐 늘어진다.')
+            { t: '신호음조차 가지 않는다. 곧바로 안내음이 흐른다. — “전원이 꺼져 있어… 삐 소리 이후 소리샘으로…”', sfx: 'voicemail' },
+            nar('…안내음이 중간에 두 번, 아주 짧게 찌그러졌다가 이내 제 소리를 찾는다.'),
+            sp('jinhyo', '…뭐지? 잘못 들었나?')
           ]
         },
         {

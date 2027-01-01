@@ -73,6 +73,7 @@
   const sceneCard = $('sceneCard'), scPlace = $('scPlace'), scTitle = $('scTitle');
   const videoWrap = $('videoWrap'), sceneVideo = $('sceneVideo'), videoSubs = $('videoSubs'), videoAudioBtn = $('videoAudioBtn');
   const bgmEl = $('bgm');
+  const voicemailEl = $('voicemailAudio');
   const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
   const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
@@ -365,7 +366,9 @@
     });
   }
 
-  /* 선택지 1 · 바로 다시 건다 — DTMF 다이얼톤(010+8자리) → 440Hz 링백 1초/2초 ×2 → 끊김 '뚝' */
+  /* 선택지 1 · 바로 다시 건다 — DTMF 다이얼톤(010+8자리)만. 신호음 없이 곧바로 소리샘 안내음(voicemail-off.mp3)이 이어진다 */
+  const DIAL_TONES_MS = 1520;
+  let lastDialAt = -1e9;
   function sfxDial() {
     ensureAudio();
     if (!actx || !soundOn) return;
@@ -379,13 +382,53 @@
         const pair = DTMF[digits[i]] || DTMF['0'];
         dtmfTone(pair[0], pair[1], t + i * step, toneDur, 0.55, master);
       }
-      const ringStart = t + digits.length * step + 0.28;
-      for (let r = 0; r < 2; r++) tone('sine', 440, ringStart + r * 3.0, 1.0, 0.85, master);
-      /* 끊긴 회선 — 끝에 미세한 '뚝' */
-      const cut = ringStart + 2 * 3.0 + 0.12;
-      tone('sine', 150, cut, 0.09, 0.7, master, 65);
-      clickBurst(cut, 0.03, 1100, 0.8, 0.35, master);
     } catch (e) {}
+  }
+
+  /* 프롤로그 선택지 1 · 소리샘 안내음 — 다이얼톤이 끝나는 자연스러운 시점에 시작하고,
+     재생 동안 BGM을 살짝 덕킹했다가 끝나면 천천히 되돌린다. */
+  let voicemailTimer = 0;
+  const VOICEMAIL_FALLBACK_DUR = 5.75;
+  function cancelVoicemailStart() {
+    if (voicemailTimer) { clearTimeout(voicemailTimer); voicemailTimer = 0; }
+  }
+  function stopVoicemail() {
+    cancelVoicemailStart();
+    try { voicemailEl.pause(); voicemailEl.currentTime = 0; } catch (e) {}
+    cancelBgmDuck();
+  }
+  function sfxVoicemail() {
+    ensureAudio();
+    if (!soundOn || !voicemailEl) return;
+    cancelVoicemailStart();
+    const sinceDial = performance.now() - lastDialAt;
+    const wait = (sinceDial >= 0 && sinceDial < DIAL_TONES_MS) ? (DIAL_TONES_MS - sinceDial) : 0;
+    /* iOS Safari 언락 — 탭 제스처 안에서 요소를 한 번 재생했다 멈춰 둔다 */
+    try {
+      voicemailEl.pause();
+      voicemailEl.currentTime = 0;
+      voicemailEl.volume = 0;
+      const p0 = voicemailEl.play();
+      if (p0 && p0.catch) p0.catch(() => {});
+      voicemailEl.pause();
+      voicemailEl.currentTime = 0;
+      voicemailEl.volume = 1;
+    } catch (e) {}
+    const start = () => {
+      voicemailTimer = 0;
+      if (!soundOn || view.screen !== 'play') return;
+      try {
+        voicemailEl.pause();
+        voicemailEl.currentTime = 0;
+        voicemailEl.volume = 1;
+        const p = voicemailEl.play();
+        if (p && p.catch) p.catch(() => { cancelBgmDuck(); });
+      } catch (e) { cancelBgmDuck(); }
+      const d = (isFinite(voicemailEl.duration) && voicemailEl.duration > 0) ? voicemailEl.duration : VOICEMAIL_FALLBACK_DUR;
+      duckBgm(d + 0.12, 0.03);   /* ~5.9초 — 재생이 끝나면 천천히 BGM 복귀 */
+    };
+    if (wait > 30) voicemailTimer = setTimeout(start, wait + 20);
+    else start();
   }
 
   /* 선택지 2 · 문자 남기고 기록 열기 — 탭 → 자판 연타 6회 → 상승 whoosh → UI 팝/차임 */
@@ -697,13 +740,14 @@
     if (!name) return;
     lastSfx = name;
     if (!soundOn) return;
-    if (name === 'dial') sfxDial();
+    if (name === 'dial') { lastDialAt = performance.now(); sfxDial(); }
     else if (name === 'sms') sfxSms();
     else if (name === 'lighter') sfxLighter();
     else if (name === 'static') sfxStatic();
     else if (name === 'hangup') sfxHangup();
     else if (name === 'holdbreath') sfxHoldbreath();
     else if (name === 'gasp') sfxGasp();
+    else if (name === 'voicemail') sfxVoicemail();
   }
 
   function updateSoundBtns() {
@@ -729,6 +773,7 @@
     } else {
       cancelBgmDuck();
       pauseBgm();
+      stopVoicemail();
       if (sfxChain) { try { sfxChain.disconnect(); } catch (e) {} sfxChain = null; }
     }
   }
@@ -998,6 +1043,7 @@
     abortCutscene();
     stopVideo(false);
     pauseBgm();
+    stopVoicemail();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1078,6 +1124,7 @@
     abortCutscene();
     stopVideo(false);
     pauseBgm();
+    stopVoicemail();
     closeClue();
     dismissSceneCard();
     endingOverlay.classList.add('hidden');
@@ -1146,6 +1193,7 @@
     stopTimer();
     abortCutscene();
     stopVideo(false);
+    stopVoicemail();
     dismissSceneCard();
     clearToasts();
     hideChoicePanel();
@@ -1385,6 +1433,7 @@
       if (!queue.length) return;
       stopTimer();
       hideChoicePanel();
+      stopVoicemail();
       mode = 'lines';
       qIdx = queue.length - 1;
       renderLine({ instant: true, silentSfx: true });
@@ -1394,6 +1443,7 @@
     const start = rewindBlockStart();
     if (qIdx <= start) return;
     cancelBgmDuck();
+    stopVoicemail();
     qIdx--;
     renderLine({ instant: true, silentSfx: true });
   }
@@ -1572,6 +1622,7 @@
     updateBackButtons();
     try { if (videoActive) sceneVideo.pause(); } catch (e) {}
     pauseBgm();
+    stopVoicemail();
     document.body.classList.add('died-on');
   }
   function retryScene() {
@@ -1684,11 +1735,12 @@
     mode = 'cutscene';
     updateBackButtons();
     pauseBgm();
+    stopVoicemail();
     try { cutsceneVideo.pause(); } catch (e) {}
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=13');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=14');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1758,6 +1810,7 @@
     abortCutscene();
     stopVideo(false);
     pauseBgm();
+    stopVoicemail();
     clearToasts();
     dismissSceneCard();
     dialogueEl.classList.add('hidden');
@@ -1967,7 +2020,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=13';
+    im.src = 'blood-handprint.webp?v=14';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -1988,6 +2041,7 @@
   window.__ibangin = {
     get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, cutsceneActive, soundOn, lastSfx, qIdx, queueLen: queue.length }; },
     playSfx: playChoiceSfx,
+    get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get save() { return save; },
     get queue() { return { qIdx, len: queue.length, phase }; },
     get typing() { return { who: currentWho, pace: currentPace, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
