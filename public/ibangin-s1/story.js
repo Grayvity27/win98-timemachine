@@ -6,36 +6,36 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=26' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=26' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=26' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=26' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=26' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=26' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=26' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=26' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=26' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=26' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=27' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=27' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=27' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=27' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=27' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=27' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=27' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=27' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=27' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=27' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=26' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=27' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=26', 'portraits/heewon.webp?v=26', 'portraits/minjae.webp?v=26',
-    'portraits/park.webp?v=26', 'portraits/choi.webp?v=26', 'portraits/seoyeon.webp?v=26',
-    'portraits/oh.webp?v=26', 'portraits/vampire.webp?v=26', 'portraits/grandma.webp?v=26', 'portraits/child.webp?v=26',
-    'portraits/captain.webp?v=26'
+    'portraits/jinhyo.webp?v=27', 'portraits/heewon.webp?v=27', 'portraits/minjae.webp?v=27',
+    'portraits/park.webp?v=27', 'portraits/choi.webp?v=27', 'portraits/seoyeon.webp?v=27',
+    'portraits/oh.webp?v=27', 'portraits/vampire.webp?v=27', 'portraits/grandma.webp?v=27', 'portraits/child.webp?v=27',
+    'portraits/captain.webp?v=27'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=26' },
+    garage: { src: 'garage.webp?v=27' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=26' },
+    church: { src: 'church.webp?v=27' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };

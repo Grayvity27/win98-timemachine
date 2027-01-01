@@ -350,18 +350,24 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   background: radial-gradient(circle at 50% 34%, #242832, #090a0e 78%);
 }
 #portraitSil { background: radial-gradient(circle at 50% 30%, #1b1d24, #07080b 80%); }
-#portraitPhone svg { width: 34px; height: 34px; opacity: .88; }
+#portraitPhone svg { width: 34px; height: 34px; opacity: .92; stroke: #4ade80; filter: drop-shadow(0 0 6px rgba(74, 222, 128, .35)); }
 #portraitSil svg { width: 46px; height: 46px; opacity: .7; margin-top: 8px; }
 #portraitWrap.sil { border-radius: 50%; border-color: rgba(236, 230, 218, .28); }
 #portraitWrap.sil #portraitImg { display: none; }
 #portraitWrap.sil #portraitSil { display: flex; }
-#portraitWrap.phone { border-radius: 50%; border-color: rgba(228, 185, 110, .55); animation: phonePulse 1.8s ease-in-out infinite; }
+#portraitWrap.phone { border-radius: 50%; border-color: rgba(74, 222, 128, .62); animation: phonePulseGreen 1.8s ease-in-out infinite; box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(74, 222, 128, .35); }
 #portraitWrap.phone #portraitImg { display: none; }
 #portraitWrap.phone #portraitPhone { display: flex; }
+#portraitWrap.phone.phone-red { border-color: rgba(248, 113, 113, .62); animation: phonePulseRed 1.8s ease-in-out infinite; box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(248, 113, 113, .35); }
+#portraitWrap.phone.phone-red #portraitPhone svg { stroke: #f87171; filter: drop-shadow(0 0 6px rgba(248, 113, 113, .35)); }
 #portraitWrap.unknown { border-radius: 50%; }
-@keyframes phonePulse {
-  0%, 100% { box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 0 0 rgba(228, 185, 110, .34); }
-  50% { box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 0 7px rgba(228, 185, 110, 0); }
+@keyframes phonePulseGreen {
+  0%, 100% { box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(74, 222, 128, .35), 0 0 0 0 rgba(74, 222, 128, .34); }
+  50% { box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(74, 222, 128, .35), 0 0 0 7px rgba(74, 222, 128, 0); }
+}
+@keyframes phonePulseRed {
+  0%, 100% { box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(248, 113, 113, .35), 0 0 0 0 rgba(248, 113, 113, .34); }
+  50% { box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(248, 113, 113, .35), 0 0 0 7px rgba(248, 113, 113, 0); }
 }
 #dlgBody { flex: 1 1 auto; min-width: 0; }
 #speaker {

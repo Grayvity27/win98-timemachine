@@ -1616,29 +1616,42 @@
     choicePanel.classList.add('hidden');
     dialogueEl.classList.remove('ready');
     const ch = line.who ? STORY.CHARS[line.who] : null;
+    /* 전화를 걸거나(발신) 끊긴 줄(수화기 '뚝—', 행업·음성사서함·발신음)은 수화기 배지를 붉게 */
+    const redPhone = line.sfx === 'dial' || line.sfx === 'voicemail' || line.sfx === 'hangup' || /뚝\s*[—-]/.test(line.t || '');
     if (ch) {
       dialogueEl.classList.remove('narration');
       dlgBody.classList.remove('nar');
       speakerEl.textContent = ch.name;
       if (ch.icon === 'phone') {
         portraitWrap.classList.add('phone');
+        portraitWrap.classList.toggle('phone-red', redPhone);
         portraitWrap.classList.remove('sil', 'unknown');
         portraitImg.removeAttribute('src');
         portraitImg.alt = '';
       } else if (ch.icon === 'sil') {
         portraitWrap.classList.add('sil');
-        portraitWrap.classList.remove('phone', 'unknown');
+        portraitWrap.classList.remove('phone', 'phone-red', 'unknown');
         portraitImg.removeAttribute('src');
         portraitImg.alt = '';
       } else {
-        portraitWrap.classList.remove('phone', 'sil', 'unknown');
+        portraitWrap.classList.remove('phone', 'phone-red', 'sil', 'unknown');
         portraitImg.src = ch.img;
         portraitImg.alt = ch.name;
       }
+    } else if (redPhone) {
+      /* 내레이션 줄이어도 끊긴 전화 연출이면 붉은 수화기 배지를 띄운다 */
+      dialogueEl.classList.remove('narration');
+      dlgBody.classList.remove('nar');
+      speakerEl.textContent = '';
+      portraitWrap.classList.add('phone', 'phone-red');
+      portraitWrap.classList.remove('sil', 'unknown');
+      portraitImg.removeAttribute('src');
+      portraitImg.alt = '';
     } else {
       dialogueEl.classList.add('narration');
       dlgBody.classList.add('nar');
       speakerEl.textContent = '';
+      portraitWrap.classList.remove('phone', 'phone-red');
     }
     startTyping(line.t, line.who, line.pace);
     if (opts.instant) finishTyping();
@@ -1998,7 +2011,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=26');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=27');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2280,7 +2293,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=26';
+    im.src = 'blood-handprint.webp?v=27';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
