@@ -347,19 +347,25 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   background: #111; position: relative; transform: translateY(-24px); margin-bottom: -24px;
 }
 #portraitWrap img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
-#portraitPhone, #portraitSil {
+#portraitPhone, #portraitSil, #portraitSms {
   display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 34%, #242832, #090a0e 78%);
 }
 #portraitSil { background: radial-gradient(circle at 50% 30%, #1b1d24, #07080b 80%); }
 #portraitPhone svg { width: 34px; height: 34px; opacity: .92; stroke: #4ade80; filter: drop-shadow(0 0 6px rgba(74, 222, 128, .35)); }
 #portraitSil svg { width: 46px; height: 46px; opacity: .7; margin-top: 8px; }
+#portraitSms svg { width: 36px; height: 36px; opacity: .95; stroke: #4ade80; filter: drop-shadow(0 0 6px rgba(74, 222, 128, .4)); }
 #portraitWrap.sil { border-radius: 50%; border-color: rgba(236, 230, 218, .28); }
 #portraitWrap.sil #portraitImg { display: none; }
 #portraitWrap.sil #portraitSil { display: flex; }
 #portraitWrap.phone { border-radius: 50%; border-color: rgba(74, 222, 128, .62); animation: phonePulseGreen 1.8s ease-in-out infinite; box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(74, 222, 128, .35); }
 #portraitWrap.phone #portraitImg { display: none; }
 #portraitWrap.phone #portraitPhone { display: flex; }
+#portraitWrap.sms { border-radius: 50%; border-color: rgba(74, 222, 128, .62); animation: phonePulseGreen 1.8s ease-in-out infinite; box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(74, 222, 128, .35); }
+#portraitWrap.sms #portraitImg { display: none; }
+#portraitWrap.sms #portraitSms { display: flex; }
+#dialogue.sms #dlgCard { border-color: rgba(74, 222, 128, .36); box-shadow: 0 -8px 34px rgba(0, 0, 0, .66), inset 0 1px 0 rgba(255, 255, 255, .05), 0 0 0 1px rgba(74, 222, 128, .12); }
+#dialogue.sms #speaker { color: #86efac; text-shadow: 0 1px 6px rgba(0, 0, 0, .85), 0 0 10px rgba(74, 222, 128, .22); }
 #portraitWrap.phone.phone-red { border-color: rgba(248, 113, 113, .62); animation: phonePulseRed 1.8s ease-in-out infinite; box-shadow: 0 5px 20px rgba(0, 0, 0, .75), 0 0 12px rgba(248, 113, 113, .35); }
 #portraitWrap.phone.phone-red #portraitPhone svg { stroke: #f87171; filter: drop-shadow(0 0 6px rgba(248, 113, 113, .35)); }
 #portraitWrap.unknown { border-radius: 50%; }

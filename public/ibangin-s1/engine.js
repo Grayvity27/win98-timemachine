@@ -8,7 +8,7 @@
   const CHAR_MS_DEFAULT = 44;
   const CHAR_MS_BY_WHO = {
     grandma: 88, child: 76, vampire: 64,
-    phone: 62, stranger: 62, door: 62, voice: 62, receiver: 62,
+    phone: 62, stranger: 62, door: 62, voice: 62, sms: 62,
     seoyeon: 50, park: 50, choi: 50, oh: 50,
     jinhyo: 44, heewon: 44, nar: 44,
     minjae: 34
@@ -1719,36 +1719,43 @@
       dialogueEl.classList.remove('narration');
       dlgBody.classList.remove('nar');
       speakerEl.textContent = ch.name;
+      dialogueEl.classList.toggle('sms', ch.icon === 'sms');
       if (ch.icon === 'phone') {
         portraitWrap.classList.add('phone');
         portraitWrap.classList.toggle('phone-red', redPhone);
-        portraitWrap.classList.remove('sil', 'unknown');
+        portraitWrap.classList.remove('sil', 'unknown', 'sms');
         portraitImg.removeAttribute('src');
         portraitImg.alt = '';
       } else if (ch.icon === 'sil') {
         portraitWrap.classList.add('sil');
-        portraitWrap.classList.remove('phone', 'phone-red', 'unknown');
+        portraitWrap.classList.remove('phone', 'phone-red', 'unknown', 'sms');
+        portraitImg.removeAttribute('src');
+        portraitImg.alt = '';
+      } else if (ch.icon === 'sms') {
+        portraitWrap.classList.add('sms');
+        portraitWrap.classList.remove('phone', 'phone-red', 'sil', 'unknown');
         portraitImg.removeAttribute('src');
         portraitImg.alt = '';
       } else {
-        portraitWrap.classList.remove('phone', 'phone-red', 'sil', 'unknown');
+        portraitWrap.classList.remove('phone', 'phone-red', 'sil', 'unknown', 'sms');
         portraitImg.src = ch.img;
         portraitImg.alt = ch.name;
       }
     } else if (redPhone) {
       /* 내레이션 줄이어도 끊긴 전화 연출이면 붉은 수화기 배지를 띄운다 */
-      dialogueEl.classList.remove('narration');
+      dialogueEl.classList.remove('narration', 'sms');
       dlgBody.classList.remove('nar');
       speakerEl.textContent = '';
       portraitWrap.classList.add('phone', 'phone-red');
-      portraitWrap.classList.remove('sil', 'unknown');
+      portraitWrap.classList.remove('sil', 'unknown', 'sms');
       portraitImg.removeAttribute('src');
       portraitImg.alt = '';
     } else {
       dialogueEl.classList.add('narration');
+      dialogueEl.classList.remove('sms');
       dlgBody.classList.add('nar');
       speakerEl.textContent = '';
-      portraitWrap.classList.remove('phone', 'phone-red');
+      portraitWrap.classList.remove('phone', 'phone-red', 'sms');
     }
     startTyping(line.t, line.who, line.pace);
     if (opts.instant) finishTyping();
@@ -2139,7 +2146,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=37');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=38');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2847,7 +2854,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=37';
+    im.src = 'blood-handprint.webp?v=38';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
