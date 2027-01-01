@@ -6,43 +6,43 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=30' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=30' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=30' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=30' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=30' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=30' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=30' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=30' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=30' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=30' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=31' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=31' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=31' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=31' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=31' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=31' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=31' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=31' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=31' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=31' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=30' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=31' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=30', 'portraits/heewon.webp?v=30', 'portraits/minjae.webp?v=30',
-    'portraits/park.webp?v=30', 'portraits/choi.webp?v=30', 'portraits/seoyeon.webp?v=30',
-    'portraits/oh.webp?v=30', 'portraits/vampire.webp?v=30', 'portraits/grandma.webp?v=30', 'portraits/child.webp?v=30',
-    'portraits/captain.webp?v=30'
+    'portraits/jinhyo.webp?v=31', 'portraits/heewon.webp?v=31', 'portraits/minjae.webp?v=31',
+    'portraits/park.webp?v=31', 'portraits/choi.webp?v=31', 'portraits/seoyeon.webp?v=31',
+    'portraits/oh.webp?v=31', 'portraits/vampire.webp?v=31', 'portraits/grandma.webp?v=31', 'portraits/child.webp?v=31',
+    'portraits/captain.webp?v=31'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=30' },
+    garage: { src: 'garage.webp?v=31' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=30' },
+    church: { src: 'church.webp?v=31' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
 
   const CLUES = {
     clue_phone_off:   { label: '꺼진 전화기', desc: '다시 걸어도 “전원이 꺼져 있어…”. 안내음이 중간에 두 번, 짧게 찌그러졌다.' },
-    clue_cell_tower:  { label: '기지국 기록 — 무진도', desc: '통화 기록의 기지국이 서해 끝 작은 섬 무진도 부근으로 찍혔다.' },
+    clue_cell_tower:  { label: '위치 공유 — 무진도 선착장', desc: '통화 직후, 원희의 카톡으로 ‘무진도 선착장’ 위치 공유가 도착했다. 다시 걸면 전원이 꺼져 있다는 안내음뿐이다.' },
     clue_wet_foot:    { label: '이유 없는 물기', desc: '비는 안 오는데 셔터 아래 바닥에 젖은 발자국 같은 물기가 말라 가고 있었다.' },
     clue_manual_switch: { label: '자동문 수동 스위치', desc: '민재가 계산대 아래 스위치에 손을 올렸다. 반응 속도 준비 완료.' },
     clue_watcher:     { label: '지켜보는 시선', desc: '건너편 빌라 2층. 눈이 마주치자 불을 끄고 그대로 서 있었다.' },
@@ -107,10 +107,13 @@
           ]
         },
         {
-          t: '문자를 남기고 발신 위치·통화 기록을 열어 본다.', clue: 'clue_cell_tower', sfx: 'sms',
+          t: '문자를 남기고 최근 통화 기록과 카톡·메시지함을 뒤져 본다.', clue: 'clue_cell_tower', sfx: 'sms',
           res: [
             nar('문자는 계속 ‘전송 대기’로 떠 있다.'),
-            nar('최근 통화 기록을 누르자, 기지국이 서울이 아니라 서해 끝 작은 섬 — 무진도 부근으로 찍혀 있다.')
+            nar('최근 통화 기록엔 방금 전 ‘이원희 · 수신’ 한 줄. 눌러 봐도 번호와 통화 시간뿐, 위치 같은 건 뜨지 않는다.'),
+            nar('카톡을 열자, 원희와의 대화방에 방금 전 도착한 위치 공유가 떠 있다. — ‘무진도 선착장’.'),
+            sp('jinhyo', '…문자도 전송 대기인데. 이건 어떻게 온 거야.'),
+            nar('다시 걸면 ‘전원이 꺼져 있어’. 꺼진 폰이 방금 전, 스스로 위치를 보내 왔다.')
           ]
         },
         {

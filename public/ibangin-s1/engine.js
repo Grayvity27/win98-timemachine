@@ -1905,7 +1905,8 @@
     if (ch.rules) applyMeta({ rules: ch.rules });
     if (opt.rules) applyMeta({ rules: opt.rules });
     if (opt.clue) applyMeta({ clue: opt.clue });
-    if (scene.video) stopVideo(true);
+    /* 영상 씬(m2 파출소) — 선택지 화면까지는 영상이 계속 루프하다가, 항목을 고르는 순간 350ms 페이드로 사라진 뒤 결과 대사가 이어진다 */
+    if (scene.video) fadeOutVideo(true);
     hideChoicePanel();
 
     flow.opt = opt;
@@ -2019,6 +2020,7 @@
     dismissSceneCard(true);
     playView.classList.add('video-on');
     videoSubsCfg = cfg.subs || [];
+    videoWrap.classList.remove('fading');
     videoWrap.classList.remove('hidden');
     videoSubs.textContent = '';
     sceneVideo.loop = true;
@@ -2073,7 +2075,22 @@
     };
     videoRAF = requestAnimationFrame(tick);
   }
+  /* 선택지를 고르는 순간처럼 영상이 '서서히 사라져야' 하는 순간 — videoWrap 을 350ms 동안 opacity 1→0 으로 페이드한 뒤
+     stopVideo() 로 영상을 멈추고 걷는다. 페이드 중에 장면 전환·되감기 등이 끼어들면 stopVideo() 가 타이머를 취소한다 */
+  let videoFadeTimer = null;
+  const VIDEO_FADE_MS = 350;
+  function fadeOutVideo(resumeBgm) {
+    if (!videoActive || videoWrap.classList.contains('hidden')) { stopVideo(resumeBgm); return; }
+    clearTimeout(videoFadeTimer);
+    videoWrap.classList.add('fading');
+    videoFadeTimer = setTimeout(() => {
+      videoFadeTimer = null;
+      stopVideo(resumeBgm);
+    }, VIDEO_FADE_MS);
+  }
   function stopVideo(resumeBgm) {
+    if (videoFadeTimer) { clearTimeout(videoFadeTimer); videoFadeTimer = null; }
+    videoWrap.classList.remove('fading');
     if (!videoWrap.classList.contains('hidden')) {
       try { sceneVideo.pause(); } catch (e) {}
       try { sceneVideo.onerror = null; sceneVideo.removeAttribute('src'); sceneVideo.load(); } catch (e) {}
@@ -2120,7 +2137,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=30');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=31');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2828,7 +2845,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=30';
+    im.src = 'blood-handprint.webp?v=31';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
