@@ -32,10 +32,10 @@
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=15' },
+    garage: { src: 'garage.webp?v=16' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=15' },
+    church: { src: 'church.webp?v=16' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -205,6 +205,7 @@
           res: [
             nar('철제 셔터가 덜컹거리며 내려온다. 내려오는 틈 사이로 검은 손가락 두 개가 기어 들어왔다가 철판에 튕겨 나간다.'),
             sp('heewon', '…막혔어. 일단 막혔어.'),
+            nar('사장님이 인건비 아낀다고 밤엔 문을 닫는데, 허리가 안 좋아 달아 둔 자동 셔터였다.'),
             sp('minjae', '형님, 저… 저거 사람이 아니죠?')
           ]
         },
