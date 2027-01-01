@@ -1394,7 +1394,7 @@
       </div>`;
     } else {
       const btns = branches.map((br) => {
-        const label = br === 'A' ? 'A · 윤서연과 동행' : 'B · 박 서방과 동행';
+        const label = br === 'A' ? 'A · 봉인의 계승자' : 'B · 봉인의 파괴';
         const done = save.finaleDone[br] ? ' ✓' : '';
         return `<button type="button" class="rc-branch-btn ${save.finaleDone[br] ? 'done' : ''}" data-finale="${br}">${label}${done} ▸</button>`;
       }).join('');
@@ -1428,7 +1428,7 @@
         <div class="rc-body">
           <div class="rc-kicker">ROUTE 2 · MUJINDO · 18:40</div>
           <div class="rc-title">무진도 — 김효진</div>
-          <div class="rc-sub">끊긴 전화를 쫓아 온 섬. 성당에 모인 일곱 사람, 그림자 없는 건물.</div>
+          <div class="rc-sub">끊긴 전화를 쫓아 온 섬. 사라진 성당 사람들, 그리고 30년 전 봉인의 흔적.</div>
           <div class="rc-row">${mujStatus}<span class="rc-go">${mujGo}</span></div>
         </div>
       </button>
@@ -2342,7 +2342,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=41');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=42');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2935,7 +2935,7 @@
       btns += `<button type="button" class="btn-primary" data-end-action="hub">허브로 돌아가기</button>`;
       const other = ending.branch === 'A' ? 'B' : 'A';
       if (mujindo.branches[other]) {
-        const lbl = other === 'A' ? 'A · 윤서연과 동행' : 'B · 박 서방과 동행';
+        const lbl = other === 'A' ? 'A · 봉인의 계승자' : 'B · 봉인의 파괴';
         btns += `<button type="button" class="btn-ghost" data-end-action="finale" data-branch="${other}">다른 분기 엔딩 보기 — ${lbl} ▸</button>`;
       }
     }
@@ -3053,7 +3053,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=41';
+    im.src = 'blood-handprint.webp?v=42';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
