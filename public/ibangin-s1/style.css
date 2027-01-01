@@ -294,6 +294,8 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
 }
 #sceneCard.show { opacity: 1; transform: none; transition: opacity .55s ease, transform .55s ease; }
 #sceneCard.quick { transition: opacity .35s ease-out, transform .35s ease-out; }
+/* 영상 씬에서 영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다 */
+#playView.video-on #sceneCard { opacity: 0 !important; visibility: hidden; transition: none; }
 .sc-place { font-family: var(--serif); font-size: 12px; letter-spacing: .16em; color: var(--amber); text-shadow: 0 2px 12px #000, 0 0 2px #000; margin-bottom: 9px; }
 .sc-title {
   font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .05em; line-height: 1.28;
@@ -1016,15 +1018,15 @@ body.call-on #routeChip { opacity: 0; }
   #incomingCallOverlay .ic-knob::after, #incomingCallOverlay .ic-badge-dot { animation: none; }
 }
 
-/* ================= 무진도 m1 · 인터랙티브 손전등 탐색 (v29) =================
-   베이스 마을 이미지 + 흔적(눈·콧등) 레이어(기본 opacity 0 → 0.35 잠깐 → 영구 0)
+/* ================= 무진도 m1 · 인터랙티브 손전등 탐색 (v29)
+   베이스 마을 이미지 + 흔적(눈·콧등) 레이어(기본 opacity 0 → 0.62 잠깐 → 영구 0)
    + 어둠 마스크(radial-gradient 구멍이 손가락을 따라 이동) + 따뜻한 빛 번짐.
    빠르게 움직이는 레이어에는 filter: blur() 를 쓰지 않는다(iOS Safari 안전). */
 #flashlightOverlay {
   position: absolute; inset: 0; z-index: 94; overflow: hidden; background: #010204;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   opacity: 0; transition: opacity .28s ease;
-  --fx-x: 50%; --fx-y: 68%; --fx-r: 132px;
+  --fx-x: 50%; --fx-y: 68%; --fx-r: 150px;
 }
 #flashlightOverlay.on { opacity: 1; }
 #flashlightOverlay.out { opacity: 0; transition: opacity .24s ease; }
@@ -1035,18 +1037,18 @@ body.flash-on #routeChip { opacity: 0; }
   pointer-events: none; -webkit-user-drag: none;
 }
 #flashlightOverlay .fx-trace { opacity: 0; transition: opacity .12s linear; will-change: opacity; }
-#flashlightOverlay .fx-trace.on { opacity: .35; }
+#flashlightOverlay .fx-trace.on { opacity: .62; }
 #flashlightOverlay .fx-trace.off { opacity: 0; transition: opacity .5s ease; }
 #flashlightOverlay .fx-dark {
   position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(circle var(--fx-r) at var(--fx-x) var(--fx-y),
-    rgba(2, 4, 8, 0) 0%, rgba(2, 4, 8, .07) 24%, rgba(2, 4, 8, .42) 56%,
-    rgba(2, 4, 8, .86) 86%, rgba(2, 4, 8, .94) 100%);
+    rgba(2, 4, 8, 0) 0%, rgba(2, 4, 8, .03) 30%, rgba(2, 4, 8, .16) 60%,
+    rgba(2, 4, 8, .62) 85%, rgba(2, 4, 8, .93) 100%);
 }
 #flashlightOverlay .fx-glow {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(circle var(--fx-r) at var(--fx-x) var(--fx-y),
-    rgba(255, 241, 214, .15) 0%, rgba(255, 236, 200, .065) 34%, rgba(255, 236, 200, .02) 58%, rgba(255, 236, 200, 0) 74%);
+    rgba(255, 241, 214, .20) 0%, rgba(255, 236, 200, .10) 34%, rgba(255, 236, 200, .035) 58%, rgba(255, 236, 200, 0) 76%);
 }
 #flashlightOverlay .fx-hint {
   position: absolute; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);

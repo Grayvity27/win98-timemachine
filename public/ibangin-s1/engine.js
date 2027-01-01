@@ -1544,8 +1544,11 @@
     resStartIdx = 0; outroStartIdx = 0;
     mode = 'lines';
 
-    showSceneCard(scene);
-    if (scene.video) setupVideo(scene);
+    /* 영상이 장면 시작과 동시에 뜨는 씬은 제목 카드를 띄우지 않는다(영상 자막과 겹침 방지).
+       video.startAt 이 있으면 도입 대사 뒤에 영상이 시작되므로 그때까지는 카드·BGM 을 정상으로 쓴다 */
+    const videoStartsNow = !!scene.video && !(scene.video.startAt > 0);
+    if (!videoStartsNow) showSceneCard(scene);
+    if (videoStartsNow) setupVideo(scene);
     else if (soundOn) playBgm();
 
     renderLine();
@@ -1575,6 +1578,8 @@
   const SCENE_CARD_IN_MS = 550;
   const SCENE_CARD_HOLD_MS = 3000;
   function showSceneCard(scene) {
+    /* 영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다 */
+    if (videoActive || (scene && scene.video && !(scene.video.startAt > 0))) { dismissSceneCard(true); return; }
     scPlace.textContent = scene.place;
     scTitle.textContent = scene.title;
     sceneCard.classList.remove('quick');
@@ -1673,6 +1678,14 @@
     opts = opts || {};
     const line = queue[qIdx];
     if (!line) { handleEndOfQueue(); return; }
+    /* 영상 씬 도입부 — video.startAt 번째 줄에 이르면 그때부터 영상을 띄운다(그 전 대사는 영상 없이).
+       되감기로 그 앞줄로 돌아가면 영상을 걷고 BGM 을 되살린다 */
+    const vcfg = view.scene && view.scene.video;
+    if (vcfg) {
+      const vStart = vcfg.startAt || 0;
+      if (qIdx === vStart) { if (!videoActive) setupVideo(view.scene); }
+      else if (qIdx < vStart && videoActive) stopVideo(true);
+    }
     /* 대사 줄 컷신 — 이 줄에 다다르면 전체 화면 컷신을 먼저 재생하고, 끝난 뒤 그 대사를 띄운다 */
     if (line.cutscene && !opts.noCutscene && !opts.instant && !playedLineCutscenes.has(line)) {
       typing = false;
@@ -2002,6 +2015,9 @@
   function setupVideo(scene) {
     const cfg = scene.video;
     videoActive = true;
+    /* 제목 카드가 영상 자막과 겹치지 않도록 영상을 틀기 전에 카드를 즉시 걷는다 */
+    dismissSceneCard(true);
+    playView.classList.add('video-on');
     videoSubsCfg = cfg.subs || [];
     videoWrap.classList.remove('hidden');
     videoSubs.textContent = '';
@@ -2018,6 +2034,7 @@
       videoActive = false;
       cancelAnimationFrame(videoRAF);
       videoWrap.classList.add('hidden');
+      playView.classList.remove('video-on');
       if (soundOn) playBgm();
     };
 
@@ -2066,6 +2083,7 @@
     cancelAnimationFrame(videoRAF);
     videoActive = false;
     videoSubsCfg = [];
+    playView.classList.remove('video-on');
     if (resumeBgm && soundOn && view.screen === 'play') playBgm();
   }
   videoAudioBtn.addEventListener('click', (e) => {
@@ -2102,7 +2120,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=29');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=30');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2329,12 +2347,12 @@
   /* m1 선택지 3(interactiveFlashlight: true)을 고르면 전체 화면 밤 마을 위에서 손가락/포인터를 따라
      따뜻한 손전등 불빛이 움직인다. 어둠 마스크는 radial-gradient 구멍을 --fx-x/--fx-y 로 옮겨 그린다.
      · 흔적(눈·콧등) 레이어는 기본 opacity 0. 빔이 창문(이미지 기준 75.86%, 37.28%) 반경 11% 안에 들면
-       opacity 0.35 로 짧게 떠올랐다가 650ms 뒤 0으로 영구히 사라진다(traceSeen = true).
+       opacity 0.62 로 또렷하게 떠올랐다가 900ms 뒤 0으로 영구히 사라진다(traceSeen = true).
      · BGM은 bgmMuteHold 로 잠그고, 차가운 바다 바람(노이즈 저역 + 느린 LFO)과 손전등 클릭,
        흔적 순간의 낮은 서브 드롭을 Web Audio 로 직접 합성한다(추가 파일 0).
      · 허브·뒤로가기·음소거·장면 시작·타임오버·엔딩은 타이머와 오디오를 모두 정리한다. */
   const FX_TARGET_X = 0.7586, FX_TARGET_Y = 0.3728;
-  const FX_HIT_R = 0.11, FX_TRACE_HOLD_MS = 650, FX_TRACE_FADE_MS = 500, FX_CLOSE_READY_MS = 3000;
+  const FX_HIT_R = 0.11, FX_TRACE_HOLD_MS = 900, FX_TRACE_FADE_MS = 500, FX_CLOSE_READY_MS = 3000;
 
   function fxRect() { return fxOverlay.getBoundingClientRect(); }
   /* object-fit: cover 로 그려진 이미지 박스의 실제 픽셀 좌표계 — 포인터 → 이미지 정규화 좌표 */
@@ -2472,7 +2490,7 @@
     if (!fxActive || fxTraceSeen) return;
     fxTraceSeen = true;
     fxTrace.classList.remove('off');
-    void fxTrace.offsetWidth;            /* opacity 0 → .35 전환이 매번 처음부터 */
+    void fxTrace.offsetWidth;            /* opacity 0 → .62 전환이 매번 처음부터 */
     fxTrace.classList.add('on');
     fxOverlay.classList.add('ready');    /* 흔적을 본 순간 '손전등 끄기'가 또렷해진다 */
     sfxTraceThump();
@@ -2810,7 +2828,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=29';
+    im.src = 'blood-handprint.webp?v=30';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 

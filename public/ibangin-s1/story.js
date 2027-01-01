@@ -6,36 +6,36 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=29' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=29' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=29' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=29' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=29' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=29' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=29' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=29' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=29' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=29' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=30' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=30' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=30' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=30' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=30' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=30' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=30' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=30' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=30' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=30' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=29' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=30' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=29', 'portraits/heewon.webp?v=29', 'portraits/minjae.webp?v=29',
-    'portraits/park.webp?v=29', 'portraits/choi.webp?v=29', 'portraits/seoyeon.webp?v=29',
-    'portraits/oh.webp?v=29', 'portraits/vampire.webp?v=29', 'portraits/grandma.webp?v=29', 'portraits/child.webp?v=29',
-    'portraits/captain.webp?v=29'
+    'portraits/jinhyo.webp?v=30', 'portraits/heewon.webp?v=30', 'portraits/minjae.webp?v=30',
+    'portraits/park.webp?v=30', 'portraits/choi.webp?v=30', 'portraits/seoyeon.webp?v=30',
+    'portraits/oh.webp?v=30', 'portraits/vampire.webp?v=30', 'portraits/grandma.webp?v=30', 'portraits/child.webp?v=30',
+    'portraits/captain.webp?v=30'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=29' },
+    garage: { src: 'garage.webp?v=30' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=29' },
+    church: { src: 'church.webp?v=30' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -469,6 +469,8 @@
     video: {
       src: '../apocalypse/island-day1-station.mp4',
       poster: '../apocalypse/island-wide.jpg',
+      /* 도입 비트(파출소 진입·"계십니까?"·일지/무전기 확인) 5줄 뒤, 6번째 줄(노크)부터 영상이 시작된다 */
+      startAt: 5,
       subs: [
         { from: 0.15, to: 3.35, t: '비바람을 피해 뛰어든 낡은 파출소' },
         { from: 3.55, to: 5.95, t: '“…있잖아, 문 좀 열어 줘.”' },
@@ -476,12 +478,15 @@
       ]
     },
     lines: [
-      nar('갑자기 굵은 빗줄기가 쏟아지기 시작한다. 효진은 비를 피해 문이 반쯤 열린 낡은 파출소 안으로 뛰어든다.'),
-      nar('책상 위엔 먼지 낀 서류와 꺼진 무전기 하나. 무전기 상단의 작은 빨간 LED만 맥박처럼 깜빡인다.'),
+      nar('빗줄기가 굵어지기 전, 선착장 바로 옆 낡은 파출소가 눈에 들어온다. 비바람에 빛바랜 간판엔 ‘무진도 파출소’. 파란 형광등이 지지직, 두어 번 깜빡인다.'),
+      nar('효진은 삐걱거리는 미닫이문을 밀고 안으로 들어서며 안쪽을 향해 말을 건다.'),
+      sp('jinhyo', '계십니까?'),
+      nar('대답이 없다. 당직 책상은 비어 있고, 먼지 쌓인 근무 일지엔 한 달 전 날짜에서 멈춘 글씨뿐이다. 벽의 낡은 달력도 한 달 전에서 뜯기지 않았다.'),
+      nar('책상 위엔 꺼진 무전기 하나. 상단의 작은 빨간 LED만 맥박처럼 깜빡인다. 효진은 일지와 달력, 게시판의 마을 안내도를 빠르게 훑어 머릿속에 담는다.'),
       nar('그때, 유리문 너머 바깥에서 누군가 조용히 두 번 두드린다. 똑. 똑.'),
-      nar('효진이 고개를 든 순간, 숨이 멎는다.'),
-      nar('쏟아지는 빗속에 서 있는데, 저 검은 옷자락이 단 한 방울도 젖어 있지 않다.'),
-      sp('jinhyo', '누… 누구요?'),
+      nar('효진이 고개를 든 순간, 숨이 멎는다. 쏟아지는 빗속에 서 있는데, 저 검은 옷자락이 단 한 방울도 젖어 있지 않다.'),
+      nar('효진의 숨이 턱 막힌다. 말이 제대로 나오지 않는다.'),
+      sp('jinhyo', '……누, 누구냐고.', { pace: 'shock' }),
       nar('문 밖의 존재는 고개를 돌리지 않는다. 그저 차가운 눈빛으로 효진을 한참 응시하다가 — 발밑에서 피어오른 안개 속으로, 정면을 본 채 천천히 뒤로 물러난다.')
     ],
     choice: {
