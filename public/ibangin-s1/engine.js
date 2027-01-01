@@ -151,6 +151,9 @@
   let timerActive = false, timerEndAt = 0, timerRAF = 0, lastSec = -1, hbTimeout = null;
   let sceneCardTimer = null;
   let videoActive = false, videoSubsCfg = [], videoRAF = 0;
+  /* v40 — 비루프 장면 영상(m2 파출소, cfg.loop === false)이 끝까지 재생된 뒤 마지막 프레임에 얼어붙어 선택지를 기다리는 상태.
+     videoActive(오버레이 표시·stopVideo 대상)는 그대로 true 로 두고, 바다 앰비언스·재생 가드만 이 플래그로 구분한다 */
+  let videoHeldLastFrame = false;
   let cutsceneActive = false, cutsceneCb = null;
   /* 수신 전화(밀어서 받기) 오버레이 상태 */
   let callActive = false, callBusy = false;
@@ -1046,7 +1049,7 @@
   }
   function oceanGoal() {
     if (!soundOn || !oceanShouldPlay()) return 0;
-    if (videoActive || cutsceneActive) return 0;
+    if ((videoActive && !videoHeldLastFrame) || cutsceneActive) return 0;   /* v40 — 얼어붙은 마지막 프레임 위로는 파도가 다시 올라온다 */
     if (bgmMuteHolders.size) return 0;
     return OCEAN_VOL;
   }
@@ -1173,7 +1176,11 @@
       ensureAudio();
       if (view.screen === 'play' && mode === 'lines') {
         if (videoActive) {
-          if (sceneVideo.muted) { sceneVideo.muted = false; try { sceneVideo.play().catch(() => {}); } catch (e) {} updateVideoAudioBtn(); }
+          if (sceneVideo.muted) {
+            sceneVideo.muted = false;
+            if (!videoHeldLastFrame) { try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+            updateVideoAudioBtn();
+          }
           pauseBgm();
         } else {
           playBgm();
@@ -2181,7 +2188,8 @@
       videoWrap.classList.remove('fading');
       videoWrap.classList.remove('hidden');
       videoSubs.textContent = '';
-      sceneVideo.loop = true;
+      videoHeldLastFrame = false;
+      sceneVideo.loop = cfg.loop !== false;   /* v40 — m2 파출소 영상(loop:false)은 한 번만 재생하고 마지막 프레임에 멈춘다 */
       sceneVideo.volume = 1;
       sceneVideo.muted = !soundOn;
       if (cfg.poster) sceneVideo.poster = cfg.poster;
@@ -2192,6 +2200,7 @@
       sceneVideo.onerror = () => {
         if (!videoActive) return;
         videoActive = false;
+        videoHeldLastFrame = false;
         cancelAnimationFrame(videoRAF);
         videoWrap.classList.add('hidden');
         playView.classList.remove('video-on');
@@ -2262,6 +2271,7 @@
     }
     cancelAnimationFrame(videoRAF);
     videoActive = false;
+    videoHeldLastFrame = false;
     videoSubsCfg = [];
     playView.classList.remove('video-on');
     oceanApply();
@@ -2274,12 +2284,25 @@
       if (!soundOn) { soundOn = true; updateSoundBtns(); oceanSync(); }
       pauseBgm();
       sceneVideo.muted = false;
-      try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e2) {}
+      if (!videoHeldLastFrame) { try { const p = sceneVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (e2) {} }
     } else {
       sceneVideo.muted = true;
       if (soundOn && mode === 'lines') playBgm();
     }
     updateVideoAudioBtn();
+  });
+  /* v40 — 한 번만 재생하는 장면 영상(m2 파출소, cfg.loop === false):
+     'ended' 가 오면 오버레이를 그대로 둔 채 마지막 프레임에서 멈춘다(숨을 죽이고 선택지를 기다리는 얼어붙은 화면).
+     영상 소리는 끝난 상태 그대로 두고, 바다 파도·바람 앰비언스가 침묵 위로 천천히(≈1.2s) 다시 올라온다.
+     페이드아웃·정리는 플레이어가 선택지를 고를 때 fadeOutVideo(350ms) → stopVideo 가 맡는다 */
+  sceneVideo.addEventListener('ended', () => {
+    if (!videoActive) return;
+    const cfg = view.scene && view.scene.video;
+    if (cfg && cfg.loop !== false) return;
+    videoHeldLastFrame = true;
+    try { sceneVideo.pause(); } catch (e) {}
+    videoSubs.textContent = '';
+    oceanSync();
   });
 
   /* ------------------------------ 선택지 컷신 (전체 화면 세로 영상) ------------------------------ */
@@ -2302,7 +2325,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=39');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=40');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -3013,7 +3036,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=39';
+    im.src = 'blood-handprint.webp?v=40';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -3054,6 +3077,13 @@
         gain: oceanAmb ? Math.round(oceanAmb.master.gain.value * 1000) / 1000 : 0,
         rms: Math.round(rms * 10000) / 10000, peak: Math.round(peak * 1000) / 1000,
         vol: OCEAN_VOL, swellHz: OCEAN_SWELL_HZ, nodes: oceanAmb ? oceanAmb.nodes.length : 0 };
+    },
+    get video() {
+      return { active: videoActive, held: videoHeldLastFrame, paused: sceneVideo.paused, ended: sceneVideo.ended,
+        loop: sceneVideo.loop, muted: sceneVideo.muted, t: Math.round((sceneVideo.currentTime || 0) * 100) / 100,
+        dur: isFinite(sceneVideo.duration) ? Math.round(sceneVideo.duration * 100) / 100 : 0,
+        hidden: videoWrap.classList.contains('hidden'), fading: videoWrap.classList.contains('fading'),
+        src: sceneVideo.getAttribute('src') || '' };
     },
     get save() { return save; },
     get call() { return { active: callActive, busy: callBusy, progress: icDragP, max: icDragMax, visible: !icOverlay.classList.contains('hidden'), answering: icOverlay.classList.contains('answering'), ringTimer: !!callRingTimer, ringHold: !!callRingHold, timers: callAnswerTimers.length }; },

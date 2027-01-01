@@ -6,37 +6,37 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=39' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=39' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=39' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=39' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=39' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=39' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=39' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=39' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=39' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=39' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=40' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=40' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=40' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=40' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=40' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=40' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=40' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=40' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=40' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=40' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     sms:      { name: '문자 · 발신 번호 없음', icon: 'sms' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=39' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=40' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=39', 'portraits/heewon.webp?v=39', 'portraits/minjae.webp?v=39',
-    'portraits/park.webp?v=39', 'portraits/choi.webp?v=39', 'portraits/seoyeon.webp?v=39',
-    'portraits/oh.webp?v=39', 'portraits/vampire.webp?v=39', 'portraits/grandma.webp?v=39', 'portraits/child.webp?v=39',
-    'portraits/captain.webp?v=39'
+    'portraits/jinhyo.webp?v=40', 'portraits/heewon.webp?v=40', 'portraits/minjae.webp?v=40',
+    'portraits/park.webp?v=40', 'portraits/choi.webp?v=40', 'portraits/seoyeon.webp?v=40',
+    'portraits/oh.webp?v=40', 'portraits/vampire.webp?v=40', 'portraits/grandma.webp?v=40', 'portraits/child.webp?v=40',
+    'portraits/captain.webp?v=40'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=39' },
-    storeClean: { src: 'store-clean.webp?v=39' },
+    garage: { src: 'garage.webp?v=40' },
+    storeClean: { src: 'store-clean.webp?v=40' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=39' },
+    church: { src: 'church.webp?v=40' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -517,6 +517,8 @@
       poster: '../apocalypse/island-wide.jpg',
       /* 도입 비트(파출소 진입·"계십니까?"·일지/무전기 확인) 5줄 뒤, 6번째 줄(노크)부터 영상이 시작된다 */
       startAt: 5,
+      /* v40 — 한 번만 재생(비루프). 끝나면 마지막 프레임에 얼어붙어 선택지를 기다리고, 선택 순간 350ms 페이드로 걷힌다 */
+      loop: false,
       subs: [
         { from: 0.15, to: 3.35, t: '비바람을 피해 뛰어든 낡은 파출소' },
         { from: 3.55, to: 5.95, t: '“…있잖아, 문 좀 열어 줘.”' },
