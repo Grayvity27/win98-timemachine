@@ -1888,7 +1888,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=19');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=20');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2171,7 +2171,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=19';
+    im.src = 'blood-handprint.webp?v=20';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
