@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04050a">
 <title>이방인 시즌 1 — 두 개의 밤, 하나의 전화</title>
 <meta name="description" content="《이방인》 시즌 1 — 서울 편의점의 이희원, 무진도의 김진효. 두 개의 밤을 넘기면 최종 결말이 열린다.">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -41,9 +41,9 @@
   <!-- ===================== 플레이 ===================== -->
   <section id="playView" class="view hidden" aria-label="게임 화면">
     <div id="stage" data-bg="" data-mood="">
-      <div class="bg-layer" id="bgA"><img class="bg-img" alt=""></div>
-      <div class="bg-layer" id="bgB"><img class="bg-img" alt=""></div>
-      <video id="churchBgVideo" class="bg-layer church-video" muted loop playsinline autoplay preload="auto" poster="church.webp?v=6" src="church-ambient.mp4?v=6" disablepictureinpicture tabindex="-1"></video>
+      <div class="bg-layer" id="bgA"><img class="bg-img" alt="" draggable="false"></div>
+      <div class="bg-layer" id="bgB"><img class="bg-img" alt="" draggable="false"></div>
+      <video id="churchBgVideo" class="bg-layer church-video" muted loop playsinline autoplay preload="auto" poster="church.webp?v=7" src="church-ambient.mp4?v=7" disablepictureinpicture tabindex="-1"></video>
       <div id="moodFx"></div>
       <div class="vignette"></div>
       <div class="grain"></div>
@@ -75,7 +75,7 @@
     <div id="dialogue" class="hidden" role="button" tabindex="0" aria-live="polite">
       <div id="dlgCard">
         <div id="portraitWrap">
-          <img id="portraitImg" alt="">
+          <img id="portraitImg" alt="" draggable="false">
           <div id="portraitPhone">
             <svg viewBox="0 0 24 24" fill="none" stroke="#e4b96e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/>
@@ -156,7 +156,7 @@
   <audio id="bgm" src="../apocalypse/bgm.mp3?v=1" preload="auto" loop></audio>
 </div>
 
-<script src="story.js?v=6"></script>
-<script src="engine.js?v=6"></script>
+<script src="story.js?v=7"></script>
+<script src="engine.js?v=7"></script>
 </body>
 </html>

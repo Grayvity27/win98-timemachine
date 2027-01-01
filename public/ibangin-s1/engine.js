@@ -504,6 +504,7 @@
     const next = bgTop ? $('bgA') : $('bgB');
     const cur = bgTop ? $('bgB') : $('bgA');
     const img = next.querySelector('.bg-img');
+    img.draggable = false;
     if (img.getAttribute('src') !== def.src) img.src = def.src;
     img.alt = '';
     next.dataset.bg = key;
@@ -1301,7 +1302,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=6');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=7');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -1485,6 +1486,22 @@
   });
 
   /* ------------------------------ 입력 이벤트 ------------------------------ */
+  /* iOS Safari 롱터치 '공유 / 사진 앱에 저장 / 복사하기' 팝업·돋보기 차단 — 이미지·배경·영상 위에서만 */
+  function blockLongPressMenu(e) {
+    const t = e.target;
+    if (t && t.closest && t.closest('img, video, #playView, #stage, #portraitWrap')) e.preventDefault();
+  }
+  document.addEventListener('contextmenu', blockLongPressMenu, { passive: false });
+  document.addEventListener('dragstart', (e) => { const t = e.target; if (t && t.closest && t.closest('img, video')) e.preventDefault(); });
+  /* 동적으로 만들어진 <img> 까지 드래그·콜아웃 금지 */
+  function lockMediaElements() {
+    const media = document.querySelectorAll('img, video');
+    for (let i = 0; i < media.length; i++) {
+      if (media[i].tagName === 'IMG') media[i].draggable = false;
+      media[i].setAttribute('draggable', 'false');
+    }
+  }
+  lockMediaElements();
   playView.addEventListener('click', (e) => {
     if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay, #cutsceneOverlay')) return;
     advance();
@@ -1550,6 +1567,7 @@
     updateClueCount();
     renderTitle();
     preloadPortraits();
+    lockMediaElements();
     try { titleVideo.play().catch(() => {}); } catch (e) {}
     // 아직 표시하지 않은 초상화가 있으면 미리 decoding
     Object.values(STORY.CHARS).forEach((c) => { if (c.img) { const im = new Image(); im.src = c.img; } });
