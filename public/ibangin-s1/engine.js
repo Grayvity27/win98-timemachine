@@ -81,6 +81,7 @@
   const dlgBackBtn = $('dlgBackBtn'), choiceBackBtn = $('choiceBackBtn');
   const cutsceneOverlay = $('cutsceneOverlay'), cutsceneVideo = $('cutsceneVideo'), cutsceneSkip = $('cutsceneSkip'), cutsceneAudioBtn = $('cutsceneAudioBtn');
   const icOverlay = $('incomingCallOverlay'), icPhone = $('icPhone'), icTrack = $('icTrack'), icKnob = $('icKnob'), icHint = $('icHint'), icConn = $('icConn');
+  const fxOverlay = $('flashlightOverlay'), fxBase = $('fxBase'), fxTrace = $('fxTrace'), fxCloseBtn = $('fxClose');
   const churchBgVideo = $('churchBgVideo');
   const appEl = $('app');
   const titleExit = $('titleExit');
@@ -156,6 +157,10 @@
   let callRingTimer = 0, callRingHold = null, callAnswerTimers = [];
   let icDragId = null, icDragMax = 1, icDragStartX = 0, icDragStartP = 0, icDragP = 0, icLastTap = 0;
   const IC_ANSWER_P = 0.72, IC_RING_MS = 2200;
+  /* 손전등 탐색(무진도 m1 선택지 3) 오버레이 상태 */
+  let fxActive = false, fxTraceSeen = false, fxCb = null, fxHold = null;
+  let fxStartTimer = 0, fxTraceTimer = 0, fxOffTimer = 0, fxHideTimer = 0, fxAmbientTimer = 0;
+  let fxAmbient = null, fxSfxGain = null, fxPos = { x: 0, y: 0 };
   /* 대사 줄에 붙은 컷신(line.cutscene)은 한 번 본 줄은 다시 틀지 않는다 */
   const playedLineCutscenes = new WeakSet();
 
@@ -1042,6 +1047,15 @@
       stopLineSfx();
       cancelBgmDuck();
     }
+    /* 손전등 탐색 중 음소거 토글 — 바다 바람을 바로 끄거나 다시 켜고, BGM 잠금을 유지한다 */
+    if (fxActive) {
+      if (soundOn) {
+        if (!fxHold || !bgmMuteHolders.has(fxHold.id)) fxHold = bgmMuteHold(3600000, 'flashlight');
+        fxStartAmbient();
+      } else {
+        fxStopAmbient(0);
+      }
+    }
   }
 
   /* ------------------------------ 배경 ------------------------------ */
@@ -1416,6 +1430,7 @@
   function showTitle() {
     cancelTitleExit();
     cancelIncomingCall();
+    cancelFlashlight();
     stopTimer();
     abortCutscene();
     stopVideo(false);
@@ -1492,6 +1507,7 @@
   function startScene(routeKey, sceneIdx) {
     stopTimer();
     cancelIncomingCall();
+    cancelFlashlight();
     abortCutscene();
     stopVideo(false);
     stopLineSfx();
@@ -1755,6 +1771,7 @@
   function rewindLine() {
     if (view.screen !== 'play' || document.body.classList.contains('died-on')) return;
     if (callActive || callBusy) cancelIncomingCall();   /* 수신 화면에서 되감기 → 타이머·오버레이 즉시 정리 */
+    if (fxActive) cancelFlashlight();                    /* 손전등 탐색 중 되감기 → 오버레이·소리 즉시 정리 */
     if (mode === 'choice') {
       /* 15초 타이머 선택지에서는 되감기 금지 */
       const ch = view.scene && view.scene.choice;
@@ -1893,6 +1910,11 @@
       }
     };
     if (opt.go) { mode = 'lines'; goToSceneId(opt.go); return; }
+    /* 무진도 m1 선택지 3 — 손전등으로 마을을 훑는 인터랙티브 연출을 먼저 재생하고 결과 대사로 이어진다 */
+    if (opt.interactiveFlashlight) {
+      startFlashlight(proceed);
+      return;
+    }
     /* 컷신이 있으면 선택지 탭 제스처 안에서 동기 재생 시작 (iOS Safari 오디오 언락) */
     if (opt.cutscene) {
       startCutscene(opt.cutscene, proceed);
@@ -1949,6 +1971,7 @@
 
   function triggerDeath() {
     cancelIncomingCall();
+    cancelFlashlight();
     timerActive = false;
     cancelAnimationFrame(timerRAF);
     clearTimeout(hbTimeout);
@@ -2079,7 +2102,7 @@
     cutsceneVideo.loop = false;
     cutsceneVideo.volume = 1;
     cutsceneVideo.muted = !soundOn;
-    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=28');
+    cutsceneVideo.src = src + (src.indexOf('?') >= 0 ? '' : '?v=29');
     cutsceneOverlay.classList.remove('hidden');
     updateCutsceneAudioBtn();
     if (soundOn) {
@@ -2302,10 +2325,271 @@
     if (callActive && !callBusy) answerIncomingCall();
   });
 
+  /* ------------------------------ 무진도 m1 · 인터랙티브 손전등 (v29) ------------------------------ */
+  /* m1 선택지 3(interactiveFlashlight: true)을 고르면 전체 화면 밤 마을 위에서 손가락/포인터를 따라
+     따뜻한 손전등 불빛이 움직인다. 어둠 마스크는 radial-gradient 구멍을 --fx-x/--fx-y 로 옮겨 그린다.
+     · 흔적(눈·콧등) 레이어는 기본 opacity 0. 빔이 창문(이미지 기준 75.86%, 37.28%) 반경 11% 안에 들면
+       opacity 0.35 로 짧게 떠올랐다가 650ms 뒤 0으로 영구히 사라진다(traceSeen = true).
+     · BGM은 bgmMuteHold 로 잠그고, 차가운 바다 바람(노이즈 저역 + 느린 LFO)과 손전등 클릭,
+       흔적 순간의 낮은 서브 드롭을 Web Audio 로 직접 합성한다(추가 파일 0).
+     · 허브·뒤로가기·음소거·장면 시작·타임오버·엔딩은 타이머와 오디오를 모두 정리한다. */
+  const FX_TARGET_X = 0.7586, FX_TARGET_Y = 0.3728;
+  const FX_HIT_R = 0.11, FX_TRACE_HOLD_MS = 650, FX_TRACE_FADE_MS = 500, FX_CLOSE_READY_MS = 3000;
+
+  function fxRect() { return fxOverlay.getBoundingClientRect(); }
+  /* object-fit: cover 로 그려진 이미지 박스의 실제 픽셀 좌표계 — 포인터 → 이미지 정규화 좌표 */
+  function fxCoverMap() {
+    const r = fxRect();
+    const vw = r.width, vh = r.height;
+    const iw = fxBase.naturalWidth || 756, ih = fxBase.naturalHeight || 1344;
+    const scale = Math.max(vw / iw, vh / ih);
+    const rw = iw * scale, rh = ih * scale;
+    return { r: r, vw: vw, vh: vh, rw: rw, rh: rh, ox: (vw - rw) / 2, oy: (vh - rh) / 2 };
+  }
+  function fxTargetClientPoint() {
+    const m = fxCoverMap();
+    return { x: m.r.left + m.ox + FX_TARGET_X * m.rw, y: m.r.top + m.oy + FX_TARGET_Y * m.rh };
+  }
+  function fxSetBeam(clientX, clientY) {
+    const r = fxRect();
+    let x = clientX - r.left, y = clientY - r.top;
+    if (x < 0) x = 0; else if (x > r.width) x = r.width;
+    if (y < 0) y = 0; else if (y > r.height) y = r.height;
+    fxPos.x = x; fxPos.y = y;
+    fxOverlay.style.setProperty('--fx-x', x.toFixed(1) + 'px');
+    fxOverlay.style.setProperty('--fx-y', y.toFixed(1) + 'px');
+  }
+  function fxHitAt(clientX, clientY) {
+    const m = fxCoverMap();
+    const nx = (clientX - m.r.left - m.ox) / m.rw;
+    const ny = (clientY - m.r.top - m.oy) / m.rh;
+    const dx = (nx - FX_TARGET_X) * m.rw;
+    const dy = (ny - FX_TARGET_Y) * m.rh;
+    const rad = FX_HIT_R * Math.min(m.rw, m.rh);
+    return dx * dx + dy * dy <= rad * rad;
+  }
+  /* 손전등 켜기/끄기 — 짧고 단단한 스위치 '딸깍' + 노이즈 틱 */
+  function sfxFlashClick(on) {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    try {
+      const t = actx.currentTime + 0.005;
+      const master = sfxMaster(0.3);
+      const src = noiseNode(getNoiseBuf(), t, 0.036);
+      const hp = actx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = on ? 1900 : 1300; hp.Q.value = 0.8;
+      const g = envGain(t, 0.5, 0.001, 0.032, master);
+      src.connect(hp); hp.connect(g);
+      tone('square', on ? 240 : 150, t, 0.026, 0.16, master, on ? 150 : 105);
+    } catch (e) {}
+  }
+  /* 흔적이 떠오르는 순간의 아주 낮은 서브 드롭 — 귀보다 배로 느끼는 한 번의 '웅—' */
+  function fxCutTraceSfx() {
+    if (fxSfxGain) { try { fxSfxGain.disconnect(); } catch (e) {} fxSfxGain = null; }
+  }
+  function sfxTraceThump() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    fxCutTraceSfx();
+    try {
+      const t = actx.currentTime + 0.01;
+      const out = actx.createGain();
+      out.gain.value = 1;
+      out.connect(actx.destination);
+      fxSfxGain = out;
+      const o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(70, t);
+      o.frequency.exponentialRampToValueAtTime(30, t + 0.95);
+      lp.type = 'lowpass'; lp.frequency.value = 150; lp.Q.value = 0.5;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.58, t + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      o.connect(lp); lp.connect(g); g.connect(out);
+      o.start(t); o.stop(t + 1.24);
+      const o2 = actx.createOscillator(), g2 = actx.createGain();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(148, t + 0.03);
+      o2.frequency.linearRampToValueAtTime(139, t + 1.0);
+      g2.gain.setValueAtTime(0.0001, t + 0.03);
+      g2.gain.linearRampToValueAtTime(0.055, t + 0.14);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 1.08);
+      o2.connect(g2); g2.connect(out);
+      o2.start(t + 0.03); o2.stop(t + 1.12);
+    } catch (e) {}
+  }
+  /* 차가운 바다 바람 — 저역 노이즈 + 느린 LFO 로 숨 쉬는 파도, 아주 옅은 공기 소리 */
+  function fxStartAmbient() {
+    ensureAudio();
+    if (!actx || !soundOn || !fxActive) return;
+    fxStopAmbient(0);
+    try {
+      const t = actx.currentTime;
+      const out = actx.createGain();
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.linearRampToValueAtTime(0.15, t + 0.7);
+      out.connect(actx.destination);
+      const src = actx.createBufferSource();
+      src.buffer = getNoiseBuf(); src.loop = true;
+      const lp = actx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 330; lp.Q.value = 0.6;
+      const g1 = actx.createGain(); g1.gain.value = 0.75;
+      src.connect(lp); lp.connect(g1); g1.connect(out);
+      const lfo = actx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.12;
+      const lfoG = actx.createGain(); lfoG.gain.value = 150;
+      lfo.connect(lfoG); lfoG.connect(lp.frequency);
+      const src2 = actx.createBufferSource();
+      src2.buffer = getNoiseBuf(); src2.loop = true;
+      const bp = actx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 640; bp.Q.value = 0.9;
+      const g2 = actx.createGain(); g2.gain.value = 0.13;
+      src2.connect(bp); bp.connect(g2); g2.connect(out);
+      src.start(t); src2.start(t); lfo.start(t);
+      fxAmbient = { out: out, nodes: [src, src2, lfo] };
+    } catch (e) {}
+  }
+  function fxStopAmbient(fade) {
+    if (fxAmbientTimer) { clearTimeout(fxAmbientTimer); fxAmbientTimer = 0; }
+    const a = fxAmbient; fxAmbient = null;
+    if (!a) return;
+    const ms = fade ? 200 : 0;
+    try {
+      if (actx) {
+        const t = actx.currentTime;
+        a.out.gain.cancelScheduledValues(t);
+        a.out.gain.setValueAtTime(a.out.gain.value, t);
+        a.out.gain.linearRampToValueAtTime(0.0001, t + ms / 1000);
+      }
+    } catch (e) {}
+    const kill = () => {
+      a.nodes.forEach((n) => { try { n.stop(); } catch (e) {} });
+      try { a.out.disconnect(); } catch (e) {}
+    };
+    if (ms) fxAmbientTimer = setTimeout(() => { fxAmbientTimer = 0; kill(); }, ms + 60);
+    else kill();
+  }
+  function fxTriggerTrace() {
+    if (!fxActive || fxTraceSeen) return;
+    fxTraceSeen = true;
+    fxTrace.classList.remove('off');
+    void fxTrace.offsetWidth;            /* opacity 0 → .35 전환이 매번 처음부터 */
+    fxTrace.classList.add('on');
+    fxOverlay.classList.add('ready');    /* 흔적을 본 순간 '손전등 끄기'가 또렷해진다 */
+    sfxTraceThump();
+    clearTimeout(fxTraceTimer);
+    fxTraceTimer = setTimeout(() => {
+      fxTraceTimer = 0;
+      if (!fxActive) return;
+      fxTrace.classList.remove('on');
+      fxTrace.classList.add('off');      /* 0.5s ease 로 0 — 이후 영구히 빈 창문 */
+      fxOffTimer = setTimeout(() => { fxOffTimer = 0; }, FX_TRACE_FADE_MS + 60);
+    }, FX_TRACE_HOLD_MS);
+  }
+  function fxPointer(clientX, clientY) {
+    if (!fxActive) return;
+    fxSetBeam(clientX, clientY);
+    if (!fxOverlay.classList.contains('hint-off')) fxOverlay.classList.add('hint-off');
+    if (!fxTraceSeen && fxHitAt(clientX, clientY)) fxTriggerTrace();
+  }
+  function fxPointerEvent(e) {
+    if (!fxActive) return;
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    fxPointer(e.clientX, e.clientY);
+  }
+  fxOverlay.addEventListener('pointerdown', (e) => {
+    if (!fxActive) return;
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    try { fxOverlay.setPointerCapture(e.pointerId); } catch (err) {}
+    fxPointer(e.clientX, e.clientY);
+  });
+  fxOverlay.addEventListener('pointermove', (e) => { fxPointerEvent(e); });
+  fxOverlay.addEventListener('pointerup', (e) => {
+    try { if (fxOverlay.hasPointerCapture && fxOverlay.hasPointerCapture(e.pointerId)) fxOverlay.releasePointerCapture(e.pointerId); } catch (err) {}
+  });
+  fxOverlay.addEventListener('pointercancel', (e) => {
+    try { if (fxOverlay.hasPointerCapture && fxOverlay.hasPointerCapture(e.pointerId)) fxOverlay.releasePointerCapture(e.pointerId); } catch (err) {}
+  });
+  function startFlashlight(cb) {
+    if (fxActive) return;
+    fxActive = true; fxTraceSeen = false; fxCb = cb || null;
+    mode = 'flash';
+    typing = false; cancelAnimationFrame(typeRAF);
+    dialogueEl.classList.add('hidden');
+    choicePanel.classList.add('hidden');
+    clearTimeout(fxHideTimer); fxHideTimer = 0;
+    clearTimeout(fxStartTimer); fxStartTimer = 0;
+    clearTimeout(fxTraceTimer); fxTraceTimer = 0;
+    clearTimeout(fxOffTimer); fxOffTimer = 0;
+    fxTrace.classList.remove('on', 'off');
+    fxOverlay.classList.remove('hidden', 'out', 'ready', 'hint-off');
+    fxOverlay.setAttribute('aria-hidden', 'false');
+    void fxOverlay.offsetWidth;
+    fxOverlay.classList.add('on');
+    document.body.classList.add('flash-on');
+    ensureAudio();
+    /* 미리 마운트된 두 이미지를 디코드해 둔다(iOS Safari 첫 표시 지연 방지) */
+    try { if (fxBase.decode) fxBase.decode().catch(() => {}); } catch (e) {}
+    try { if (fxTrace.decode) fxTrace.decode().catch(() => {}); } catch (e) {}
+    const r = fxRect();
+    fxSetBeam(r.left + r.width * 0.5, r.top + r.height * 0.68);
+    if (soundOn) {
+      fxHold = bgmMuteHold(3600000, 'flashlight');
+      sfxFlashClick(true);
+      fxStartAmbient();
+    }
+    fxStartTimer = setTimeout(() => {
+      fxStartTimer = 0;
+      if (fxActive) fxOverlay.classList.add('ready');
+    }, FX_CLOSE_READY_MS);
+    updateBackButtons();
+  }
+  /* 오버레이·타이머·소리를 한 번에 정리. playCb=true 면 흔적 다음의 결과 대사(cb)로 이어진다 */
+  function fxTeardown(playCb) {
+    const active = fxActive;
+    const cb = fxCb;
+    fxActive = false; fxCb = null;
+    clearTimeout(fxStartTimer); fxStartTimer = 0;
+    clearTimeout(fxTraceTimer); fxTraceTimer = 0;
+    clearTimeout(fxOffTimer); fxOffTimer = 0;
+    clearTimeout(fxHideTimer); fxHideTimer = 0;
+    if (fxHold) { try { fxHold.end(); } catch (e) {} fxHold = null; }
+    if (active && soundOn) sfxFlashClick(false);
+    fxStopAmbient(active ? 180 : 0);
+    fxCutTraceSfx();
+    fxOverlay.classList.remove('on', 'ready', 'hint-off');
+    fxOverlay.classList.add('out');
+    fxOverlay.setAttribute('aria-hidden', 'true');
+    fxTrace.classList.remove('on', 'off');
+    document.body.classList.remove('flash-on');
+    fxHideTimer = setTimeout(() => {
+      fxHideTimer = 0;
+      fxOverlay.classList.add('hidden');
+      fxOverlay.classList.remove('out');
+    }, 260);
+    if (mode === 'flash') mode = 'lines';
+    if (playCb) {
+      cancelBgmDuck(true);
+      if (soundOn) playBgm();
+    }
+    updateBackButtons();
+    if (playCb && cb) cb();
+  }
+  function closeFlashlight() {
+    if (!fxActive) return;
+    fxTeardown(true);
+  }
+  function cancelFlashlight() {
+    const was = fxActive || !fxOverlay.classList.contains('hidden');
+    if (!was) { fxCb = null; return; }
+    fxTeardown(false);
+  }
+  fxCloseBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); closeFlashlight(); });
+
   /* ------------------------------ 엔딩 ------------------------------ */
   function showEnding(ending) {
     mode = 'ending';
     cancelIncomingCall();
+    cancelFlashlight();
     stopTimer();
     abortCutscene();
     stopVideo(false);
@@ -2457,7 +2741,7 @@
   }
   lockMediaElements();
   playView.addEventListener('click', (e) => {
-    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay, #cutsceneOverlay, #incomingCallOverlay')) return;
+    if (e.target.closest('button, #hud, #choicePanel, #clueDrawer, #clueBackdrop, #confirmModal, #endingOverlay, #cutsceneOverlay, #incomingCallOverlay, #flashlightOverlay')) return;
     advance();
   });
   dlgBackBtn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); rewindLine(); });
@@ -2526,7 +2810,7 @@
       try { if (el.decode) el.decode().catch(() => {}); } catch (e) {}
     });
     const im = new Image();
-    im.src = 'blood-handprint.webp?v=28';
+    im.src = 'blood-handprint.webp?v=29';
     try { if (im.decode) im.decode().catch(() => {}); } catch (e) {}
   }
 
@@ -2536,6 +2820,9 @@
     renderTitle();
     preloadPortraits();
     preloadExitHands();
+    /* 손전등 탐색 두 이미지(베이스·흔적)를 페이지 초기화 때 미리 디코드해 둔다 */
+    try { if (fxBase.decode) fxBase.decode().catch(() => {}); } catch (e) {}
+    try { if (fxTrace.decode) fxTrace.decode().catch(() => {}); } catch (e) {}
     lockMediaElements();
     try { titleVideo.play().catch(() => {}); } catch (e) {}
     // 아직 표시하지 않은 초상화가 있으면 미리 decoding
@@ -2553,6 +2840,7 @@
     get save() { return save; },
     get call() { return { active: callActive, busy: callBusy, progress: icDragP, max: icDragMax, visible: !icOverlay.classList.contains('hidden'), answering: icOverlay.classList.contains('answering'), ringTimer: !!callRingTimer, ringHold: !!callRingHold, timers: callAnswerTimers.length }; },
     answerCall: answerIncomingCall,
+    get flashlight() { return { active: fxActive, traceSeen: fxTraceSeen, visible: !fxOverlay.classList.contains('hidden'), opacity: parseFloat(getComputedStyle(fxTrace).opacity) || 0, ready: fxOverlay.classList.contains('ready'), hintOff: fxOverlay.classList.contains('hint-off'), x: fxPos.x, y: fxPos.y, targetX: FX_TARGET_X, targetY: FX_TARGET_Y, hitR: FX_HIT_R, targetClient: fxTargetClientPoint(), cover: (function () { const m = fxCoverMap(); return { rw: m.rw, rh: m.rh, ox: m.ox, oy: m.oy }; })(), ambient: !!fxAmbient }; },
     get queue() { return { qIdx, len: queue.length, phase }; },
     get typing() { return { who: currentWho, pace: currentPace, baseMs: currentCharMs, active: typing, text: typeText, shown: dlgText.textContent.length, totalMs: typeStops.length ? typeStops[typeStops.length - 1] : 0 }; },
     charMs: charMsFor,

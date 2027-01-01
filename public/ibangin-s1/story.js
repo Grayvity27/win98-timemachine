@@ -6,36 +6,36 @@
   const cut = (t, src) => ({ t, cutscene: src });
 
   const CHARS = {
-    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=28' },
-    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=28' },
-    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=28' },
-    park:    { name: '박 서방', img: 'portraits/park.webp?v=28' },
-    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=28' },
-    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=28' },
-    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=28' },
-    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=28' },
-    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=28' },
-    child:   { name: '아이', img: 'portraits/child.webp?v=28' },
+    jinhyo:  { name: '김효진', img: 'portraits/jinhyo.webp?v=29' },
+    heewon:  { name: '이원희', img: 'portraits/heewon.webp?v=29' },
+    minjae:  { name: '민재', img: 'portraits/minjae.webp?v=29' },
+    park:    { name: '박 서방', img: 'portraits/park.webp?v=29' },
+    choi:    { name: '이장 최씨', img: 'portraits/choi.webp?v=29' },
+    seoyeon: { name: '윤서연', img: 'portraits/seoyeon.webp?v=29' },
+    oh:      { name: '뱃사공 오씨', img: 'portraits/oh.webp?v=29' },
+    vampire: { name: '혈귀', img: 'portraits/vampire.webp?v=29' },
+    grandma: { name: '할머니', img: 'portraits/grandma.webp?v=29' },
+    child:   { name: '아이', img: 'portraits/child.webp?v=29' },
     phone:    { name: '이원희 (전화)', icon: 'phone' },
     voice:    { name: '어딘가의 목소리', icon: 'phone' },
     door:     { name: '문 밖의 목소리', icon: 'sil' },
     receiver: { name: '수화기 속 목소리', icon: 'sil' },
-    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=28' }
+    captain:  { name: '낚싯배 선장', img: 'portraits/captain.webp?v=29' }
   };
 
   /* 11종 실사 초상화 전부 — 해금 전에는 물리지 않고 미리 로드한다 */
   const ALL_PORTRAITS = [
-    'portraits/jinhyo.webp?v=28', 'portraits/heewon.webp?v=28', 'portraits/minjae.webp?v=28',
-    'portraits/park.webp?v=28', 'portraits/choi.webp?v=28', 'portraits/seoyeon.webp?v=28',
-    'portraits/oh.webp?v=28', 'portraits/vampire.webp?v=28', 'portraits/grandma.webp?v=28', 'portraits/child.webp?v=28',
-    'portraits/captain.webp?v=28'
+    'portraits/jinhyo.webp?v=29', 'portraits/heewon.webp?v=29', 'portraits/minjae.webp?v=29',
+    'portraits/park.webp?v=29', 'portraits/choi.webp?v=29', 'portraits/seoyeon.webp?v=29',
+    'portraits/oh.webp?v=29', 'portraits/vampire.webp?v=29', 'portraits/grandma.webp?v=29', 'portraits/child.webp?v=29',
+    'portraits/captain.webp?v=29'
   ];
 
   const BG = {
-    garage: { src: 'garage.webp?v=28' },
+    garage: { src: 'garage.webp?v=29' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
-    church: { src: 'church.webp?v=28' },
+    church: { src: 'church.webp?v=29' },
     moon:   { src: '../apocalypse/island-wide.jpg' },
     dawn:   { src: '../apocalypse/store-wide.jpg' }
   };
@@ -126,6 +126,7 @@
       nar('효진은 작업 도구들이 실린 작업차를 급히 몰고 간다.'),
       nar('봉고 트럭 시동이 걸린다. 계기판 시계는 23:54.'),
       nar('내비를 찍고 간다. 그 섬 — 무진도.'),
+      nar('차창 밖 멀리, 서울 쪽 하늘에 붉은 빛과 끊어진 사이렌 소리가 스친다. 휴대전화엔 ‘긴급재난문자’ 알림만 밀려 있고, 데이터는 아예 먹통이다.'),
       nar('효진은 휴대전화를 주머니에 쑤셔 넣고, 밤안개 속으로 차를 몰았다.')
     ],
     ending: {
@@ -450,6 +451,7 @@
         },
         {
           t: '선착장 끝 방파제에서 마을 전체 불빛을 훑어본다.', clue: 'clue_two_lights',
+          interactiveFlashlight: true,
           res: [
             nar('마을 집들은 전부 깜깜하다. 그런데 저 위쪽 언덕 성당에서 노란 빛 하나, 마을 초입 파출소에서 파란 형광등 빛이 희미하게 샌다.'),
             sp('jinhyo', '사람이 있긴 있네.')

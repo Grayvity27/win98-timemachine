@@ -1016,6 +1016,60 @@ body.call-on #routeChip { opacity: 0; }
   #incomingCallOverlay .ic-knob::after, #incomingCallOverlay .ic-badge-dot { animation: none; }
 }
 
+/* ================= 무진도 m1 · 인터랙티브 손전등 탐색 (v29) =================
+   베이스 마을 이미지 + 흔적(눈·콧등) 레이어(기본 opacity 0 → 0.35 잠깐 → 영구 0)
+   + 어둠 마스크(radial-gradient 구멍이 손가락을 따라 이동) + 따뜻한 빛 번짐.
+   빠르게 움직이는 레이어에는 filter: blur() 를 쓰지 않는다(iOS Safari 안전). */
+#flashlightOverlay {
+  position: absolute; inset: 0; z-index: 94; overflow: hidden; background: #010204;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  opacity: 0; transition: opacity .28s ease;
+  --fx-x: 50%; --fx-y: 68%; --fx-r: 132px;
+}
+#flashlightOverlay.on { opacity: 1; }
+#flashlightOverlay.out { opacity: 0; transition: opacity .24s ease; }
+body.flash-on #hud { z-index: 96; }
+body.flash-on #routeChip { opacity: 0; }
+#flashlightOverlay .fx-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
+  pointer-events: none; -webkit-user-drag: none;
+}
+#flashlightOverlay .fx-trace { opacity: 0; transition: opacity .12s linear; will-change: opacity; }
+#flashlightOverlay .fx-trace.on { opacity: .35; }
+#flashlightOverlay .fx-trace.off { opacity: 0; transition: opacity .5s ease; }
+#flashlightOverlay .fx-dark {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle var(--fx-r) at var(--fx-x) var(--fx-y),
+    rgba(2, 4, 8, 0) 0%, rgba(2, 4, 8, .07) 24%, rgba(2, 4, 8, .42) 56%,
+    rgba(2, 4, 8, .86) 86%, rgba(2, 4, 8, .94) 100%);
+}
+#flashlightOverlay .fx-glow {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle var(--fx-r) at var(--fx-x) var(--fx-y),
+    rgba(255, 241, 214, .15) 0%, rgba(255, 236, 200, .065) 34%, rgba(255, 236, 200, .02) 58%, rgba(255, 236, 200, 0) 74%);
+}
+#flashlightOverlay .fx-hint {
+  position: absolute; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  padding: 9px 16px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .04em;
+  color: rgba(236, 230, 218, .84); background: rgba(6, 8, 12, .66); border: 1px solid rgba(236, 230, 218, .14);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .9); opacity: .94; transition: opacity .5s ease; z-index: 3;
+}
+#flashlightOverlay.hint-off .fx-hint { opacity: 0; }
+#flashlightOverlay .fx-close {
+  position: absolute; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  padding: 13px 26px; border-radius: 999px; white-space: nowrap; cursor: pointer; z-index: 3;
+  border: 1px solid rgba(228, 185, 110, .42); background: rgba(8, 9, 13, .8);
+  color: #f2d296; font-size: 14.5px; font-weight: 800; letter-spacing: .06em;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .62);
+  opacity: .38; transition: opacity .45s ease, border-color .25s ease, box-shadow .25s ease, transform .15s ease;
+}
+#flashlightOverlay.ready .fx-close {
+  opacity: 1; border-color: rgba(228, 185, 110, .64);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .72), 0 0 22px rgba(228, 185, 110, .16);
+}
+#flashlightOverlay .fx-close:active { transform: translateX(-50%) scale(.97); }
+
 /* ================= 작은 화면 보정 ================= */
 @media (max-height: 700px) {
   #incomingCallOverlay .ic-time { font-size: 38px; }
