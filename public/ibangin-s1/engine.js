@@ -1022,9 +1022,9 @@
   }
 
   /* v50 — 편의점 문 종소리: 실제 작은 놋쇠 종 실녹음 shop-doorbell.mp3 (CC0 1.0, BPlayers 'Shop Door Bell Ringing' 0.81–2.06s 구간).
-     · 1.25s 단일 '딸랑~' — 재생 동안 BGM 을 잠그고 'ended'(또는 폴백 타이머)에 푼다.
+     · 4.503s 단일 '딸랑~' — 재생 동안 BGM 을 잠그고 'ended'(또는 폴백 타이머)에 푼다.
      · 파일이 없거나 재생이 막히면(자동재생 차단·미지원 등) v45 합성 '띵동'으로 폴백한다. */
-  const SHOPDOORBELL_FALLBACK_DUR = 1.25;
+  const SHOPDOORBELL_FALLBACK_DUR = 4.503;
   function stopChime() {
     try { if (doorbellEl) { doorbellEl.pause(); doorbellEl.currentTime = 0; } } catch (e) {}
     if (chimeMute) { chimeMute.end(); chimeMute = null; }
