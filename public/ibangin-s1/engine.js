@@ -71,6 +71,7 @@
   const choicePanel = $('choicePanel'), choicePrompt = $('choicePrompt'), choiceList = $('choiceList');
   const timerBox = $('timerBox'), timerNum = $('timerNum'), timerFill = $('timerFill');
   const sceneCard = $('sceneCard'), scPlace = $('scPlace'), scTitle = $('scTitle');
+  const interludeVeil = $('interludeVeil');
   const videoWrap = $('videoWrap'), sceneVideo = $('sceneVideo'), videoSubs = $('videoSubs'), videoAudioBtn = $('videoAudioBtn');
   const bgmEl = $('bgm');
   const voicemailEl = $('voicemailAudio');
@@ -151,6 +152,7 @@
   let typeStops = [], currentCharMs = CHAR_MS_DEFAULT, currentWho = 'nar', currentPace = 'calm';
   let timerActive = false, timerEndAt = 0, timerRAF = 0, lastSec = -1, hbTimeout = null;
   let sceneCardTimer = null;
+  let interludeTimers = [], interludeActive = false, interludeToken = 0, interludeStartedAt = 0, interludeEndedAt = 0;
   let videoActive = false, videoSubsCfg = [], videoRAF = 0;
   /* v40 — 비루프 장면 영상(m2 파출소, cfg.loop === false)이 끝까지 재생된 뒤 마지막 프레임에 얼어붙어 선택지를 기다리는 상태.
      videoActive(오버레이 표시·stopVideo 대상)는 그대로 true 로 두고, 바다 앰비언스·재생 가드만 이 플래그로 구분한다 */
@@ -1762,7 +1764,8 @@
   }
 
   /* ------------------------------ 장면 시작 ------------------------------ */
-  function startScene(routeKey, sceneIdx) {
+  function startScene(routeKey, sceneIdx, opts) {
+    opts = opts || {};
     stopTimer();
     cancelIncomingCall();
     cancelFlashlight();
@@ -1806,11 +1809,19 @@
     /* 영상이 장면 시작과 동시에 뜨는 씬은 제목 카드를 띄우지 않는다(영상 자막과 겹침 방지).
        video.startAt 이 있으면 도입 대사 뒤에 영상이 시작되므로 그때까지는 카드·BGM 을 정상으로 쓴다 */
     const videoStartsNow = !!scene.video && !(scene.video.startAt > 0);
-    if (!videoStartsNow) showSceneCard(scene);
     if (videoStartsNow) setupVideo(scene);
     else if (soundOn) playBgm();
 
-    renderLine();
+    /* v47 — 소타이틀 단독 인터루드. 대화창·이전 장면을 어두운 베일로 완전히 가린 뒤
+       소타이틀(place+title)만 중앙에 띄워 머물다 걷힌 다음에야 새 장면 배경과 대화창·첫 대사를 연다.
+       영상이 즉시 깔리는 씬(v30)은 제목 없이 영상부터 시작한다(죽음 뒤 재시도는 인터루드 생략) */
+    const hasSubtitle = !!(scene.title || scene.place);
+    if (hasSubtitle && !videoStartsNow && !opts.skipInterlude) {
+      startInterlude(scene);
+    } else {
+      dismissSceneCard();
+      renderLine();
+    }
     updateClueCount();
   }
 
@@ -1831,24 +1842,93 @@
     if (idx >= 0) startScene(view.routeKey, idx);
   }
 
-  /* ------------------------------ 장면 타이틀 카드 ------------------------------ */
-  /* 페이드 인 .9s → 약 6.5초간(총 7.4초까지) 또렷이 머문 뒤 → 페이드 아웃 2.6s ease-out 으로
-     천천히 아래로 내려가며 사라진다. 탭해도 카드는 걷히지 않고 대화만 넘어간다(카드는 자기 타이머대로 여운을 남긴다).
-     영상이 시작될 때만 영상 자막과 겹치지 않도록 .quick(0.35s)으로 짧게 걷어낸다 */
-  const SCENE_CARD_IN_MS = 900;
-  const SCENE_CARD_HOLD_MS = 6500;
-  function showSceneCard(scene) {
-    /* 영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다 */
-    if (videoActive || (scene && scene.video && !(scene.video.startAt > 0))) { dismissSceneCard(true); return; }
-    scPlace.textContent = scene.place;
-    scTitle.textContent = scene.title;
-    sceneCard.classList.remove('quick');
-    sceneCard.classList.add('show');
-    clearTimeout(sceneCardTimer);
-    sceneCardTimer = setTimeout(dismissSceneCard, SCENE_CARD_IN_MS + SCENE_CARD_HOLD_MS);
+  /* ------------------------------ 장면 소타이틀 인터루드 (v47) ------------------------------ */
+  /* 장면이 바뀔 때 소타이틀(place+title)이 첫 대사와 겹치지 않고 단독으로 떠올랐다 걷히는 '숨 고를 틈'.
+     1) 대화창을 숨기고 어두운 베일로 이전 장면을 가린다 2) 소타이틀만 중앙에 천천히 페이드 인(.7s)
+     3) 약 2.3초 정적 체류 4) 페이드 아웃(.9s)으로 완전히 걷힌 직후 5) 새 배경이 열리고 첫 대사 타이핑.
+     화면을 1회 탭하면 즉시 걷힌다. 루트 진입 빨간 손자국 전환(v23)이 끝나기 전에는 시작하지 않는다 */
+  const INTERLUDE_IN_MS = 700;
+  const INTERLUDE_HOLD_MS = 2300;
+  const INTERLUDE_OUT_MS = 900;
+  const INTERLUDE_SKIP_MS = 160;
+
+  function clearInterlude() {
+    interludeToken++;
+    interludeTimers.forEach(clearTimeout);
+    interludeTimers = [];
+    interludeActive = false;
+    interludeVeil.classList.remove('on', 'skip');
+    sceneCard.classList.remove('show', 'skip');
+  }
+  function interludeTimer(ms, fn) {
+    const id = setTimeout(fn, ms);
+    interludeTimers.push(id);
+    return id;
+  }
+  function finishInterlude() {
+    if (!interludeActive) return;
+    interludeTimers.forEach(clearTimeout);
+    interludeTimers = [];
+    interludeActive = false;
+    interludeEndedAt = performance.now();
+    interludeVeil.classList.remove('on', 'skip');
+    sceneCard.classList.remove('show', 'skip');
+    renderLine();
+  }
+  function skipInterlude() {
+    /* 이미 스킵 페이드가 진행 중이면 연타해도 남은 타이머를 다시 시작하지 않는다 */
+    if (!interludeActive || sceneCard.classList.contains('skip')) return;
+    const token = interludeToken;
+    interludeTimers.forEach(clearTimeout);
+    interludeTimers = [];
+    sceneCard.classList.add('skip');
+    interludeVeil.classList.add('skip');
+    sceneCard.classList.remove('show');
+    interludeVeil.classList.remove('on');
+    interludeTimer(INTERLUDE_SKIP_MS, () => {
+      if (token !== interludeToken || !interludeActive) return;
+      finishInterlude();
+    });
+  }
+  function startInterlude(scene) {
+    clearInterlude();
+    dialogueEl.classList.add('hidden');
+    hideChoicePanel();
+    updateBackButtons();
+    const token = interludeToken;
+    const begin = () => {
+      if (token !== interludeToken || view.screen !== 'play' || view.scene !== scene) return;
+      scPlace.textContent = scene.place || '';
+      scTitle.textContent = scene.title || '';
+      scPlace.classList.toggle('hidden', !scene.place);
+      scTitle.classList.toggle('hidden', !scene.title);
+      interludeActive = true;
+      interludeStartedAt = performance.now();
+      interludeEndedAt = 0;
+      void sceneCard.offsetWidth;
+      interludeVeil.classList.add('on');
+      sceneCard.classList.add('show');
+      interludeTimer(INTERLUDE_IN_MS + INTERLUDE_HOLD_MS, () => {
+        if (token !== interludeToken) return;
+        sceneCard.classList.remove('show');
+        interludeVeil.classList.remove('on');
+        interludeTimer(INTERLUDE_OUT_MS, () => {
+          if (token !== interludeToken) return;
+          finishInterlude();
+        });
+      });
+    };
+    const waitExit = () => {
+      if (token !== interludeToken) return;
+      /* 루트 진입 손자국 전환(v23)이 걷히기 전에는 소타이틀을 띄우지 않는다 — 겹침 방지 */
+      if (titleExitRunning || exitFromEnding) { interludeTimer(100, waitExit); return; }
+      begin();
+    };
+    waitExit();
   }
   function dismissSceneCard(fast) {
     clearTimeout(sceneCardTimer);
+    clearInterlude();
     sceneCard.classList.toggle('quick', fast === true);
     sceneCard.classList.remove('show');
   }
@@ -2088,6 +2168,7 @@
 
   function advance() {
     if (view.screen !== 'play' || mode !== 'lines') return;
+    if (interludeActive) { skipInterlude(); return; }
     if (typing) { finishTyping(); return; }
     /* 줄을 넘기면 앞 줄의 효과음과 BGM 잠금·폴백 타이머를 정리한다.
        다음 줄에 효과음이 있으면 그 효과음이 같은 틱에서 새 홀더를 잡아 BGM을 0으로 이어받는다 */
@@ -2280,7 +2361,7 @@
   }
   function retryScene() {
     document.body.classList.remove('died-on');
-    startScene(view.routeKey, view.sceneIdx);
+    startScene(view.routeKey, view.sceneIdx, { skipInterlude: true });
   }
   $('diedRetry').addEventListener('click', (e) => { e.stopPropagation(); retryScene(); });
 
@@ -3180,6 +3261,14 @@
   /* 테스트/디버그용 최소 훅 */
   window.__ibangin = {
     get state() { return { screen: view.screen, route: view.routeKey, sceneIdx: view.sceneIdx, sceneId: view.scene && view.scene.id, mode, phase, videoActive, cutsceneActive, soundOn, lastSfx, qIdx, queueLen: queue.length, bg: stage.dataset.bg }; },
+    get interlude() {
+      const cs = (el) => parseFloat(getComputedStyle(el).opacity) || 0;
+      return { active: interludeActive, token: interludeToken, startedAt: interludeStartedAt, endedAt: interludeEndedAt,
+        durationMs: interludeEndedAt && interludeStartedAt ? Math.round(interludeEndedAt - interludeStartedAt) : 0,
+        veilOn: interludeVeil.classList.contains('on'), veilOpacity: cs(interludeVeil),
+        cardShow: sceneCard.classList.contains('show'), cardOpacity: cs(sceneCard), cardSkip: sceneCard.classList.contains('skip'),
+        dialogueHidden: dialogueEl.classList.contains('hidden'), title: scTitle.textContent, place: scPlace.textContent };
+    },
     playSfx: playChoiceSfx,
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },

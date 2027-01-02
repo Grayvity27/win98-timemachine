@@ -305,22 +305,39 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   50% { filter: brightness(1.35); }
 }
 
-/* 장면 타이틀 카드 */
-/* 페이드 인 .9s → 약 6.5초 유지 → 페이드 아웃 2.6s ease-out 으로 천천히 아래로 내려가며 사라진다 (v39) */
+/* 장면 소타이틀 인터루드 (v47) */
+/* 장면이 바뀔 때 대화창을 숨기고 어두운 베일 위에 소타이틀(place+title)만 화면 중앙에 단독으로 띄운다.
+   페이드 인 .7s → 정적 체류 2.3s → 페이드 아웃 .9s(천천히 아래로) → 완전히 걷힌 뒤 새 배경+대화창+첫 대사.
+   영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다(v30) */
+#interludeVeil {
+  position: absolute; inset: 0; z-index: 21; pointer-events: none;
+  background: radial-gradient(ellipse 120% 86% at 50% 44%, rgba(4, 5, 9, .93), rgba(2, 3, 6, .985));
+  opacity: 0; transition: opacity .45s ease; will-change: opacity;
+}
+#interludeVeil.on { opacity: 1; }
+#interludeVeil.skip { transition: opacity .16s ease-out; }
 #sceneCard {
-  position: absolute; left: 0; right: 0; top: 35%; z-index: 22; text-align: center; padding: 0 22px;
-  pointer-events: none; opacity: 0; transform: translateY(16px);
-  transition: opacity 2.6s cubic-bezier(.22, .61, .36, 1), transform 2.6s cubic-bezier(.22, .61, .36, 1);
+  position: absolute; inset: 0; z-index: 22;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 0 24px 4vh;
+  pointer-events: none; opacity: 0; transform: translateY(14px);
+  transition: opacity .9s cubic-bezier(.22, .61, .36, 1), transform .9s cubic-bezier(.22, .61, .36, 1);
   will-change: opacity, transform;
 }
-#sceneCard.show { opacity: 1; transform: none; transition: opacity .9s ease-out, transform .9s ease-out; }
+#sceneCard.show { opacity: 1; transform: none; transition: opacity .7s ease-out, transform .7s ease-out; }
+#sceneCard.skip { transition: opacity .16s ease-out, transform .16s ease-out; }
 #sceneCard.quick { transition: opacity .35s ease-out, transform .35s ease-out; }
 /* 영상 씬에서 영상이 떠 있는 동안에는 제목 카드를 절대 겹쳐 띄우지 않는다 */
 #playView.video-on #sceneCard { opacity: 0 !important; visibility: hidden; transition: none; }
-.sc-place { font-family: var(--serif); font-size: 12px; letter-spacing: .16em; color: var(--amber); text-shadow: 0 2px 12px #000, 0 0 2px #000; margin-bottom: 9px; }
+.sc-place {
+  font-family: var(--serif); font-size: 12px; letter-spacing: .16em; color: var(--amber);
+  text-shadow: 0 2px 12px #000, 0 0 2px #000; margin-bottom: 11px;
+  word-break: keep-all; text-wrap: balance;
+}
 .sc-title {
-  font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .05em; line-height: 1.28;
+  font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: .05em; line-height: 1.3;
   color: #f5efe2; text-shadow: 0 4px 26px rgba(0, 0, 0, .98), 0 0 3px rgba(0, 0, 0, .95);
+  word-break: keep-all; text-wrap: balance;
 }
 
 /* HUD */
