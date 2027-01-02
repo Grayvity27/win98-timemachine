@@ -16,6 +16,10 @@ html, body {
   background: #04050a; color: var(--ink);
   font-family: var(--sans);
   overflow: hidden; overscroll-behavior: none;
+  /* v58 — 대사를 빠르게 연타하다 iOS Safari 더블탭 확대로 화면이 좌우로 잘리는 것 방지 */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 button { font-family: var(--sans); }
 /* iOS Safari 롱터치 이미지 저장/공유 팝업 차단 — 선택·콜아웃·드래그 금지 */
@@ -26,7 +30,7 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   -webkit-user-drag: none;
 }
 .hidden { display: none !important; }
-#app { position: fixed; inset: 0; overflow: hidden; }
+#app { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; }
 .view { position: absolute; inset: 0; }
 
 /* ================= 필름 그레인 / 비네트 ================= */

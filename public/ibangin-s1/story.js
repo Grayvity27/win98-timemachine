@@ -34,7 +34,7 @@
   const BG = {
     garage: { src: 'garage.webp?v=42' },
     storeClean: { src: 'store-clean.webp?v=42' },
-    storeBlackout: { src: 'store-blackout.webp?v=57' },
+    storeBlackout: { src: 'store-blackout.webp?v=58' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
     church: { src: 'church.webp?v=42' },
@@ -197,7 +197,7 @@
       sp('minjae', '아뇨, 아까까지 건조했는데… 어? 그러고보니 버스가 한 대도 안 지나가네요. 원래 07번 저 시간대엔 꼭 오거든요.'),
       sp('heewon', '아, 파업하나?'),
       sp('minjae', '그럴 리가요. …어, 저기 손님 오나 봐요. 근데 좀 많이 취하셨나?'),
-      cut('편의점 통유리 밖. 가로등 불빛이 닿는 경계선에서 남자 하나가 고개를 오른쪽으로 깊게 꺾은 채 비틀거린다.', 'seoul-door-zombie.mp4?v=57'),
+      cut('편의점 통유리 밖. 가로등 불빛이 닿는 경계선에서 남자 하나가 고개를 오른쪽으로 깊게 꺾은 채 비틀거린다.', 'seoul-door-zombie.mp4?v=58'),
       nar('술 취한 사람의 흔들림이 아니다. 무릎이 꺾이지 않은 채, 발바닥 전체를 아스팔트에 끌면서 똑바로 문 쪽으로 온다.')
     ],
     choice: {
@@ -505,7 +505,7 @@
           ]
         },
         {
-          t: '무거운 짐을 버리고 민재 손을 잡아끌며 곧장 달린다.',
+          t: '아무것도 챙기지 않고 민재 손을 잡아끌며 곧장 달린다.',
           res: [
             nar('빠르게 벗어나지만, 골목 쓰레기봉투에 걸려 넘어지며 원희의 팔에 얕은 상처가 난다.'),
             nar('피가 한 줄 흐른다. 뒤에서 쫓아오던 발소리가 갑자기 멎는 것 같다.')
@@ -675,7 +675,7 @@
     title: '“누… 누구요?”',
     bg: 'island',
     video: {
-      src: 'island-day1-station-nosub.mp4?v=57',
+      src: 'island-day1-station-nosub.mp4?v=58',
       poster: '../apocalypse/island-wide.jpg',
       /* 도입 비트(파출소 진입·"계십니까?"·일지/무전기 확인) 5줄 뒤, 6번째 줄(노크)부터 영상이 시작된다 */
       startAt: 5,
