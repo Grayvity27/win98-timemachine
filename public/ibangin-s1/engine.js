@@ -77,6 +77,7 @@
   const voicemailEl = $('voicemailAudio');
   const hangupEl = $('hangupAudio');
   const sfxHandprintEl = $('sfxHandprint');
+  const doorbellEl = $('sfxShopDoorbell');
   const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
   const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
@@ -189,7 +190,7 @@
   let bgmMuteSeq = 0;
   const bgmMuteHolders = new Map();  // id -> { id, label, timer, end, refresh }
   let bgmMuteRaf = 0, bgmMuteCur = BGM_VOL, bgmMuteLastFrame = 0, bgmRestoreGuard = 0;
-  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null, handprintMute = null;
+  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null, handprintMute = null, chimeMute = null;
 
   function applyBgmVolume(v) {
     bgmMuteCur = Math.max(0, Math.min(1, v));
@@ -261,6 +262,7 @@
     bgmMuteHolders.clear();
     if (keepHand) bgmMuteHolders.set(keepHand.id, keepHand);
     voicemailMute = hangupMute = staticMute = vibrateMute = null;
+    chimeMute = null;
     oceanApply();
     if (!soundOn) {
       if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
@@ -289,6 +291,8 @@
   hangupEl.addEventListener('ended', () => { if (hangupMute) { hangupMute.end(); hangupMute = null; } });
   /* v44~v45 — 손자국 퇴장 실사 효과음(handprint-exit.mp3)이 끝나는 순간 BGM 잠금을 바로 푼다 */
   sfxHandprintEl.addEventListener('ended', () => { if (handprintMute) { handprintMute.end(); handprintMute = null; } });
+  /* v50 — 편의점 문 종소리 실녹음(shop-doorbell.mp3)이 끝나는 순간 BGM 잠금을 바로 푼다 */
+  if (doorbellEl) doorbellEl.addEventListener('ended', () => { if (chimeMute) { chimeMute.end(); chimeMute = null; } });
 
   /* v44~v45 — 타이틀 → 게임 전환 실사 효과음: 젖은 손바닥이 유리창에 세 번 닿고(0.40·1.00·1.64s) 끝나는
      handprint-exit.mp3(5.50s, v45 — CC0 1.0 실사 타격 3연타·무변형 미스터리 교체)를 타임라인 0ms부터 재생한다.
@@ -987,8 +991,9 @@
     } catch (e) {}
   }
 
-  /* v45 — 편의점 자동문 알림음 '띵동' — 혼자 울리는 두 음(1318→1046Hz). 살짝 내려앉은 피치와 끝의 흐려짐이 으스스함 */
-  function sfxChime() {
+  /* v45 — 편의점 자동문 알림음 '띵동' 합성 폴백 — 혼자 울리는 두 음(1318→1046Hz). 살짝 내려앉은 피치와 끝의 흐려짐이 으스스함.
+     v50 부터는 실제 놋쇠 문 종 실녹음(shop-doorbell.mp3)을 먼저 재생하고, 그게 실패할 때만 이 합성음으로 돌아간다. */
+  function sfxChimeSynth() {
     ensureAudio();
     if (!actx || !soundOn) return;
     bgmMuteHold(1650, 'chime');
@@ -1014,6 +1019,44 @@
       bell(1318.51 * 0.994, t, 0.52, 0.9, 0.997);
       bell(1046.5 * 0.988, t + 0.40, 1.15, 0.85, 0.966);
     } catch (e) {}
+  }
+
+  /* v50 — 편의점 문 종소리: 실제 작은 놋쇠 종 실녹음 shop-doorbell.mp3 (CC0 1.0, BPlayers 'Shop Door Bell Ringing' 0.81–2.06s 구간).
+     · 1.25s 단일 '딸랑~' — 재생 동안 BGM 을 잠그고 'ended'(또는 폴백 타이머)에 푼다.
+     · 파일이 없거나 재생이 막히면(자동재생 차단·미지원 등) v45 합성 '띵동'으로 폴백한다. */
+  const SHOPDOORBELL_FALLBACK_DUR = 1.25;
+  function stopChime() {
+    try { if (doorbellEl) { doorbellEl.pause(); doorbellEl.currentTime = 0; } } catch (e) {}
+    if (chimeMute) { chimeMute.end(); chimeMute = null; }
+  }
+  function sfxChime() {
+    ensureAudio();
+    if (!actx || !soundOn) return;
+    stopChime();
+    if (!doorbellEl || !doorbellEl.getAttribute('src')) { sfxChimeSynth(); return; }
+    const hold = bgmMuteHold(SHOPDOORBELL_FALLBACK_DUR * 1000 + 450, 'chime');
+    chimeMute = hold;
+    let p;
+    try {
+      doorbellEl.pause();
+      doorbellEl.currentTime = 0;
+      doorbellEl.volume = 1;
+      p = doorbellEl.play();
+    } catch (e) {
+      if (chimeMute === hold) { hold.end(); chimeMute = null; }
+      sfxChimeSynth();
+      return;
+    }
+    if (p && p.then) {
+      p.then(() => {
+        if (chimeMute !== hold) return;
+        const d = (isFinite(doorbellEl.duration) && doorbellEl.duration > 0) ? doorbellEl.duration : SHOPDOORBELL_FALLBACK_DUR;
+        hold.refresh(d * 1000 + 450);
+      }).catch(() => {
+        if (chimeMute === hold) { hold.end(); chimeMute = null; }
+        sfxChimeSynth();
+      });
+    }
   }
 
   /* v45 — 철문 노크 두 번 '똑. 똑.' — 예의 바르고 차분한 간격(0.44s) */
@@ -1119,6 +1162,7 @@
   function stopLineSfx() {
     stopVoicemail();
     stopHangup();
+    stopChime();
     stopStatic();
     stopVibrate();
     /* 수신 전화 벨(진동벨)도 즉시 거둔다 — 음소거 토글 등에서 바로 조용해진다 */
@@ -3276,6 +3320,7 @@
     playSfx: playChoiceSfx,
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
+    get doorbell() { return { exists: !!doorbellEl, paused: doorbellEl ? doorbellEl.paused : true, ended: doorbellEl ? doorbellEl.ended : false, t: doorbellEl ? doorbellEl.currentTime : 0, dur: doorbellEl && isFinite(doorbellEl.duration) ? doorbellEl.duration : 0, ready: doorbellEl ? doorbellEl.readyState : 0, src: doorbellEl ? doorbellEl.currentSrc : '', holder: !!chimeMute, bgmVol: bgmEl.volume, lastSfx }; },
     get handprint() { return { exists: !!sfxHandprintEl, paused: sfxHandprintEl ? sfxHandprintEl.paused : true, ended: sfxHandprintEl ? sfxHandprintEl.ended : false, t: sfxHandprintEl ? sfxHandprintEl.currentTime : 0, dur: sfxHandprintEl && isFinite(sfxHandprintEl.duration) ? sfxHandprintEl.duration : 0, ready: sfxHandprintEl ? sfxHandprintEl.readyState : 0, src: sfxHandprintEl ? sfxHandprintEl.currentSrc : '', holder: !!handprintMute, bgmVol: bgmEl.volume, titleExitRunning: !!titleExitRunning }; },
     get bgm() { return { vol: bgmEl.volume, cur: bgmMuteCur, paused: bgmEl.paused, holders: bgmMuteHolders.size, labels: Array.from(bgmMuteHolders.values()).map((r) => r.label), raf: !!bgmMuteRaf, guard: !!bgmRestoreGuard }; },
     get ocean() {
