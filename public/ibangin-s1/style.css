@@ -202,7 +202,8 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
   will-change: transform, opacity;
 }
 .bg-layer[data-bg="moon"] .bg-img { filter: brightness(.5) contrast(1.16) saturate(.55); transform: scale(1.1); }
-.bg-layer[data-bg="dawn"] .bg-img { filter: brightness(.5) contrast(1.02) saturate(.4) sepia(.16) blur(1px); transform: scale(1.09); }
+.bg-layer[data-bg="dawn"] .bg-img { filter: brightness(.58) contrast(1.04) saturate(.5) sepia(.14) blur(.4px); transform: scale(1.06); }
+.bg-layer[data-bg="overpass"] .bg-img { filter: brightness(.58) contrast(1.06) saturate(.72); transform: scale(1.04); }
 
 #moodFx { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 #stage[data-bg="garage"] #moodFx {
@@ -284,6 +285,10 @@ body, #playView, #stage, .bg-layer, .bg-img, img, .portrait-wrap, .portrait-img,
 #stage[data-bg="dawn"] #moodFx {
   background: radial-gradient(120% 56% at 50% 100%, rgba(160, 172, 184, .26), transparent 62%),
     linear-gradient(180deg, rgba(8, 10, 14, .34), rgba(4, 5, 8, .62));
+}
+#stage[data-bg="overpass"] #moodFx {
+  background: radial-gradient(120% 50% at 50% 24%, rgba(150, 160, 168, .16), transparent 66%),
+    linear-gradient(180deg, rgba(8, 10, 14, .34), rgba(4, 5, 8, .6));
 }
 #stage[data-mood="danger"] #moodFx { box-shadow: inset 0 0 120px 26px rgba(120, 0, 12, .32); animation: dangerPulse 1.8s ease-in-out infinite; }
 @keyframes dangerPulse {
