@@ -34,6 +34,7 @@
   const BG = {
     garage: { src: 'garage.webp?v=42' },
     storeClean: { src: 'store-clean.webp?v=42' },
+    storeBlackout: { src: 'store-blackout.webp?v=56' },
     store:  { src: '../apocalypse/store-wide.jpg' },
     island: { src: '../apocalypse/island-wide.jpg' },
     church: { src: 'church.webp?v=42' },
@@ -196,7 +197,7 @@
       sp('minjae', '아뇨, 아까까지 건조했는데… 어? 그러고보니 버스가 한 대도 안 지나가네요. 원래 07번 저 시간대엔 꼭 오거든요.'),
       sp('heewon', '아, 파업하나?'),
       sp('minjae', '그럴 리가요. …어, 저기 손님 오나 봐요. 근데 좀 많이 취하셨나?'),
-      cut('편의점 통유리 밖. 가로등 불빛이 닿는 경계선에서 남자 하나가 고개를 오른쪽으로 깊게 꺾은 채 비틀거린다.', 'seoul-door-zombie.mp4?v=55'),
+      cut('편의점 통유리 밖. 가로등 불빛이 닿는 경계선에서 남자 하나가 고개를 오른쪽으로 깊게 꺾은 채 비틀거린다.', 'seoul-door-zombie.mp4?v=56'),
       nar('술 취한 사람의 흔들림이 아니다. 무릎이 꺾이지 않은 채, 발바닥 전체를 아스팔트에 끌면서 똑바로 문 쪽으로 온다.')
     ],
     choice: {
@@ -242,7 +243,7 @@
     id: 's2',
     place: 'DAY 1 · 00:16 · 편의점 유리문 앞',
     title: '정전, 그리고 젖은 손바닥',
-    bg: 'store',
+    bg: 'storeBlackout',
     mood: 'danger',
     lines: [
       nar('그 순간, 바깥 골목 쪽에서 퍽— 하고 변압기 터지는 소리가 울리더니 가로등이 일제히 죽는다.'),
@@ -314,7 +315,7 @@
     id: 's3',
     place: 'DAY 1 · 01:40 · 편의점 카운터 뒤 & 창고 문 앞',
     title: '통하지 않는 119',
-    bg: 'store',
+    bg: 'storeBlackout',
     lines: [
       nar('어둠이 익숙해진 편의점. 민재는 바닥에 쪼그려 앉아 휴대전화 화면만 연신 누른다. 119 통화 버튼이 돌아가다가 맥없이 꺼진다.'),
       sp('minjae', '119도 안 돼요…', { pace: 'tense' }),
@@ -393,7 +394,7 @@
     id: 's4',
     place: 'DAY 1 · 03:15 · 편의점 창고',
     title: '노크, 두 번',
-    bg: 'store',
+    bg: 'storeBlackout',
     mood: 'danger',
     lines: [
       nar('앞쪽 유리문이 더 심하게 긁히기 시작하자, 두 사람은 짐을 챙겨 뒤쪽 창고(워크인 옆 비상문 앞)로 몸을 피한다.'),
@@ -667,17 +668,13 @@
     title: '“누… 누구요?”',
     bg: 'island',
     video: {
-      src: 'island-day1-station-nosub.mp4?v=55',
+      src: 'island-day1-station-nosub.mp4?v=56',
       poster: '../apocalypse/island-wide.jpg',
       /* 도입 비트(파출소 진입·"계십니까?"·일지/무전기 확인) 5줄 뒤, 6번째 줄(노크)부터 영상이 시작된다 */
       startAt: 5,
       /* v40 — 한 번만 재생(비루프). 끝나면 마지막 프레임에 얼어붙어 선택지를 기다리고, 선택 순간 350ms 페이드로 걷힌다 */
       loop: false,
-      subs: [
-        { from: 0.15, to: 3.35, t: '비바람을 피해 뛰어든 낡은 파출소' },
-        { from: 3.55, to: 5.95, t: '“…있잖아, 문 좀 열어 줘.”' },
-        { from: 6.25, to: 10.9, t: '“누… 누구요?”' }
-      ]
+      subs: []
     },
     lines: [
       nar('빗줄기가 굵어지기 전, 낡은 파출소 문 앞. 비바람에 빛바랜 간판엔 ‘무진도 파출소’. 파란 형광등이 지지직, 두어 번 깜빡인다.'),
