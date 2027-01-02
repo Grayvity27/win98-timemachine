@@ -78,6 +78,8 @@
   const hangupEl = $('hangupAudio');
   const sfxHandprintEl = $('sfxHandprint');
   const doorbellEl = $('sfxShopDoorbell');
+  const gulpEl = $('sfxWaterGulp');
+  const radioEl = $('sfxRadioTuning');
   const clueDrawer = $('clueDrawer'), clueBackdrop = $('clueBackdrop'), ruleList = $('ruleList'), clueList = $('clueList');
   const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMsg = $('confirmMsg'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
   const toastEl = $('toast'), routeChip = $('routeChip'), clueCount = $('clueCount');
@@ -190,7 +192,7 @@
   let bgmMuteSeq = 0;
   const bgmMuteHolders = new Map();  // id -> { id, label, timer, end, refresh }
   let bgmMuteRaf = 0, bgmMuteCur = BGM_VOL, bgmMuteLastFrame = 0, bgmRestoreGuard = 0;
-  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null, handprintMute = null, chimeMute = null;
+  let voicemailMute = null, hangupMute = null, staticMute = null, vibrateMute = null, handprintMute = null, chimeMute = null, gulpMute = null, radioMute = null;
 
   function applyBgmVolume(v) {
     bgmMuteCur = Math.max(0, Math.min(1, v));
@@ -263,6 +265,8 @@
     if (keepHand) bgmMuteHolders.set(keepHand.id, keepHand);
     voicemailMute = hangupMute = staticMute = vibrateMute = null;
     chimeMute = null;
+    gulpMute = null;
+    radioMute = null;
     oceanApply();
     if (!soundOn) {
       if (bgmMuteRaf) { cancelAnimationFrame(bgmMuteRaf); bgmMuteRaf = 0; }
@@ -293,6 +297,9 @@
   sfxHandprintEl.addEventListener('ended', () => { if (handprintMute) { handprintMute.end(); handprintMute = null; } });
   /* v50 — 편의점 문 종소리 실녹음(shop-doorbell.mp3)이 끝나는 순간 BGM 잠금을 바로 푼다 */
   if (doorbellEl) doorbellEl.addEventListener('ended', () => { if (chimeMute) { chimeMute.end(); chimeMute = null; } });
+  /* v57 — 생수 꿀꺽(water-gulp.mp3)·구형 라디오 주파수(radio-tuning.mp3) 실녹음이 끝나는 순간 BGM 잠금을 바로 푼다 */
+  if (gulpEl) gulpEl.addEventListener('ended', () => { if (gulpMute) { gulpMute.end(); gulpMute = null; } });
+  if (radioEl) radioEl.addEventListener('ended', () => { if (radioMute) { radioMute.end(); radioMute = null; } });
 
   /* v44~v45 — 타이틀 → 게임 전환 실사 효과음: 젖은 손바닥이 유리창에 세 번 닿고(0.40·1.00·1.64s) 끝나는
      handprint-exit.mp3(5.50s, v45 — CC0 1.0 실사 타격 3연타·무변형 미스터리 교체)를 타임라인 0ms부터 재생한다.
@@ -1059,6 +1066,74 @@
     }
   }
 
+  /* v57 — 생수 꿀꺽꿀꺽: 실제 녹음 water-gulp.mp3 (CC0 1.0, anagar 'Human Water Gulp Swallow' 6연발 꿀꺽 3.50s 구간).
+     · 재생 동안 BGM 을 잠그고 'ended'(또는 폴백 타이머)에 푼다. 합성 폴백 없음 — 실녹음 전용. */
+  const WATERGULP_FALLBACK_DUR = 3.50;
+  function stopGulp() {
+    try { if (gulpEl) { gulpEl.pause(); gulpEl.currentTime = 0; } } catch (e) {}
+    if (gulpMute) { gulpMute.end(); gulpMute = null; }
+  }
+  function sfxGulp() {
+    ensureAudio();
+    stopGulp();
+    if (!soundOn || !gulpEl || !gulpEl.getAttribute('src')) return;
+    const hold = bgmMuteHold(WATERGULP_FALLBACK_DUR * 1000 + 450, 'gulp');
+    gulpMute = hold;
+    let p;
+    try {
+      gulpEl.pause();
+      gulpEl.currentTime = 0;
+      gulpEl.volume = 1;
+      p = gulpEl.play();
+    } catch (e) {
+      if (gulpMute === hold) { hold.end(); gulpMute = null; }
+      return;
+    }
+    if (p && p.then) {
+      p.then(() => {
+        if (gulpMute !== hold) return;
+        const d = (isFinite(gulpEl.duration) && gulpEl.duration > 0) ? gulpEl.duration : WATERGULP_FALLBACK_DUR;
+        hold.refresh(d * 1000 + 450);
+      }).catch(() => {
+        if (gulpMute === hold) { hold.end(); gulpMute = null; }
+      });
+    }
+  }
+
+  /* v57 — 구형 AM 라디오 다이얼: 실제 녹음 radio-tuning.mp3 (CC0 1.0, NobodyYouKnowOf 'Analog AM Radio Tuning' 4.99s 구간).
+     · 재생 동안 BGM 을 잠그고 'ended'(또는 폴백 타이머)에 푼다. 합성 폴백 없음 — 실녹음 전용. */
+  const RADIOTUNING_FALLBACK_DUR = 4.99;
+  function stopRadio() {
+    try { if (radioEl) { radioEl.pause(); radioEl.currentTime = 0; } } catch (e) {}
+    if (radioMute) { radioMute.end(); radioMute = null; }
+  }
+  function sfxRadio() {
+    ensureAudio();
+    stopRadio();
+    if (!soundOn || !radioEl || !radioEl.getAttribute('src')) return;
+    const hold = bgmMuteHold(RADIOTUNING_FALLBACK_DUR * 1000 + 450, 'radio');
+    radioMute = hold;
+    let p;
+    try {
+      radioEl.pause();
+      radioEl.currentTime = 0;
+      radioEl.volume = 1;
+      p = radioEl.play();
+    } catch (e) {
+      if (radioMute === hold) { hold.end(); radioMute = null; }
+      return;
+    }
+    if (p && p.then) {
+      p.then(() => {
+        if (radioMute !== hold) return;
+        const d = (isFinite(radioEl.duration) && radioEl.duration > 0) ? radioEl.duration : RADIOTUNING_FALLBACK_DUR;
+        hold.refresh(d * 1000 + 450);
+      }).catch(() => {
+        if (radioMute === hold) { hold.end(); radioMute = null; }
+      });
+    }
+  }
+
   /* v45 — 철문 노크 두 번 '똑. 똑.' — 예의 바르고 차분한 간격(0.44s) */
   function sfxKnock() {
     ensureAudio();
@@ -1152,6 +1227,8 @@
     else if (name === 'voicemail') sfxVoicemail();
     else if (name === 'vibrate') sfxVibrate();
     else if (name === 'chime') sfxChime();
+    else if (name === 'gulp') sfxGulp();
+    else if (name === 'radio') sfxRadio();
     else if (name === 'knock') sfxKnock();
     else if (name === 'knob') sfxKnob();
     else if (name === 'glitch') sfxGlitch();
@@ -1163,6 +1240,8 @@
     stopVoicemail();
     stopHangup();
     stopChime();
+    stopGulp();
+    stopRadio();
     stopStatic();
     stopVibrate();
     /* 수신 전화 벨(진동벨)도 즉시 거둔다 — 음소거 토글 등에서 바로 조용해진다 */
@@ -3321,6 +3400,8 @@
     get voicemail() { return { exists: !!voicemailEl, paused: voicemailEl ? voicemailEl.paused : true, t: voicemailEl ? voicemailEl.currentTime : 0, dur: voicemailEl && isFinite(voicemailEl.duration) ? voicemailEl.duration : 0, pending: !!voicemailTimer, bgmVol: bgmEl.volume }; },
     get hangup() { return { exists: !!hangupEl, paused: hangupEl ? hangupEl.paused : true, t: hangupEl ? hangupEl.currentTime : 0, dur: hangupEl && isFinite(hangupEl.duration) ? hangupEl.duration : 0, staticOn: !!staticChain, bgmVol: bgmEl.volume }; },
     get doorbell() { return { exists: !!doorbellEl, paused: doorbellEl ? doorbellEl.paused : true, ended: doorbellEl ? doorbellEl.ended : false, t: doorbellEl ? doorbellEl.currentTime : 0, dur: doorbellEl && isFinite(doorbellEl.duration) ? doorbellEl.duration : 0, ready: doorbellEl ? doorbellEl.readyState : 0, src: doorbellEl ? doorbellEl.currentSrc : '', holder: !!chimeMute, bgmVol: bgmEl.volume, lastSfx }; },
+    get gulp() { return { exists: !!gulpEl, paused: gulpEl ? gulpEl.paused : true, ended: gulpEl ? gulpEl.ended : false, t: gulpEl ? gulpEl.currentTime : 0, dur: gulpEl && isFinite(gulpEl.duration) ? gulpEl.duration : 0, ready: gulpEl ? gulpEl.readyState : 0, src: gulpEl ? gulpEl.currentSrc : '', holder: !!gulpMute, bgmVol: bgmEl.volume, lastSfx }; },
+    get radio() { return { exists: !!radioEl, paused: radioEl ? radioEl.paused : true, ended: radioEl ? radioEl.ended : false, t: radioEl ? radioEl.currentTime : 0, dur: radioEl && isFinite(radioEl.duration) ? radioEl.duration : 0, ready: radioEl ? radioEl.readyState : 0, src: radioEl ? radioEl.currentSrc : '', holder: !!radioMute, bgmVol: bgmEl.volume, lastSfx }; },
     get handprint() { return { exists: !!sfxHandprintEl, paused: sfxHandprintEl ? sfxHandprintEl.paused : true, ended: sfxHandprintEl ? sfxHandprintEl.ended : false, t: sfxHandprintEl ? sfxHandprintEl.currentTime : 0, dur: sfxHandprintEl && isFinite(sfxHandprintEl.duration) ? sfxHandprintEl.duration : 0, ready: sfxHandprintEl ? sfxHandprintEl.readyState : 0, src: sfxHandprintEl ? sfxHandprintEl.currentSrc : '', holder: !!handprintMute, bgmVol: bgmEl.volume, titleExitRunning: !!titleExitRunning }; },
     get bgm() { return { vol: bgmEl.volume, cur: bgmMuteCur, paused: bgmEl.paused, holders: bgmMuteHolders.size, labels: Array.from(bgmMuteHolders.values()).map((r) => r.label), raf: !!bgmMuteRaf, guard: !!bgmRestoreGuard }; },
     get ocean() {
