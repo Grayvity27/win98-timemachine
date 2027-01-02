@@ -1814,9 +1814,11 @@
 
     /* v47 — 소타이틀 단독 인터루드. 대화창·이전 장면을 어두운 베일로 완전히 가린 뒤
        소타이틀(place+title)만 중앙에 띄워 머물다 걷힌 다음에야 새 장면 배경과 대화창·첫 대사를 연다.
+       v49 — 이 인터루드는 흐름이 크게 바뀌는 3곳(s6·m10·f1)에서만 띄운다. 나머지 씬은 title/place 문자열을
+       그대로 둔 채 인터루드 없이 첫 대사로 바로 이어 간다.
        영상이 즉시 깔리는 씬(v30)은 제목 없이 영상부터 시작한다(죽음 뒤 재시도는 인터루드 생략) */
     const hasSubtitle = !!(scene.title || scene.place);
-    if (hasSubtitle && !videoStartsNow && !opts.skipInterlude) {
+    if (hasSubtitle && INTERLUDE_SCENES.has(scene.id) && !videoStartsNow && !opts.skipInterlude) {
       startInterlude(scene);
     } else {
       dismissSceneCard();
@@ -1851,6 +1853,8 @@
   const INTERLUDE_HOLD_MS = 2300;
   const INTERLUDE_OUT_MS = 900;
   const INTERLUDE_SKIP_MS = 160;
+  /* v49 — 암전 소제목 인터루드를 허용하는 씬은 이 3곳뿐(서울 편의점 마무리 전환·무진도 성당 지하·최종 결말 시작) */
+  const INTERLUDE_SCENES = new Set(['s6', 'm10', 'f1']);
 
   function clearInterlude() {
     interludeToken++;
